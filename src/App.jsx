@@ -591,8 +591,12 @@ export default function App() {
     const cloud = await fetchSharedLiftTypes();
     if (cloud) sharedLiftTypesAt.current = Date.now(); // a failed read is retried on the next return
     const { adopt, list } = adoptDecision(cloud, settingsRef.current.liftTypes);
-    if (adopt) updateSettingNow('liftTypes', list);
-  }, [updateSettingNow]);
+    if (!adopt) return;
+    // Only the lift list is stored (v5.17.3): saving the whole settings object here also stored
+    // anything half-typed on the Settings screen.
+    setSettings(prev => ({ ...prev, liftTypes: list }));
+    saveSettings({ ...loadSettings(), liftTypes: list });
+  }, []);
 
   useEffect(() => {
     fetchAthletes();

@@ -78,7 +78,6 @@ const open = async (browser, failPatch = false) => {
 
   console.log('\n[C] A save that fails puts the old values back and says so');
   const p2 = await open(browser, true);
-  const before = await p2.locator('main').innerText();
   await p2.getByTitle('Edit this set').first().click(); await p2.waitForTimeout(200);
   await p2.getByLabel('Edit reps').fill('4');
   await p2.getByRole('button', { name: /^Save$/ }).click(); await p2.waitForTimeout(1200);

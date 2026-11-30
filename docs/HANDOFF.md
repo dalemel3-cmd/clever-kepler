@@ -4755,7 +4755,7 @@ device's own browser (`hpd_settings`), and the built-in default has no Front Squ
 athletes on an iPad without it logged Squat (28 sets fixed by hand, §158). The owner chose one
 list for all teams (a per-team list can be added later).
 
-- **`db/019_shared_settings.sql` (NOT applied; needs the owner's go-ahead):** table
+- **`db/019_shared_settings.sql` (APPLIED to production 2026-11-24 on the owner's go-ahead, migration `019_shared_settings`; verified: row present, RLS on, one policy, anon cannot read, no new advisor findings):** table
   `public.shared_settings(key, value jsonb, updated_at)`, RLS for approved coaches only (same
   rule as the data tables; anon has no rights), seeded with key `lift_types` = Bench, Front
   Squat, Squat, Belt Squat, Deadlift, Hang Clean, Power Clean (the seven types in production's
@@ -4769,8 +4769,8 @@ list for all teams (a per-team list can be added later).
 - **Saving:** Save All Settings sends a changed list to the database, but only from a device that
   has seen the cloud list (a device that never has could overwrite it). If the send fails the
   device says the list is saved on this device only.
-- Before the migration is applied the read finds no table and does nothing: devices keep their
-  own lists, so the release is safe to ship first.
+- Devices pick the list up the next time they open the app or return to it (up to 10 minutes
+  later); close and reopen the home-screen app to get it at once.
 - Also added `.claude/settings.json`: allow rules for the Supabase read tools so the daily error
   check and weekly review run without a prompt each time. (The tool cannot tell reads from
   writes; the rule "no production writes without the owner's go-ahead" still applies.) Cloud
@@ -4926,7 +4926,36 @@ toggle". Titan's export has no session type, so the coach marks game days in the
   devices marking at the same moment can still lose one mark (rare: one coach marks games).
 - Tests: `tests/swc.js` (9), `tests/gps.js` (39).
 
-## 168. Next up
+## 168. Weekly review fixes: GPS speed and data, settings, docs (v5.17.3)
+
+From the 11/29 weekly review (all green; these were its optional items). The owner said "do
+v5.17.3".
+
+- **GPS rows kept between visits** (`GpsScreen.jsx`, module-level cache, 10 minutes): leaving
+  and reopening the GPS tab no longer downloads the season again (about 130 KB a visit). An
+  upload, or reopening the app, gets fresh rows.
+- Rows another coach uploads on another device show up here within 10 minutes (or reopen the
+  app). Rows are kept one per athlete-day, so a page shifted by an upload mid-download can't
+  double-count. The cache is not cleared on sign-out (every approved coach sees the same rows).
+- **Smaller GPS download:** the `id` column is no longer fetched (random ids roughly doubled the
+  size); rows page by (session_date, athlete_id), which is unique. Day-table rows are keyed by
+  athlete and day.
+- **Faster Trends taps:** each athlete's row is its own memoised component, the cell styles and
+  colour scale are built once, min/max and the chart data are memoised. Tapping a cell in the
+  8-week grid redraws one row, not all ~1,400 cells (about 950 ms on the iPad profile before).
+- **Picking up a new shared lift list stores only the lift list** (`App.jsx`
+  `syncSharedLiftTypes`); before, it saved the whole settings object, including anything
+  half-typed on the Settings screen.
+- **One shared-settings hook:** SESOI now uses `useSharedValue` (`sharedSesoi.js` is a thin
+  wrapper), so its saves are queued like game days.
+- **Docs:** §161 and VERSIONING now record db/019 as applied (that docs commit never reached
+  main); AGENTS.md lists db/001-020, 90 test files, the shared settings keys, and the
+  `gps_sessions` / `shared_settings` tables; the Jumps & Sprints Vs usual tooltip says test
+  days. Lint: one useless escape and one unused test variable removed.
+- Tests: `tests/gps.js` (41: one download per visit window, no id in the select),
+  `tests/shared-lift-types.js` (12: a half-typed setting is not stored).
+
+## 169. Next up
 
 **From the 2026-11-11 audit, most useful first:**
 1. **Backups, what is left:** the nightly snapshots are on (11/13). The owner downloads a

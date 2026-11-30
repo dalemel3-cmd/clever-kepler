@@ -95,6 +95,32 @@ const viewBtn = (on) => ({ height: '44px', padding: '0 16px', borderRadius: '10p
 
 // Trends (v5.16.9): every athlete by every session day for one number, shaded light (less) to
 // dark (more) on one hue, with the team average as a line on top. Tap a cell for that day's numbers.
+// Grid cell look, built once (v5.17.3: tapping a cell used to redraw all 1,400 of them).
+const TREND_CELL = { width: '52px', minWidth: '52px', height: '44px', padding: 0, border: 'none', borderRadius: '6px', color: 'var(--white)', fontSize: '12px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', cursor: 'pointer' };
+const STICKY = { position: 'sticky', left: 0, background: 'var(--navy-900)', zIndex: 1 };
+// Lowest value in the grid = faint (almost the card), highest = bright blue, so day-to-day
+// differences show. Bright cells get dark text so the number stays readable.
+const gridAlpha = (v, min, max) => 0.06 + 0.84 * (max > min ? (v - min) / (max - min) : 0.5);
+const gridShade = (v, min, max) => (v == null ? 'transparent' : `rgba(96, 165, 250, ${gridAlpha(v, min, max).toFixed(3)})`);
+const gridInk = (v, min, max) => (v != null && gridAlpha(v, min, max) > 0.6 ? '#0a1120' : 'var(--white)');
+
+// One athlete's row; redrawn only when its own values or its picked cell change.
+const TrendRow = React.memo(function TrendRow({ athleteId, name, values, avg, dates, metric, d, head, min, max, pickedDate, onPick }) {
+  return (
+    <tr data-testid="gps-trend-row">
+      <td style={{ ...td, fontWeight: 700, ...STICKY }}>{name}</td>
+      {values.map((v, i) => (
+        <td key={dates[i]} style={{ padding: 0 }}>
+          {v == null
+            ? <div role="img" style={{ ...TREND_CELL, cursor: 'default', border: '1px dashed rgba(255,255,255,0.08)' }} aria-label={`${name}, ${longDate(dates[i])}: no session`} />
+            : <button type="button" data-testid="gps-cell" onClick={() => onPick(athleteId, dates[i])} aria-label={`${name}, ${longDate(dates[i])}: ${fmt(v, d)} ${head}`} title={`${fmt(v, d)}`} style={{ ...TREND_CELL, background: gridShade(v, min, max), color: gridInk(v, min, max), outline: pickedDate === dates[i] ? '2px solid var(--color-accent)' : undefined }}>{compact(v, metric)}</button>}
+        </td>
+      ))}
+      <td data-testid="gps-trend-rowavg" style={{ ...td, fontWeight: 800, padding: '0 8px' }}>{compact(avg, metric)}</td>
+    </tr>
+  );
+});
+
 function TrendsView({ sessions, roster, end, games = new Set() }) {
   const [metric, setMetric] = React.useState('distance_yd');
   const [weeks, setWeeks] = React.useState(4);
@@ -107,16 +133,18 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
     .filter(r => r.avg != null)
     .sort((x, y) => (order === 'high' ? y.avg - x.avg : order === 'low' ? x.avg - y.avg : 0) || x.athlete.name.localeCompare(y.athlete.name)), [roster, sessions, dates, metric, order]);
   const avgs = React.useMemo(() => teamAverage(sessions, rows.map(r => r.athlete.id), dates, metric), [sessions, rows, dates, metric]);
-  const all = rows.flatMap(r => r.values.filter(v => v != null));
-  const max = all.length ? Math.max(...all) : 0, min = all.length ? Math.min(...all) : 0;
-  // Lowest value in the grid = faint (almost the card), highest = bright blue, so day-to-day
-  // differences show. Bright cells get dark text so the number stays readable.
-  const alpha = (v) => 0.06 + 0.84 * (max > min ? (v - min) / (max - min) : 0.5);
-  const shade = (v) => (v == null ? 'transparent' : `rgba(96, 165, 250, ${alpha(v).toFixed(3)})`);
-  const ink = (v) => (v != null && alpha(v) > 0.6 ? '#0a1120' : 'var(--white)');
+  const [min, max] = React.useMemo(() => {
+    let lo = Infinity, hi = -Infinity;
+    for (const r of rows) for (const v of r.values) if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    return hi === -Infinity ? [0, 0] : [lo, hi];
+  }, [rows]);
+  const shade = (v) => gridShade(v, min, max);
+  const ink = (v) => gridInk(v, min, max);
+  const onPick = React.useCallback((athleteId, date) => setPicked({ athleteId, date }), []);
+  const chartData = React.useMemo(() => dates.map((d, i) => ({ day: shortDay(d), avg: avgs[i] == null ? null : +avgs[i].toFixed(col.d) })), [dates, avgs, col.d]);
   const pick = picked && dates.includes(picked.date) && sessions.find(s => s.athlete_id === picked.athleteId && s.session_date === picked.date);
   const pickName = picked && roster.find(a => a.id === picked.athleteId)?.name;
-  const cell = { width: '52px', minWidth: '52px', height: '44px', padding: 0, border: 'none', borderRadius: '6px', color: 'var(--white)', fontSize: '12px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', cursor: 'pointer' };
+  const cell = TREND_CELL;
   if (!dates.length || !rows.length) return <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-text-muted)' }}>No GPS sessions in this window.</div>;
   return (
     <div data-testid="gps-trends" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -138,7 +166,7 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
         <span style={label}>Team average · {col.head}</span>
         <div style={{ width: '100%', height: 150 }}>
           <ResponsiveContainer>
-            <LineChart data={dates.map((d, i) => ({ day: shortDay(d), avg: avgs[i] == null ? null : +avgs[i].toFixed(col.d) }))} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
               <XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} />
               <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={metric === 'top_speed_mph' ? ['dataMin - 1', 'dataMax + 1'] : [0, 'auto']} />
@@ -152,27 +180,17 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
         <table style={{ borderCollapse: 'separate', borderSpacing: '3px' }}>
           <thead>
             <tr>
-              <th style={{ ...th, position: 'sticky', left: 0, background: 'var(--navy-900)', zIndex: 1 }}>Athlete</th>
+              <th style={{ ...th, ...STICKY }}>Athlete</th>
               {dates.map(d => <th key={d} style={{ ...th, padding: '4px', textAlign: 'center', color: games.has(d) ? 'var(--color-accent)' : th.color }} title={games.has(d) ? 'Game day' : undefined}>{shortDay(d)}{games.has(d) ? ' ★' : ''}</th>)}
               <th style={{ ...th, padding: '4px 8px' }} title="Average of this athlete's session days in the window">Avg</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.athlete.id} data-testid="gps-trend-row">
-                <td style={{ ...td, fontWeight: 700, position: 'sticky', left: 0, background: 'var(--navy-900)', zIndex: 1 }}>{r.athlete.name}</td>
-                {r.values.map((v, i) => (
-                  <td key={dates[i]} style={{ padding: 0 }}>
-                    {v == null
-                      ? <div role="img" style={{ ...cell, cursor: 'default', border: '1px dashed rgba(255,255,255,0.08)' }} aria-label={`${r.athlete.name}, ${longDate(dates[i])}: no session`} />
-                      : <button type="button" data-testid="gps-cell" onClick={() => setPicked({ athleteId: r.athlete.id, date: dates[i] })} aria-label={`${r.athlete.name}, ${longDate(dates[i])}: ${fmt(v, col.d)} ${col.head}`} title={`${fmt(v, col.d)}`} style={{ ...cell, background: shade(v), color: ink(v), outline: picked && picked.athleteId === r.athlete.id && picked.date === dates[i] ? '2px solid var(--color-accent)' : undefined }}>{compact(v, metric)}</button>}
-                  </td>
-                ))}
-                <td data-testid="gps-trend-rowavg" style={{ ...td, fontWeight: 800, padding: '0 8px' }}>{compact(r.avg, metric)}</td>
-              </tr>
+              <TrendRow key={r.athlete.id} athleteId={r.athlete.id} name={r.athlete.name} values={r.values} avg={r.avg} dates={dates} metric={metric} d={col.d} head={col.head} min={min} max={max} pickedDate={picked && picked.athleteId === r.athlete.id ? picked.date : null} onPick={onPick} />
             ))}
             <tr data-testid="gps-trend-avg">
-              <td style={{ ...td, fontWeight: 800, color: 'var(--color-accent)', position: 'sticky', left: 0, background: 'var(--navy-900)', zIndex: 1 }}>TEAM AVERAGE</td>
+              <td style={{ ...td, fontWeight: 800, color: 'var(--color-accent)', ...STICKY }}>TEAM AVERAGE</td>
               {avgs.map((v, i) => <td key={dates[i]} style={{ padding: 0 }}><div style={{ ...cell, cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', background: shade(v), color: ink(v), border: '1px solid var(--color-accent)' }}>{compact(v, metric)}</div></td>)}
               <td style={{ ...td, fontWeight: 800, color: 'var(--color-accent)', padding: '0 8px' }} title="Average of the athletes' averages">{compact(meanOf(rows.map(r => r.avg)), metric)}</td>
             </tr>
@@ -286,10 +304,15 @@ function AcuteChronicView({ sessions, roster, end, spike, loadedFrom }) {
   );
 }
 
+// Kept between visits to the tab (v5.17.3): the GPS rows were downloaded again on every visit.
+// Reused for 10 minutes; an upload, or a reload of the app, gets fresh rows.
+const CACHE_MS = 10 * 60000;
+let gpsCache = { rows: null, at: 0 };
+
 export default function GpsScreen({ athletes, settings = {} }) {
   const roster = React.useMemo(() => athletes.filter(a => a.sport === SPORT), [athletes]);
   const byId = React.useMemo(() => new Map(roster.map(a => [a.id, a])), [roster]);
-  const [sessions, setSessions] = React.useState(null); // null = loading
+  const [sessions, setSessions] = React.useState(() => (gpsCache.rows && Date.now() - gpsCache.at < CACHE_MS ? gpsCache.rows : null)); // null = loading
   const [loadError, setLoadError] = React.useState('');
   const [day, setDay] = React.useState('');
   const [sortBy, setSortBy] = React.useState('distance_yd');
@@ -320,11 +343,18 @@ export default function GpsScreen({ athletes, settings = {} }) {
   const fileRef = React.useRef(null);
 
   const load = React.useCallback(async (force = false) => {
+    if (!force && gpsCache.rows && Date.now() - gpsCache.at < CACHE_MS) { setSessions(gpsCache.rows); return; }
     if (!force && !allowFetch('gps:sessions', { max: 6, windowMs: 60000 })) return;
     const since = new Date(Date.now() - HISTORY_DAYS * 86400000).toISOString().slice(0, 10);
-    const { data, error } = await fetchAllRows(() => supabase.from('gps_sessions').select('id,athlete_id,session_date,distance_yd,top_speed_mph,accel_count,decel_count,high_speed_yd,personal_band_yd').gte('session_date', since).order('session_date', { ascending: false }).order('id'));
+    // No id column (v5.17.3): random ids roughly doubled the download. (athlete, day) is unique,
+    // so ordering by it pages without repeats.
+    const { data, error } = await fetchAllRows(() => supabase.from('gps_sessions').select('athlete_id,session_date,distance_yd,top_speed_mph,accel_count,decel_count,high_speed_yd,personal_band_yd').gte('session_date', since).order('session_date', { ascending: false }).order('athlete_id'));
     if (error) { reportDataError(error, 'gps_sessions:fetch'); setLoadError('Could not load GPS data. Try again in a moment.'); setSessions(s => s || []); return; }
-    setLoadError(''); setSessions(data || []);
+    // An upload elsewhere while paging can shift a row onto the next page: keep one per athlete-day.
+    const seen = new Set();
+    const rows = (data || []).filter(r => { const k = `${r.athlete_id}|${r.session_date}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    gpsCache = { rows, at: Date.now() };
+    setLoadError(''); setSessions(gpsCache.rows);
   }, []);
   React.useEffect(() => { load(); }, [load]);
 
@@ -524,7 +554,7 @@ export default function GpsScreen({ athletes, settings = {} }) {
               </thead>
               <tbody>
                 {dayRows.map(r => (
-                  <React.Fragment key={r.id}>
+                  <React.Fragment key={`${r.athlete_id}|${r.session_date}`}>
                     <tr data-testid="gps-row" tabIndex={0} aria-expanded={openId === r.athlete_id} onClick={() => setOpenId(openId === r.athlete_id ? null : r.athlete_id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(openId === r.athlete_id ? null : r.athlete_id); } }} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', background: openId === r.athlete_id ? 'rgba(255,255,255,0.04)' : undefined }}>
                       <td style={{ ...td, fontWeight: 700 }}>{r.athlete.name}</td>
                       {COLS.map(c => <td key={c.key} style={td}>{fmt(r[c.key], c.d)}</td>)}

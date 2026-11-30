@@ -52,7 +52,7 @@ const FILE = [HEAD,
     if (url.includes('/rest/v1/athletes') && m === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify(athletes) });
     if (url.includes('/rest/v1/shared_settings')) { if (url.includes('gps_game_days') || (m === 'POST' && req.postDataJSON()?.key === 'gps_game_days')) { if (m === 'POST' && page.failGame) return route.fulfill({ status: 500, headers: h, body: '{"message":"boom"}' }); if (m === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify({ value: page.serverGames || { dates: [] } }) }); page.gameSaves = [...(page.gameSaves || []), req.postDataJSON()]; page.serverGames = req.postDataJSON().value; return route.fulfill({ status: 201, headers: h, body: '' }); } if (m === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify({ value: page.serverSesoi || { distance_yd: 250 } }) }); page.sesoiSaves = [...(page.sesoiSaves || []), req.postDataJSON()]; page.serverSesoi = req.postDataJSON().value; return route.fulfill({ status: 201, headers: h, body: '' }); }
     if (url.includes('/rest/v1/gps_sessions')) {
-      if (m === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify(saved) });
+      if (m === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify([...saved.map(({ id, ...r }) => r), ...saved.slice(0, 1).map(({ id, ...r }) => r)]) }); // no id column; one row repeated, as when paging shifts
       if (failSave) return route.fulfill({ status: 500, headers: h, body: '{"message":"boom"}' });
       const body = req.postDataJSON(); page.upserts.push({ url, body });
       for (const r of body) { const i = saved.findIndex(x => x.athlete_id === r.athlete_id && x.session_date === r.session_date); const row = { id: i >= 0 ? saved[i].id : uuid(900 + saved.length), ...r }; if (i >= 0) saved[i] = row; else saved.push(row); }
@@ -61,10 +61,13 @@ const FILE = [HEAD,
     return route.fulfill({ status: 200, headers: h, body: '[]' });
   });
 
+  const firstGets = [];
+  page.on('request', (r) => { if (r.url().includes('/rest/v1/gps_sessions') && r.method() === 'GET') firstGets.push(decodeURIComponent(r.url())); });
   console.log('\n[A] The tab and the team table');
   await page.goto(`${APP}/#analytics`); await page.waitForTimeout(2200);
   const perf = page.getByRole('tablist', { name: 'Performance' });
   await perf.getByRole('tab', { name: /^GPS$/ }).click(); await page.waitForTimeout(1200);
+  check('the download asks only for the columns it shows (no id)', firstGets.length >= 1 && !/select=[^&]*\bid\b/.test(firstGets[0].replace('athlete_id', '')), firstGets[0]);
   check('heading, and the page title', /PERFORMANCE · GPS/.test(await page.locator('main').innerText()) && /GPS · Performance/.test(await page.title()), await page.title());
   const rows = page.getByTestId('gps-row');
   check('the latest day is shown with football athletes only, biggest distance first', await rows.count() === 2 && /ANN ALPHA/.test(await rows.nth(0).innerText()) && /6,?000/.test(await rows.nth(0).innerText()), await rows.first().innerText());
@@ -100,6 +103,13 @@ const FILE = [HEAD,
   await page.getByTestId('gps-game-toggle').click(); await page.waitForTimeout(500);
   check('a failed save says so and leaves the day unmarked', /Couldn't save/.test(await page.locator('main').innerText()) && await page.getByTestId('gps-game-toggle').getAttribute('aria-pressed') === 'false');
   page.failGame = false;
+
+  console.log('\n[A1c] GPS rows are kept between visits (v5.17.3)');
+  const gpsGets = [];
+  page.on('request', (r) => { if (r.url().includes('/rest/v1/gps_sessions') && r.method() === 'GET') gpsGets.push(r.url()); });
+  await page.getByRole('tablist', { name: 'Performance' }).getByRole('tab', { name: /^Strength$/ }).click(); await page.waitForTimeout(600);
+  await page.getByRole('tablist', { name: 'Performance' }).getByRole('tab', { name: /^GPS$/ }).click(); await page.waitForTimeout(800);
+  check('going back to the GPS tab within 10 minutes downloads nothing', gpsGets.length === 0 && await page.getByTestId('gps-row').count() === 2, String(gpsGets.length));
 
   console.log('\n[A2] Trends view: the whole team by day');
   await page.getByRole('button', { name: 'Trends' }).click(); await page.waitForTimeout(500);

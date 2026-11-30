@@ -67,6 +67,18 @@ const localList = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(
   await c2.goto(`${APP}/#settings`); await c2.waitForTimeout(2200);
   check('a list changed elsewhere is picked up', (await localList(c2)).includes('Trap Bar Deadlift'), String(await localList(c2)));
 
+  console.log('\n[B2] Picking up a new list never saves a half-typed setting (v5.17.3)');
+  const h = await newPage(browser, { cloud: CLOUD, local: CLOUD, seen: CLOUD });
+  await h.goto(`${APP}/#settings`); await h.waitForTimeout(2000);
+  const thrField = h.locator('#setting-dehydrationThreshold');
+  await thrField.fill('3.7'); await h.waitForTimeout(150); // typed, not saved
+  await h.evaluate(() => { const real = Date.now; Date.now = () => real() + 11 * 60000; });
+  await h.route('**/rest/v1/shared_settings**', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ value: [...CLOUD, 'Sled Push'] }) }));
+  await h.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
+  await h.waitForTimeout(1500);
+  const stored = await h.evaluate(() => JSON.parse(localStorage.getItem('hpd_settings')));
+  check('the new list is stored, the unsaved threshold is not', stored.liftTypes.includes('Sled Push') && String(stored.dehydrationThreshold) !== '3.7', JSON.stringify({ lifts: stored.liftTypes, thr: stored.dehydrationThreshold }));
+
   console.log('\n[C] Save All Settings sends a changed list to the database');
   const d = await newPage(browser, { local: CLOUD, seen: CLOUD });
   await d.goto(`${APP}/#settings`); await d.waitForTimeout(2000);
@@ -101,7 +113,7 @@ const localList = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(
   const h2 = await newPage(browser, { cloud: 'empty', local: ['Bench', 'Squat'] });
   await h2.goto(`${APP}/#settings`); await h2.waitForTimeout(2000);
   check('no row in the database: the device keeps its own list', (await localList(h2)).join() === 'Bench,Squat');
-  check('no page errors', [a, b, c, c2, d, e, f, g, g2, h2].every(p => p.errors.length === 0), [a, b, c, c2, d, e, f, g, g2, h2].flatMap(p => p.errors).join(' | '));
+  check('no page errors', [a, b, c, c2, d, e, f, g, g2, h2, h].every(p => p.errors.length === 0), [a, b, c, c2, d, e, f, g, g2, h2, h].flatMap(p => p.errors).join(' | '));
 
   console.log(`\n${fail === 0 ? 'ALL PROBES PASSED' : 'PROBES FAILED'}  (${pass} passed, ${fail} failed)`);
   await browser.close(); process.exit(fail ? 1 : 0);

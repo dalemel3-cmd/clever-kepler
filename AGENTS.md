@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v5.17.2, 2026-11-26**. Read this whole file before
+Current as of **v5.17.3, 2026-11-30**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -52,7 +52,7 @@ language: what changed, what they'll see, what they need to do.
 | Hosting | Vercel project `hpd-app` (`prj_ncps8jvmPs6dxRsOKgj8In4Pj2sI`), live at `clever-kepler.vercel.app` |
 | Previews | Any pushed branch gets a Vercel preview: `hpd-app-git-<branch>-dalemel3-cmds-projects.vercel.app` |
 | Database / auth | Supabase project `cwfpjlomlvkburugolky` (Postgres + RLS + realtime + one edge function) |
-| Schema | `db/001…015_*.sql`, numbered and applied in order |
+| Schema | `db/001…020_*.sql`, numbered and applied in order |
 | Edge function | `supabase/functions/plyomat-sync` (deployed copy imports `./_shared/cors.ts`; the repo has `../_shared/cors.ts`) |
 | Errors | `app_errors` table (client and boot errors from `src/errorReporting.js`; fetch-brake trips use `source='fetch-brake'`) |
 | Owner's runbook | `docs/RUNBOOK.md` (accounts, yearly checklist, symptom → fix) |
@@ -78,7 +78,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 
 ## 4. Tests
 
-82 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
+90 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
 
 - **All of them:** `npm test` (`tests/run-all.mjs`; needs the preview server below). Options:
   `-- --jobs 3`, `-- --shard 2/4`, or name filters (`-- usage-guards auth`). A failed file
@@ -107,7 +107,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 - **Load timing:** `tests/perf/load-timing.mjs` (iPad profile, throttled, Supabase stubbed)
   for the weekly performance review; see `.claude/agents/hpd-performance.md`.
 - `tests/lib/make-xlsx.js` builds real .xlsx files for upload tests.
-- **Known failures: none** (v5.17.1: the full suite, 90 files, passes). `tooltip-units`
+- **Known failures: none** (v5.17.3: the full suite, 90 files, passes). `tooltip-units`
   can miss a chart-bar hover while the chart animates; rerun once before treating it as real.
 - Run the area's tests after a change:
   - **Programs:** `program-builder`, `program-template-periodization`, `program-grid`,
@@ -131,7 +131,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§167**, and **§168 is Next up**.
+   numbered section is currently **§168**, and **§169 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -145,7 +145,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
     per 30 s) and saves that apply the returned row instead of refetching.
   - It's large; touch it carefully.
 - `src/navigation.js` is the nav. `src/settings.js` holds the defaults and `normalizeSettings`
-  bounds. **Settings are per device** (localStorage), not shared.
+  bounds. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2).
 - `src/utils/`:
   - `athleteData.js`: `APP_VERSION`, `getCentralDateString`, `isRpeLog`,
     `isPostPracticeLog`, `hasWeight`, baselines, A:C load.
@@ -186,6 +186,8 @@ They inject `@page` only while open, and are sized for US Letter.
 | `performance_tests` | `test_type` + `test_variant` (broad jump is stored as `board_jump`) |
 | `programs` | one row per week. `days` is JSON: `[{id, date, focus, warmTitle, warm[], blocks:[{id, code, name, note, maxKey, rx, sets:[{reps, pct, tempo}], velocity}], finTitle, fin[]}]`. `max_map` = which Lift Tracker lift each %-key (`clean`, `bench`, `squat`, `dl`, `ohp`) reads from, plus `window` and `overrides[athleteId][key]` (entered maxes, which win). `archived_at` hides from the list and the tablets, but still counts in Periodization |
 | `workout_sessions` (v5.13.0) | one row per athlete × day done × program day: `session_date` (Central), `program_id`, `day_id`, `planned_date`, `sets` (which logged lift_logs belong to which set), `done` (checked-off work), `items_done` / `items_total`, start/finish, minutes, RPE. Unique `(athlete_id, session_date, day_id)`. Shown in Periodization: completed vs prescribed, and a Completed workouts table (v5.14.0) |
+| `gps_sessions` (v5.16.7, db/020) | Titan GPS for football: one row per athlete per day (`session_date`), `distance_yd`, `top_speed_mph`, `accel_count`, `decel_count`, `high_speed_yd`, `personal_band_yd`. Unique `(athlete_id, session_date)`; an upload replaces a day |
+| `shared_settings` (v5.16.6, db/019) | `key` + `value` JSON, read and written by every device: `lift_types`, `sesoi`, `gps_game_days` |
 | `coaches` | access control (approved coaches only) |
 | `alert_status`, `plyomat_sync_state`, `app_errors` | |
 
@@ -306,7 +308,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
    per-week planned intensity (hollow dot), actual intensity from logged sets ÷ max, or time
    under tension for capacity blocks. Waiting on the owner's choice.
 2. Optional: split front and back squat in the Periodization main lifts (offered, not asked).
-3. Older open items are in `docs/HANDOFF.md` §168 (Next up): leaked-password protection and
+3. Older open items are in `docs/HANDOFF.md` §169 (Next up): leaked-password protection and
    a "Forgot password" link, grades for athletes missing them, the Cheer & Dance jump
    technique, PPS/RSI test types, and a nicer Vercel domain.
 4. Sustainability: deactivate Supabase's legacy anon key now that the publishable key is in
@@ -327,13 +329,14 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
 - **Backups (free, v5.16.1):** Settings > Offline data recovery > Download full backup
   (monthly, kept outside the app; on an iPad it saves through the share sheet), and nightly
   snapshots in `backups.snapshots` (`db/018_nightly_snapshots.sql`;
-  `backups.restore_missing('<date>')` puts back deleted rows; applied 2026-11-13). The
+  `backups.restore_missing('<date>')` puts back deleted rows; applied 2026-11-13; includes
+  `gps_sessions` since db/020). `shared_settings` is in neither backup yet (owner decision, §169). The
   owner pays for nothing: don't propose paid plans or services.
 - Rack iPads run the PWA in Lift Kiosk mode. After a deploy, reload each iPad once.
 
 ## 13. Docs index
 
-- `docs/HANDOFF.md`: full change history (§1–§167) and the live Next-up list (§168).
+- `docs/HANDOFF.md`: full change history (§1–§168) and the live Next-up list (§169).
 - `docs/OPS.md`: the operations playbook (agent team, cadence, budgets, rules).
 - `.claude/agents/`: the agent role briefs (`hpd-qa`, `hpd-reliability`, `hpd-performance`,
   `hpd-reviewer`).

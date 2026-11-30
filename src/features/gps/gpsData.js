@@ -95,7 +95,7 @@ export function matchAthlete(name, athletes) {
   const exact = hits(full);
   if (exact.length === 1) return { athlete: exact[0], kind: 'exact' };
   if (exact.length > 1) return null;
-  if (/['’\-]/.test(String(name))) return null;
+  if (/['’-]/.test(String(name))) return null;
   const words = full.split(' ');
   if (words.length > 2) { const p = hits(words.slice(-2).join(' ')); if (p.length === 1) return { athlete: p[0], kind: 'partial' }; }
   return null;

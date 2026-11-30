@@ -289,7 +289,7 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
                   <th style={th}>PB</th>
                   <th style={th}>Latest</th>
                   <th style={th} title="How far the latest result is from the PB">Off PB</th>
-                  <th style={th} title="Latest result vs the athlete's usual (previous up to 10 results); a change counts only past the larger of SWC and SESOI">Vs usual</th>
+                  <th style={th} title="Latest test day's best vs the athlete's usual (the up to 10 test days before it, each day's best); a change counts only past the larger of SWC and SESOI">Vs usual</th>
                   {more && <th style={th} title="Best result in the window vs the first result in the window">Improved</th>}
                   {more && <th style={th} title="PB vs the average PB of their sport">vs Sport avg</th>}
                   {more && <th style={th}>PBs</th>}
