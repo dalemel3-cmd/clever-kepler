@@ -330,7 +330,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
   (monthly, kept outside the app; on an iPad it saves through the share sheet), and nightly
   snapshots in `backups.snapshots` (`db/018_nightly_snapshots.sql`;
   `backups.restore_missing('<date>')` puts back deleted rows; applied 2026-11-13; includes
-  `gps_sessions` since db/020; `shared_settings` is in the full backup file, and in the nightly copy once db/021 is applied). `shared_settings` is in neither backup yet (owner decision, §169). The
+  `gps_sessions` since db/020; `shared_settings` is in the full backup file, and in the nightly copy once db/021 is applied). The
   owner pays for nothing: don't propose paid plans or services.
 - Rack iPads run the PWA in Lift Kiosk mode. After a deploy, reload each iPad once.
 
