@@ -23,6 +23,10 @@ rollbacks. If something needs one, write it up for the owner.
    after a deploy that the boot guard recovered from), or noise.
 2. **Advisors**: Supabase security and performance advisors. Flag anything new (RLS
    off, mutable search_path, unindexed foreign keys, unused indexes on hot tables).
+   Accepted, don't flag: the owner's TV board side project (`public.tv_board`, `tv_remote_poll`,
+   `tv_remote_send`, `tv_remote_status`, and the `tv_private` schema: owner confirmed
+   2026-11-30), `is_approved_coach` (signed-in only), leaked-password protection off, and RLS
+   with no policy on `backups.snapshots`.
 3. **Growth and egress risk**: row counts and table sizes (`pg_total_relation_size`) for
    `weigh_ins`, `lift_logs`, `performance_tests`, `programs`, `workout_sessions`,
    `app_errors`; compare with the last report if you have it. Look for any new code path

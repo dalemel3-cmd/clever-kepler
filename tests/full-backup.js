@@ -44,14 +44,15 @@ async function route(page) {
     if (table === 'gps_sessions' && gpsTransient) return r.fulfill({ status: 503, headers: h, body: JSON.stringify({ code: 'PGRST002', message: 'Could not query the database for the schema cache. Retrying.' }) });
     const rows = db[table];
     if (rows && m === 'HEAD') return r.fulfill({ status: 200, headers: { ...h, 'content-range': rows.length ? `0-0/${rows.length}` : `*/0` }, body: '' });
-    if (rows && m === 'GET' && /select=\*/.test(url) && /order=id\.asc/.test(url)) {
+    if (rows && m === 'GET' && /select=\*/.test(url) && /order=(id|key)\.asc/.test(url)) {
+      const kc = /order=key\.asc/.test(url) ? 'key' : 'id';
       backupGets.push(url);
       if (broken === table) return r.fulfill({ status: 500, headers: h, body: JSON.stringify({ message: 'boom' }) });
-      const after = (url.match(/id=gt\.([0-9a-f-]+)/) || [])[1] || '';
+      const after = (url.match(new RegExp(`${kc}=gt\\.([^&]+)`)) || [])[1] || '';
       const lim = Math.min(Number((url.match(/limit=(\d+)/) || [])[1] || 1000), 1000);
-      let all = [...rows].sort((a, b) => (a.id < b.id ? -1 : 1));
+      let all = [...rows].sort((a, b) => (a[kc] < b[kc] ? -1 : 1));
       if (table === 'weigh_ins' && shortBy) all = all.slice(0, all.length - shortBy);
-      const body = JSON.stringify(all.filter(x => x.id > after).slice(0, lim));
+      const body = JSON.stringify(all.filter(x => x[kc] > after).slice(0, lim));
       if (table === 'weigh_ins' && changeMidway && !after) {
         // After page 1 went out: one check-in from page 1 is deleted and a new one is logged.
         db.weigh_ins = db.weigh_ins.filter(x => x.id !== uuid(10010));
@@ -126,10 +127,11 @@ async function route(page) {
 
   // v5.16.7: GPS sessions are in the backup once the table exists, and a backup still works before it does.
   await page.evaluate(() => window.__hpdFetchBrake.reset());
-  db = fresh(); db.gps_sessions = [{ id: uuid(800), athlete_id: uuid(1), session_date: '2026-11-17', distance_yd: 5000 }, { id: uuid(801), athlete_id: uuid(2), session_date: '2026-11-17', distance_yd: 4000 }];
+  db = fresh(); db.shared_settings = [{ key: 'lift_types', value: ['Bench'] }, { key: 'sesoi', value: { distance_yd: 300 } }]; db.gps_sessions = [{ id: uuid(800), athlete_id: uuid(1), session_date: '2026-11-17', distance_yd: 5000 }, { id: uuid(801), athlete_id: uuid(2), session_date: '2026-11-17', distance_yd: 4000 }];
   const [dlG] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), button.click()]);
   const withGps = JSON.parse(fs.readFileSync(await dlG.path(), 'utf8'));
   check('GPS sessions are in the backup with their count', withGps.tables.gps_sessions?.length === 2 && withGps.counts.gps_sessions === 2);
+  check('shared settings (keyed by name, not id) are in the backup', withGps.tables.shared_settings?.length === 2 && withGps.tables.shared_settings.some(r => r.key === 'sesoi'), JSON.stringify(withGps.counts));
   await page.waitForTimeout(400); await page.evaluate(() => window.__hpdFetchBrake.reset());
   gpsMissing = true; db = fresh();
   const [dlM] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), button.click()]);

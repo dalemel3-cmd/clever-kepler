@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v5.17.3, 2026-11-30**. Read this whole file before
+Current as of **v5.17.4, 2026-11-30**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -131,7 +131,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§168**, and **§169 is Next up**.
+   numbered section is currently **§169**, and **§170 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -308,7 +308,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
    per-week planned intensity (hollow dot), actual intensity from logged sets ÷ max, or time
    under tension for capacity blocks. Waiting on the owner's choice.
 2. Optional: split front and back squat in the Periodization main lifts (offered, not asked).
-3. Older open items are in `docs/HANDOFF.md` §169 (Next up): leaked-password protection and
+3. Older open items are in `docs/HANDOFF.md` §170 (Next up): leaked-password protection and
    a "Forgot password" link, grades for athletes missing them, the Cheer & Dance jump
    technique, PPS/RSI test types, and a nicer Vercel domain.
 4. Sustainability: deactivate Supabase's legacy anon key now that the publishable key is in
@@ -330,13 +330,13 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
   (monthly, kept outside the app; on an iPad it saves through the share sheet), and nightly
   snapshots in `backups.snapshots` (`db/018_nightly_snapshots.sql`;
   `backups.restore_missing('<date>')` puts back deleted rows; applied 2026-11-13; includes
-  `gps_sessions` since db/020). `shared_settings` is in neither backup yet (owner decision, §169). The
+  `gps_sessions` since db/020; `shared_settings` is in the full backup file, and in the nightly copy once db/021 is applied). `shared_settings` is in neither backup yet (owner decision, §169). The
   owner pays for nothing: don't propose paid plans or services.
 - Rack iPads run the PWA in Lift Kiosk mode. After a deploy, reload each iPad once.
 
 ## 13. Docs index
 
-- `docs/HANDOFF.md`: full change history (§1–§168) and the live Next-up list (§169).
+- `docs/HANDOFF.md`: full change history (§1–§169) and the live Next-up list (§170).
 - `docs/OPS.md`: the operations playbook (agent team, cadence, budgets, rules).
 - `.claude/agents/`: the agent role briefs (`hpd-qa`, `hpd-reliability`, `hpd-performance`,
   `hpd-reviewer`).

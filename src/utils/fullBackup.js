@@ -7,26 +7,29 @@ import { supabase } from '../supabaseClient';
 import { allowFetch } from './fetchBrake';
 import { getCentralDateString } from './athleteData';
 
-export const BACKUP_TABLES = ['athletes', 'weigh_ins', 'lift_logs', 'performance_tests', 'programs', 'workout_sessions', 'alert_status', 'gps_sessions'];
+export const BACKUP_TABLES = ['athletes', 'weigh_ins', 'lift_logs', 'performance_tests', 'programs', 'workout_sessions', 'alert_status', 'gps_sessions', 'shared_settings'];
+// Tables whose primary key isn't `id` (v5.17.4): paged and counted by this column instead.
+const KEY_OF = { shared_settings: 'key' };
 // Tables added later: left out of the file (not an error) while the database doesn't have them yet.
-const OPTIONAL = new Set(['gps_sessions']);
+const OPTIONAL = new Set(['gps_sessions', 'shared_settings']);
 export const LAST_BACKUP_KEY = 'hpd_last_full_backup_at';
-const LABEL = { athletes: 'athletes', weigh_ins: 'check-ins', lift_logs: 'lifts', performance_tests: 'tests', programs: 'programs', workout_sessions: 'workout sessions', alert_status: 'alert notes', gps_sessions: 'GPS sessions' };
+const LABEL = { athletes: 'athletes', weigh_ins: 'check-ins', lift_logs: 'lifts', performance_tests: 'tests', programs: 'programs', workout_sessions: 'workout sessions', alert_status: 'alert notes', gps_sessions: 'GPS sessions', shared_settings: 'shared settings' };
 const PAGE = 1000; // Supabase sends at most 1,000 rows a request
 
 // Every row of one table, a page at a time by id. Not by position: a check-in added or
 // deleted while this runs would shift the pages, and a row could be skipped unnoticed.
 async function readTable(table) {
   const rows = [];
+  const col = KEY_OF[table] || 'id';
   let last = null;
   for (let p = 0; p < 500; p++) {
-    let q = supabase.from(table).select('*').order('id').limit(PAGE);
-    if (last != null) q = q.gt('id', last);
+    let q = supabase.from(table).select('*').order(col).limit(PAGE);
+    if (last != null) q = q.gt(col, last);
     const { data, error } = await q;
     if (error || !Array.isArray(data)) return null;
     rows.push(...data);
     if (data.length < PAGE) return rows;
-    last = data[data.length - 1].id;
+    last = data[data.length - 1][col];
   }
   return null; // past 500,000 rows: more than this should vouch for
 }
@@ -36,7 +39,7 @@ export async function buildFullBackup({ appVersion = '' } = {}) {
   if (!allowFetch('full-backup', { max: 4, windowMs: 60000 })) return { error: 'Too many tries in a minute. Wait a minute and try again.' };
   const tables = {}, counts = {};
   for (const t of BACKUP_TABLES) {
-    const head = await supabase.from(t).select('id', { count: 'exact', head: true });
+    const head = await supabase.from(t).select(KEY_OF[t] || 'id', { count: 'exact', head: true });
     if (OPTIONAL.has(t) && head.error && /^(PGRST205|42P01)$/.test(String(head.error.code))) continue;
     if (head.error || head.count == null) return { error: `Couldn't read the ${LABEL[t]}. Nothing was saved; try again.` };
     const rows = await readTable(t);

@@ -4955,7 +4955,26 @@ v5.17.3".
 - Tests: `tests/gps.js` (41: one download per visit window, no id in the select),
   `tests/shared-lift-types.js` (12: a half-typed setting is not stored).
 
-## 169. Next up
+## 169. Owner answers to the weekly review (v5.17.4)
+
+Answers 2026-11-30: (1) the tv_remote_* functions and tv_private schema are the owner's TV board
+project; (2) back up shared settings "if you think it's best"; (3) narrow the SQL allow rule "if
+you think it's best"; (4) asked what the model-name line in commits is (pending).
+
+- **TV project accepted:** `.claude/agents/hpd-reliability.md` lists `tv_board`, `tv_remote_*`
+  and `tv_private` (and the other accepted advisor items) so weekly reviews stop flagging them.
+- **Full backup file includes `shared_settings`** (`fullBackup.js`; that table's key is `key`,
+  not `id`, so it is paged and counted by `key`).
+- **`db/021_backup_shared_settings.sql` (NOT applied):** adds `shared_settings` to the nightly
+  copy and to `backups.restore_missing` (puts back a deleted key, leaves existing ones). Tested on
+  a local Postgres (applied twice, snapshot, restore of a deleted key). The apply on 11/30 was
+  declined at the approval prompt; it waits for the owner.
+- **SQL allow rule narrowed:** `.claude/settings.json` no longer pre-approves
+  `mcp__Supabase__execute_sql` (it can write); logs, advisors and the table list stay allowed. The
+  daily error check's query asks for approval again.
+- Tests: `tests/full-backup.js` (22).
+
+## 170. Next up
 
 **From the 2026-11-11 audit, most useful first:**
 1. **Backups, what is left:** the nightly snapshots are on (11/13). The owner downloads a
