@@ -26,7 +26,9 @@ with the reasoning); `VERSIONING.md` has one row per release.
    a saved row over re-downloading a table.
 6. **No secrets in the repo.** The app uses Supabase's *publishable* key, which is built into
    `src/supabaseClient.js`; that's intended. Never commit `.env` or a service-role key.
-7. **No AI model names or identifiers in code, docs or commits.**
+7. **No AI model names or identifiers in code or docs.** Commits end with the attribution
+   trailer (`Co-Authored-By: Claude … <noreply@anthropic.com>` and `Claude-Session: …`): the
+   owner chose to keep it (2026-11-30). Nowhere else.
 
 ---
 
@@ -330,7 +332,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
   (monthly, kept outside the app; on an iPad it saves through the share sheet), and nightly
   snapshots in `backups.snapshots` (`db/018_nightly_snapshots.sql`;
   `backups.restore_missing('<date>')` puts back deleted rows; applied 2026-11-13; includes
-  `gps_sessions` since db/020; `shared_settings` is in the full backup file, and in the nightly copy once db/021 is applied). The
+  `gps_sessions` since db/020; `shared_settings` is in the full backup file and, since db/021 (applied 2026-11-30), the nightly copy). The
   owner pays for nothing: don't propose paid plans or services.
 - Rack iPads run the PWA in Lift Kiosk mode. After a deploy, reload each iPad once.
 
