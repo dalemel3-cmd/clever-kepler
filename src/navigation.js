@@ -11,6 +11,9 @@ export const NAV_GROUPS = [
   { id: 'log', label: 'Log', icon: 'touch_app', screens: [
     { screen: 'entry', label: 'Weigh-In & RPE' },
     { screen: 'lifts', label: 'Lifts', requires: 'enableLiftTracker' },
+  ] },
+  // v5.17.5: Programs is its own tab (it was under Log). Hidden with the Lift Tracker.
+  { id: 'programs', label: 'Programs', icon: 'fitness_center', requires: 'enableLiftTracker', screens: [
     { screen: 'programs', label: 'Programs', requires: 'enableLiftTracker' },
   ] },
   { id: 'teams', label: 'Teams', icon: 'group', screens: [
@@ -29,6 +32,9 @@ export const NAV_GROUPS = [
     { screen: 'settings', label: 'Settings' },
   ] },
 ];
+
+// Groups shown in the sidebar / bottom nav, honoring a group's own feature flag.
+export const visibleGroups = (settings = {}) => NAV_GROUPS.filter(g => !g.requires || settings[g.requires]);
 
 // Screens reachable in a group, honoring feature flags (e.g. the Lift Tracker toggle).
 export const groupScreens = (group, settings = {}) =>

@@ -1,8 +1,8 @@
 import React from 'react';
 import { APP_VERSION } from '../utils/athleteData';
-import { NAV_GROUPS, groupForScreen } from '../navigation';
+import { NAV_GROUPS, groupForScreen, visibleGroups } from '../navigation';
 
-export function AppSidebar({ cloudStatus, organizationName, screen, setScreen, getDailyAlerts, coachName, coachInitials, collapsed, onToggleCollapsed, onActivateKioskMode }) {
+export function AppSidebar({ cloudStatus, organizationName, screen, setScreen, getDailyAlerts, coachName, coachInitials, collapsed, onToggleCollapsed, enableLiftTracker, onActivateKioskMode }) {
   const handleNav = (newScreen) => (e) => {
     e.preventDefault();
     setScreen(newScreen);
@@ -68,7 +68,7 @@ export function AppSidebar({ cloudStatus, organizationName, screen, setScreen, g
         </div>
         <div className={`${collapsed ? 'px-space-sm' : 'px-space-md'} pt-space-lg flex flex-col gap-space-md`}>
           <nav className="flex flex-col gap-1">
-            {NAV_GROUPS.map(g => navItem(g.id, g.icon, g.label, g.id === 'today' ? alertsBadge : null))}
+            {visibleGroups({ enableLiftTracker }).map(g => navItem(g.id, g.icon, g.label, g.id === 'today' ? alertsBadge : null))}
           </nav>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Plus, Trash2, Copy, Printer, ChevronUp, ChevronDown, Save, Archive, Search, FileDown, FileUp, ChartColumn, Download } from 'lucide-react';
+import { Plus, Trash2, Copy, Printer, ChevronUp, ChevronDown, Save, Archive, Search, FileDown, FileUp, ChartColumn, Download, ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { usePrograms } from './usePrograms';
-import { MAX_KEYS, MAX_WINDOWS, copyProgram, newBlock, newDay, newProgram, newSet, nextCode, sampleProgram } from './programData';
+import { MAX_KEYS, MAX_WINDOWS, copyProgram, isBarbell, maxesFor, newBlock, newDay, newProgram, newSet, nextCode, sampleProgram, setWeight } from './programData';
 import { parseCsv, rowsToPrograms, programsToRows, templateCsv, toCsv } from './programCsv';
 import { isGrid, parseGrid, gridTemplateCsv } from './programGrid';
 import { isWeekCard, parseWeekCard } from './programWeekCard';
@@ -12,7 +12,7 @@ const PeriodizationPanel = React.lazy(() => import('./PeriodizationPanel'));
 const loadWeightRoomCard = () => import('./WeightRoomCard');
 const WeightRoomCard = React.lazy(loadWeightRoomCard);
 
-// Log > Programs: build a week of training (2-4 sessions) and print Weight Room Cards
+// Programs (its own tab since v5.17.5): build a week of training (2-4 sessions) and print Weight Room Cards
 // with working weights from each athlete's maxes (docs/HANDOFF.md §120).
 const card = { padding: '18px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '12px' };
 const lbl = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };
@@ -21,6 +21,8 @@ const small = { ...inp, height: '34px', fontSize: '13px', padding: '0 8px' };
 const opt = { background: 'var(--navy-900)', color: 'var(--color-text)' };
 const btn = (primary) => ({ height: '40px', padding: '0 14px', borderRadius: '10px', fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', border: primary ? 'none' : '1px solid rgba(255,255,255,0.18)', background: primary ? 'var(--color-accent)' : 'transparent', color: primary ? '#030a14' : 'var(--color-text)' });
 const iconBtn = { width: '30px', height: '30px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer' };
+const menuItem = { ...btn(false), border: 'none', height: 'auto', minHeight: '44px', padding: '8px 10px', flexDirection: 'column', alignItems: 'flex-start', textTransform: 'none', gap: '2px' };
+const menuRow = { ...btn(false), border: 'none', justifyContent: 'flex-start', textTransform: 'none', fontWeight: 700, width: '100%' };
 const lines = (arr) => (arr || []).join('\n');
 const toLines = (s) => s.split('\n').map(x => x.trim()).filter(Boolean);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -37,103 +39,216 @@ function Field({ label, children, grow }) {
   return <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: grow ? '1 1 200px' : '0 1 auto', minWidth: 0 }}><span style={lbl}>{label}</span>{children}</label>;
 }
 
-const BlockEditor = React.memo(function BlockEditor({ b, idx, onChangeIdx, onMoveIdx, onDeleteIdx, canUp, canDown }) {
-  const set = (k, v) => onChangeIdx(idx, { ...b, [k]: v });
+// v5.17.5 week builder (docs/HANDOFF.md §170): a computer gets the days side by side with
+// an editing panel on the right; an iPad or phone (touch screen, or a narrow window) gets
+// one day at a time and the editor as a sheet from the bottom.
+const DESK_QUERY = '(min-width: 900px) and (pointer: fine)';
+function useDeskLayout() {
+  const get = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(DESK_QUERY).matches : true);
+  const [desk, setDesk] = React.useState(get);
+  React.useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const mq = window.matchMedia(DESK_QUERY);
+    const on = () => setDesk(mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  return desk;
+}
+
+// "4 × 6 @ 70%" for a card: runs of identical sets are grouped; a typed prescription
+// ("3x 8 ea") shows as written.
+const loadText = (s) => (Number(s.lb) > 0 ? `${s.lb} lb` : Number(s.pct) > 0 ? `${s.pct}%` : '');
+function rxSummary(b) {
+  if (!b.sets?.length) return String(b.rx || '').trim();
+  const runs = [];
+  for (const s of b.sets) {
+    const key = `${s.reps}|${loadText(s)}`;
+    const last = runs[runs.length - 1];
+    if (last && last.key === key) last.n += 1; else runs.push({ key, n: 1, reps: s.reps, load: loadText(s) });
+  }
+  return runs.map(r => `${r.n > 1 ? `${r.n} × ` : ''}${r.reps || '?'}${r.load ? ` @ ${r.load}` : ''}`).join(', ');
+}
+
+const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo, idx }) {
+  const rx = rxSummary(b);
+  return (
+    <button type="button" data-testid="pb-block" aria-pressed={active} aria-label={`Day ${dayNo} exercise ${idx + 1}: ${b.name || 'new exercise'}`} onClick={onPick}
+      style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}` }}>
+      <span style={{ display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: 0 }}>
+        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent)', minWidth: '20px' }}>{b.code}</span>
+        <span style={{ fontWeight: 700, fontSize: '14px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: b.name ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{b.name || 'New exercise'}</span>
+      </span>
+      <span style={{ fontSize: '13px', color: rx ? 'var(--color-text)' : 'var(--color-text-muted)', paddingLeft: '28px', opacity: 0.85 }}>{rx || 'Tap to add sets'}</span>
+      {b.note && <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', paddingLeft: '28px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.note}</span>}
+    </button>
+  );
+});
+
+const chip = { textAlign: 'left', padding: '8px 10px', borderRadius: '8px', border: '1px dashed rgba(255,255,255,0.2)', background: 'transparent', color: 'var(--color-text-muted)', fontSize: '12px', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+
+const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeDay, onDeleteDay, canDelete }) {
+  const dRef = React.useRef(d);
+  dRef.current = d;
+  const set = (k, v) => onChangeDay(i, { ...dRef.current, [k]: v });
+  const last = d.blocks[d.blocks.length - 1];
+  const add = (group) => {
+    const code = last ? nextCode(last.code, group) : '1a';
+    onChangeDay(i, { ...dRef.current, blocks: [...dRef.current.blocks, newBlock(code)] });
+    onSelect({ d: i, b: d.blocks.length, fresh: true });
+  };
+  const warmCount = (d.warm || []).filter(Boolean).length;
+  const finCount = (d.fin || []).filter(Boolean).length;
+  return (
+    <section data-testid="pb-day" data-day={i} aria-label={`Day ${i + 1}`} className="card-glass" style={{ ...card, padding: '14px', gap: '8px', minWidth: 0 }}>
+      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+        <span style={{ ...lbl, color: 'var(--color-accent)' }}>Day {i + 1}</span>
+        <input type="date" className="input-glass" style={{ ...small, height: '30px', fontSize: '12px', flex: 1 }} value={d.date} onChange={e => set('date', e.target.value)} aria-label={`Day ${i + 1} date`} />
+        {canDelete && <button type="button" style={iconBtn} onClick={() => onDeleteDay(i)} aria-label={`Remove day ${i + 1}`} title="Remove day"><Trash2 size={14} /></button>}
+      </div>
+      <input className="input-glass" style={{ ...inp, fontWeight: 700, fontSize: '15px' }} value={d.focus} placeholder="Focus, e.g. Lower + Power" onChange={e => set('focus', e.target.value)} aria-label={`Day ${i + 1} focus`} />
+      <button type="button" data-testid="pb-warm-chip" style={{ ...chip, ...(sel?.d === i && sel.part === 'day' ? { borderColor: 'var(--color-accent)', color: 'var(--color-text)' } : {}) }} onClick={() => onSelect({ d: i, part: 'day' })}>
+        {d.warmTitle || 'Warm-up'}{warmCount ? ` · ${warmCount}` : ' · add'}
+      </button>
+      {d.blocks.map((b, j) => (
+        <ExerciseCard key={b.id || j} b={b} idx={j} dayNo={i + 1} active={sel?.d === i && sel.b === j} onPick={() => onSelect({ d: i, b: j })} />
+      ))}
+      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+        <button type="button" data-testid="pb-add-ex" style={{ ...btn(false), height: '36px', fontSize: '12px', flex: '1 1 auto', borderStyle: 'dashed', color: 'var(--color-accent)' }} onClick={() => add(false)}><Plus size={14} /> Exercise {last ? nextCode(last.code) : '1a'}</button>
+        <button type="button" data-testid="pb-add-group" style={{ ...btn(false), height: '36px', fontSize: '12px', borderStyle: 'dashed' }} onClick={() => add(true)} title="Start the next group (2a, 3a...)"><Plus size={14} /> Group {last ? nextCode(last.code, true) : '1a'}</button>
+      </div>
+      <button type="button" style={{ ...chip, ...(sel?.d === i && sel.part === 'day' ? { borderColor: 'var(--color-accent)', color: 'var(--color-text)' } : {}) }} onClick={() => onSelect({ d: i, part: 'day' })}>
+        {d.finTitle || 'Finisher'}{finCount ? ` · ${finCount}` : ' · add'}
+      </button>
+    </section>
+  );
+});
+
+// The editor for one exercise (side panel on a computer, bottom sheet on a tablet).
+function ExerciseEditor({ b, fresh, dayNo, idx, count, onChange, onMove, onDelete, exampleMax }) {
+  const set = (k, v) => onChange({ ...b, [k]: v });
   const loaded = b.sets?.length > 0;
   const setRow = (i, k, v) => set('sets', b.sets.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
   // A set takes a % of max or a manual weight (v5.15.1); typing one clears the other.
   const setLoad = (i, k, v) => set('sets', b.sets.map((s, j) => (j === i ? { ...s, [k]: v, ...(v ? { [k === 'pct' ? 'lb' : 'pct']: '' } : {}) } : s)));
   const manualNoLift = !b.maxKey && (b.sets || []).some(s => Number(s.lb) > 0);
+  const ex = b.maxKey ? exampleMax(b.maxKey) : null;
+  const barbell = isBarbell(b);
+  // A move to the top or bottom disables the button just pressed: keep focus on the other.
+  const upRef = React.useRef(null), downRef = React.useRef(null);
+  React.useEffect(() => {
+    const a = document.activeElement;
+    if (a && a !== document.body && !a.disabled) return;
+    if (a?.disabled || a === document.body) (idx === 0 ? downRef : upRef).current?.focus();
+  }, [idx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cols = `24px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)${ex ? ' 56px' : ''} 30px`;
   return (
-    <div data-testid="pb-block" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <Field label="Code"><input className="input-glass" style={{ ...small, width: '56px' }} value={b.code} onChange={e => set('code', e.target.value.slice(0, 4))} aria-label="Block code" /></Field>
-        <Field label="Exercise" grow><input className="input-glass" style={small} value={b.name} placeholder="e.g. Barbell Back Squat" onChange={e => set('name', e.target.value)} aria-label="Exercise name" /></Field>
-        <Field label="Note" grow><input className="input-glass" style={small} value={b.note} placeholder="optional" onChange={e => set('note', e.target.value)} aria-label="Exercise note" /></Field>
-        <Field label="% of max">
-          <select className="input-glass" style={{ ...small, width: '96px' }} value={b.maxKey} onChange={e => set('maxKey', e.target.value)} aria-label="Percent of which max">
-            <option value="" style={opt}>None</option>
-            {MAX_KEYS.map(([k, l]) => <option key={k} value={k} style={opt}>{l}</option>)}
-          </select>
-        </Field>
-        <Field label="Velocity (m/s)"><input className="input-glass" style={{ ...small, width: '96px' }} value={b.velocity} placeholder=".55–.65" onChange={e => set('velocity', e.target.value)} aria-label="Velocity target" /></Field>
+    <div data-testid="pb-editor" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <span style={{ ...lbl, color: 'var(--color-accent)' }}>Day {dayNo} · exercise {idx + 1} of {count}</span>
         <div style={{ display: 'flex', gap: '4px', marginLeft: 'auto' }}>
-          <button type="button" style={iconBtn} disabled={!canUp} onClick={() => onMoveIdx(idx, -1)} aria-label="Move exercise up"><ChevronUp size={16} /></button>
-          <button type="button" style={iconBtn} disabled={!canDown} onClick={() => onMoveIdx(idx, 1)} aria-label="Move exercise down"><ChevronDown size={16} /></button>
-          <button type="button" style={iconBtn} onClick={() => onDeleteIdx(idx)} aria-label="Delete exercise"><Trash2 size={15} /></button>
+          <button type="button" ref={upRef} style={iconBtn} disabled={idx === 0} onClick={() => onMove(-1)} aria-label="Move exercise up"><ChevronUp size={16} /></button>
+          <button type="button" ref={downRef} style={iconBtn} disabled={idx >= count - 1} onClick={() => onMove(1)} aria-label="Move exercise down"><ChevronDown size={16} /></button>
+          <button type="button" style={iconBtn} onClick={onDelete} aria-label="Delete exercise"><Trash2 size={15} /></button>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <span style={lbl}>Prescription</span>
-        <button type="button" data-testid="pb-mode-rx" onClick={() => onChangeIdx(idx, { ...b, sets: [] })} style={{ ...btn(!loaded), height: '30px', fontSize: '11px' }}>Sets × reps text</button>
-        <button type="button" data-testid="pb-mode-sets" onClick={() => onChangeIdx(idx, { ...b, sets: b.sets?.length ? b.sets : [newSet('5', b.maxKey ? '70' : '', '')] })} style={{ ...btn(loaded), height: '30px', fontSize: '11px' }}>Set by set</button>
-        {!loaded && <input className="input-glass" data-testid="pb-rx" style={{ ...small, flex: '1 1 160px' }} value={b.rx} placeholder="e.g. 3x 8 ea" onChange={e => set('rx', e.target.value)} aria-label="Sets and reps" />}
+      <div style={{ display: 'flex', gap: '8px' }}>
+        <Field label="Code"><input className="input-glass" style={{ ...inp, width: '60px' }} value={b.code} onChange={e => set('code', e.target.value.slice(0, 4))} aria-label="Block code" /></Field>
+        <Field label="Exercise" grow><input className="input-glass" style={{ ...inp, fontWeight: 700 }} value={b.name} placeholder="e.g. Front Squat" onChange={e => set('name', e.target.value)} aria-label="Exercise name" autoFocus={fresh && !b.name} /></Field>
       </div>
+      <Field label="Weights from">
+        <select className="input-glass" style={inp} value={b.maxKey} onChange={e => set('maxKey', e.target.value)} aria-label="Percent of which max">
+          <option value="" style={opt}>No % (reps, a weight or a time)</option>
+          {MAX_KEYS.map(([k, l]) => <option key={k} value={k} style={opt}>% of {l} max</option>)}
+        </select>
+      </Field>
+      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" data-testid="pb-mode-sets" aria-pressed={loaded} onClick={() => onChange({ ...b, sets: b.sets?.length ? b.sets : [newSet('5', b.maxKey ? '70' : '', '')] })} style={{ ...btn(loaded), height: '32px', fontSize: '11px' }}>Set by set</button>
+        <button type="button" data-testid="pb-mode-rx" aria-pressed={!loaded} onClick={() => onChange({ ...b, sets: [] })} style={{ ...btn(!loaded), height: '32px', fontSize: '11px' }}>Type it (3x 8 ea)</button>
+      </div>
+      {!loaded && <input className="input-glass" data-testid="pb-rx" style={inp} value={b.rx} placeholder="e.g. 3x 8 ea" onChange={e => set('rx', e.target.value)} aria-label="Sets and reps" />}
       {loaded && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '24px 64px 56px 60px 64px 30px', gap: '5px', ...lbl, fontSize: '10px' }}><span>#</span><span>Reps</span><span>% max</span><span>or lb</span><span>Tempo</span><span /></div>
+          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '5px', ...lbl, fontSize: '10px' }}><span>#</span><span>Reps</span><span>% max</span><span>or lb</span><span>Tempo</span>{ex && <span title={`An athlete with a ${ex} lb max`}>e.g.</span>}<span /></div>
           {b.sets.map((s, i) => (
-            <div key={i} data-testid="pb-set" style={{ display: 'grid', gridTemplateColumns: '24px 64px 56px 60px 64px 30px', gap: '5px', alignItems: 'center' }}>
+            <div key={i} data-testid="pb-set" style={{ display: 'grid', gridTemplateColumns: cols, gap: '5px', alignItems: 'center' }}>
               <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{i + 1}</span>
               <input className="input-glass" style={small} value={s.reps} onChange={e => setRow(i, 'reps', e.target.value)} aria-label={`Set ${i + 1} reps`} />
               <input className="input-glass" style={small} inputMode="decimal" value={s.pct} placeholder="%" onChange={e => setLoad(i, 'pct', e.target.value.replace(/[^0-9.]/g, ''))} aria-label={`Set ${i + 1} percent`} />
               <input className="input-glass" data-testid="pb-lb" style={small} inputMode="decimal" value={s.lb || ''} placeholder="lb" onChange={e => setLoad(i, 'lb', e.target.value.replace(/[^0-9.]/g, ''))} aria-label={`Set ${i + 1} weight (lb)`} />
               <input className="input-glass" style={small} value={s.tempo} placeholder="X2X" onChange={e => setRow(i, 'tempo', e.target.value.toUpperCase())} aria-label={`Set ${i + 1} tempo`} />
+              {ex && <span data-testid="pb-example" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{setWeight(s, ex, { barbell }) || ''}</span>}
               <button type="button" style={iconBtn} onClick={() => set('sets', b.sets.filter((_, j) => j !== i))} aria-label={`Remove set ${i + 1}`}><Trash2 size={14} /></button>
             </div>
           ))}
-          <button type="button" data-testid="pb-add-set" onClick={() => { const last = b.sets[b.sets.length - 1] || {}; set('sets', [...b.sets, newSet(last.reps || '5', last.pct || '', last.tempo || '', last.lb || '')]); }} style={{ ...btn(false), height: '30px', fontSize: '11px', alignSelf: 'flex-start' }}><Plus size={14} /> Set</button>
-          {manualNoLift && <div data-testid="pb-lb-hint" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>These weights show on the tablets. Pick the lift in "% of max" so athletes can adjust the weight and log it to Lift Tracker; otherwise they just check the set off.</div>}
+          <button type="button" data-testid="pb-add-set" onClick={() => { const last = b.sets[b.sets.length - 1] || {}; set('sets', [...b.sets, newSet(last.reps || '5', last.pct || '', last.tempo || '', last.lb || '')]); }} style={{ ...btn(false), height: '32px', fontSize: '11px', alignSelf: 'flex-start' }}><Plus size={14} /> Set</button>
+          {ex && <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>"e.g." is the weight for a typical athlete on this team ({ex} lb max). Each athlete gets their own on the cards and tablets.</div>}
+          {manualNoLift && <div data-testid="pb-lb-hint" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>These weights show on the tablets. Pick the lift in "Weights from" so athletes can adjust the weight and log it to Lift Tracker; otherwise they just check the set off.</div>}
+        </div>
+      )}
+      <Field label="Coaching cue (shows on cards and tablets)"><input className="input-glass" style={inp} value={b.note} placeholder="optional" onChange={e => set('note', e.target.value)} aria-label="Exercise note" /></Field>
+      <details>
+        <summary style={{ cursor: 'pointer', fontSize: '12px', color: 'var(--color-text-muted)' }}>Velocity target</summary>
+        <div style={{ marginTop: '8px' }}><Field label="Velocity (m/s)"><input className="input-glass" style={{ ...inp, width: '140px' }} value={b.velocity} placeholder=".55–.65" onChange={e => set('velocity', e.target.value)} aria-label="Velocity target" /></Field></div>
+      </details>
+    </div>
+  );
+}
+
+// Warm-up and finisher for one day.
+function DayExtrasEditor({ d, i, onChangeDay }) {
+  const set = (k, v) => onChangeDay(i, { ...d, [k]: v });
+  return (
+    <div data-testid="pb-day-editor" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <span style={{ ...lbl, color: 'var(--color-accent)' }}>Day {i + 1} · warm-up and finisher</span>
+      <Field label="Warm-up title"><input className="input-glass" style={inp} value={d.warmTitle} onChange={e => set('warmTitle', e.target.value)} /></Field>
+      <Field label="Warm-up (one per line)"><textarea className="input-glass" rows={5} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.warm)} onChange={e => set('warm', e.target.value.split('\n'))} onBlur={e => set('warm', toLines(e.target.value))} aria-label={`Day ${i + 1} warm-up`} /></Field>
+      <Field label="Finisher / core title"><input className="input-glass" style={inp} value={d.finTitle} onChange={e => set('finTitle', e.target.value)} /></Field>
+      <Field label="Finisher / core (one per line)"><textarea className="input-glass" rows={4} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.fin)} onChange={e => set('fin', e.target.value.split('\n'))} onBlur={e => set('fin', toLines(e.target.value))} aria-label={`Day ${i + 1} finisher`} /></Field>
+    </div>
+  );
+}
+
+// "Weights: % of each athlete's best Front Squat, Bench and Hang Clean in Lift Tracker
+// (last 6 weeks)." The dropdowns open with Change.
+function MaxSetup({ draft, liftTypes, onChange }) {
+  const [open, setOpen] = React.useState(false);
+  const mm = draft.max_map || {};
+  const used = new Set((draft.days || []).flatMap(d => (d.blocks || []).map(b => b.maxKey)).filter(Boolean));
+  const keys = MAX_KEYS.filter(([k]) => used.has(k));
+  const named = keys.map(([k, l]) => (mm[k] ? mm[k] : `${l} (not set)`));
+  const win = (MAX_WINDOWS.find(([k]) => k === (mm.window || 'all')) || MAX_WINDOWS[0])[1].toLowerCase();
+  const list = named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}` : named[0];
+  const missing = keys.some(([k]) => !mm[k]);
+  return (
+    <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: `1px solid ${missing ? 'rgba(239,68,68,0.45)' : 'rgba(255,255,255,0.1)'}`, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', fontSize: '13px' }}>
+        <span data-testid="pb-max-summary" style={{ flex: '1 1 300px' }}>
+          <b>Weights:</b> {keys.length ? <>% of each athlete's best {list} in Lift Tracker ({win}).</> : 'no exercise uses a % of a max yet.'}
+          {missing && <span style={{ color: '#f87171' }}> Pick the missing lift under Change.</span>}
+        </span>
+        <button type="button" data-testid="pb-maxes-toggle" aria-expanded={open} onClick={() => setOpen(v => !v)} style={{ background: 'none', border: 'none', color: 'var(--color-accent)', fontWeight: 700, cursor: 'pointer', fontSize: '13px' }}>{open ? 'Done' : 'Change'}</button>
+      </div>
+      {open && (
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <Field label="Max from">
+            <select data-testid="pb-window" className="input-glass" style={{ ...small, width: '150px' }} value={mm.window || 'all'} onChange={e => onChange({ ...mm, window: e.target.value })}>
+              {MAX_WINDOWS.map(([k, l]) => <option key={k} value={k} style={opt}>{l}</option>)}
+            </select>
+          </Field>
+          {MAX_KEYS.map(([k, l]) => (
+            <Field key={k} label={`${l} max uses`}>
+              <select data-testid={`pb-max-${k}`} className="input-glass" style={{ ...small, width: '150px' }} value={mm[k] || ''} onChange={e => onChange({ ...mm, [k]: e.target.value })}>
+                <option value="" style={opt}>Not used</option>
+                {liftTypes.map(t => <option key={t} value={t} style={opt}>{t}</option>)}
+              </select>
+            </Field>
+          ))}
         </div>
       )}
     </div>
   );
-});
-
-const DayEditor = React.memo(function DayEditor({ d, i, onChangeDay, onDeleteDay, canDelete }) {
-  const dRef = React.useRef(d);
-  dRef.current = d;
-  const set = (k, v) => onChangeDay(i, { ...dRef.current, [k]: v });
-  const setBlock = React.useCallback((j, nb) => {
-    const cur = dRef.current;
-    onChangeDay(i, { ...cur, blocks: cur.blocks.map((b, k) => (k === j ? nb : b)) });
-  }, [i, onChangeDay]);
-  const move = React.useCallback((j, dir) => {
-    const cur = dRef.current;
-    const arr = [...cur.blocks];
-    const t = arr[j + dir]; arr[j + dir] = arr[j]; arr[j] = t;
-    onChangeDay(i, { ...cur, blocks: arr });
-  }, [i, onChangeDay]);
-  const delBlock = React.useCallback((j) => {
-    const cur = dRef.current;
-    onChangeDay(i, { ...cur, blocks: cur.blocks.filter((_, k) => k !== j) });
-  }, [i, onChangeDay]);
-  const last = d.blocks[d.blocks.length - 1];
-  return (
-    <div data-testid="pb-day" className="card-glass" style={card}>
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '20px', textTransform: 'uppercase', alignSelf: 'center', marginRight: '6px' }}>Day {i + 1}</h3>
-        <Field label="Date"><input type="date" className="input-glass" style={inp} value={d.date} onChange={e => set('date', e.target.value)} aria-label={`Day ${i + 1} date`} /></Field>
-        <Field label="Focus" grow><input className="input-glass" style={inp} value={d.focus} placeholder="e.g. Lower + Power" onChange={e => set('focus', e.target.value)} aria-label={`Day ${i + 1} focus`} /></Field>
-        {canDelete && <button type="button" style={{ ...btn(false), marginLeft: 'auto' }} onClick={() => onDeleteDay(i)}><Trash2 size={15} /> Remove day</button>}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
-        <Field label="Pre-lift title"><input className="input-glass" style={inp} value={d.warmTitle} onChange={e => set('warmTitle', e.target.value)} /></Field>
-        <Field label="Finisher / core title"><input className="input-glass" style={inp} value={d.finTitle} onChange={e => set('finTitle', e.target.value)} /></Field>
-        <Field label="Warm-up (one per line)"><textarea className="input-glass" rows={3} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.warm)} onChange={e => set('warm', e.target.value.split('\n'))} onBlur={e => set('warm', toLines(e.target.value))} aria-label={`Day ${i + 1} warm-up`} /></Field>
-        <Field label="Finisher / core (one per line)"><textarea className="input-glass" rows={3} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.fin)} onChange={e => set('fin', e.target.value.split('\n'))} onBlur={e => set('fin', toLines(e.target.value))} aria-label={`Day ${i + 1} finisher`} /></Field>
-      </div>
-      <span style={lbl}>Exercises</span>
-      {d.blocks.map((b, j) => (
-        <BlockEditor key={b.id || j} b={b} idx={j} onChangeIdx={setBlock} onMoveIdx={move} onDeleteIdx={delBlock} canUp={j > 0} canDown={j < d.blocks.length - 1} />
-      ))}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <button type="button" data-testid="pb-add-ex" style={btn(false)} onClick={() => set('blocks', [...d.blocks, newBlock(last ? nextCode(last.code) : '1a')])}><Plus size={15} /> Exercise ({last ? nextCode(last.code) : '1a'})</button>
-        <button type="button" style={btn(false)} onClick={() => set('blocks', [...d.blocks, newBlock(last ? nextCode(last.code, true) : '1a')])}><Plus size={15} /> New group ({last ? nextCode(last.code, true) : '1a'})</button>
-      </div>
-    </div>
-  );
-});
+}
 
 export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   // Include any lift types actually logged in Lift Tracker alongside settings.liftTypes
@@ -263,123 +378,227 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   const visible = programs.filter(p => (showArchived ? p.archived_at : !p.archived_at) && (!q || [p.name, p.week_label, p.phase, p.sport].some(v => String(v || '').toLowerCase().includes(q))));
   const archivedCount = programs.filter(p => p.archived_at).length;
 
-  return (
-    <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px', borderBottom: '1px solid var(--color-border)', paddingBottom: '14px' }}>
-        <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.1em', marginBottom: '4px' }}>LOG · PROGRAMS</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>Program Builder</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>Build a training week, then print a Weight Room Card per athlete with weights from their maxes.</div>
-        </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" data-testid="pb-new" style={btn(true)} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}><Plus size={16} /> New program</button>
-          <button type="button" data-testid="pb-sample" style={btn(false)} onClick={() => { edit(sampleProgram(liftTypes)); setDirty(true); }}>Start from sample</button>
-          <div style={{ position: 'relative' }}>
-            <button type="button" data-testid="pb-template-menu" aria-expanded={tplMenu} style={btn(false)} onClick={() => setTplMenu(v => !v)} title="A spreadsheet (CSV) to plan in Excel or Google Sheets and upload"><FileDown size={16} /> Download template</button>
-            {tplMenu && (
-              <div role="menu" style={{ position: 'absolute', top: '46px', right: 0, zIndex: 30, minWidth: '260px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <button type="button" role="menuitem" data-testid="pb-template-grid" onClick={() => { setTplMenu(false); downloadCsv('hpd-program-weekly-grid.csv', gridTemplateCsv()); }} style={{ ...btn(false), border: 'none', height: 'auto', minHeight: '44px', padding: '8px 10px', flexDirection: 'column', alignItems: 'flex-start', textTransform: 'none', gap: '2px' }}><span style={{ fontWeight: 800 }}>Weekly grid</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Days down, weeks across - like a printed sheet</span></button>
-                <button type="button" role="menuitem" data-testid="pb-template" onClick={() => { setTplMenu(false); downloadTemplate(); }} style={{ ...btn(false), border: 'none', height: 'auto', minHeight: '44px', padding: '8px 10px', flexDirection: 'column', alignItems: 'flex-start', textTransform: 'none', gap: '2px' }}><span style={{ fontWeight: 800 }}>One row per set</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Every detail, easy to sort and filter</span></button>
-              </div>
-            )}
-          </div>
-          <button type="button" data-testid="pb-upload" style={btn(false)} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page"><FileUp size={16} /> Upload programs</button>
-          <input ref={fileRef} data-testid="pb-upload-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls" onChange={onFile} style={{ display: 'none' }} />
-          <button type="button" data-testid="pb-periodization" aria-pressed={showPeriod} style={btn(showPeriod)} onClick={() => setShowPeriod(v => !v)}><ChartColumn size={16} /> Periodization</button>
-        </div>
+  // Week builder state: which exercise (or a day's warm-up/finisher) is open in the
+  // editor, the More menu, and on a tablet the day being shown.
+  const desk = useDeskLayout();
+  const [sel, setSel] = React.useState(null); // { d, b } exercise, or { d, part: 'day' }
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const [activeDay, setActiveDay] = React.useState(0);
+  const sheetRef = React.useRef(null);
+  const moreRef = React.useRef(null);
+  React.useEffect(() => { setSel(null); setMoreOpen(false); setActiveDay(0); }, [draft?.id]);
+  const selDay = sel ? draft?.days?.[sel.d] : null;
+  const selBlock = selDay && sel.part !== 'day' ? selDay.blocks?.[sel.b] : null;
+  const editingDay = selDay && sel.part === 'day';
+  const changeBlock = React.useCallback((nb) => {
+    if (!sel) return;
+    setDraft(prev => prev ? { ...prev, days: prev.days.map((x, j) => (j === sel.d ? { ...x, blocks: x.blocks.map((y, k) => (k === sel.b ? nb : y)) } : x)) } : prev);
+    setDirty(true); setMsg('');
+  }, [sel]);
+  const moveBlock = (dir) => {
+    const day = draft.days[sel.d]; const arr = [...day.blocks]; const t = arr[sel.b + dir];
+    if (!t) return;
+    arr[sel.b + dir] = arr[sel.b]; arr[sel.b] = t;
+    onChangeDay(sel.d, { ...day, blocks: arr }); setSel({ d: sel.d, b: sel.b + dir });
+  };
+  const deleteBlock = () => {
+    const day = draft.days[sel.d];
+    const di = sel.d;
+    onChangeDay(di, { ...day, blocks: day.blocks.filter((_, k) => k !== sel.b) }); setSel(null);
+    // Keep keyboard focus in the day the exercise was taken out of.
+    requestAnimationFrame(() => document.querySelector(`[data-day="${di}"] [data-testid="pb-add-ex"]`)?.focus());
+  };
+  const removeDay = React.useCallback((idx) => { onDeleteDay(idx); setSel(null); setActiveDay(a => Math.max(0, Math.min(a, idx - 1))); }, [onDeleteDay]);
+  // A typical athlete's max per lift for the "e.g." column: the median best est. 1RM of
+  // the program's team (everyone when no team is set).
+  const exampleMaxes = React.useMemo(() => {
+    if (!draft) return {};
+    const roster = athletes.filter(a => !a.archived_at && (!draft.sport || (a.sport || 'General') === draft.sport))
+    const vals = {};
+    for (const a of roster) {
+      const m = maxesFor(a.id, liftLogs, draft.max_map || {}, { seasonStartDate: settings.seasonStartDate });
+      for (const [k] of MAX_KEYS) if (m[k] > 0) (vals[k] = vals[k] || []).push(m[k]);
+    }
+    const out = {};
+    for (const k of Object.keys(vals)) { const v = vals[k].sort((x, y) => x - y); out[k] = v[Math.floor((v.length - 1) / 2)]; }
+    return out;
+  }, [draft?.sport, draft?.max_map, athletes, liftLogs, settings.seasonStartDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exampleMax = React.useCallback((k) => exampleMaxes[k] || null, [exampleMaxes]);
+  const backToList = () => {
+    if (dirty && !window.confirm('Leave without saving your changes?')) return;
+    setDraft(null); setDirty(false); setMsg('');
+  };
+  const isSaved = draft && programs.some(p => p.id === draft.id);
+  const sheetOpen = !desk && !!sel && !!draft;
+  // Tablet sheet: Escape closes it, and focus moves into it when it opens.
+  React.useEffect(() => {
+    if (!sheetOpen) return undefined;
+    sheetRef.current?.focus();
+    const key = (e) => { if (e.key === 'Escape') setSel(null); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [sheetOpen]);
+  // The More menu closes on Escape or a click anywhere else.
+  React.useEffect(() => {
+    if (!moreOpen) return undefined;
+    const down = (e) => { if (!moreRef.current?.contains(e.target)) setMoreOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('mousedown', down); document.addEventListener('touchstart', down); window.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('touchstart', down); window.removeEventListener('keydown', key); };
+  }, [moreOpen]);
+
+  const header = (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px', borderBottom: '1px solid var(--color-border)', paddingBottom: '14px' }}>
+      <div>
+        <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.1em', marginBottom: '4px' }}>PROGRAMS</div>
+        <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>Program Builder</h1>
+        <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>Build a training week, then print a Weight Room Card per athlete with weights from their maxes.</div>
       </div>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <button type="button" data-testid="pb-new" style={btn(true)} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}><Plus size={16} /> New program</button>
+        <button type="button" data-testid="pb-sample" style={btn(false)} onClick={() => { edit(sampleProgram(liftTypes)); setDirty(true); }}>Start from sample</button>
+        <div style={{ position: 'relative' }}>
+          <button type="button" data-testid="pb-template-menu" aria-expanded={tplMenu} style={btn(false)} onClick={() => setTplMenu(v => !v)} title="A spreadsheet (CSV) to plan in Excel or Google Sheets and upload"><FileDown size={16} /> Download template</button>
+          {tplMenu && (
+            <div role="menu" style={{ position: 'absolute', top: '46px', right: 0, zIndex: 30, minWidth: '260px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <button type="button" role="menuitem" data-testid="pb-template-grid" onClick={() => { setTplMenu(false); downloadCsv('hpd-program-weekly-grid.csv', gridTemplateCsv()); }} style={menuItem}><span style={{ fontWeight: 800 }}>Weekly grid</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Days down, weeks across - like a printed sheet</span></button>
+              <button type="button" role="menuitem" data-testid="pb-template" onClick={() => { setTplMenu(false); downloadTemplate(); }} style={menuItem}><span style={{ fontWeight: 800 }}>One row per set</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Every detail, easy to sort and filter</span></button>
+            </div>
+          )}
+        </div>
+        <button type="button" data-testid="pb-upload" style={btn(false)} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page"><FileUp size={16} /> Upload programs</button>
+        <button type="button" data-testid="pb-periodization" aria-pressed={showPeriod} style={btn(showPeriod)} onClick={() => setShowPeriod(v => !v)}><ChartColumn size={16} /> Periodization</button>
+      </div>
+    </div>
+  );
+
+  const banners = (
+    <>
       {mode === 'local' && (
         <div data-testid="pb-local" style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(184,156,91,0.12)', border: '1px solid rgba(184,156,91,0.4)', fontSize: '13px', color: 'var(--color-text)' }}>
           The <b>programs</b> table isn't set up in Supabase yet (run <code>db/014_programs.sql</code>), so programs are only kept in this browser for now. They upload automatically the first time the app loads after it's created.
         </div>
       )}
+      {mode === 'error' && <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', fontSize: '13px' }}>Couldn't reach the server to load programs. Programs need a connection - they aren't stored on the device.</div>}
+    </>
+  );
+
+  const list = (
+    <div className="card-glass" style={card}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <span style={lbl}>{showArchived ? 'Archived' : 'Programs'}</span>
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: '1 1 240px', maxWidth: '420px' }}>
+          <Search size={15} style={{ position: 'absolute', left: '10px', color: 'var(--color-text-muted)', pointerEvents: 'none' }} />
+          <input type="search" data-testid="pb-search" className="input-glass" placeholder="Search programs" value={query} onChange={e => setQuery(e.target.value)} style={{ ...inp, width: '100%', paddingLeft: '32px' }} aria-label="Search programs" />
+        </div>
+        {(archivedCount > 0 || showArchived) && <button type="button" data-testid="pb-show-archived" onClick={() => setShowArchived(!showArchived)} style={{ background: 'none', border: 'none', color: 'var(--color-accent)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>{showArchived ? 'Back to current' : `Archived (${archivedCount})`}</button>}
+      </div>
+      {visible.length === 0 && <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>{q ? `No programs match "${query}".` : showArchived ? 'Nothing archived.' : 'None yet. Start a new one or from the sample.'}</span>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: '10px' }}>
+        {visible.map(p => (
+          <button key={p.id} type="button" data-testid="pb-item" disabled={opening} onMouseEnter={() => prefetch?.(p.id)} onFocus={() => prefetch?.(p.id)} onClick={() => open(p)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '12px', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.03)', color: 'var(--color-text)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{p.sport || 'Any team'}</span>
+            <span style={{ fontWeight: 800 }}>{p.name}</span>
+            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{[p.week_label, p.phase, p.dayCount ? `${p.dayCount}-day` : ''].filter(Boolean).join(' · ')}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const editorBody = selBlock
+    ? <ExerciseEditor key={selBlock.id || `${sel.d}-${sel.b}`} b={selBlock} fresh={!!sel.fresh} dayNo={sel.d + 1} idx={sel.b} count={selDay.blocks.length} onChange={changeBlock} onMove={moveBlock} onDelete={deleteBlock} exampleMax={exampleMax} />
+    : editingDay
+      ? <DayExtrasEditor d={selDay} i={sel.d} onChangeDay={onChangeDay} />
+      : null;
+
+  const builder = draft && (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingBottom: sheetOpen ? '72vh' : 0 }}>
+      <div className="card-glass" style={{ ...card, gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" data-testid="pb-back" style={{ ...btn(false), padding: '0 12px' }} onClick={backToList}><ArrowLeft size={16} /> All programs</button>
+          <input data-testid="pb-name" className="input-glass" aria-label="Program name" style={{ ...inp, flex: '1 1 220px', fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 700, textTransform: 'uppercase' }} value={draft.name} onChange={e => set('name', e.target.value)} />
+          <span role="status" style={{ fontSize: '13px', color: dirty ? 'var(--color-text-muted)' : '#10b981' }}>{dirty ? 'Unsaved changes' : msg}</span>
+          <button type="button" data-testid="pb-save" style={btn(true)} onClick={doSave}><Save size={16} /> {dirty ? 'Save' : 'Saved'}</button>
+          <button type="button" data-testid="pb-print" style={btn(false)} onClick={() => { setPrinting(true); if (dirty) doSave(); }}><Printer size={16} /> Print cards</button>
+          <div ref={moreRef} style={{ position: 'relative' }}>
+            <button type="button" data-testid="pb-more" aria-expanded={moreOpen} aria-label="More actions" style={{ ...btn(false), padding: '0 10px' }} onClick={() => setMoreOpen(v => !v)}><MoreHorizontal size={18} /></button>
+            {moreOpen && (
+              <div data-testid="pb-more-menu" style={{ position: 'absolute', top: '46px', right: 0, zIndex: 40, minWidth: '220px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <button type="button" style={menuRow} onClick={() => { setMoreOpen(false); edit(copyProgram(draft, `${draft.name} (copy)`)); setDirty(true); }}><Copy size={15} /> Duplicate</button>
+                <button type="button" data-testid="pb-export" style={menuRow} onClick={() => { setMoreOpen(false); downloadCsv(`${fileSafe(draft.name)}${draft.week_label ? `-${fileSafe(draft.week_label)}` : ''}.csv`, toCsv(programsToRows([draft]))); }}><Download size={15} /> Download CSV</button>
+                <button type="button" data-testid="pb-periodization" style={menuRow} onClick={() => { setMoreOpen(false); setShowPeriod(true); }}><ChartColumn size={15} /> Periodization</button>
+                {isSaved && <button type="button" data-testid="pb-archive" style={menuRow} onClick={async () => { setMoreOpen(false); const res = await setArchived(draft, !draft.archived_at); if (res.ok) { setDraft(null); setDirty(false); setMsg(''); } else setMsg("Couldn't update archive status — check connection."); }}><Archive size={15} /> {draft.archived_at ? 'Unarchive' : 'Archive'}</button>}
+                {isSaved && <button type="button" style={{ ...menuRow, color: '#f87171' }} onClick={async () => { setMoreOpen(false); if (window.confirm(`Delete "${draft.name}" for good? Archive keeps it for reprints.`)) { const res = await remove(draft.id); if (res.ok) { setDraft(null); setDirty(false); setMsg(''); } else setMsg("Couldn't delete — check connection."); } }}><Trash2 size={15} /> Delete</button>}
+              </div>
+            )}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <Field label="Week"><input className="input-glass" style={{ ...small, width: '110px' }} value={draft.week_label || ''} onChange={e => set('week_label', e.target.value)} /></Field>
+          <Field label="Phase"><input className="input-glass" style={{ ...small, width: '180px' }} value={draft.phase || ''} onChange={e => set('phase', e.target.value)} /></Field>
+          <Field label="Team">
+            <select className="input-glass" style={{ ...small, width: '150px' }} value={draft.sport || ''} onChange={e => set('sport', e.target.value)}>
+              <option value="" style={opt}>Any</option>
+              {sports.map(s => <option key={s} value={s} style={opt}>{s}</option>)}
+            </select>
+          </Field>
+          <p data-testid="pb-tablet-hint" style={{ margin: 0, fontSize: '12px', color: 'var(--color-text-muted)', flex: '1 1 240px', alignSelf: 'center' }}>
+            {draft.sport ? `Shows on the Lift Tracker tablets (Lift Kiosk Mode) for ${draft.sport} on each day's date.` : 'Pick a team to show this program on the Lift Tracker tablets on each day\'s date.'}
+          </p>
+        </div>
+        {/^Imported/.test(msg) && <div role="status" data-testid="pb-msg" style={{ fontSize: '13px', color: '#10b981' }}>{msg}</div>}
+        <MaxSetup key={draft.id} draft={draft} liftTypes={liftTypes} onChange={(mm) => set('max_map', mm)} />
+      </div>
+
+      {desk ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 340px)', gap: '14px', alignItems: 'start' }}>
+          <div style={{ overflowX: 'auto', paddingBottom: '4px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(150px, 1fr))${draft.days.length < 4 ? ' 96px' : ''}`, gap: '12px', alignItems: 'start' }}>
+              {draft.days.map((d, i) => (
+                <DayColumn key={d.id || i} d={d} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} />
+              ))}
+              {draft.days.length < 4 && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), height: 'auto', minHeight: '120px', flexDirection: 'column', justifyContent: 'center', borderStyle: 'dashed' }} onClick={() => set('days', [...draft.days, newDay()])}><Plus size={16} /> Add day<span style={{ fontSize: '11px', fontWeight: 500, textTransform: 'none' }}>{draft.days.length + 1} of 4</span></button>}
+            </div>
+          </div>
+          <aside aria-label="Edit" className="card-glass" style={{ ...card, position: 'sticky', top: '12px', maxHeight: 'calc(100vh - 24px)', overflowY: 'auto' }}>
+            {editorBody || <div data-testid="pb-editor-empty" style={{ fontSize: '14px', color: 'var(--color-text-muted)', padding: '20px 4px', textAlign: 'center' }}>Click an exercise to edit it,<br />or a day's warm-up / finisher.</div>}
+          </aside>
+        </div>
+      ) : (
+        <>
+          <div role="tablist" aria-label="Days" style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
+            {draft.days.map((d, i) => (
+              <button key={d.id || i} type="button" role="tab" aria-selected={activeDay === i} onClick={() => { setActiveDay(i); setSel(null); }} style={{ ...btn(activeDay === i), height: '52px', flex: '1 0 auto', flexDirection: 'column', gap: '0', justifyContent: 'center' }}>
+                <span>Day {i + 1}</span><span style={{ fontSize: '11px', fontWeight: 600, textTransform: 'none' }}>{d.focus || ' '}</span>
+              </button>
+            ))}
+            {draft.days.length < 4 && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), height: '52px', borderStyle: 'dashed' }} onClick={() => { set('days', [...draft.days, newDay()]); setActiveDay(draft.days.length); }}><Plus size={16} /> Day</button>}
+          </div>
+          {draft.days[Math.min(activeDay, draft.days.length - 1)] && (() => { const i = Math.min(activeDay, draft.days.length - 1); return <DayColumn key={draft.days[i].id || i} d={draft.days[i]} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} />; })()}
+          {editorBody && (
+            <div role="dialog" aria-modal="true" aria-label="Edit" ref={sheetRef} tabIndex={-1} style={{ outline: 'none', position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 60, maxHeight: '72vh', overflowY: 'auto', background: 'var(--navy-900, #0b1220)', borderTop: '1px solid rgba(255,255,255,0.18)', borderRadius: '20px 20px 0 0', boxShadow: '0 -12px 30px rgba(0,0,0,0.5)', padding: '14px max(18px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left))', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" data-testid="pb-sheet-done" style={{ ...btn(true), height: '44px', padding: '0 22px' }} onClick={() => setSel(null)}>Done</button></div>
+              {editorBody}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <input ref={fileRef} data-testid="pb-upload-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls" onChange={onFile} style={{ display: 'none' }} />
+      {!draft && header}
+      {banners}
       {!draft && msg && <div role="status" data-testid="pb-msg" style={{ fontSize: '13px', color: /^Imported/.test(msg) ? '#10b981' : 'var(--color-text)' }}>{msg}</div>}
       {showPeriod && (
         <React.Suspense fallback={null}>
-          <PeriodizationPanel loadAll={loadAll} sports={sports} initialSport={draft?.sport || 'ALL'} onClose={() => setShowPeriod(false)} />
+          <PeriodizationPanel key={draft?.id || 'list'} loadAll={loadAll} sports={sports} initialSport={draft?.sport || 'ALL'} onClose={() => setShowPeriod(false)} />
         </React.Suspense>
       )}
-      {mode === 'error' && <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', fontSize: '13px' }}>Couldn't reach the server to load programs. Programs need a connection - they aren't stored on the device.</div>}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px', alignItems: 'start' }}>
-        <div className="card-glass" style={{ ...card, gridColumn: 'span 1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-            <span style={lbl}>{showArchived ? 'Archived' : 'Programs'}</span>
-            {(archivedCount > 0 || showArchived) && <button type="button" data-testid="pb-show-archived" onClick={() => setShowArchived(!showArchived)} style={{ background: 'none', border: 'none', color: 'var(--color-accent)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>{showArchived ? 'Back to current' : `Archived (${archivedCount})`}</button>}
-          </div>
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <Search size={15} style={{ position: 'absolute', left: '10px', color: 'var(--color-text-muted)', pointerEvents: 'none' }} />
-            <input type="search" data-testid="pb-search" className="input-glass" placeholder="Search programs" value={query} onChange={e => setQuery(e.target.value)} style={{ ...inp, width: '100%', paddingLeft: '32px' }} aria-label="Search programs" />
-          </div>
-          {visible.length === 0 && <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>{q ? `No programs match "${query}".` : showArchived ? 'Nothing archived.' : 'None yet. Start a new one or from the sample.'}</span>}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '60vh', overflowY: 'auto' }}>
-          {visible.map(p => (
-            <button key={p.id} type="button" data-testid="pb-item" disabled={opening} onMouseEnter={() => prefetch?.(p.id)} onFocus={() => prefetch?.(p.id)} onClick={() => open(p)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', border: `1px solid ${draft?.id === p.id ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}`, background: draft?.id === p.id ? 'rgba(184,156,91,0.12)' : 'transparent', color: 'var(--color-text)' }}>
-              <div style={{ fontWeight: 800 }}>{p.name}</div>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{[p.week_label, p.phase, p.dayCount ? `${p.dayCount}-day` : '', p.sport].filter(Boolean).join(' · ')}</div>
-            </button>
-          ))}
-          </div>
-        </div>
-
-        {draft && (
-          <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="card-glass" style={card}>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                <Field label="Program name" grow><input data-testid="pb-name" className="input-glass" style={inp} value={draft.name} onChange={e => set('name', e.target.value)} /></Field>
-                <Field label="Week"><input className="input-glass" style={{ ...inp, width: '110px' }} value={draft.week_label || ''} onChange={e => set('week_label', e.target.value)} /></Field>
-                <Field label="Phase" grow><input className="input-glass" style={inp} value={draft.phase || ''} onChange={e => set('phase', e.target.value)} /></Field>
-                <Field label="Default team">
-                  <select className="input-glass" style={inp} value={draft.sport || ''} onChange={e => set('sport', e.target.value)}>
-                    <option value="" style={opt}>Any</option>
-                    {sports.map(s => <option key={s} value={s} style={opt}>{s}</option>)}
-                  </select>
-                </Field>
-              </div>
-              <p data-testid="pb-tablet-hint" style={{ margin: 0, fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                {draft.sport ? `Shows on the Lift Tracker tablets (Lift Kiosk Mode) for ${draft.sport} on each day's date.` : 'Pick a team to show this program on the Lift Tracker tablets on each day\'s date.'}
-              </p>
-              <div>
-                <span style={lbl}>Maxes come from (best est. 1RM in Lift Tracker)</span>
-                <div style={{ marginTop: '6px' }}>
-                  <Field label="Max window">
-                    <select data-testid="pb-window" className="input-glass" style={{ ...small, width: '170px' }} value={draft.max_map?.window || 'all'} onChange={e => set('max_map', { ...draft.max_map, window: e.target.value })}>
-                      {MAX_WINDOWS.map(([k, l]) => <option key={k} value={k} style={opt}>{l}</option>)}
-                    </select>
-                  </Field>
-                </div>
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
-                  {MAX_KEYS.map(([k, l]) => (
-                    <Field key={k} label={l}>
-                      <select data-testid={`pb-max-${k}`} className="input-glass" style={{ ...small, width: '150px' }} value={draft.max_map?.[k] || ''} onChange={e => set('max_map', { ...draft.max_map, [k]: e.target.value })}>
-                        <option value="" style={opt}>Not used</option>
-                        {liftTypes.map(t => <option key={t} value={t} style={opt}>{t}</option>)}
-                      </select>
-                    </Field>
-                  ))}
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <button type="button" data-testid="pb-save" style={btn(true)} onClick={doSave}><Save size={16} /> {dirty ? 'Save' : 'Saved'}</button>
-                <button type="button" data-testid="pb-print" style={btn(false)} onClick={() => { setPrinting(true); if (dirty) doSave(); }}><Printer size={16} /> Print cards</button>
-                <button type="button" style={btn(false)} onClick={() => { edit(copyProgram(draft, `${draft.name} (copy)`)); setDirty(true); }}><Copy size={16} /> Duplicate</button>
-                <button type="button" data-testid="pb-export" style={btn(false)} onClick={() => downloadCsv(`${fileSafe(draft.name)}${draft.week_label ? `-${fileSafe(draft.week_label)}` : ''}.csv`, toCsv(programsToRows([draft])))} title="Download this program as a spreadsheet (same layout as the template)"><Download size={16} /> Download CSV</button>
-                {programs.some(p => p.id === draft.id) && (
-                  <button type="button" data-testid="pb-archive" style={btn(false)} onClick={async () => { const res = await setArchived(draft, !draft.archived_at); if (res.ok) { setDraft(null); setMsg(''); } else setMsg("Couldn't update archive status — check connection."); }}>
-                    <Archive size={16} /> {draft.archived_at ? 'Unarchive' : 'Archive'}
-                  </button>
-                )}
-                {programs.some(p => p.id === draft.id) && <button type="button" style={btn(false)} onClick={async () => { if (window.confirm(`Delete "${draft.name}" for good? Archive keeps it for reprints.`)) { const res = await remove(draft.id); if (res.ok) { setDraft(null); setMsg(''); } else setMsg("Couldn't delete — check connection."); } }}><Trash2 size={16} /> Delete</button>}
-                <span role="status" style={{ fontSize: '13px', color: dirty ? 'var(--color-text-muted)' : '#10b981' }}>{dirty ? 'Unsaved changes' : msg}</span>
-              </div>
-            </div>
-            {(draft.days || []).map((d, i) => (
-              <DayEditor key={d.id || i} d={d} i={i} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={onDeleteDay} />
-            ))}
-            {draft.days.length < 4 && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), alignSelf: 'flex-start' }} onClick={() => set('days', [...draft.days, newDay()])}><Plus size={16} /> Add day ({draft.days.length + 1} of 4)</button>}
-          </div>
-        )}
-      </div>
+      {draft ? builder : list}
       {dragging && (
         <div data-testid="pb-drop" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(3,10,20,0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
           <div style={{ padding: '36px 44px', borderRadius: '18px', border: '3px dashed var(--color-accent)', background: 'rgba(184,156,91,0.08)', textAlign: 'center', maxWidth: '520px' }}>

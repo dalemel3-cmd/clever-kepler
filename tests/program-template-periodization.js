@@ -157,10 +157,12 @@ const upload = [
 
   // 3. Download a program as CSV
   await page.getByTestId('pb-item').filter({ hasText: 'Week 1' }).filter({ hasText: 'Fall Block' }).first().click(); await page.waitForTimeout(600);
+  await page.getByTestId('pb-more').click();
   const ex = await grab('pb-export');
   check('Download CSV: one program, template layout', ex.name === 'fall-block-week-1.csv' && /Fall Block,Week 1,Accumulation,Football,2026-09-07,1,Lower,,1a,Back Squat,,Squat,1,5,70/.test(ex.text) && /Box Jump,,,,,,,,3x 3/.test(ex.text), ex.text.slice(0, 400));
 
   // 4. Periodization
+  await page.getByTestId('pb-more').click();
   await page.getByTestId('pb-periodization').click(); await page.waitForTimeout(1200);
   const panel = page.getByTestId('periodization');
   check('overview loads every program incl. archived (one request)', await panel.count() === 1 && allLoads.length === 1);

@@ -4975,7 +4975,39 @@ you think it's best"; (4) keep the attribution lines on commits (AGENTS.md rule 
   daily error check's query asks for approval again.
 - Tests: `tests/full-backup.js` (22).
 
-## 170. Next up
+## 170. Week builder; Programs is its own tab (v5.17.5)
+
+Owner, 12/4: "6A for the racks, build the week builder first", after picking from the design
+sketches (Programs redesign canvas). The full plan, step by step: annual calendar, programs
+home, week builder, block grid, exercise library, rack iPad with name tabs (6A), TV
+whiteboard with rack groups the coach sets once per team. This release is the week builder.
+
+- **Navigation:** Programs left the Log group for its own group (`navigation.js`,
+  `visibleGroups`), hidden with the Lift Tracker. Sidebar and phone bottom nav both show it.
+- **Builder:** the program list shows when nothing is open; opening one shows a top bar
+  (All programs, name, Save, Print cards, More: Duplicate, Download CSV, Archive, Delete),
+  Week / Phase / Team, and one sentence for the weights ("% of each athlete's best Front
+  Squat ... in Lift Tracker (all time)"), with Change for the dropdowns.
+- **Days as columns** of short cards: code, exercise, "4 × 6 @ 70%" (runs of identical sets
+  grouped), cue. Click a card: it opens in the side panel (computer: `(min-width: 900px)
+  and (pointer: fine)`), with move, delete, sets, and an "e.g." column: the set's weight for
+  the team's median max (everyone when no team). Warm-up / finisher chips open in the panel.
+- **iPad / phone:** day tabs, one day at a time, editor as a bottom sheet with Done.
+- The program data is unchanged; cards, tablets and uploads work as before.
+- Review fixes before push: More menu closes on Escape or a click elsewhere and holds
+  Periodization (opens on the program's team); editor keyed on the exercise id so keyboard
+  focus survives Move / Delete; tablet sheet is modal, takes focus, closes on Escape, and the
+  page pads under it; day columns narrow to 150 px so 4 days fit beside the panel at 1280 px.
+- Tests: new `week-builder` (29, incl. a 1280 px 4-day check and the iPad sheet); `program-builder`,
+  `program-manual-weight` and `program-template-periodization` updated for
+  the new layout.
+
+## 171. Next up
+
+**Programs redesign, in order (owner, 12/4):** programs home (this week per team, programs
+grouped by block); block grid with auto-fill; exercise library shared by all coaches;
+annual calendar (all teams stacked, phases, games, test weeks, planned load); rack iPad with
+name tabs (6A); TV whiteboard with rack groups set once per team. VBT later.
 
 **From the 2026-11-11 audit, most useful first:**
 1. **Backups, what is left:** the nightly snapshots are on (11/13). The owner downloads a

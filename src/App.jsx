@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { Users, Plus, CheckCircle, RefreshCw, Grid, Activity, Settings } from 'lucide-react';
+import { Users, Plus, CheckCircle, RefreshCw, Grid, Activity, Settings, Dumbbell } from 'lucide-react';
 import { supabase, clearSignedInBefore } from './supabaseClient';
 import { reportDataError } from './errorReporting';
 import { allowFetch, fetchAllRows } from './utils/fetchBrake';
@@ -3278,6 +3278,7 @@ export default function App() {
           <div className="bottom-nav">
             {navItem('today', <Grid size={22} />, 'Today')}
             {navItem('log', <Plus size={22} />, 'Log')}
+            {settings.enableLiftTracker && navItem('programs', <Dumbbell size={22} />, 'Programs')}
             {navItem('teams', <Users size={22} />, 'Teams')}
             {navItem('performance', <Activity size={22} />, 'Performance')}
             {navItem('settings', <Settings size={22} />, 'Settings')}

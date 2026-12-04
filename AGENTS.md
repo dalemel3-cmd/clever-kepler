@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v5.17.4, 2026-11-30**. Read this whole file before
+Current as of **v5.17.5, 2026-12-04**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -109,10 +109,10 @@ npm run lint         # oxlint; a few existing warnings, no errors
 - **Load timing:** `tests/perf/load-timing.mjs` (iPad profile, throttled, Supabase stubbed)
   for the weekly performance review; see `.claude/agents/hpd-performance.md`.
 - `tests/lib/make-xlsx.js` builds real .xlsx files for upload tests.
-- **Known failures: none** (v5.17.3: the full suite, 90 files, passes). `tooltip-units`
+- **Known failures: none** (v5.17.5: the full suite, 91 files, passes). `tooltip-units`
   can miss a chart-bar hover while the chart animates; rerun once before treating it as real.
 - Run the area's tests after a change:
-  - **Programs:** `program-builder`, `program-template-periodization`, `program-grid`,
+  - **Programs:** `week-builder`, `program-builder`, `program-manual-weight`, `program-template-periodization`, `program-grid`,
     `program-csv`, `program-week-cards`, `program-week-cards-upload`.
   - **Rack tablet:** `workout-tablet`, `lift-kiosk-multi`, `lift-tracker-redesign`,
     `workout-timer`.
@@ -133,7 +133,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§169**, and **§170 is Next up**.
+   numbered section is currently **§170**, and **§171 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -160,7 +160,8 @@ npm run lint         # oxlint; a few existing warnings, no errors
     - `WorkoutPanel.jsx`: today's workout on the rack tablet.
     - `useLiftLogs.js`, `liftRanking.js` (est. 1RM = Epley `w × (1 + reps/30)`).
   - `programs/`:
-    - `ProgramsScreen.jsx`: builder, upload, download, periodization.
+    - `ProgramsScreen.jsx`: list, week builder (days as columns, side panel on a computer,
+      bottom sheet on a tablet), upload, download, periodization. Programs is its own nav tab.
     - `programData.js`: program shape, `maxesFor`, `workingWeight`, `isBarbell`.
     - Upload readers: `programCsv.js` (row-per-set template), `programGrid.js` (weeks across,
       days down), `programWeekCard.js` (one tab per week, days side by side).
@@ -310,7 +311,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
    per-week planned intensity (hollow dot), actual intensity from logged sets ÷ max, or time
    under tension for capacity blocks. Waiting on the owner's choice.
 2. Optional: split front and back squat in the Periodization main lifts (offered, not asked).
-3. Older open items are in `docs/HANDOFF.md` §170 (Next up): leaked-password protection and
+3. Older open items are in `docs/HANDOFF.md` §171 (Next up): leaked-password protection and
    a "Forgot password" link, grades for athletes missing them, the Cheer & Dance jump
    technique, PPS/RSI test types, and a nicer Vercel domain.
 4. Sustainability: deactivate Supabase's legacy anon key now that the publishable key is in
@@ -338,7 +339,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
 
 ## 13. Docs index
 
-- `docs/HANDOFF.md`: full change history (§1–§169) and the live Next-up list (§170).
+- `docs/HANDOFF.md`: full change history (§1–§170) and the live Next-up list (§171).
 - `docs/OPS.md`: the operations playbook (agent team, cadence, budgets, rules).
 - `.claude/agents/`: the agent role briefs (`hpd-qa`, `hpd-reliability`, `hpd-performance`,
   `hpd-reviewer`).
