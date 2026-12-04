@@ -27,6 +27,7 @@ const SEED = { enableLiftTracker: true, liftTypes: ['Front Squat', 'Bench', 'Han
 
 async function open(browser, ctxOpts) {
   const page = await (await browser.newContext(ctxOpts)).newPage();
+  page.shared = [];
   await stubAuth(page);
   await page.addInitScript((s) => localStorage.setItem('hpd_settings', JSON.stringify(s)), SEED);
   await page.route(SUPA, async (route) => {
@@ -38,6 +39,7 @@ async function open(browser, ctxOpts) {
     if (url.includes('/rest/v1/coaches')) return route.fulfill({ status: 200, headers: h, body: '[{"approved":true}]' });
     if (url.includes('/rest/v1/athletes') && method === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify(athletes) });
     if (url.includes('/rest/v1/lift_logs') && method === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify(lifts) });
+    if (url.includes('/rest/v1/shared_settings') && method === 'POST') { page.shared.push(req.postDataJSON()); return route.fulfill({ status: 201, headers: h, body: '[]' }); }
     if (url.includes('/rest/v1/programs')) return route.fulfill({ status: 404, headers: h, body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table 'public.programs' in the schema cache" }) });
     return route.fulfill({ status: 200, headers: h, body: '[]' });
   });
@@ -104,14 +106,109 @@ console.log('\n[A] Computer: days side by side, editing panel');
   await page.close();
 }
 
-console.log('\n[A2] Laptop (1280 px): a 4-day week fits beside the panel');
+console.log('\n[A2] Laptop (1280 px): wide day boxes with a scroll bar');
 {
   const page = await open(browser, { viewport: { width: 1280, height: 860 } });
   await page.getByTestId('pb-new').click(); await page.waitForTimeout(300);
   await page.getByTestId('pb-add-day').click(); await page.getByTestId('pb-add-day').click();
-  const boxes = await page.getByTestId('pb-day').evaluateAll(els => els.map(e => e.getBoundingClientRect().right));
-  check('4 days, all visible without scrolling sideways', boxes.length === 4 && Math.max(...boxes) <= 1280 - 300, JSON.stringify(boxes));
+  const widths = await page.getByTestId('pb-day').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().width)));
+  check('4 days, each 320 px wide', widths.length === 4 && widths.every(w => w === 320), JSON.stringify(widths));
+  const [cw, sw] = await page.getByTestId('pb-days-scroll').evaluate(e => [e.clientWidth, e.scrollWidth]);
+  check('the days scroll sideways (scroll bar), the page does not', sw > cw && await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${cw} ${sw}`);
+  await page.getByTestId('pb-days-scroll').evaluate(e => { e.scrollLeft = e.scrollWidth; });
+  const last = await page.getByTestId('pb-day').nth(3).boundingBox();
+  const box = await page.getByTestId('pb-days-scroll').boundingBox();
+  check('scrolling reaches the last day', last.x + last.width <= box.x + box.width + 1);
   await page.close();
+}
+
+console.log('\n[A3] Exercise picker: type, pick from the list, or add a new one');
+{
+  const page = await open(browser, { viewport: { width: 1440, height: 950 } });
+  await page.getByTestId('pb-new').click(); await page.waitForTimeout(300);
+  await page.getByTestId('pb-block').first().click();
+  const name = page.getByTestId('pb-editor').getByLabel('Exercise name');
+  await name.fill('front sq');
+  const opts = await page.getByTestId('pb-ex-option').allInnerTexts();
+  check('typing lists matching exercises with the max they use', /Front Squat[\s\S]*% of Squat/.test(opts[0] || ''), JSON.stringify(opts));
+  check('the half-typed name is not listed as an option', !opts.some(o => /^front sq$/i.test(o.trim())));
+  await page.getByTestId('pb-ex-option').first().click();
+  check('picking fills the name and sets "Weights from"', (await name.inputValue()) === 'Front Squat' && (await page.getByLabel('Percent of which max').inputValue()) === 'squat');
+  check('the list closes after a pick', await page.getByTestId('pb-ex-list').count() === 0);
+  await page.getByTestId('pb-day').first().getByTestId('pb-add-ex').click();
+  await name.fill('Hang');
+  await name.press('ArrowDown'); await name.press('Enter');
+  check('arrow keys + Enter pick from the list', /^Hang/.test(await name.inputValue()) && await page.getByTestId('pb-ex-list').count() === 0, await name.inputValue());
+  await page.getByTestId('pb-day').first().getByTestId('pb-add-ex').click();
+  await name.fill('Sled Drag Backwards');
+  check('an unlisted name offers "+ Add exercise"', /\+ Add exercise "Sled Drag Backwards"/.test(await page.getByTestId('pb-ex-add').innerText()));
+  await page.getByTestId('pb-ex-add').click(); await page.waitForTimeout(400);
+  const saved = page.shared.find(r => r.key === 'exercise_library');
+  check('adding says so under the box', /Added "Sled Drag Backwards"/.test(await page.getByTestId('pb-ex-note').innerText()));
+  check('"+ Add exercise" saves it for every coach', !!saved && saved.value.items[0].name === 'Sled Drag Backwards', JSON.stringify(page.shared));
+  await page.getByTestId('pb-day').nth(1).getByTestId('pb-add-ex').click();
+  await name.fill('Sled Drag');
+  check('the added exercise is in the list next time', (await page.getByTestId('pb-ex-option').allInnerTexts()).some(o => /Sled Drag Backwards/.test(o)));
+  await name.press('Escape');
+  check('Escape closes the list but keeps the editor open', await page.getByTestId('pb-ex-list').count() === 0 && await page.getByTestId('pb-editor').count() === 1);
+  await page.close();
+}
+
+console.log('\n[C] Print: a long 4-day week never overlaps (shrinks, then splits to 2 pages)');
+{
+  const B = (code, name, note, maxKey, sets, rx = '') => ({ id: `${code}-${name}-${Math.random()}`, code, name, note, maxKey, rx, velocity: '', sets: sets.map(([r, p]) => ({ reps: String(r), pct: String(p), tempo: 'X2X' })) });
+  const day = (i, n) => ({ id: `d${i}`, date: '', focus: `Day ${i} focus`, warmTitle: 'Warm-Up', warm: ['Band pull apart x 12', 'Pogos x 10', 'World greatest stretch x 3 each side'], finTitle: 'Core', fin: ['Dead bug x 10', 'Side plank x 30s each side'],
+    blocks: Array.from({ length: n }, (_, k) => k % 3 === 2
+      ? B(`${k + 1}a`, 'Rear Foot Elevated Split Squat with Dumbbells', 'Long cue: drive through the front heel, stay tall, control the way down', '', [], '3x 8 each leg + 10s iso hold')
+      : B(`${k + 1}a`, k % 2 ? 'Front Squat' : 'Hang Clean', 'Depth to the box, add weight if the bar moves fast', k % 2 ? 'squat' : 'clean', [[5, 65], [5, 70], [3, 75], [3, 80]])) });
+  const mk = (n) => ({ id: `p${n}`, name: `Long week ${n}`, week_label: 'Week 1', phase: 'Test', sport: 'Football', archived_at: null, updated_at: new Date().toISOString(), max_map: { clean: 'Hang Clean', squat: 'Front Squat' }, days: [day(1, n), day(2, n), day(3, n), day(4, n)] });
+  for (const [n, expect] of [[5, 'ok|shrunk'], [9, 'split']]) {
+    const page = await (await browser.newContext({ viewport: { width: 1440, height: 950 } })).newPage();
+    await page.addInitScript((p) => localStorage.setItem('hpd_programs', JSON.stringify([p])), mk(n));
+    page.shared = [];
+    await stubAuth(page);
+    await page.addInitScript((s) => localStorage.setItem('hpd_settings', JSON.stringify(s)), SEED);
+    await page.route(SUPA, async (route) => {
+      const req = route.request(); const url = req.url(); const method = req.method();
+      const h = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+      if (method === 'OPTIONS') return route.fulfill({ status: 200, headers: { ...h, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+      if (url.includes('/realtime/')) return route.abort();
+      if (isAuthRoute(url)) return fulfillAuth(route, url, h);
+      if (url.includes('/rest/v1/coaches')) return route.fulfill({ status: 200, headers: h, body: '[{"approved":true}]' });
+      if (url.includes('/rest/v1/athletes') && method === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify(athletes.slice(0, 1)) });
+      if (url.includes('/rest/v1/lift_logs') && method === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify(lifts) });
+      if (url.includes('/rest/v1/programs')) return route.fulfill({ status: 404, headers: h, body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table 'public.programs' in the schema cache" }) });
+      return route.fulfill({ status: 200, headers: h, body: '[]' });
+    });
+    await page.goto(`${APP}/#programs`); await page.waitForTimeout(2000);
+    await page.getByTestId('pb-item').first().click(); await page.waitForTimeout(500);
+    await page.getByTestId('pb-print').click(); await page.waitForTimeout(800);
+    await page.getByTestId('wr-who').selectOption('sport:Football'); await page.waitForTimeout(1200);
+    const fits = await page.getByTestId('wr-card').evaluateAll(els => els.map(e => e.dataset.fit));
+    check(`${n} exercises a day: card fit is ${expect}`, fits.length > 0 && fits.every(f => new RegExp(`^(${expect})$`).test(f)), JSON.stringify(fits));
+    if (expect === 'split') check('split: more than one page for one athlete, toolbar says so', fits.length >= 2 && /1 print on more than one page/.test(await page.getByTestId('wr-fit-note').innerText()));
+    // No two text boxes in a day overlap, and nothing runs past the bottom of the page.
+    const bad = await page.getByTestId('wr-card').evaluateAll(cards => {
+      const out = [];
+      for (const card of cards) {
+        const cb = card.getBoundingClientRect();
+        for (const d of card.querySelectorAll('[data-testid="wr-day"]')) {
+          const spans = [...d.querySelectorAll('span')].filter(s => s.children.length === 0 && s.textContent.trim()).map(s => [s.textContent.trim(), s.getBoundingClientRect()]);
+          for (let i = 0; i < spans.length; i++) {
+            const [t, r] = spans[i];
+            if (r.bottom > cb.bottom + 1) out.push(`past page: ${t}`);
+            for (let j = i + 1; j < spans.length; j++) {
+              const [u, q] = spans[j];
+              if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) out.push(`${t} / ${u}`);
+            }
+          }
+        }
+      }
+      return out.slice(0, 5);
+    });
+    check(`${n} exercises a day: no overlapping text, nothing cut off`, bad.length === 0, JSON.stringify(bad));
+    await page.close();
+  }
 }
 
 console.log('\n[B] iPad: one day at a time, editor as a bottom sheet');
@@ -125,6 +222,12 @@ console.log('\n[B] iPad: one day at a time, editor as a bottom sheet');
   await page.getByTestId('pb-block').first().tap();
   check('tapping a card opens the sheet', await page.getByRole('dialog', { name: 'Edit' }).count() === 1 && /Bench Press/.test(await page.getByTestId('pb-editor').getByLabel('Exercise name').inputValue()));
   check('focus moves into the sheet', await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')));
+  const nm = page.getByTestId('pb-editor').getByLabel('Exercise name');
+  await nm.fill('Ben'); await page.waitForTimeout(100);
+  check('picker works in the sheet', await page.getByTestId('pb-ex-option').count() > 0);
+  await nm.press('Escape');
+  check('Escape closes only the list, not the sheet', await page.getByTestId('pb-ex-list').count() === 0 && await page.getByRole('dialog', { name: 'Edit' }).count() === 1);
+  await nm.fill('Bench Press');
   await page.getByTestId('pb-sheet-done').tap();
   check('Done closes the sheet', await page.getByRole('dialog', { name: 'Edit' }).count() === 0);
   await page.getByTestId('pb-block').first().tap(); await page.keyboard.press('Escape');

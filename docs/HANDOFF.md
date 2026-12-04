@@ -5002,7 +5002,33 @@ whiteboard with rack groups the coach sets once per team. This release is the we
   `program-manual-weight` and `program-template-periodization` updated for
   the new layout.
 
-## 171. Next up
+## 171. Week builder round 2: wide days, exercise picker, print fit (v5.17.6)
+
+Owner, 12/4, after the v5.17.5 preview: bigger boxes with a horizontal scroll bar so every
+exercise and note can be read; type an exercise or pick it from a list, with "add exercise";
+printed cards overlapped on 3-4 day weeks. Computer first; the iPad only needs simple edits.
+Two mockups of where editing happens (3A inside the card, 3B side panel) are on the design
+canvas; the owner has not picked yet, so the side panel stays for now.
+
+- **Wide days:** 320 px columns in a scroller with a visible scroll bar (`.pb-days-scroll`
+  in styles.css); names, prescriptions (with the tempo when every set shares one) and notes
+  wrap in full.
+- **Exercise picker** (`ExercisePicker.jsx`, combobox; `exerciseLibrary.js`): coaches'
+  additions first, then names already in the program (not the one being typed), then about
+  75 starter lifts, each with the max its % uses. Picking sets "Weights from" when empty.
+  "+ Add exercise" saves to `shared_settings` key `exercise_library` (db/019 table, no
+  migration; at most 300 names); the result shows under the box.
+- **Print fit** (`WeightRoomCard.jsx`): rows grow instead of fixed heights; typed
+  prescriptions get their own line. Each card measures itself (again after fonts, the logo
+  and a Record toggle): shrinks with `zoom` to 85%, else 2 days a page (to 75%), else 1 day a
+  page. The toolbar counts cards on more than one page.
+- Review fixes: Record toggle and logo load re-measure; the list's scroll bar no longer closes
+  it; the shared list is cleaned before saving; add result shown in the picker.
+
+## 172. Next up
+
+**Owner to pick:** where editing happens on a computer, 3A (inside the card) or 3B (side
+panel), on the design canvas.
 
 **Programs redesign, in order (owner, 12/4):** programs home (this week per team, programs
 grouped by block); block grid with auto-fill; exercise library shared by all coaches;

@@ -6,6 +6,9 @@ import { parseCsv, rowsToPrograms, programsToRows, templateCsv, toCsv } from './
 import { isGrid, parseGrid, gridTemplateCsv } from './programGrid';
 import { isWeekCard, parseWeekCard } from './programWeekCard';
 import { readXlsx } from '../../utils/xlsx';
+import { useSharedValue } from '../../utils/sharedValue';
+import { EMPTY_LIBRARY, cleanExerciseLibrary, mergeExercises } from './exerciseLibrary';
+import ExercisePicker from './ExercisePicker';
 const ProgramImportPanel = React.lazy(() => import('./ProgramImportPanel'));
 const WeekCardImportPanel = React.lazy(() => import('./WeekCardImportPanel'));
 const PeriodizationPanel = React.lazy(() => import('./PeriodizationPanel'));
@@ -67,7 +70,10 @@ function rxSummary(b) {
     const last = runs[runs.length - 1];
     if (last && last.key === key) last.n += 1; else runs.push({ key, n: 1, reps: s.reps, load: loadText(s) });
   }
-  return runs.map(r => `${r.n > 1 ? `${r.n} × ` : ''}${r.reps || '?'}${r.load ? ` @ ${r.load}` : ''}`).join(', ');
+  const text = runs.map(r => `${r.n > 1 ? `${r.n} × ` : ''}${r.reps || '?'}${r.load ? ` @ ${r.load}` : ''}`).join(', ');
+  const tempos = new Set(b.sets.map(s => String(s.tempo || '').trim()));
+  const tempo = tempos.size === 1 ? [...tempos][0] : '';
+  return tempo ? `${text} · ${tempo}` : text;
 }
 
 const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo, idx }) {
@@ -77,10 +83,10 @@ const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo
       style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}` }}>
       <span style={{ display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: 0 }}>
         <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent)', minWidth: '20px' }}>{b.code}</span>
-        <span style={{ fontWeight: 700, fontSize: '14px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: b.name ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{b.name || 'New exercise'}</span>
+        <span style={{ fontWeight: 700, fontSize: '15px', overflowWrap: 'anywhere', color: b.name ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{b.name || 'New exercise'}</span>
       </span>
-      <span style={{ fontSize: '13px', color: rx ? 'var(--color-text)' : 'var(--color-text-muted)', paddingLeft: '28px', opacity: 0.85 }}>{rx || 'Tap to add sets'}</span>
-      {b.note && <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', paddingLeft: '28px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.note}</span>}
+      <span style={{ fontSize: '14px', color: rx ? 'var(--color-text)' : 'var(--color-text-muted)', paddingLeft: '28px', opacity: 0.9, overflowWrap: 'anywhere' }}>{rx || 'Tap to add sets'}</span>
+      {b.note && <span style={{ fontSize: '13px', color: 'var(--color-text-muted)', paddingLeft: '28px', overflowWrap: 'anywhere' }}>{b.note}</span>}
     </button>
   );
 });
@@ -125,7 +131,7 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
 });
 
 // The editor for one exercise (side panel on a computer, bottom sheet on a tablet).
-function ExerciseEditor({ b, fresh, dayNo, idx, count, onChange, onMove, onDelete, exampleMax }) {
+function ExerciseEditor({ b, fresh, dayNo, idx, count, onChange, onMove, onDelete, exampleMax, options, onAddExercise }) {
   const set = (k, v) => onChange({ ...b, [k]: v });
   const loaded = b.sets?.length > 0;
   const setRow = (i, k, v) => set('sets', b.sets.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
@@ -154,7 +160,13 @@ function ExerciseEditor({ b, fresh, dayNo, idx, count, onChange, onMove, onDelet
       </div>
       <div style={{ display: 'flex', gap: '8px' }}>
         <Field label="Code"><input className="input-glass" style={{ ...inp, width: '60px' }} value={b.code} onChange={e => set('code', e.target.value.slice(0, 4))} aria-label="Block code" /></Field>
-        <Field label="Exercise" grow><input className="input-glass" style={{ ...inp, fontWeight: 700 }} value={b.name} placeholder="e.g. Front Squat" onChange={e => set('name', e.target.value)} aria-label="Exercise name" autoFocus={fresh && !b.name} /></Field>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 200px', minWidth: 0 }}>
+          <span style={lbl}>Exercise</span>
+          <ExercisePicker value={b.name} options={options} autoFocus={fresh && !b.name} style={{ ...inp, width: '100%', fontWeight: 700, boxSizing: 'border-box' }}
+            onChange={(v) => set('name', v)}
+            onPick={(m) => onChange({ ...b, name: m.name, maxKey: b.maxKey || m.maxKey })}
+            onAdd={(name) => onAddExercise(name, b.maxKey)} />
+        </div>
       </div>
       <Field label="Weights from">
         <select className="input-glass" style={inp} value={b.maxKey} onChange={e => set('maxKey', e.target.value)} aria-label="Percent of which max">
@@ -424,6 +436,18 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     return out;
   }, [draft?.sport, draft?.max_map, athletes, liftLogs, settings.seasonStartDate]); // eslint-disable-line react-hooks/exhaustive-deps
   const exampleMax = React.useCallback((k) => exampleMaxes[k] || null, [exampleMaxes]);
+  // Exercise list for the picker: the coaches' shared additions, this program's names, and
+  // the starter list (exerciseLibrary.js).
+  const [library, saveLibrary] = useSharedValue('exercise_library', cleanExerciseLibrary, EMPTY_LIBRARY);
+  // Names already in this program, leaving out the exercise being typed (so a half-typed
+  // name doesn't list itself).
+  const programNames = React.useMemo(() => (draft?.days || []).flatMap((d, di) => (d.blocks || []).filter((_, bi) => !(sel && sel.d === di && sel.b === bi)).map(b => b.name)).filter(Boolean), [draft?.days, sel]);
+  const exerciseOptions = React.useMemo(() => mergeExercises(library, programNames), [library, programNames]);
+  const addExercise = React.useCallback(async (name, maxKey = '') => {
+    const n = String(name || '').trim();
+    if (!n) return { ok: false };
+    return saveLibrary(cur => cleanExerciseLibrary({ items: [{ name: n, maxKey }, ...(cur.items || []).filter(x => x.name.toLowerCase() !== n.toLowerCase())] }) || EMPTY_LIBRARY);
+  }, [saveLibrary]);
   const backToList = () => {
     if (dirty && !window.confirm('Leave without saving your changes?')) return;
     setDraft(null); setDirty(false); setMsg('');
@@ -507,7 +531,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   );
 
   const editorBody = selBlock
-    ? <ExerciseEditor key={selBlock.id || `${sel.d}-${sel.b}`} b={selBlock} fresh={!!sel.fresh} dayNo={sel.d + 1} idx={sel.b} count={selDay.blocks.length} onChange={changeBlock} onMove={moveBlock} onDelete={deleteBlock} exampleMax={exampleMax} />
+    ? <ExerciseEditor key={selBlock.id || `${sel.d}-${sel.b}`} b={selBlock} fresh={!!sel.fresh} dayNo={sel.d + 1} idx={sel.b} count={selDay.blocks.length} onChange={changeBlock} onMove={moveBlock} onDelete={deleteBlock} exampleMax={exampleMax} options={exerciseOptions} onAddExercise={addExercise} />
     : editingDay
       ? <DayExtrasEditor d={selDay} i={sel.d} onChangeDay={onChangeDay} />
       : null;
@@ -553,12 +577,12 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
 
       {desk ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 340px)', gap: '14px', alignItems: 'start' }}>
-          <div style={{ overflowX: 'auto', paddingBottom: '4px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(150px, 1fr))${draft.days.length < 4 ? ' 96px' : ''}`, gap: '12px', alignItems: 'start' }}>
+          <div data-testid="pb-days-scroll" className="pb-days-scroll" style={{ overflowX: 'auto', paddingBottom: '10px', minWidth: 0 }}>
+            <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '320px', gap: '14px', alignItems: 'start', width: 'max-content' }}>
               {draft.days.map((d, i) => (
                 <DayColumn key={d.id || i} d={d} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} />
               ))}
-              {draft.days.length < 4 && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), height: 'auto', minHeight: '120px', flexDirection: 'column', justifyContent: 'center', borderStyle: 'dashed' }} onClick={() => set('days', [...draft.days, newDay()])}><Plus size={16} /> Add day<span style={{ fontSize: '11px', fontWeight: 500, textTransform: 'none' }}>{draft.days.length + 1} of 4</span></button>}
+              {draft.days.length < 4 && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), width: '120px', height: 'auto', minHeight: '120px', flexDirection: 'column', justifyContent: 'center', borderStyle: 'dashed' }} onClick={() => set('days', [...draft.days, newDay()])}><Plus size={16} /> Add day<span style={{ fontSize: '11px', fontWeight: 500, textTransform: 'none' }}>{draft.days.length + 1} of 4</span></button>}
             </div>
           </div>
           <aside aria-label="Edit" className="card-glass" style={{ ...card, position: 'sticky', top: '12px', maxHeight: 'calc(100vh - 24px)', overflowY: 'auto' }}>

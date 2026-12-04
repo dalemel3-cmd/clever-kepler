@@ -24,12 +24,12 @@ function Day({ d, wide, showRecord }) {
     </div>
   );
   const SetRow = ({ st, h, fs }) => (
-    <div style={{ display: 'grid', gridTemplateColumns: cols, columnGap: wide ? 6 : 4, alignItems: 'center', height: h, fontSize: fs }}>
-      <span style={{ textAlign: 'center', fontWeight: 600, whiteSpace: 'nowrap', color: C.navy900 }}>{st.reps}</span>
+    <div style={{ display: 'grid', gridTemplateColumns: cols, columnGap: wide ? 6 : 4, alignItems: 'center', minHeight: h, fontSize: fs }}>
+      <span style={{ textAlign: 'center', fontWeight: 600, overflowWrap: 'anywhere', color: C.navy900 }}>{st.reps}</span>
       <span data-testid="wr-wt" style={{ textAlign: 'right', fontWeight: 700, color: C.navy900 }}>{st.wt}</span>
       <span style={{ textAlign: 'right', fontSize: fs - 1, color: C.muted }}>{st.pct}</span>
       <span style={{ textAlign: 'center', fontSize: fs - 1, color: C.muted }}>{st.tempo}</span>
-      {showRecord && <span style={{ height: h - 4, borderBottom: `1px solid ${C.borderStrong}` }} />}
+      {showRecord && <span style={{ alignSelf: 'end', height: h - 4, borderBottom: `1px solid ${C.borderStrong}` }} />}
     </div>
   );
   const Vel = ({ b, ml = 0 }) => b.hasVel && <span style={{ alignSelf: 'flex-start', margin: `${wide ? 2 : 1}px 0 0 ${ml}px`, padding: '0 6px', borderRadius: 999, fontWeight: 700, fontSize: wide ? 9 : 8.5, letterSpacing: '0.04em', background: C.gold50, color: C.gold900 }}>Target {b.velocity} m/s</span>;
@@ -56,11 +56,12 @@ function Day({ d, wide, showRecord }) {
               <span style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 13, lineHeight: '18px', color: C.gold700 }}>{b.code}</span>
               <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <span style={{ fontWeight: 700, fontSize: 12, lineHeight: '18px', color: C.navy900 }}>{b.name}</span>
+                {b.isRx && b.rx && <span style={{ fontWeight: 600, fontSize: 11.5, lineHeight: 1.35, color: C.navy900 }}>{b.rx}</span>}
                 {b.note && <span style={{ fontSize: 10, lineHeight: 1.3, color: C.muted }}>{b.note}</span>}
                 <Vel b={b} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {b.isRx ? <SetRow st={{ reps: b.rx, wt: '', pct: '', tempo: '' }} h={18} fs={12} /> : b.rows.map((st, i) => <SetRow key={i} st={st} h={18} fs={12} />)}
+                {!b.isRx && b.rows.map((st, i) => <SetRow key={i} st={st} h={18} fs={12} />)}
               </div>
             </div>
           ))}
@@ -74,9 +75,9 @@ function Day({ d, wide, showRecord }) {
             <div key={b.id || b.code + b.name} data-testid="wr-block" style={{ display: 'flex', flexDirection: 'column', padding: '2px 10px', borderBottom: `1px solid ${C.border}`, borderTop: b.newGroup ? `1px solid ${C.borderStrong}` : 0 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
                 <span style={{ flex: 'none', width: 18, fontFamily: DISPLAY, fontWeight: 600, fontSize: 12, lineHeight: '16px', color: C.gold700 }}>{b.code}</span>
-                <span style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 11, lineHeight: '16px', color: C.navy900 }}>{b.name}</span>
-                {b.isRx && <span style={{ flex: 'none', fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap', color: C.navy900 }}>{b.rx}</span>}
+                <span style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 11, lineHeight: '16px', overflowWrap: 'anywhere', color: C.navy900 }}>{b.name}</span>
               </div>
+              {b.isRx && b.rx && <span style={{ paddingLeft: 24, fontWeight: 600, fontSize: 10.5, lineHeight: 1.35, color: C.navy900 }}>{b.rx}</span>}
               {b.note && <span style={{ paddingLeft: 24, fontSize: 9.5, lineHeight: 1.3, color: C.muted }}>{b.note}</span>}
               <Vel b={b} ml={24} />
               {!b.isRx && <div style={{ display: 'flex', flexDirection: 'column', paddingLeft: 22 }}>{b.rows.map((st, i) => <SetRow key={i} st={st} h={16} fs={11} />)}</div>}
@@ -94,7 +95,7 @@ function Day({ d, wide, showRecord }) {
   );
 }
 
-const Card = React.memo(function Card({ programMeta, maxMapBase, athleteOverrides, athlete, liftLogs, showVelocity, seasonStartDate, showRecord }) {
+const Card = React.memo(function Card({ programMeta, maxMapBase, athleteOverrides, athlete, liftLogs, showVelocity, seasonStartDate, showRecord, onFit }) {
   const programForCard = React.useMemo(() => ({
     ...programMeta,
     max_map: athleteOverrides ? { ...maxMapBase, overrides: { [athlete.id]: athleteOverrides } } : maxMapBase,
@@ -104,12 +105,51 @@ const Card = React.memo(function Card({ programMeta, maxMapBase, athleteOverride
     [programForCard, athlete, liftLogs, showVelocity, seasonStartDate]
   );
   const n = card.days.length || 1;
-  const wide = n <= 2;
-  return (
-    <div className="wr-page" data-testid="wr-card" style={{ width: W, height: H, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: C.white, color: C.text, fontFamily: BODY, overflow: 'hidden', breakAfter: 'page', pageBreakAfter: 'always', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+  // Fit check (v5.17.6): a week that doesn't fit its page shrinks a little; if it still
+  // doesn't fit, it prints over more pages (2 days a page, then 1), each shrunk to fit if
+  // needed. Measured at full size, and again once the fonts have loaded.
+  const gridRefs = React.useRef([]);
+  const [fit, setFit] = React.useState({ card: null, rec: showRecord, perPage: n, scales: null, avail: 0 });
+  // The Record column changes row heights, so it re-measures too.
+  const same = fit.card === card && fit.rec === showRecord;
+  const measuring = !same || !fit.scales;
+  const perPage = same ? fit.perPage : n;
+  const minScale = perPage === n ? 0.85 : perPage > 1 ? 0.75 : 0.5;
+  React.useLayoutEffect(() => {
+    if (!measuring) return;
+    const grids = gridRefs.current.filter(Boolean);
+    if (!grids.length) return;
+    const avail = grids[0].clientHeight;
+    const scales = grids.map(g => {
+      const need = Math.max(avail, ...[...g.children].map(c => c.scrollHeight));
+      return need > avail + 1 ? Math.floor((avail / need) * 100) / 100 : 1;
+    });
+    if (scales.some(x => x < minScale) && perPage > 1) {
+      setFit({ card, rec: showRecord, perPage: perPage > 2 ? 2 : 1, scales: null, avail });
+      return;
+    }
+    setFit({ card, rec: showRecord, perPage, scales, avail });
+    const pagesUsed = Math.ceil(n / perPage);
+    onFit?.(athlete.id, pagesUsed > 1 ? 'split' : scales[0] < 1 ? 'shrunk' : 'ok', pagesUsed);
+  }, [measuring, card, showRecord, n, perPage, minScale, athlete.id, onFit]);
+  React.useEffect(() => {
+    let live = true;
+    document.fonts?.ready?.then(() => { if (live) setFit(f => ({ ...f, card: null })); });
+    return () => { live = false; };
+  }, []);
+  const pages = [];
+  for (let i = 0; i < card.days.length; i += perPage) pages.push(card.days.slice(i, i + perPage));
+  if (!pages.length) pages.push([]);
+  const page = (days, pi) => {
+    const pn = days.length || 1;
+    const wide = pn <= 2;
+    const sc = !measuring && fit.scales?.[pi] < 1 ? fit.scales[pi] : 1;
+    const scaled = sc < 1;
+    return (
+    <div key={pi} className="wr-page" data-testid="wr-card" data-fit={measuring ? 'measuring' : pages.length > 1 ? 'split' : scaled ? 'shrunk' : 'ok'} style={{ width: W, height: H, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: C.white, color: C.text, fontFamily: BODY, overflow: 'hidden', breakAfter: 'page', pageBreakAfter: 'always', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
       <div style={{ display: 'flex', alignItems: 'stretch', borderTop: `8px solid ${C.navy900}`, borderBottom: `3px solid ${C.gold500}` }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, padding: '8px 0' }}>
-          <div style={{ fontWeight: 700, fontSize: 11, letterSpacing: '0.14em', ...upper, color: C.gold700 }}>{[programMeta.week_label, programMeta.phase, `${n}-Day`].filter(Boolean).join(' · ')}</div>
+          <div style={{ fontWeight: 700, fontSize: 11, letterSpacing: '0.14em', ...upper, color: C.gold700 }}>{[programMeta.week_label, programMeta.phase, `${n}-Day`, pages.length > 1 ? `Page ${pi + 1} of ${pages.length}` : ''].filter(Boolean).join(' · ')}</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
             <span style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 32, lineHeight: 1.05, ...upper, color: C.navy900 }}>{displayName(card.athlete.name)}</span>
             <span style={{ fontSize: 13, color: C.muted }}>{[card.athlete.sport, card.athlete.position].filter(Boolean).join(' · ')}</span>
@@ -124,13 +164,16 @@ const Card = React.memo(function Card({ programMeta, maxMapBase, athleteOverride
             </div>
           ))}
         </div>
-        <img src="/hp-logo.png" alt="Shiloh Christian Human Performance" style={{ height: 58, flexShrink: 0, alignSelf: 'center', marginRight: -8 }} />
+        <img src="/hp-logo.png" alt="Shiloh Christian Human Performance" onLoad={() => setFit(f => ({ ...f, card: null }))} style={{ height: 58, flexShrink: 0, alignSelf: 'center', marginRight: -8 }} />
       </div>
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${n},minmax(0,1fr))`, gap: wide ? 16 : 8, marginTop: 10 }}>
-        {card.days.map((d, i) => <Day key={d.id || i} d={d} wide={wide} showRecord={showRecord} />)}
+      <div ref={el => { gridRefs.current[pi] = el; }} style={{ ...(scaled ? { flex: 'none', height: fit.avail / sc, zoom: sc } : { flex: 1, minHeight: 0 }), display: 'grid', gridTemplateColumns: `repeat(${pn},minmax(0,1fr))`, gap: wide ? 16 : 8, marginTop: 10 }}>
+        {days.map((d, i) => <Day key={d.id || i} d={d} wide={wide} showRecord={showRecord} />)}
       </div>
     </div>
-  );
+    );
+  };
+  gridRefs.current.length = pages.length;
+  return <>{pages.map(page)}</>;
 });
 
 const label = { fontSize: 11, fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' };
@@ -152,6 +195,11 @@ export default function WeightRoomCard({ program: programIn, programs = [], athl
     const a = athletes.find(x => x.id === who);
     return a ? [a] : [];
   }, [who, athletes]);
+  // How each card fit its page (v5.17.6): 'ok', 'shrunk' or 'split' (two pages).
+  const [fitInfo, setFitInfo] = React.useState({});
+  const onFit = React.useCallback((id, v, pages = 1) => setFitInfo(p => (p[id]?.v === v && p[id]?.pages === pages ? p : { ...p, [id]: { v, pages } })), []);
+  const splitCount = roster.filter(a => fitInfo[a.id]?.v === 'split').length;
+  const pageCount = roster.reduce((t, a) => t + (fitInfo[a.id]?.pages || 1), 0);
 
   // Separate base max_map (lift keys + window) from overrides so editing one athlete's
   // override only re-renders that athlete's Card instead of all 70+ cards on the team.
@@ -247,7 +295,7 @@ export default function WeightRoomCard({ program: programIn, programs = [], athl
         </div>
         <button type="button" data-testid="wr-edit-maxes" aria-pressed={editMaxes} disabled={!roster.length} onClick={() => { if (editMaxes) persist(); setEditMaxes(!editMaxes); }} style={{ ...toggleBtn(editMaxes), alignSelf: 'flex-end' }}>{editMaxes ? 'Done editing maxes' : 'Edit maxes'}</button>
         <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center' }}>
-          <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 600 }}>{roster.length} card{roster.length === 1 ? '' : 's'}</span>
+          <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 600 }}>{roster.length} card{roster.length === 1 ? '' : 's'}{splitCount > 0 && <span data-testid="wr-fit-note"> · {splitCount} print on more than one page so nothing overlaps</span>}</span>
           <button type="button" data-testid="wr-print" disabled={!roster.length} onClick={() => window.print()} style={{ ...field, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent)', color: '#030a14', border: 'none', cursor: 'pointer', textTransform: 'uppercase', opacity: roster.length ? 1 : 0.5 }}>
             <Printer size={16} aria-hidden="true" /> PDF / Print
           </button>
@@ -318,7 +366,7 @@ export default function WeightRoomCard({ program: programIn, programs = [], athl
       {!roster.length ? (
         <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-muted)' }}>Pick a team or an athlete to build their cards.</div>
       ) : (
-        <div className="wr-sheets-wrap" style={{ height: (H * roster.length + 24 * (roster.length - 1)) * scale + 48, display: 'flex', justifyContent: 'center' }}>
+        <div className="wr-sheets-wrap" style={{ height: (H * pageCount + 24 * (pageCount - 1)) * scale + 48, display: 'flex', justifyContent: 'center' }}>
           <div className="wr-sheets" style={{ width: W, padding: '24px 0', display: 'flex', flexDirection: 'column', gap: 24, transform: `scale(${scale})`, transformOrigin: 'top center' }}>
             {roster.map(a => (
               <Card
@@ -331,6 +379,7 @@ export default function WeightRoomCard({ program: programIn, programs = [], athl
                 showVelocity={showVelocity}
                 seasonStartDate={seasonStartDate}
                 showRecord={showRecord}
+                onFit={onFit}
               />
             ))}
           </div>

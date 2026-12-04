@@ -343,3 +343,10 @@ h1, h2, h3 { overflow-wrap: break-word; }
     min-height: 44px;
   }
 }
+
+/* v5.17.6 week builder: a scroll bar you can see and grab under the day columns. */
+.pb-days-scroll { scrollbar-width: auto; scrollbar-color: #3a4a6b #0a1324; }
+.pb-days-scroll::-webkit-scrollbar { height: 12px; }
+.pb-days-scroll::-webkit-scrollbar-track { background: #0a1324; border-radius: 6px; }
+.pb-days-scroll::-webkit-scrollbar-thumb { background: #3a4a6b; border-radius: 6px; }
+.pb-days-scroll::-webkit-scrollbar-thumb:hover { background: #4d6190; }
