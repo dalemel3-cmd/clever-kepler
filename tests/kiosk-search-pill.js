@@ -61,8 +61,8 @@ const openSearch = async (page) => {
     const page = await newPage(browser);
     await page.goto(`${APP}/#entry`); await page.waitForTimeout(1800);
     const body = await page.locator('body').innerText();
-    check('Football section header is visible', /FOOTBALL/.test(body));
-    check('Baseball section header is visible', /BASEBALL/.test(body));
+    check('Football section header is visible', await page.getByRole('heading', { level: 2, name: 'Football' }).count() === 1);
+    check('Baseball section header is visible', await page.getByRole('heading', { level: 2, name: 'Baseball' }).count() === 1);
     check('both athletes appear as cards', /Pill Athlete/.test(body) && /Other Athlete/.test(body));
     check('nobody is checked in yet (0 of 1 per sport)', (body.match(/0 of 1 Checked In/gi) || []).length === 2, body.slice(0, 200));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
@@ -73,12 +73,12 @@ const openSearch = async (page) => {
     const page = await newPage(browser);
     await page.goto(`${APP}/#entry`); await page.waitForTimeout(1800);
     await openSearch(page);
-    await page.getByPlaceholder('Search athletes by name...').fill('Pill');
+    await page.getByPlaceholder('Search athletes', { exact: true }).fill('Pill');
     await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
     check('the match appears', /Pill Athlete/.test(body));
     check('the non-matching athlete is filtered out', !/Other Athlete/.test(body));
-    check('its sport section header is still shown (still a grouped grid, not a pill list)', /FOOTBALL/.test(body));
+    check('its sport section header is still shown (still a grouped grid, not a pill list)', await page.getByRole('heading', { level: 2, name: 'Football' }).count() === 1);
     const card = page.locator('[data-testid="athlete-card"]');
     check('exactly one card remains', await card.count() === 1, `count=${await card.count()}`);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
@@ -89,7 +89,7 @@ const openSearch = async (page) => {
     const page = await newPage(browser);
     await page.goto(`${APP}/#entry`); await page.waitForTimeout(1800);
     await openSearch(page);
-    await page.getByPlaceholder('Search athletes by name...').fill('Pill');
+    await page.getByPlaceholder('Search athletes', { exact: true }).fill('Pill');
     await page.waitForTimeout(400);
     await page.locator('[data-testid="athlete-card"]').first().click();
     await page.waitForTimeout(700);
@@ -103,7 +103,7 @@ const openSearch = async (page) => {
     const page = await newPage(browser);
     await page.goto(`${APP}/#entry`); await page.waitForTimeout(1800);
     await openSearch(page);
-    await page.getByPlaceholder('Search athletes by name...').fill('Nobody Here');
+    await page.getByPlaceholder('Search athletes', { exact: true }).fill('Nobody Here');
     await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
     check('offers to add the searched name', /Add "Nobody Here"/i.test(body), body.slice(0, 200));
@@ -119,7 +119,7 @@ const openSearch = async (page) => {
     let body = await page.locator('body').innerText();
     check('Football athlete still shows', /Pill Athlete/.test(body));
     check('Baseball athlete is filtered out', !/Other Athlete/.test(body), body.slice(0, 200));
-    await page.getByRole('button', { name: 'All Roster', exact: true }).click();
+    await page.getByRole('button', { name: 'All', exact: true }).click();
     await page.waitForTimeout(400);
     body = await page.locator('body').innerText();
     check('"All" restores both athletes', /Pill Athlete/.test(body) && /Other Athlete/.test(body));
@@ -131,12 +131,12 @@ const openSearch = async (page) => {
     const page = await newPage(browser);
     await page.goto(`${APP}/#entry`); await page.waitForTimeout(1800);
     await openSearch(page);
-    await page.getByPlaceholder('Search athletes by name...').fill('Pill');
+    await page.getByPlaceholder('Search athletes', { exact: true }).fill('Pill');
     await page.waitForTimeout(400);
     let body = await page.locator('body').innerText();
     check('narrowed to one match while typing', /Pill Athlete/.test(body) && !/Other Athlete/.test(body));
     // The X button inside the overlay both clears the query and closes the overlay.
-    await page.locator('input[placeholder="Search athletes by name..."]').locator('xpath=following-sibling::button').click();
+    await page.locator('input[placeholder="Search athletes"]').locator('xpath=following-sibling::button').click();
     await page.waitForTimeout(400);
     body = await page.locator('body').innerText();
     check('closing restores the full grid', /Pill Athlete/.test(body) && /Other Athlete/.test(body), body.slice(0, 200));

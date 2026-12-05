@@ -101,7 +101,7 @@ const athletes = [{ id: uuid(1), name: 'Test Athlete', sport: 'Football', team: 
     const text = await page.locator('body').innerText();
     check('header does not claim RPE mode', !/log today's session RPE/i.test(text),
       'stuck in a mode with no inputs and no visible way out');
-    check('falls back to the weigh-in header', /weigh-in & sleep/i.test(text));
+    check('falls back to the weigh-in header', /^Weigh-in$/i.test((await page.getByRole('heading', { level: 1 }).innerText()).trim()));
     const mode = await page.evaluate(() => localStorage.getItem('shiloh_kiosk_track_mode'));
     check('stored mode was reset', mode === 'both', `stored=${mode}`);
     await ctx.close();

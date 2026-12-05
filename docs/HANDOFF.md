@@ -5047,10 +5047,28 @@ was not used (it would not be wired to the app's data or tests).
 - Tests: new `today-clean` (18); `rpe-dashboard`, `dashboard-profile-team`,
   `dashboard-focus-and-sticky-lifts`, `stress` updated for the new wording.
 
-## 173. Next up
+## 173. New look, step 2: Clean Navy Weigh-in (v5.17.8)
 
-**New look:** Option 1 Clean Navy for coach screens, screen by screen (Weigh-in next; mockup
-LookCleanWeigh on the canvas); Option 5's bold athlete kiosk still on the table.
+Owner, 12/5: "push it and start with other screens too". Log > Weigh-in (also the athlete
+kiosk) restyled to the LookCleanWeigh mockup; behaviour unchanged.
+
+- **EntryScreen.jsx:** Central date + a title that follows the mode (Weigh-in / Sleep
+  check-in / Session RPE); quiet segmented mode switch; Baseline mode and "+ Add guest /
+  trial" as text buttons. Baseline mode ON: solid gold button reading "· ON", `aria-pressed`,
+  and a banner ("every weigh-in is saved as that athlete's new baseline", Turn off), since
+  any kiosk user can switch it on. The ring card and the Touch Navigation card became one
+  progress line; search, sort and team pills calmer ("All Roster" is now "All"); sport
+  sections have an h2.
+- **AthleteCard.jsx:** one calm tile (name, position, "Tap to log" / "✓ Done"), role=button
+  with Enter/Space, aria-label with position and status.
+- index.html icon subset: dropped arrow_forward.
+- Tests: new `weigh-in-clean` (8); `rpe`, `rpe-settings`, `kiosk-search-pill`, `nav-cleanup`
+  updated for the new header and wording.
+
+## 174. Next up
+
+**New look:** Option 1 Clean Navy, screen by screen (Today and Weigh-in done; Teams & Athlete
+profiles next); Option 5's bold athlete kiosk still on the table.
 
 
 **Programs redesign, in order (owner, 12/4):** programs home (this week per team, programs

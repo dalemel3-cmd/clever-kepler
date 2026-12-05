@@ -95,7 +95,7 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
     check('archived athlete not counted in Football', !/Grad Senior/i.test(body));
     await page.getByRole('button', { name: /Weigh-In Status/i }).first().click(); await page.waitForTimeout(1200);
     const entry = await page.locator('body').innerText();
-    check('landed on the Weigh-In screen', /WEIGH-IN KIOSK/i.test(entry));
+    check('landed on the Weigh-In screen', /Weigh-in/i.test(entry));
     check('filtered to the tapped sport (Football only)', /Fb One/i.test(entry) && !/Vb Two/i.test(entry));
     await page.locator('aside nav').getByText('Log', { exact: true }).click(); await page.waitForTimeout(900);
     await page.locator('aside nav').getByText('Today', { exact: true }).click(); await page.waitForTimeout(500);

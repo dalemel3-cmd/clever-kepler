@@ -18,7 +18,7 @@ const SUPA = '**/cwfpjlomlvkburugolky.supabase.co/**';
 // calls - blindly clicking the search icon would sometimes toggle an already-open
 // overlay closed. Only click it if the search input isn't visible yet.
 const ensureSearchOpen = async (page) => {
-  if (await page.getByPlaceholder('Search athletes by name...').count() === 0) {
+  if (await page.getByPlaceholder('Search athletes', { exact: true }).count() === 0) {
     await page.locator('[title="Search athletes"]').click();
     await page.waitForTimeout(200);
   }
@@ -171,7 +171,7 @@ let athleteInserts = [];
   // ---------- 3. kiosk entry: rapid numpad + save ----------
   await page.goto(`${APP}/#entry`); await page.waitForTimeout(800);
   await ensureSearchOpen(page);
-  await page.getByPlaceholder('Search athletes by name...').fill('Athlete2 ');
+  await page.getByPlaceholder('Search athletes', { exact: true }).fill('Athlete2 ');
   await page.waitForTimeout(400);
   const card = page.locator('text=Athlete2 Test2').first();
   await card.click(); await page.waitForTimeout(600);
@@ -188,7 +188,7 @@ let athleteInserts = [];
   console.log(`[ENTRY] save -> weigh_in POSTs=${inserted.length - preInserts} (1 expected), payload=${JSON.stringify(inserted[inserted.length - 1] || null)}`);
 
   // ---------- 4. double-click save race ----------
-  await page.getByPlaceholder('Search athletes by name...').fill('Athlete4 ');
+  await page.getByPlaceholder('Search athletes', { exact: true }).fill('Athlete4 ');
   await page.waitForTimeout(400);
   await page.locator('text=Athlete4 Test4').first().click(); await page.waitForTimeout(500);
   await page.locator('input[aria-label="Body weight (lbs)"]').fill('222.2');
@@ -202,7 +202,7 @@ let athleteInserts = [];
   const weird = async (label, val) => {
     await page.goto(`${APP}/#entry`); await page.waitForTimeout(400);
     await ensureSearchOpen(page);
-    await page.getByPlaceholder('Search athletes by name...').fill('Athlete6 ');
+    await page.getByPlaceholder('Search athletes', { exact: true }).fill('Athlete6 ');
     await page.waitForTimeout(350);
     await page.locator('text=Athlete6 Test6').first().click(); await page.waitForTimeout(400);
     await page.locator('input[aria-label="Body weight (lbs)"]').fill(val);
@@ -254,7 +254,7 @@ let athleteInserts = [];
   await page.waitForTimeout(1500);
   await ctx.setOffline(true); simulatedOffline = true;
   await ensureSearchOpen(page);
-  await page.getByPlaceholder('Search athletes by name...').fill('Athlete8 ');
+  await page.getByPlaceholder('Search athletes', { exact: true }).fill('Athlete8 ');
   await page.waitForTimeout(350);
   await page.locator('text=Athlete8 Test8').first().click(); await page.waitForTimeout(400);
   await page.locator('input[aria-label="Body weight (lbs)"]').fill('215.0');

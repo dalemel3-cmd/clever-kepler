@@ -105,7 +105,7 @@ const logs = [
       return route.abort('connectionfailed');
     });
     await page.locator('[title="Search athletes"]').click(); await page.waitForTimeout(200);
-    await page.getByPlaceholder('Search athletes by name...').fill('Meta');
+    await page.getByPlaceholder('Search athletes', { exact: true }).fill('Meta');
     await page.waitForTimeout(400);
     await page.locator('text=Meta Baseline').first().click(); await page.waitForTimeout(600);
     await page.locator('input[aria-label="Body weight (lbs)"]').fill('190.0');
