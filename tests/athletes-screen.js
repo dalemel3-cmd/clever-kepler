@@ -73,7 +73,7 @@ const newPage = async (browser) => {
     const page = await newPage(browser);
     await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(1800);
     const body = await page.locator('body').innerText();
-    check('ATHLETES nav item is present', /ATHLETES/.test(body));
+    check('ATHLETES nav item is present', /ATHLETES/i.test(body));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

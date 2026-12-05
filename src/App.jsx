@@ -2931,6 +2931,7 @@ export default function App() {
                 setSelectedSportFilter={setSelectedSportFilter}
                 dailyAlerts={dailyAlerts}
                 alertStatusFor={alertStatusFor}
+                openWeighInStatus={openWeighInStatus}
               />
             )}
             

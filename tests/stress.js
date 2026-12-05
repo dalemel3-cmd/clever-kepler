@@ -225,7 +225,7 @@ let athleteInserts = [];
 
   // ---------- 6. manual entry modal: cleared date crash probe ----------
   await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(600);
-  await page.getByRole('button', { name: /Manual Post-Practice Log/i }).click();
+  await page.getByRole('button', { name: /Post-practice log/i }).click();
   await page.waitForTimeout(500);
   await page.locator('input[type="date"]').fill('');           // clear the date
   await page.locator('input[type="number"]').fill('201.5');

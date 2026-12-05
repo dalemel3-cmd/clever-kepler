@@ -19,12 +19,12 @@ export default function DashboardScreen({
   setShowManualEntryModal,
   setSelectedSportFilter,
   dailyAlerts,
-  alertStatusFor
+  alertStatusFor,
+  openWeighInStatus
 }) {
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'GOOD MORNING' : hour < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   
-  const compliancePct = athletes.length > 0 ? Math.round((athletesRecordedToday.size / athletes.length) * 100) : 0;
   const unresolved = React.useMemo(() => dailyAlerts.filter(a => alertStatusFor(a.alert_key) !== 'resolved'), [dailyAlerts, alertStatusFor]);
   const unresolvedCount = unresolved.length;
   
@@ -130,321 +130,147 @@ export default function DashboardScreen({
     };
   }, [athletes, reportData, allSports, settings.rpeHighThreshold, athletesRecordedToday]);
 
+  // v5.17.7 Clean Navy Today (owner picked Option 1, docs/HANDOFF.md §172): one gold
+  // button, a single strip of numbers, the 3 most serious alerts, and team lists that stay
+  // short at 190+ athletes (teams active today first, names only when 3 or fewer are left).
+  const [allTeams, setAllTeams] = React.useState(false);
+  const goProfile = (id) => { setSelectedProfileId(id); fetchProfileData(id); setProfileEntryScreen?.(null); setScreen('profiles'); };
+  // Weight drops and load spikes are urgent; so is anything two days running.
+  const isUrgentAlert = (a) => /DEHYDRATION|LOAD SPIKE/i.test(a.type || '') || a.color === '#ef4444' || a.color === 'var(--status-error)' || a.streak >= 2;
+  // Urgent first; an alert already acknowledged drops below a new one; then longer streaks.
+  const isAck = (a) => alertStatusFor(a.alert_key) === 'acknowledged';
+  const topAlerts = React.useMemo(() => [...unresolved].sort((a, b) => (isUrgentAlert(b) - isUrgentAlert(a)) || (isAck(a) - isAck(b)) || ((b.streak || 0) - (a.streak || 0))).slice(0, 3), [unresolved, alertStatusFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rpeBySportMap = React.useMemo(() => new Map(rpeBySport.map(r => [r.sport, r])), [rpeBySport]);
+  const activeToday = (sport) => (weighInBySport.find(w => w.sport === sport)?.doneCount || 0) > 0 || (rpeBySportMap.get(sport)?.logCount || 0) > 0;
+  const weighTeams = React.useMemo(() => [...weighInBySport].sort((a, b) => (activeToday(b.sport) - activeToday(a.sport)) || (a.neverTracked - b.neverTracked) || (b.total - b.doneCount) - (a.total - a.doneCount) || a.sport.localeCompare(b.sport)), [weighInBySport, rpeBySportMap]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadTeams = React.useMemo(() => [...rpeBySport].sort((a, b) => ((b.logCount > 0) - (a.logCount > 0)) || (activeToday(b.sport) - activeToday(a.sport)) || a.sport.localeCompare(b.sport)), [rpeBySport, weighInBySport]); // eslint-disable-line react-hooks/exhaustive-deps
+  const CAP = 4;
+  // Alert text arrives in capitals ("INCREASE CALORIES & HYDRATION"): show it as a sentence.
+  const sentence = (t) => { const x = String(t || '').trim(); return x && x === x.toUpperCase() ? (x.charAt(0) + x.slice(1).toLowerCase()).replace(/\b(cns|rpe|acwr|hrv)\b/g, m => m.toUpperCase()) : x; };
+  const shownWeigh = allTeams ? weighTeams : weighTeams.slice(0, CAP);
+  const shownLoad = allTeams ? loadTeams : loadTeams.slice(0, CAP);
+  const teamCount = allSports.length;
+  const startWeighIns = () => {
+    setKioskTrackMode('both');
+    try { localStorage.setItem('shiloh_kiosk_track_mode', 'both'); } catch {}
+    setUnweighedOnlyFilter(true);
+    setScreen('entry');
+  };
+  const logRpeFor = (sport) => {
+    setKioskTrackMode('rpe');
+    try { localStorage.setItem('shiloh_kiosk_track_mode', 'rpe'); } catch {}
+    if (openWeighInStatus) openWeighInStatus(sport); else setScreen('entry');
+  };
+  const openPostPractice = () => {
+    setManualEntryForm(prev => ({ ...prev, athleteId: athletes.length > 0 ? athletes[0].id : '', date: getCentralDateString(), time: getCentralTimeString(), weight: '', successMsg: '' }));
+    setShowManualEntryModal(true);
+  };
+  const sessions = Math.max(todaySessions, executiveInsights?.todayCount || executiveInsights?.todayRecordedCount || 0);
+  const panel = 'rounded-2xl bg-surface-container';
+  const label = 'font-body-sm text-body-sm text-on-surface-variant';
+  const stat = { fontFamily: "'Oswald', sans-serif", fontSize: '34px', fontWeight: 500, lineHeight: 1.15 };
+  const viewAll = !allTeams && teamCount > CAP;
+  const fewer = allTeams && teamCount > CAP;
+
   return (
-    <div className="flex flex-col w-full h-full overflow-y-auto pb-space-xl animate-fade-in">
-      {/* Top Command Center Bar */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-space-md py-space-md border-b border-[#2a313d]">
-        <div className="flex flex-col gap-space-xs">
-          <div className="flex items-center gap-space-xs">
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary">TODAY</span>
-            <span className="text-dim font-label-sm text-label-sm">&middot;</span>
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-on-surface">OVERVIEW</span>
-          </div>
-          <h1 className="font-display text-display uppercase tracking-tight text-on-surface flex items-center gap-space-sm">
-            {greeting}
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant flex items-center gap-space-xs flex-wrap">
-            <span>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
-            <span className="text-dim">&middot;</span>
-            <span className="text-primary font-semibold">{athletes.length} rostered athletes</span>
-            <span className="text-dim">&middot;</span>
-            <span>{athletes.filter(a => (a.sport || '').trim()).length ? new Set(athletes.map(a => a.sport).filter(Boolean)).size : 0} teams</span>
-            <span className="text-dim">&middot;</span>
-            <span className="text-secondary font-medium">{Math.max(todaySessions, executiveInsights?.todayCount || 0)} check-ins today</span>
-          </p>
+    <div data-testid="today-clean" className="flex flex-col w-full h-full overflow-y-auto pb-space-xl animate-fade-in gap-7 pt-space-md" style={{ maxWidth: '1200px' }}>
+      <header className="flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <div className={label}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '44px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>{greeting}</h1>
         </div>
-
-        {/* Live Performance Metric Badges */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-space-sm">
-          <div className="bg-surface-container p-space-sm rounded-lg border border-[#2a313d] flex flex-col justify-between shadow-sm min-w-0">
-            <span className="font-label-sm text-label-sm text-dim uppercase tracking-wider">TOTAL ATHLETES</span>
-            <div className="flex items-baseline gap-space-xs mt-1">
-              <span className="font-metric-val text-metric-val text-on-surface">{athletes.length}</span>
-            </div>
-          </div>
-          <div className="bg-surface-container p-space-sm rounded-lg border border-[#2a313d] flex flex-col justify-between shadow-sm min-w-0">
-            <span className="font-label-sm text-label-sm text-dim uppercase tracking-wider">SESSIONS TODAY</span>
-            <div className="flex items-baseline gap-space-xs mt-1">
-              <span className="font-metric-val text-metric-val text-on-surface">{Math.max(todaySessions, executiveInsights?.todayCount || executiveInsights?.todayRecordedCount || 0)}</span>
-            </div>
-          </div>
-          <div className="bg-surface-container p-space-sm rounded-lg border border-[#2a313d] flex flex-col justify-between shadow-sm min-w-0">
-            <div className="flex items-center justify-between">
-              <span className="font-label-sm text-label-sm text-dim uppercase tracking-wider">WEIGH-IN SYNC</span>
-              <span aria-hidden="true" className="material-symbols-outlined text-sm text-primary relative top-[1px]">scale</span>
-            </div>
-            <div className="flex items-baseline gap-space-xs mt-1">
-              <span className="font-metric-val text-metric-val text-primary">{compliancePct}%</span>
-              <span className="font-label-sm text-label-sm text-dim">({athletesRecordedToday.size}/{athletes.length})</span>
-            </div>
-          </div>
-          <div className="bg-surface-container p-space-sm rounded-lg border border-[#2a313d] flex flex-col justify-between shadow-sm min-w-0">
-            <div className="flex items-center justify-between">
-              <span className="font-label-sm text-label-sm text-error uppercase tracking-wider font-bold">NEEDS ATTENTION</span>
-              {unresolvedCount > 0 && <span className="w-2 h-2 rounded-full bg-error animate-pulse"></span>}
-            </div>
-            <div className="flex items-baseline gap-space-xs mt-1">
-              <span className={`font-metric-val text-metric-val ${unresolvedCount > 0 ? 'text-error' : 'text-on-surface'}`}>{unresolvedCount}</span>
-              {unresolvedCount > 0 && <span className="font-label-sm text-label-sm text-error uppercase font-bold">URGENT</span>}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Primary Rapid Action Command Bar */}
-      <div className="mt-space-md p-space-md bg-surface-container rounded-xl border border-[#2a313d] shadow-md flex flex-wrap items-center justify-between gap-space-md">
-        <div className="flex items-center gap-space-md">
-          <div className="w-10 h-10 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
-            <span aria-hidden="true" className="material-symbols-outlined text-2xl">fitness_center</span>
-          </div>
-          <div>
-            <div className="flex items-center gap-space-xs">
-              <span className="font-headline-md text-headline-md uppercase text-on-surface">WEIGH-INS</span>
-            </div>
-            <p className="font-body-sm text-body-sm text-on-surface-variant">{athletes.length === 0 ? 'No athletes on the roster yet.' : unrecordedAthletes.length === 0 ? 'Everyone has weighed in today.' : `${unrecordedAthletes.length} athlete${unrecordedAthletes.length === 1 ? '' : 's'} still to weigh in today.`}</p>
-          </div>
-        </div>
-
-        {/* Actions Set */}
-        <div className="flex flex-wrap items-center gap-space-sm">
-          {!isComplete && unrecordedAthletes.length > 0 && (
-            <button
-              onClick={() => {
-                setKioskTrackMode('both');
-                try { localStorage.setItem('shiloh_kiosk_track_mode', 'both'); } catch {}
-                setUnweighedOnlyFilter(true);
-                setScreen('entry');
-              }}
-              className="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary text-[#030a14] hover:bg-primary-hover transition-all shadow-sm font-headline-md text-headline-md uppercase"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-base">bolt</span>
-              <span>Start Weigh-Ins ({unrecordedAthletes.length} remaining)</span>
-              <span aria-hidden="true" className="material-symbols-outlined text-sm">arrow_forward</span>
-            </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button type="button" onClick={openPostPractice} className="h-12 px-4 rounded-xl font-semibold text-primary hover:bg-surface-container-high transition-colors">Post-practice log</button>
+          {athletes.length > 0 && (
+            isComplete
+              ? <span className="h-12 px-5 rounded-xl inline-flex items-center gap-2 bg-surface-container text-status-success font-semibold"><CheckCircle size={18} /> Everyone has weighed in</span>
+              : <button type="button" onClick={startWeighIns} className="h-12 px-6 rounded-xl bg-primary hover:bg-primary-hover text-[#030a14] font-bold text-base transition-colors">Start weigh-ins · {unrecordedAthletes.length} left</button>
           )}
-
-
-          <button
-            onClick={() => {
-              setManualEntryForm(prev => ({
-                ...prev,
-                athleteId: athletes.length > 0 ? athletes[0].id : '',
-                date: getCentralDateString(),
-                time: getCentralTimeString(),
-                weight: '',
-                successMsg: ''
-              }));
-              setShowManualEntryModal(true);
-            }}
-            className="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-[#2a313d] text-on-surface font-headline-md text-headline-md uppercase transition-colors"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-base">post_add</span>
-            <span>+ Manual Post-Practice Log</span>
-          </button>
         </div>
-      </div>
+      </header>
+      <p className="sr-only">{athletes.length === 0 ? 'No athletes on the roster yet.' : unrecordedAthletes.length === 0 ? 'Everyone has weighed in today.' : `${unrecordedAthletes.length} athlete${unrecordedAthletes.length === 1 ? '' : 's'} still to weigh in today.`}</p>
 
-      {/* URGENT NEEDS ATTENTION (ALERT ROSTER SECTION) */}
-      <div className="mt-space-lg flex flex-col gap-space-sm">
-        <div className="flex items-center justify-between flex-wrap gap-space-xs">
-          <div className="flex items-center gap-space-sm">
-            <div className="flex items-center gap-1.5 px-space-sm py-1 rounded bg-error-container border border-error/30 text-error font-label-md text-label-md uppercase">
-              <span aria-hidden="true" className="material-symbols-outlined text-sm">notification_important</span>
-              <span>URGENT NEEDS ATTENTION ({unresolved.length} ATHLETES)</span>
-            </div>
-            <span className="font-body-sm text-body-sm text-dim hidden sm:inline">Athletes flagged by the system</span>
+      <section aria-label="Today at a glance" className={`${panel} grid grid-cols-2 lg:grid-cols-4 py-5`}>
+        <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Total athletes</div><div style={stat} className="text-on-surface">{athletes.length} <span className="text-lg text-on-surface-variant">· {teamCount} team{teamCount === 1 ? '' : 's'}</span></div></div>
+        <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Checked in today</div><div style={stat} className="text-on-surface">{athletesRecordedToday.size} <span className="text-lg text-on-surface-variant">of {athletes.length}</span></div></div>
+        <div className="px-6 lg:border-r border-[#1e2b47] mt-4 lg:mt-0"><div className={label}>Sessions logged</div><div style={stat} className="text-on-surface">{sessions}</div></div>
+        <div className="px-6 mt-4 lg:mt-0"><div className={label}>Needs attention</div><div style={stat} className={unresolvedCount > 0 ? 'text-error' : 'text-on-surface'}>{unresolvedCount}</div></div>
+      </section>
+
+      <section aria-label="Needs attention" className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3 flex-wrap">
+          <h2 className="m-0 text-lg font-semibold text-on-surface">Needs attention {unresolved.length > 1 && <span className="font-normal text-sm text-on-surface-variant">· most serious first</span>}</h2>
+          {unresolved.length > 0 && <button type="button" onClick={() => setScreen('alerts')} className="text-sm font-semibold text-primary hover:underline">{unresolved.length > topAlerts.length ? `View all ${unresolved.length} →` : 'Open alerts →'}</button>}
+        </div>
+        {unresolved.length === 0 ? (
+          <div className={`${panel} px-5 py-4 flex items-center gap-2`}>
+            <CheckCircle size={20} className="text-status-success" />
+            <span className="text-on-surface">All athletes are currently within safe baseline and sleep limits.</span>
           </div>
-          <div className="flex items-center gap-space-sm">
-            {unresolved.length > 0 && (
-              <button onClick={() => setScreen('alerts')} className="px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high border border-[#2a313d] font-label-md text-label-md uppercase text-primary transition-colors flex items-center gap-1">
-                <span aria-hidden="true" className="material-symbols-outlined text-sm">send</span>
-                <span>View All In Alerts</span>
+        ) : topAlerts.map(item => {
+          const urgent = isUrgentAlert(item);
+          const acknowledged = alertStatusFor(item.alert_key) === 'acknowledged';
+          return (
+            <div key={item.id} data-testid="today-alert" className={`${panel} px-5 py-3.5 flex flex-wrap items-center gap-4`}>
+              <button type="button" onClick={() => goProfile(item.athlete_id)} aria-label={`Open ${item.athlete_name}'s profile`} className="flex flex-1 min-w-[220px] items-center gap-4 text-left rounded-xl hover:opacity-85">
+              <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold" style={{ background: urgent ? '#2a1820' : '#2a2414', color: urgent ? '#ffb4ac' : '#f0d28a' }}>{item.athlete_name ? initialsFor(item.athlete_name).slice(0, 2) : 'A'}</span>
+              <span className="flex-1 min-w-0 flex flex-col">
+                <span className="font-semibold text-on-surface">{item.athlete_name}</span>
+                <span className="text-sm text-[#c7cfdd]">{item.message}{item.action ? `. ${sentence(item.action)}.` : ''}</span>
+              </span>
               </button>
-            )}
-          </div>
-        </div>
-
-        {/* Alert Athletes List */}
-        <div className="grid grid-cols-1 gap-space-xs">
-          {unresolved.length === 0 ? (
-            <div className="p-space-md rounded-xl bg-surface-container border border-[#2a313d] flex items-center gap-2 shadow-sm">
-              <CheckCircle size={20} className="text-status-success" />
-              <span className="font-body-md text-body-md text-on-surface">All athletes are currently within safe baseline and sleep limits.</span>
+              <span className="shrink-0 px-2.5 py-1 rounded-full text-[13px] font-semibold" style={urgent ? { background: '#3a1d22', color: '#ffb4ac' } : { background: '#3a3016', color: '#f0d28a' }}>{sentence(item.type)}{item.streak >= 2 ? ` · ${item.streak} days` : ''}</span>
+              {acknowledged && <span className="shrink-0 text-[13px] font-semibold text-amber-400">Acknowledged</span>}
+              <button type="button" onClick={() => setScreen('alerts')} className="shrink-0 h-10 px-4 rounded-xl border border-[#2c3b5c] text-on-surface font-semibold hover:bg-surface-container-high">Review</button>
             </div>
-          ) : (
-            unresolved.slice(0, 5).map(item => {
-              const initials = item.athlete_name ? initialsFor(item.athlete_name).slice(0, 2) : 'A';
-              const status = alertStatusFor(item.alert_key);
-              const isUrgent = item.color === '#ef4444' || item.streak >= 2;
-              
-              return (
-                <div key={item.id} onClick={() => { setSelectedProfileId(item.athlete_id); fetchProfileData(item.athlete_id); setProfileEntryScreen?.(null); setScreen('profiles'); }} className={`p-space-md rounded-xl bg-surface-container hover:bg-surface-container-high border ${isUrgent ? 'border-error/40' : 'border-[#2a313d]'} transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-space-md shadow-sm cursor-pointer`}>
-                  <div className="flex items-start sm:items-center gap-space-md">
-                    <div className="w-12 h-12 rounded-lg bg-surface-container-high border border-[#2a313d] text-primary flex items-center justify-center font-headline-lg text-headline-lg shrink-0">
-                      {initials}
-                    </div>
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-space-xs flex-wrap">
-                        <span className="font-headline-md text-headline-md uppercase text-on-surface tracking-wide">{item.athlete_name}</span>
-                        <span className="px-1.5 py-0.5 rounded bg-surface-container-high border border-[#2a313d] font-label-sm text-label-sm text-on-surface-variant uppercase">{item.sport || 'General'}</span>
-                        
-                        <span className={`px-1.5 py-0.5 rounded ${isUrgent ? 'bg-error-container border-error/30 text-error' : 'bg-primary/15 border-primary/30 text-primary'} border font-label-sm text-label-sm uppercase font-bold flex items-center gap-1`}>
-                          {isUrgent && <span className="w-1.5 h-1.5 rounded-full bg-error animate-pulse"></span>}
-                          {item.type} {item.streak >= 2 && `(${item.streak}-DAY)`}
-                        </span>
-                        
-                        {status === 'acknowledged' && (
-                          <span className="px-1.5 py-0.5 rounded bg-surface-container-high border border-[#2a313d] text-amber-500 font-label-sm text-label-sm uppercase font-bold">
-                            ACKNOWLEDGED
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-space-md mt-1 font-body-sm text-body-sm text-on-surface-variant">
-                        <span>{item.message}</span>
-                        {item.action && (
-                          <span className={`${isUrgent ? 'text-error' : 'text-primary'} font-bold`}>{item.action}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-space-xs flex-wrap self-end lg:self-center">
-                    <button className="px-space-sm py-1.5 rounded bg-surface-container-high hover:bg-surface-container-highest border border-[#2a313d] text-on-surface font-label-md text-label-md uppercase transition-colors" onClick={(e) => { e.stopPropagation(); setScreen('alerts'); }}>
-                      Review
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
+          );
+        })}
+      </section>
 
-      {/* Split 2-Column Analytical Insights Grid */}
-      <div className="mt-space-lg grid grid-cols-1 xl:grid-cols-12 gap-space-lg">
-        {/* Left Column: Load & Readiness */}
-        <div className="xl:col-span-6 flex flex-col gap-space-md">
-          <div className="p-space-md rounded-xl bg-surface-container border border-[#2a313d] shadow-sm flex flex-col justify-between h-full">
-            <div>
-              <div className="flex items-center justify-between pb-space-xs">
-                <div className="flex items-center gap-space-xs">
-                  <span aria-hidden="true" className="material-symbols-outlined text-primary text-base">monitoring</span>
-                  <span className="font-headline-md text-headline-md uppercase text-on-surface">TODAY'S INTERNAL TRAINING LOAD &amp; READINESS</span>
-                </div>
-                <span className="font-label-sm text-label-sm px-2 py-0.5 rounded bg-secondary-container text-secondary border border-secondary/30 uppercase font-bold">
-                  {todaysRpeLogs.length === 0 ? 'NO SESSIONS LOGGED YET' : `${respondedCount} of ${athletes.length} REPORTED · ${rpeRate}% · AVG ${avgRpe}`}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <section aria-label="Weigh-ins by team" className={`${panel} p-6 flex flex-col gap-4`}>
+          <div className="flex items-baseline justify-between gap-2"><h2 className="m-0 text-lg font-semibold text-on-surface">Weigh-ins by team</h2><span className="text-[13px] text-on-surface-variant">{athletesRecordedToday.size} of {athletes.length} logged</span></div>
+          {weighTeams.length === 0 ? <span className="text-on-surface-variant">No sports active on roster.</span> : shownWeigh.map(({ sport, total, doneCount, pct, neverTracked, left }) => (
+            <button type="button" key={sport} data-testid="weighin-team" onClick={() => { setSelectedSportFilter(sport); setScreen('athletes'); }} className="text-left flex flex-col gap-1.5 rounded-lg hover:opacity-85">
+              <span className="flex justify-between text-sm w-full"><span className="font-semibold text-on-surface">{sport}</span><span className={pct === 100 ? 'text-status-success font-semibold' : 'text-on-surface-variant'}>{neverTracked ? 'Not tracking weigh-ins' : `${doneCount} of ${total}`}</span></span>
+              {!neverTracked && <span className="block w-full h-2 rounded bg-[#1b2740]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? '#34d399' : '#b89c5b' }} /></span>}
+              {!neverTracked && pct < 100 && <span data-testid="weighin-left" className="text-[13px] text-on-surface-variant">{left.length <= 3 ? `Still to weigh in: ${left.join(', ')}` : `${left.length} remaining`}</span>}
+            </button>
+          ))}
+          {viewAll && <button type="button" data-testid="today-all-teams" onClick={() => setAllTeams(true)} className="self-start text-sm font-semibold text-primary hover:underline">View all {teamCount} teams →</button>}
+          {fewer && <button type="button" onClick={() => setAllTeams(false)} className="self-start text-sm font-semibold text-primary hover:underline">Show fewer</button>}
+        </section>
+
+        <section aria-label="Training load today" className={`${panel} p-6 flex flex-col gap-1`}>
+          <div className="flex items-baseline justify-between gap-2 mb-2"><h2 className="m-0 text-lg font-semibold text-on-surface">Training load today</h2><span data-testid="today-rpe-rollup" className="text-[13px] text-on-surface-variant">{todaysRpeLogs.length === 0 ? 'No session RPE yet' : `${respondedCount} of ${athletes.length} reported · ${rpeRate}% · avg ${avgRpe}`}</span></div>
+          {loadTeams.length === 0 ? <span className="text-on-surface-variant">No sports active on roster.</span> : shownLoad.map(s => {
+            const none = s.logCount === 0;
+            const max = settings.rpeScaleMax || 10;
+            const high = settings.rpeHighThreshold || 8;
+            const week = weekBySport.get(s.sport) || [];
+            const tone = (v) => v >= high ? '#f87171' : v >= Math.max(0, high - 2) ? '#b89c5b' : '#60a5fa';
+            return (
+              <div key={s.sport} data-testid="rpe-sport-card" data-sport={s.sport} className="flex flex-wrap items-center gap-3 py-2.5 border-b border-[#1b2740] last:border-b-0 min-h-[52px]">
+                <button type="button" onClick={() => { setSelectedSportFilter(s.sport); setScreen('athletes'); }} aria-label={`${s.sport} roster`} className="flex flex-1 min-w-[200px] items-center gap-3 text-left hover:opacity-85">
+                <span className="font-semibold text-on-surface w-28 shrink-0 truncate" title={s.sport}>{s.sport}</span>
+                <span className="flex-1 min-w-0 text-sm text-[#c7cfdd]">
+                  {none ? <span className="text-on-surface-variant">No RPE today · {s.responded}/{s.rosterCount} reported</span> : <>
+                    <span className="font-semibold" style={{ color: tone(s.avg) }}>{s.avg.toFixed(1)} avg today</span> · {s.responded}/{s.rosterCount} reported{s.hard > 0 && <span className="text-error font-semibold"> · {s.hard} hard</span>}
+                  </>}
                 </span>
-              </div>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">Session RPE reported today, by team.</p>
-              
-              {/* RPE Distribution Visualization */}
-              <div className="mt-space-md grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
-                {rpeBySport.length === 0 ? (
-                  <div className="col-span-2 text-center text-dim font-body-md py-4">No sports active on roster.</div>
-                ) : (
-                  rpeBySport.map(s => {
-                    const none = s.logCount === 0;
-                    const max = settings.rpeScaleMax || 10;
-                    const high = settings.rpeHighThreshold || 8;
-                    const week = weekBySport.get(s.sport) || [];
-                    const anyWeek = week.some(d => d.avg != null);
-                    const tone = (v) => v >= high ? '#f87171' : v >= Math.max(0, high - 2) ? '#b89c5b' : '#60a5fa';
-                    return (
-                      <div key={s.sport} data-testid="rpe-sport-card" data-sport={s.sport} onClick={() => { setSelectedSportFilter(s.sport); setScreen('athletes'); }} className="p-space-sm rounded-lg bg-[#0e182a] border border-[#2a313d] cursor-pointer hover:border-primary/50 transition-colors flex flex-col gap-2 min-w-0">
-                        <div className="flex items-center justify-between gap-space-xs">
-                          <span className="font-label-md text-label-md text-on-surface uppercase truncate font-bold" title={s.sport}>{s.sport}</span>
-                          {s.hard > 0 ? (
-                            <span className="font-label-sm text-label-sm px-1.5 py-0.5 rounded border font-bold whitespace-nowrap bg-error-container border-error/30 text-error">{s.hard} HARD</span>
-                          ) : !none && (
-                            <span className="font-label-sm text-label-sm px-1.5 py-0.5 rounded border font-bold whitespace-nowrap bg-primary/20 border-primary/30 text-primary">{s.isHard ? 'Heavy' : 'Moderate'}</span>
-                          )}
-                        </div>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className={`font-metric-val text-metric-val leading-none ${none ? 'text-dim' : ''}`} style={none ? undefined : { color: tone(s.avg) }}>
-                            {none ? <span className="font-body-sm text-body-sm">No RPE today</span> : <>{s.avg.toFixed(1)}<span className="font-body-sm text-body-sm text-dim"> avg today</span></>}
-                          </span>
-                          <span className="font-body-sm text-body-sm text-dim whitespace-nowrap">{s.responded}/{s.rosterCount} reported</span>
-                        </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#1b2638] overflow-hidden" aria-label={`${s.pct}% reported`}>
-                          <div className="h-full rounded-full" style={{ width: `${s.pct}%`, background: s.pct === 100 ? '#34d399' : '#b89c5b' }} />
-                        </div>
-                        {anyWeek ? (
-                          <div data-testid="rpe-week-chart" className="mt-1">
-                            <div className="relative h-16 flex items-end gap-1">
-                              <div className="absolute left-0 right-0 border-t border-dashed border-[#f87171]/50 pointer-events-none" style={{ bottom: `${(high / max) * 100}%` }} title={`Hard: RPE ${high}+`} />
-                              {week.map(d => (
-                                <div key={d.date} className="flex-1 h-full flex flex-col justify-end items-center" title={d.avg == null ? `${d.label}: no sessions` : `${d.label}: avg RPE ${d.avg.toFixed(1)} · ${d.n} session${d.n === 1 ? '' : 's'}`}>
-                                  {d.avg == null
-                                    ? <div className="w-1 h-1 rounded-full bg-[#2a313d]" />
-                                    : <div className="w-full rounded-t-sm" style={{ height: `${Math.max(6, (d.avg / max) * 100)}%`, background: tone(d.avg), opacity: d.isToday ? 1 : 0.7 }} />}
-                                </div>
-                              ))}
-                            </div>
-                            <div className="flex gap-1 mt-1">
-                              {week.map(d => <span key={d.date} className={`flex-1 text-center text-[10px] uppercase ${d.isToday ? 'text-on-surface font-bold' : 'text-dim'}`}>{d.letter}</span>)}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="font-body-sm text-body-sm text-dim">No RPE logged this week.</span>
-                        )}
-                      </div>
-                    );
-                  })
+                {week.some(d => d.avg != null) && (
+                  <span data-testid="rpe-week-chart" className="hidden sm:flex relative items-end gap-0.5 h-6 w-16 shrink-0" title={`Last 7 days (dashed line: hard, RPE ${high}+)`}>
+                    <span aria-hidden="true" className="absolute left-0 right-0 border-t border-dashed border-[#f87171]/60 pointer-events-none" style={{ bottom: `${(high / max) * 100}%` }} />
+                    {week.map(d => <span key={d.date} className="flex-1 rounded-sm" title={d.avg == null ? `${d.label}: no sessions` : `${d.label}: avg RPE ${d.avg.toFixed(1)}`} style={{ height: d.avg == null ? '2px' : `${Math.max(12, (d.avg / max) * 100)}%`, background: d.avg == null ? '#2a313d' : tone(d.avg), opacity: d.isToday ? 1 : 0.6 }} />)}
+                  </span>
                 )}
+                </button>
+                {none && settings.enableRpe && <button type="button" data-testid="today-log-rpe" onClick={() => logRpeFor(s.sport)} className="shrink-0 h-9 px-3.5 rounded-lg border border-[#2c3b5c] text-primary font-semibold text-sm hover:bg-surface-container-high">+ Log RPE</button>}
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Weigh-ins Remaining by Sport */}
-        <div className="xl:col-span-6 flex flex-col gap-space-md">
-          <div className="p-space-md rounded-xl bg-surface-container border border-[#2a313d] shadow-sm flex flex-col justify-between h-full">
-            <div>
-              <div className="flex items-center justify-between pb-space-xs">
-                <div className="flex items-center gap-space-xs">
-                  <span aria-hidden="true" className="material-symbols-outlined text-primary text-base">fact_check</span>
-                  <span className="font-headline-md text-headline-md uppercase text-on-surface">WEIGH-INS REMAINING BY SPORT</span>
-                </div>
-                <span className="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary font-bold">{athletesRecordedToday.size} OF {athletes.length} LOGGED</span>
-              </div>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">Who still needs to weigh in today, by team.</p>
-              
-              {/* Sport Group Bars */}
-              <div className="mt-space-md flex flex-col gap-space-md">
-                {weighInBySport.length === 0 ? (
-                   <span className="text-dim font-body-md py-4">No sports active on roster.</span>
-                ) : (
-                   weighInBySport.map(({ sport, total, doneCount, pct, neverTracked, left }) => (
-                      <div key={sport} className="flex flex-col gap-1 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => { setSelectedSportFilter(sport); setScreen('athletes'); }}>
-                        <div className="flex justify-between items-center text-on-surface font-label-md text-label-md">
-                          <span className="uppercase">{sport}</span>
-                          {neverTracked ? (
-                            <span className="font-label-sm text-label-sm text-dim">NOT TRACKING WEIGH-INS</span>
-                          ) : (
-                            <span className={`font-mono font-semibold ${pct === 100 ? 'text-status-success' : (pct > 0 ? 'text-primary' : 'text-dim')}`}>
-                              {doneCount} of {total} logged ({pct}%)
-                            </span>
-                          )}
-                        </div>
-                        {neverTracked ? (
-                          <span className="font-body-sm text-body-sm text-dim">No weigh-ins logged for this team yet.</span>
-                        ) : (
-                          <>
-                            <div className="w-full bg-[#0e182a] border border-[#2a313d]/60 rounded-full h-3 overflow-hidden">
-                              <div className={`${pct === 100 ? 'bg-status-success' : 'bg-primary'} h-3 rounded-full transition-all duration-500`} style={{ width: `${pct}%` }}></div>
-                            </div>
-                            {pct < 100 && (
-                              <span data-testid="weighin-left" className="font-body-sm text-body-sm text-dim">Left: {left.slice(0, 6).join(', ')}{left.length > 6 ? ` +${left.length - 6} more` : ''}</span>
-                            )}
-                          </>
-                        )}
-                      </div>
-                   ))
-                )}
-              </div>
-            </div>
-            
-          </div>
-        </div>
+            );
+          })}
+          {viewAll && <button type="button" onClick={() => setAllTeams(true)} className="mt-2 self-start text-sm font-semibold text-primary hover:underline">View all {teamCount} teams →</button>}
+        </section>
       </div>
     </div>
   );

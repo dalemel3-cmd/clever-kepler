@@ -5025,7 +5025,32 @@ canvas; the owner picked **3B, the side panel** (12/5), fixed at 340 px.
 - Review fixes: Record toggle and logo load re-measure; the list's scroll bar no longer closes
   it; the shared list is cleaned before saving; add result shown in the picker.
 
-## 172. Next up
+## 172. New look, step 1: Clean Navy Today (v5.17.7)
+
+Owner, 12/5: after six look options and mockups of Option 1 (Clean Navy: same colours and
+fonts, calmer) and Option 5 (calm coach side, bold athlete side) on the design canvas, the
+owner had the Today mockup checked by Google Stitch, asked for it at real size (192
+athletes, 8 teams) and said "build it". Stitch's scaling rules were adopted; its JSX export
+was not used (it would not be wired to the app's data or tests).
+
+- **DashboardScreen.jsx** render rewritten (data unchanged): date + greeting, one gold button
+  (Start weigh-ins · N left, or "Everyone has weighed in"), Post-practice log as a text
+  button; a 4-number strip; Needs attention = top 3 (dehydration and load-spike alerts and
+  2+ day streaks first, acknowledged below new, then streak) with View all N; Weigh-ins by
+  team = teams active today first, 4 shown, names only when 3 or fewer are left, else "N
+  remaining", View all / Show fewer; Training load today = one row per team (avg, reported,
+  hard, 7-day bars with the hard line), "+ Log RPE" for a team with none (opens Log in
+  Session RPE mode for that team via `openWeighInStatus`).
+- Alert text in capitals shows as a sentence (CNS/RPE kept). No nested interactive elements.
+- index.html icon subset: dropped fact_check, notification_important, post_add, send (the old
+  Today screen was their only user; `icon-font-subset` checks the list).
+- Tests: new `today-clean` (18); `rpe-dashboard`, `dashboard-profile-team`,
+  `dashboard-focus-and-sticky-lifts`, `stress` updated for the new wording.
+
+## 173. Next up
+
+**New look:** Option 1 Clean Navy for coach screens, screen by screen (Weigh-in next; mockup
+LookCleanWeigh on the canvas); Option 5's bold athlete kiosk still on the table.
 
 
 **Programs redesign, in order (owner, 12/4):** programs home (this week per team, programs

@@ -77,7 +77,7 @@ const newPage = async (browser, viewport) => {
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(2000);
-    check('header visible', (await page.getByText(/INTERNAL TRAINING LOAD/).count()) > 0);
+    check('header visible', (await page.getByText(/Training load today/i).count()) > 0);
     check('team cards visible immediately, with no expand step', (await page.locator('[data-testid="rpe-sport-card"]').count()) > 0);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
