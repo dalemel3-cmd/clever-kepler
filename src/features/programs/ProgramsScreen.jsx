@@ -576,7 +576,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       </div>
 
       {desk ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 340px)', gap: '14px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: '14px', alignItems: 'start' }}>
           <div data-testid="pb-days-scroll" className="pb-days-scroll" style={{ overflowX: 'auto', paddingBottom: '10px', minWidth: 0 }}>
             <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '320px', gap: '14px', alignItems: 'start', width: 'max-content' }}>
               {draft.days.map((d, i) => (

@@ -5008,7 +5008,7 @@ Owner, 12/4, after the v5.17.5 preview: bigger boxes with a horizontal scroll ba
 exercise and note can be read; type an exercise or pick it from a list, with "add exercise";
 printed cards overlapped on 3-4 day weeks. Computer first; the iPad only needs simple edits.
 Two mockups of where editing happens (3A inside the card, 3B side panel) are on the design
-canvas; the owner has not picked yet, so the side panel stays for now.
+canvas; the owner picked **3B, the side panel** (12/5), fixed at 340 px.
 
 - **Wide days:** 320 px columns in a scroller with a visible scroll bar (`.pb-days-scroll`
   in styles.css); names, prescriptions (with the tempo when every set shares one) and notes
@@ -5027,8 +5027,6 @@ canvas; the owner has not picked yet, so the side panel stays for now.
 
 ## 172. Next up
 
-**Owner to pick:** where editing happens on a computer, 3A (inside the card) or 3B (side
-panel), on the design canvas.
 
 **Programs redesign, in order (owner, 12/4):** programs home (this week per team, programs
 grouped by block); block grid with auto-fill; exercise library shared by all coaches;
