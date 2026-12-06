@@ -64,6 +64,7 @@ const logs = [
   console.log('\n[A] The chart\'s baseline reference line agrees with the stat tiles above it');
   await page.goto(`${APP}/#profiles`); await page.waitForTimeout(1800);
   await page.getByText('Override Athlete', { exact: true }).first().click(); await page.waitForTimeout(1800);
+  await page.getByRole('tab', { name: 'Body weight' }).click(); await page.waitForTimeout(600);
   const body = await page.locator('body').innerText();
   check('the override (170 lbs) wins on the page, not the flagged log (190 lbs)', /170/.test(body) , body.slice(0, 300));
   check('the stale flagged baseline (190) is not shown as the active baseline', !/Baseline:\s*190/i.test(body), body.match(/.{0,40}Baseline:.{0,20}/i)?.[0]);

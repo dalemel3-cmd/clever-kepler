@@ -54,7 +54,7 @@ const SEED = { enableLiftTracker: true, enableSpeedPower: true, liftTypes: ['Fro
   });
   await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2500);
   await page.getByText('COLTON MCDANIEL', { exact: true }).first().click(); await page.waitForTimeout(1200);
-  await page.getByRole('button', { name: /View Full Trends/i }).click(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /Full history and trends/i }).click(); await page.waitForTimeout(1500);
   await page.getByTestId('pc-open').click(); await page.waitForTimeout(1200);
   const card = page.getByTestId('progress-card');
   check('opens from the athlete profile', await card.count() === 1);
@@ -149,7 +149,7 @@ const SEED = { enableLiftTracker: true, enableSpeedPower: true, liftTypes: ['Fro
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2000);
   await page.getByText('Full Load', { exact: true }).first().click(); await page.waitForTimeout(800);
-  await page.getByRole('button', { name: /View Full Trends/i }).click(); await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: /Full history and trends/i }).click(); await page.waitForTimeout(1200);
   await page.getByTestId('pc-open').click(); await page.waitForTimeout(1000);
   await page.getByTestId('pc-toggle-e1rm').click();
   await page.getByTestId('pc-note-input').fill('Long note. '.repeat(30));

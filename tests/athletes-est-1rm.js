@@ -64,8 +64,8 @@ const newPage = async (browser) => {
     await page.getByText('Strong Athlete', { exact: true }).click();
     await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
-    check('tile is labeled with the winning lift type', /best est\. 1rm \(squat\)/i.test(body), body.slice(0, 400));
-    check('shows the Epley estimate (225x8 -> 285), not the heavier raw single (275)', /285 lb/.test(body), body.slice(0, 400));
+    check('testing list shows the lift as a set with its est. 1RM', /Squat best set \(est\. 1RM 285\)[\s\S]*225 × 8 lb/.test(body), body.slice(0, 600));
+    check('shows the Epley estimate (225x8 -> 285), not the heavier raw single (275)', /est\. 1RM 285/.test(body), body.slice(0, 400));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
@@ -76,7 +76,7 @@ const newPage = async (browser) => {
     await page.getByText('No Lifts Athlete', { exact: true }).first().click();
     await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
-    check('reads "No lifts logged" instead of a blank/undefined tile', /no lifts logged/i.test(body), body.slice(0, 400));
+    check('reads "No tests or lifts logged yet" instead of a blank list', /no tests or lifts logged yet/i.test(body), body.slice(0, 400));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

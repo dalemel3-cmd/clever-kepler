@@ -121,7 +121,7 @@ const ends = (d) => {
   console.log('\n[E] Progress Card');
   await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2500);
   await page.getByText('Fast Feet', { exact: true }).first().click(); await page.waitForTimeout(1200);
-  await page.getByRole('button', { name: /View Full Trends/i }).click(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /Full history and trends/i }).click(); await page.waitForTimeout(1500);
   await page.getByTestId('pc-open').click(); await page.waitForTimeout(1200);
   const flyM = page.getByTestId('pc-metric').filter({ hasText: /^FLY 10/i });
   const pt = flyM.getByTestId('pc-trend');

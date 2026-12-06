@@ -52,43 +52,43 @@ const newPage = async (browser) => {
 (async () => {
   const browser = await chromium.launch(LAUNCH_OPTS);
 
-  console.log('\n[A] Both sections are collapsed by default, headers still visible');
+  // v5.17.9: the collapsible sections became tabs - one section on screen at a time.
+  console.log('\n[A] Profile sections are tabs; the log table only shows on its own tab');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#profiles`); await page.waitForTimeout(1800);
     await page.getByText('Collapse Athlete', { exact: true }).first().click(); await page.waitForTimeout(1800);
-    const body = await page.locator('body').innerText();
-    check('Post-Practice Sweat Loss header is visible', /POST-PRACTICE SWEAT LOSS/i.test(body));
-    check('Historical Log Ledger header is visible', /LOG HISTORY \(/i.test(body));
-    check('the log ledger table is NOT shown before expanding', !/DATE & TIME/i.test(body), body.match(/.{0,60}DATE & TIME/i)?.[0]);
+    const tabs = await page.getByRole('tablist', { name: 'Profile sections' }).getByRole('tab').allInnerTexts();
+    check('Sweat loss and Log history are tabs', tabs.includes('Sweat loss') && tabs.some(t => /^Log history \(\d+\)$/.test(t)), JSON.stringify(tabs));
+    check('the log table is NOT shown on the first tab', await page.locator('table').count() === 0);
+    check('exactly one tab is selected', await page.locator('[role="tablist"][aria-label="Profile sections"] [role="tab"][aria-selected="true"]').count() === 1);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[B] Clicking the Historical Log Ledger header expands it, and it collapses again');
+  console.log('\n[B] The Log history tab shows the table; another tab hides it; arrow keys move between tabs');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#profiles`); await page.waitForTimeout(1800);
     await page.getByText('Collapse Athlete', { exact: true }).first().click(); await page.waitForTimeout(1800);
-    await page.getByText(/LOG HISTORY \(/, { exact: false }).click();
-    await page.waitForTimeout(400);
-    let body = await page.locator('body').innerText();
-    check('expands to show the ledger table', /DATE & TIME/i.test(body));
-    await page.getByText(/LOG HISTORY \(/, { exact: false }).click();
-    await page.waitForTimeout(400);
-    body = await page.locator('body').innerText();
-    check('collapses again on a second click', !/DATE & TIME/i.test(body));
+    await page.getByRole('tab', { name: /Log history/ }).click(); await page.waitForTimeout(400);
+    check('shows the log table', await page.locator('table').count() === 1);
+    await page.getByRole('tab', { name: 'Body weight' }).click(); await page.waitForTimeout(400);
+    check('another tab hides it', await page.locator('table').count() === 0);
+    await page.getByRole('tab', { name: 'Body weight' }).focus();
+    await page.keyboard.press('ArrowRight'); await page.waitForTimeout(300);
+    check('ArrowRight selects the next tab', /Sleep/.test(await page.locator('[role="tablist"][aria-label="Profile sections"] [role="tab"][aria-selected="true"]').innerText()));
+    check('...and moves focus to it', await page.evaluate(() => document.activeElement?.getAttribute('role') === 'tab' && /Sleep/.test(document.activeElement.textContent)));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[C] Clicking the Post-Practice header expands it without triggering "Log Post-Practice Weight"');
+  console.log('\n[C] The Sweat loss tab shows post-practice entries without opening the entry form');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#profiles`); await page.waitForTimeout(1800);
     await page.getByText('Collapse Athlete', { exact: true }).first().click(); await page.waitForTimeout(1800);
-    await page.getByText('POST-PRACTICE SWEAT LOSS', { exact: false }).click();
-    await page.waitForTimeout(400);
-    const body = await page.locator('body').innerText();
-    check('expands to show a post-practice entry', /175/.test(body));
+    await page.getByRole('tab', { name: 'Sweat loss' }).click(); await page.waitForTimeout(400);
+    const body = await page.locator('main').innerText();
+    check('shows a post-practice entry', /175/.test(body));
     check('the manual-entry modal did NOT open', !/Log Post-Practice Weight Entry|Manual Log Studio/i.test(body), body.slice(0, 200));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }

@@ -128,6 +128,7 @@ const newPage = async (browser) => {
     const page = await newPage(browser);
     await page.goto(`${APP}/#profiles`); await page.waitForTimeout(1800);
     await page.getByText('Chart Athlete').first().click(); await page.waitForTimeout(1800);
+    await page.getByRole('tab', { name: 'Body weight' }).click(); await page.waitForTimeout(600);
     // The profile's weight trend is the first chart on the page.
     const tip = await hoverPointOnPath(page, 0, '.recharts-area path.recharts-curve');
     check('profile weight tooltip still says lbs', /lbs/.test(tip || ''), tip);

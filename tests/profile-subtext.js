@@ -40,17 +40,17 @@ const athletes = [
   const sub = async (name) => {
     await page.goto(`${APP}/#athletes`); await page.waitForTimeout(1800);
     await page.getByText(name, { exact: true }).first().click(); await page.waitForTimeout(500);
-    const full = page.getByRole('button', { name: /View Full Trends/i }).first();
+    const full = page.getByRole('button', { name: /Full history and trends/i }).first();
     if (await full.count()) { await full.click(); await page.waitForTimeout(1200); }
-    return page.locator('h1').filter({ hasText: name.toUpperCase() }).locator('xpath=following-sibling::span[1]').innerText().catch(async () => (await page.locator('main').innerText()).slice(0, 300));
+    return page.getByTestId('profile-sub').innerText().catch(async () => (await page.locator('main').innerText()).slice(0, 300));
   };
 
   const a = await sub('Max Eldridge');
-  check('position + grade under the name', a.trim() === 'Football · LB · 11th · Shiloh Athletics', a);
+  check('position + grade under the name', a.trim() === 'Football · LB · 11th · Varsity', a);
   const b = await sub('Lily Cox');
-  check('grade only when no position', b.trim() === 'Volleyball · 12th · Shiloh Athletics', b);
+  check('grade only when no position', b.trim() === 'Volleyball · 12th · Varsity', b);
   const c = await sub('No Info');
-  check('nothing missing shown as empty dots', c.trim() === 'Golf · Shiloh Athletics', c);
+  check('nothing missing shown as empty dots', c.trim() === 'Golf', c);
 
   console.log(`\n${fail === 0 ? 'ALL PROBES PASSED' : 'PROBES FAILED'}  (${pass} passed, ${fail} failed)`);
   await browser.close();

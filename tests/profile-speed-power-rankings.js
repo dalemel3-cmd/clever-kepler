@@ -218,14 +218,13 @@ const openProfile = async (page, name) => {
     check('a DELETE reached performance_tests only after confirming', page.writes.some(w => w.method === 'DELETE'), JSON.stringify(page.writes));
   }
 
-  console.log('\n[I] Speed & Power sits right under the name card, ahead of body weight/sleep');
+  console.log('\n[I] Testing is the first profile tab and opens by default (v5.17.9)');
   {
     const page = await newPage(browser);
     await openProfile(page, 'Target Athlete');
-    const body = await page.locator('body').innerText();
-    const spIdx = body.indexOf('TESTING PROFILE');
-    const weightIdx = body.indexOf('BODY WEIGHT TRENDS');
-    check('Speed & Power heading appears before Body Weight Trends', spIdx > -1 && weightIdx > -1 && spIdx < weightIdx, `sp@${spIdx} weight@${weightIdx}`);
+    const tabs = await page.getByRole('tablist', { name: 'Profile sections' }).getByRole('tab').allInnerTexts();
+    check('Testing is the first tab, ahead of Body weight', tabs[0] === 'Testing' && tabs.indexOf('Body weight') > 0, JSON.stringify(tabs));
+    check('...and it is open', await page.getByTestId('testing-profile').count() === 1);
   }
 
   console.log('\n[J] Name card is cleaned up: name, sport, org - nothing else');
@@ -247,6 +246,7 @@ const openProfile = async (page, name) => {
     ];
     const page = await newPage(browser, { weighIns });
     await openProfile(page, 'Target Athlete');
+    await page.getByRole('tab', { name: 'Sleep' }).click(); await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
     check('sleep trend shows +1.5 hr vs the night before', /\+1\.5 hr/.test(body), body.match(/AVERAGE SLEEP[\s\S]{0,150}/i)?.[0] || '');
   }

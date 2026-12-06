@@ -93,7 +93,9 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
     const body = await page.locator('body').innerText();
     check('no-sport athlete is flagged', /1 athlete with no sport:\s*No Sport Kid/i.test(body), (body.match(/.{0,40}no sport.{0,40}/i) || [''])[0]);
     check('archived athlete not counted in Football', !/Grad Senior/i.test(body));
-    await page.getByRole('button', { name: /Weigh-In Status/i }).first().click(); await page.waitForTimeout(1200);
+    // v5.17.9: Weigh-in status lives in each team row's ⋯ menu.
+    await page.locator('[data-testid="team-row"][data-sport="Football"]').getByTestId('team-more').click();
+    await page.getByRole('menuitem', { name: 'Weigh-in status' }).click(); await page.waitForTimeout(1200);
     const entry = await page.locator('body').innerText();
     check('landed on the Weigh-In screen', /Weigh-in/i.test(entry));
     check('filtered to the tapped sport (Football only)', /Fb One/i.test(entry) && !/Vb Two/i.test(entry));

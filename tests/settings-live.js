@@ -87,13 +87,16 @@ const logs = [
   await setSettings({ sleepThreshold: 6.5, sleepTargetHours: 7.5 });
   await page.goto(`${APP}/#profiles`); await page.waitForTimeout(1500);
   await page.locator('text=Probe Athlete').first().click(); await page.waitForTimeout(1800);
+  await page.getByRole('tab', { name: 'Sleep' }).click(); await page.waitForTimeout(400);
   body = await page.locator('body').innerText();
-  const adequate = body.includes('Adequate Recovery');
+  // v5.17.9: the band reads in the Sleep tab's summary line.
+  const adequate = /over \d+ nights? · adequate/.test(body);
   await setSettings({ sleepThreshold: 7.2 });
   await page.goto(`${APP}/#profiles`); await page.waitForTimeout(1200);
   await page.locator('text=Probe Athlete').first().click(); await page.waitForTimeout(1800);
+  await page.getByRole('tab', { name: 'Sleep' }).click(); await page.waitForTimeout(400);
   body = await page.locator('body').innerText();
-  const deficit = body.includes('Sleep Deficit Warning');
+  const deficit = /over \d+ nights? · below target/.test(body);
   check('[SLEEP BANDS] 7.0h @ cutoff 6.5 -> Adequate', adequate);
   check('[SLEEP BANDS] 7.0h @ cutoff 7.2 -> Deficit', deficit);
 
@@ -101,6 +104,7 @@ const logs = [
   await setSettings({ sleepChartTargetHours: 9.0 });
   await page.goto(`${APP}/#profiles`); await page.waitForTimeout(1200);
   await page.locator('text=Probe Athlete').first().click(); await page.waitForTimeout(1800);
+  await page.getByRole('tab', { name: 'Sleep' }).click(); await page.waitForTimeout(400);
   body = await page.locator('body').innerText();
   check('[SLEEP CHART] target line reads 9.0h Target', body.includes('9.0h Target'));
 

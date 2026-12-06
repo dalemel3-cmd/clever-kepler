@@ -5065,10 +5065,65 @@ kiosk) restyled to the LookCleanWeigh mockup; behaviour unchanged.
 - Tests: new `weigh-in-clean` (8); `rpe`, `rpe-settings`, `kiosk-search-pill`, `nav-cleanup`
   updated for the new header and wording.
 
-## 174. Next up
+## 174. Teams, Athletes, profile (Clean Navy) and Calendar · Year (v5.17.9)
 
-**New look:** Option 1 Clean Navy, screen by screen (Today and Weigh-in done; Teams & Athlete
-profiles next); Option 5's bold athlete kiosk still on the table.
+Owner, 12/6: approved the Teams, Athletes-and-profile and full-profile mockups ("build
+it"); asked that the athlete list and profile be "almost one in the same" (name, position,
+sport; stats only after a click). Then sent textbook periodization pages and asked for a
+Year / Month / Week calendar; approved the mockups and said "build it, start with the year
+view".
+
+- **Teams (GroupsScreen.jsx):** one table instead of a card per team with three stacked
+  gold buttons. Columns: athletes, checked in today (bar), avg weight, avg RPE 7d, avg sleep
+  7d, attention (athletes with an unresolved alert). Teams active today first. The row is a
+  button to the roster; a ⋯ menu (focus moves in, arrow keys, Escape) holds Weigh-in status,
+  Set team baselines (scrolls to and focuses the panel), View roster. On phones the averages
+  fold under the team name. Team-baselines logic unchanged, restyled. New props from App:
+  athletesRecordedToday, dailyAlerts, alertStatusFor.
+- **Athletes (AthletesScreen.jsx):** rows show name, position (parseAthleteMeta), sport and
+  a plain status (Down X lb from baseline / Needs a baseline weigh-in / No logs yet /
+  Weighed in 6:31 AM / Last log Dec 3). Nothing opens by default; clicking a name opens
+  AthleteQuickView in place (one at a time): + Log data, Edit info, weight-drop banner, five
+  numbers, 8-week weight chart with weekly weight change, testing with rank in the athlete's
+  own team (tests in their own technique; lifts shown as the best set with est. 1RM),
+  "Full history and trends →".
+- **Full profile (ProfilesScreen.jsx):** "← Athletes", switch-athlete select, name + one
+  gold "+ Log data" (Edit info, Progress card, team cards quieter), weight-drop banner, five
+  numbers, then tabs: Testing / Body weight / Sleep / Load & RPE / Sweat loss / Log history
+  (arrow keys). Sweat loss and the log ledger no longer collapse. The weight change uses the
+  same baseline rule as the Athletes list (the old one needed two weigh-ins, so the two
+  screens could disagree). The Sleep tab keeps the all-time average, band and recovery index.
+  `rankAthleteForTest` is exported.
+- **Calendar · Year (new, src/features/calendar/):** Programs now has Calendar and Programs
+  sub-tabs. One season plan per team in shared_settings `season_plans` (no migration):
+  `{ plans: { [team]: { team, name, start (Monday), weeks: [...] } } }`, each week holding
+  period, phase, block, readiness 1-5, test, screen, recovery R/U, home/away, game, planned
+  load 0-100, focus H/M/L for 8 qualities, note; `cleanSeasonPlans` validates it (40 plans,
+  60 weeks). Click cells to cycle values; the week panel edits game, home/away, planned
+  load, note, and sets period/phase/block over a week range. Edits show at once and save
+  700 ms later. They are queued as small operations (`applyOps`: plan / week / focus /
+  range, each one sets a value) and applied to the copy the save reads back, so two coaches
+  editing the same plan keep each other's work. The queue lives in localStorage
+  (`hpd_cal_pending`) until it saves: a failed save is retried on the next edit, on
+  `online`, on leaving the screen and on reopening it. One tab stop for the chart, arrow
+  keys move by cell, a skip link goes to the week panel. Print fits the weeks to the page
+  and prints the key. Actual load = per week, the average per-athlete session load (RPE × minutes) of the
+  team's athletes who reported, scaled so the hardest reported week is 100; the screen asks
+  App to load RPE history back to the plan start. Print is landscape. Month and Week views
+  are next (mockups CalMonth, CalWeek on the canvas).
+- Tests: new `teams-clean` (28), `calendar-year` (38); updated athletes-screen,
+  athletes-est-1rm, dashboard-profile-team, edit-log, nav-cleanup, profile-* tests,
+  progress-card, speed-trend, usage-guards, weekly-weight-change, settings-live,
+  tooltip-units. index.html icon subset trimmed (7 unused).
+
+## 175. Next up
+
+**Calendar:** Month view (all teams, sessions and games per day) and Week view (teams ×
+days, leads into the week builder), from the CalMonth / CalWeek mockups.
+
+
+**New look:** Option 1 Clean Navy, screen by screen (Today, Weigh-in, Teams, Athletes and
+profile done); Option 5's bold athlete kiosk still on the table.
 
 
 **Programs redesign, in order (owner, 12/4):** programs home (this week per team, programs

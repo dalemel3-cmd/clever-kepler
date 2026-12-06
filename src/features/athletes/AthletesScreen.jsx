@@ -1,13 +1,9 @@
 import { useState, useMemo } from 'react';
-import { Search, X, Plus, ChevronLeft } from 'lucide-react';
-import { isPostPracticeLog, hasWeight, isRpeLog, getAthleteBaseline, getWeeklyWeightDelta, initialsFor } from '../../utils/athleteData';
-import { bestTestFor } from '../profiles/ProfilesScreen';
-import { formatMetric } from '../analytics/SpeedPowerPanel';
+import { Search, X, ChevronLeft } from 'lucide-react';
+import { isPostPracticeLog, hasWeight, isRpeLog, hasSleep, getAthleteBaseline, getWeeklyWeightDelta, parseAthleteMeta, getCentralDateString, computeAcuteChronicLoad } from '../../utils/athleteData';
+import { bestTestFor, rankAthleteForTest } from '../profiles/ProfilesScreen';
+import { formatMetric, TEST_TYPES, VARIANT_LABEL } from '../analytics/SpeedPowerPanel';
 import { estimate1RM, round5 } from '../lifts/liftRanking';
-
-const avatarColors = ['#2c3e6b', '#5b6e3e', '#6b4226', '#3b6e6e', '#6b3a5b', '#3e4e6b', '#6b5b2e', '#4b3e6b', '#2e5b4b', '#6b2e3e'];
-const colorFor = (name) => avatarColors[name.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % avatarColors.length];
-const initialsOf = initialsFor;
 
 // One badge per athlete - the same "needs attention" signal drives both the list's
 // sort order and its right-hand badge, so a coach never sees a flagged badge on a
@@ -30,34 +26,11 @@ const badgeFor = (athlete, logs, settings) => {
   return { tone: 'success', label: 'Current' };
 };
 
-const TONE_STYLE = {
-  danger: { bg: 'rgba(239, 68, 68, 0.15)', border: 'rgba(239, 68, 68, 0.4)', color: '#f87171' },
-  warning: { bg: 'rgba(245, 158, 11, 0.15)', border: 'rgba(245, 158, 11, 0.4)', color: '#f59e0b' },
-  success: { bg: 'rgba(34, 197, 94, 0.15)', border: 'rgba(34, 197, 94, 0.4)', color: '#4ade80' },
-  neutral: { bg: 'rgba(255,255,255,0.06)', border: 'rgba(255,255,255,0.15)', color: 'var(--color-text-muted)' },
-};
-
-function Badge({ tone, children }) {
-  const s = TONE_STYLE[tone] || TONE_STYLE.neutral;
-  return (
-    <span style={{ padding: '4px 12px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, whiteSpace: 'nowrap', background: s.bg, border: `1px solid ${s.border}`, color: s.color }}>
-      {children}
-    </span>
-  );
-}
-
-function Avatar({ name, size = 44 }) {
-  return (
-    <div style={{ width: `${size}px`, height: `${size}px`, borderRadius: '50%', background: colorFor(name), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 800, fontSize: `${Math.round(size * 0.36)}px`, fontFamily: 'var(--font-display)', flexShrink: 0 }}>
-      {initialsOf(name)}
-    </div>
-  );
-}
-
 export default function AthletesScreen({
   settings,
   isAddingAthlete,
   filteredAthletes,
+  athletes = [],
   search,
   setSearch,
   sportsList,
@@ -83,26 +56,20 @@ export default function AthletesScreen({
   archivedAthletes = [],
   handleSelectAthleteForEntry,
 }) {
-  // Per-athlete computed rows: logs, badge/tone, and the one metric that matters
-  // most for this athlete (weight delta if flagged, otherwise their best test) -
-  // computed once here so the list and the sort share the exact same numbers.
+  // Per-athlete rows: logs and the needs-attention badge, computed once so the sort,
+  // the dot and the status line always agree.
   const rows = useMemo(() => {
+    const byAthlete = new Map();
+    const byName = new Map();
+    for (const r of reportData) {
+      if (r.athlete_id) { if (!byAthlete.has(r.athlete_id)) byAthlete.set(r.athlete_id, []); byAthlete.get(r.athlete_id).push(r); }
+      else if (r.athlete_name) { if (!byName.has(r.athlete_name)) byName.set(r.athlete_name, []); byName.get(r.athlete_name).push(r); }
+    }
     return (filteredAthletes || []).map(a => {
-      const logs = reportData.filter(r => r.athlete_id === a.id || (!r.athlete_id && r.athlete_name === a.name)).sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
-      const badge = badgeFor(a, logs, settings);
-      const bestVertical = bestTestFor(performanceTests || [], a.id, 'vertical_jump');
-      const bestFly = bestTestFor(performanceTests || [], a.id, '10yd_fly');
-      const metric = badge.tone === 'danger' || badge.tone === 'warning'
-        ? { val: badge.label, lbl: badge.tone === 'danger' ? 'Since baseline' : 'Status' }
-        : bestVertical
-          ? { val: formatMetric(bestVertical.metric, bestVertical.unit), lbl: 'Best vertical' }
-          : bestFly
-            ? { val: formatMetric(bestFly.metric, bestFly.unit), lbl: 'Best fly 10' }
-            : { val: 'Not tested', lbl: 'Best vertical' };
-      const latestWeightLog = logs.find(l => hasWeight(l) && !isPostPracticeLog(l) && !isRpeLog(l));
-      return { athlete: a, logs, badge, metric, latestWeight: latestWeightLog ? Number(latestWeightLog.weight_lbs) : null };
+      const logs = [...(byAthlete.get(a.id) || []), ...(byName.get(a.name) || [])].sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+      return { athlete: a, logs, badge: badgeFor(a, logs, settings) };
     });
-  }, [filteredAthletes, reportData, performanceTests, settings]);
+  }, [filteredAthletes, reportData, settings]);
 
   // "Needs attention" first: danger, then warning, then neutral (no data at all is
   // still worth a glance), then success/current athletes last, alphabetical within
@@ -113,12 +80,10 @@ export default function AthletesScreen({
     return r !== 0 ? r : a.athlete.name.localeCompare(b.athlete.name);
   }), [rows]);
 
-  const [selectedAthleteId, setSelectedAthleteId] = useState(null);
+  // v5.17.9 (owner, 12/6): the list and the profile are one thing - a row shows name,
+  // position and sport only; clicking it opens that athlete's numbers right there.
+  const [openId, setOpenId] = useState(null);
   const [showArchived, setShowArchived] = useState(false);
-  const selectedId = selectedAthleteId && sortedRows.some(r => r.athlete.id === selectedAthleteId)
-    ? selectedAthleteId
-    : (sortedRows[0]?.athlete.id ?? null);
-  const selectedRow = sortedRows.find(r => r.athlete.id === selectedId) || null;
 
   const openTrends = (athleteId) => {
     setSelectedProfileId(athleteId);
@@ -223,271 +188,275 @@ export default function AthletesScreen({
     );
   }
 
+  const sportCount = new Set((filteredAthletes || []).map(a => (a.sport || '').trim()).filter(Boolean)).size;
+  const pill = (on) => `h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${on ? 'bg-primary text-[#030a14]' : 'border border-[#2c3b5c] text-on-surface-variant hover:text-on-surface'}`;
+
   return (
-    <div className="animate-slide-up flex flex-col gap-5">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px', borderBottom: '1px solid var(--color-border)', paddingBottom: '16px' }}>
+    <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5 pt-space-md" style={{ maxWidth: '1200px' }}>
+      <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.1em', marginBottom: '4px' }}>TEAMS &middot; ATHLETES</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em' }}>ATHLETES</h1>
-          <div style={{ fontSize: '13px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
-            Select an athlete to open their profile.
-          </div>
+          <div className="text-sm text-on-surface-variant">{athletes.length} athlete{athletes.length === 1 ? '' : 's'}</div>
+          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '44px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>Athletes</h1>
         </div>
-        <button
-          onClick={() => { setIsAddingAthlete(true); setEditingAthleteId(null); setNewAthlete({ name: '', sport: '', team: '', grade: '', position: '' }); }}
-          className="btn-primary glow-card"
-          style={{ height: '40px', padding: '0 20px', fontSize: '13px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-accent)', color: 'var(--navy-950)', border: '1px solid var(--color-accent)', borderRadius: '10px', cursor: 'pointer' }}
-        >
-          <Plus size={18} strokeWidth={2.5} /> Add Athlete
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {archivedAthletes.length > 0 && (
+            <button type="button" onClick={() => setShowArchived(v => !v)} aria-expanded={showArchived} className="h-11 px-4 rounded-xl font-semibold text-on-surface-variant hover:text-on-surface">
+              {showArchived ? 'Hide' : 'Show'} archived ({archivedAthletes.length})
+            </button>
+          )}
+          <button type="button" onClick={() => { setIsAddingAthlete(true); setEditingAthleteId(null); setNewAthlete({ name: '', sport: '', team: '', grade: '', position: '' }); }}
+            className="h-11 px-4 rounded-xl font-semibold text-primary hover:bg-surface-container-high">+ Add athlete</button>
+        </div>
+      </header>
+
+      {showArchived && archivedAthletes.length > 0 && (
+        <section aria-label="Archived athletes" className="rounded-2xl bg-surface-container px-6 py-3 flex flex-col">
+          {archivedAthletes.map(a => (
+            <div key={a.id} className="flex items-center justify-between gap-3 py-2.5 border-b border-[#16213a] last:border-b-0">
+              <div>
+                <div className="font-semibold text-on-surface">{a.name}</div>
+                <div className="text-[13px] text-on-surface-variant">{a.sport || 'No sport'} · archived {new Date(a.archived_at).toLocaleDateString()}</div>
+              </div>
+              <button type="button" onClick={() => handleArchiveAthlete(a.id, false)} disabled={saving} className="h-9 px-3.5 rounded-lg border border-[#2c3b5c] text-primary font-semibold text-sm">Restore</button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex items-center flex-[0_1_320px] min-w-[220px]">
+          <Search size={18} className="absolute left-3.5 text-on-surface-variant pointer-events-none" />
+          <input type="text" aria-label="Search athletes" placeholder="Search athletes" value={search} onChange={e => setSearch(e.target.value)}
+            className="w-full h-11 pl-10 pr-9 rounded-xl bg-surface-container border border-[#2c3b5c] text-on-surface outline-none focus:border-primary" />
+          {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="absolute right-3 text-on-surface-variant"><X size={18} /></button>}
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Team">
+          {['ALL', ...sportsList].map(sport => (
+            <button key={sport} type="button" aria-pressed={selectedSportFilter === sport} onClick={() => setSelectedSportFilter(sport)} className={pill(selectedSportFilter === sport)}>
+              {sport === 'ALL' ? 'All' : sport}
+            </button>
+          ))}
+        </div>
+        <span className="ml-auto text-[13px] text-[#8994a8]">{sortedRows.length} athlete{sortedRows.length === 1 ? '' : 's'}{sportCount > 1 ? ` · ${sportCount} teams` : ''} · needs attention first</span>
       </div>
 
-      {archivedAthletes.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <button
-            onClick={() => setShowArchived(v => !v)}
-            aria-expanded={showArchived}
-            style={{ alignSelf: 'flex-start', background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: '10px', padding: '6px 12px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', cursor: 'pointer' }}
-          >
-            {showArchived ? 'Hide' : 'Show'} archived ({archivedAthletes.length})
-          </button>
-          {showArchived && (
-            <div className="bg-slate-900 rounded-2xl border border-white/10 p-4 flex flex-col gap-1">
-              {archivedAthletes.map(a => (
-                <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '8px 4px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                  <div>
-                    <div style={{ fontWeight: 700 }}>{a.name}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{a.sport || 'No sport'} &middot; archived {new Date(a.archived_at).toLocaleDateString()}</div>
-                  </div>
-                  <button
-                    onClick={() => handleArchiveAthlete(a.id, false)}
-                    disabled={saving}
-                    style={{ background: 'transparent', border: '1px solid var(--color-accent)', color: 'var(--color-accent)', borderRadius: '10px', padding: '6px 12px', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer' }}
-                  >
-                    Restore
-                  </button>
-                </div>
-              ))}
+      <section aria-label="Athlete list" className="rounded-2xl bg-surface-container py-1.5">
+        <div className="athletes-grid px-6 py-2.5 text-[13px] text-[#8994a8] border-b border-[#1b2740]" aria-hidden="true">
+          <span /><span>Name</span><span className="ath-opt">Position</span><span className="ath-opt">Sport</span><span>Status</span><span />
+        </div>
+        {sortedRows.map(row => {
+          const { athlete: a, badge } = row;
+          const open = openId === a.id;
+          const pos = parseAthleteMeta(a.position).pos;
+          const status = statusFor(row);
+          return (
+            <div key={a.id} data-testid="athlete-row" data-open={open ? 'true' : 'false'} className="border-b border-[#16213a] last:border-b-0" style={open ? { background: '#111d35', boxShadow: 'inset 3px 0 0 #b89c5b' } : undefined}>
+              <button type="button" aria-expanded={open} aria-controls={`ath-${a.id}`} onClick={() => setOpenId(open ? null : a.id)}
+                className="athletes-grid w-full px-6 py-3.5 text-left items-center hover:bg-surface-container-high/40">
+                <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={DOT[badge.tone]} />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-base text-on-surface truncate">{a.name}</span>
+                  <span className="ath-sub text-[13px] text-on-surface-variant">{[pos, a.sport].filter(Boolean).join(' · ') || 'No sport'}</span>
+                </span>
+                <span className="ath-opt text-[#c7cfdd]">{pos || '—'}</span>
+                <span className="ath-opt text-[#c7cfdd] truncate">{a.sport || 'No sport'}</span>
+                <span className={`text-sm truncate ${status.cls}`}>{status.text}</span>
+                <span aria-hidden="true" className="text-on-surface-variant text-sm">{open ? '▲' : '▼'}</span>
+              </button>
+              {open && (
+                <AthleteQuickView
+                  id={`ath-${a.id}`}
+                  row={row}
+                  pos={pos}
+                  settings={settings}
+                  athletes={athletes}
+                  reportData={reportData}
+                  performanceTests={performanceTests}
+                  liftLogs={liftLogs}
+                  onLog={() => handleSelectAthleteForEntry(a.id)}
+                  onEdit={() => startEdit(a)}
+                  onTrends={() => openTrends(a.id)}
+                />
+              )}
             </div>
-          )}
+          );
+        })}
+        {sortedRows.length === 0 && (
+          <div className="px-6 py-10 text-center text-on-surface-variant">{search ? `No athletes match "${search}".` : 'No athletes in this group yet.'}</div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const DOT = {
+  danger: { background: '#ff8a80' },
+  warning: { background: '#b89c5b' },
+  neutral: { border: '1.5px solid #3a4a6b' },
+  success: { background: '#2c3b5c' },
+};
+
+const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+// One plain-words line per athlete, in the same order of importance as the dot.
+function statusFor({ logs, badge }) {
+  if (badge.tone === 'danger') return { text: `Down ${badge.label.replace('-', '')} from baseline`, cls: 'text-error font-semibold' };
+  if (badge.tone === 'warning') return { text: 'Needs a baseline weigh-in', cls: 'text-primary' };
+  if (logs.length === 0) return { text: 'No logs yet', cls: 'text-[#8994a8]' };
+  const last = logs[0];
+  const today = getCentralDateString();
+  const what = isRpeLog(last) ? 'RPE logged' : isPostPracticeLog(last) ? 'Post-practice' : hasWeight(last) ? 'Weighed in' : 'Logged';
+  if (getCentralDateString(new Date(last.created_at)) === today) {
+    return { text: `${what} ${new Date(last.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`, cls: 'text-[#c7cfdd]' };
+  }
+  return { text: `Last log ${shortDate(last.created_at)}`, cls: 'text-[#8994a8]' };
+}
+
+const DAY = 86400000;
+
+// The athlete's numbers, opened in place under their row.
+function AthleteQuickView({ id, row, pos, settings, athletes, reportData, performanceTests, liftLogs, onLog, onEdit, onTrends }) {
+  const { athlete: a, logs, badge } = row;
+  const weighIns = logs.filter(l => hasWeight(l) && !isPostPracticeLog(l) && !isRpeLog(l));
+  const current = weighIns[0] ? Number(weighIns[0].weight_lbs) : null;
+  const base = getAthleteBaseline(a, logs);
+  const baseW = base ? Number(base.weight_lbs) : null;
+  const diff = current != null && baseW && base.id !== weighIns[0]?.id ? current - baseW : null;
+  const weekAgo = Date.now() - 7 * DAY;
+  const sleep = logs.filter(l => hasSleep(l) && new Date(l.created_at).getTime() >= weekAgo);
+  const sleepAvg = sleep.length ? sleep.reduce((s, l) => s + Number(l.sleep_hrs), 0) / sleep.length : null;
+  const rpeLogs = logs.filter(isRpeLog);
+  const load = computeAcuteChronicLoad(rpeLogs, { chronicWeeks: settings.rpeChronicWeeks, trackDuration: settings.rpeTrackDuration });
+  const spike = load.ratio != null && load.ratio >= (settings.rpeLoadSpikeRatio || 1.3);
+  const roster = athletes.filter(x => (x.sport || 'General') === (a.sport || 'General'));
+
+  const stats = [
+    { label: 'Body weight', val: current != null ? String(current) : '—', unit: current != null ? 'lb' : '',
+      note: current == null ? 'No weigh-ins yet' : diff == null ? (baseW ? `Baseline ${baseW} lb` : 'No baseline yet') : diff === 0 ? 'Same as baseline' : `${diff < 0 ? '▼' : '▲'} ${Math.abs(diff).toFixed(1)} lb from baseline`,
+      tone: badge.tone === 'danger' ? 'red' : current == null ? 'muted' : '' },
+    { label: 'Sleep (7 days)', val: sleepAvg == null ? '—' : sleepAvg.toFixed(1), unit: sleepAvg == null ? '' : 'hrs',
+      note: sleepAvg == null ? 'No sleep this week' : `avg of ${sleep.length} night${sleep.length === 1 ? '' : 's'}`, tone: sleepAvg == null ? 'muted' : '' },
+  ];
+  if (settings.enableRpe) {
+    stats.push(
+      { label: 'Load (7 days)', val: Math.round(load.acuteLoad).toLocaleString(), unit: 'AU',
+        note: load.acuteLoad > 0 ? `${rpeLogs.filter(l => new Date(l.created_at).getTime() >= weekAgo).length} session${rpeLogs.filter(l => new Date(l.created_at).getTime() >= weekAgo).length === 1 ? '' : 's'}` : 'No RPE logged this week', tone: load.acuteLoad > 0 ? '' : 'muted' },
+      { label: 'Workload ratio', val: load.ratio == null ? '—' : load.ratio.toFixed(2), unit: '',
+        note: load.ratio == null ? 'Needs 2+ weeks of RPE' : spike ? 'Load spike' : 'In range', tone: load.ratio == null ? 'muted' : spike ? 'gold' : '' },
+    );
+  }
+  stats.push({ label: 'Logs', val: String(logs.length), unit: '', note: logs[0] ? `Last ${shortDate(logs[0].created_at)}` : 'Nothing logged yet', tone: logs.length ? '' : 'muted' });
+
+  // Best result per test (in the athlete's own technique) and their top lifts, each
+  // ranked against their own team the way the leaderboards rank them.
+  const tests = [];
+  for (const tt of TEST_TYPES) {
+    const best = bestTestFor(performanceTests || [], a.id, tt.key);
+    if (!best) continue;
+    const variant = best.test_variant || 'untagged';
+    const rank = rankAthleteForTest(performanceTests || [], roster, a, tt.key, variant);
+    const vLabel = VARIANT_LABEL[best.test_variant];
+    tests.push({ name: vLabel ? `${tt.label} (${vLabel.toLowerCase()})` : tt.label, val: formatMetric(best.metric, best.unit || tt.unit), rank: rank ? `${rank.sportRank} of ${rank.sportTotal}` : '' });
+  }
+  const bestLift = (ids, type) => {
+    const out = new Map();
+    for (const l of liftLogs || []) {
+      if (l.lift_type !== type || !ids.has(l.athlete_id)) continue;
+      const est = estimate1RM(Number(l.weight_lbs), Number(l.reps));
+      if (!(est > 0)) continue;
+      if (!out.has(l.athlete_id) || est > out.get(l.athlete_id)) out.set(l.athlete_id, est);
+    }
+    return out;
+  };
+  const myTypes = new Map();
+  for (const l of liftLogs || []) {
+    if (l.athlete_id !== a.id) continue;
+    const est = estimate1RM(Number(l.weight_lbs), Number(l.reps));
+    if (est > 0 && (!myTypes.has(l.lift_type) || est > myTypes.get(l.lift_type).est)) myTypes.set(l.lift_type, { est, set: `${Number(l.weight_lbs)} × ${Number(l.reps)}` });
+  }
+  const rosterIds = new Set(roster.map(x => x.id));
+  // Lifts read as the set itself (AGENTS §9), with the est. 1RM it ranks on alongside.
+  [...myTypes.entries()].sort((x, y) => y[1].est - x[1].est).slice(0, 3).forEach(([type, { est, set }]) => {
+    const team = [...bestLift(rosterIds, type).values()].sort((x, y) => y - x);
+    tests.push({ name: `${type} best set (est. 1RM ${round5(est)})`, val: `${set} lb`, rank: `${team.findIndex(v => v <= est) + 1} of ${team.length}` });
+  });
+
+  // Last 8 weeks of morning weigh-ins, with the baseline as a dashed line.
+  const since = Date.now() - 56 * DAY;
+  const pts = weighIns.filter(l => new Date(l.created_at).getTime() >= since).reverse();
+  let chart = null;
+  if (pts.length >= 2) {
+    const ws = pts.map(l => Number(l.weight_lbs));
+    const lo = Math.min(...ws, baseW || Infinity) - 2;
+    const hi = Math.max(...ws, baseW || -Infinity) + 2;
+    const t0 = new Date(pts[0].created_at).getTime();
+    const span = Math.max(1, new Date(pts[pts.length - 1].created_at).getTime() - t0);
+    const x = (l) => 8 + (new Date(l.created_at).getTime() - t0) / span * 424;
+    const y = (w) => 10 + (hi - w) / (hi - lo) * 90;
+    chart = { line: pts.map(l => `${x(l).toFixed(1)},${y(Number(l.weight_lbs)).toFixed(1)}`).join(' '), base: baseW ? y(baseW) : null, first: pts[0], last: pts[pts.length - 1], lastY: y(Number(pts[pts.length - 1].weight_lbs)) };
+  }
+
+  const weekly = getWeeklyWeightDelta(reportData, a.id);
+  const panel = 'rounded-[14px] bg-[#0a1324]';
+  const noteCls = (t) => t === 'red' ? 'text-error font-semibold' : t === 'gold' ? 'text-primary font-semibold' : 'text-[#8994a8]';
+  const meta = [a.sport || 'No sport', pos, a.grade, a.team].filter(Boolean).join(' · ');
+
+  return (
+    <div id={id} data-testid="athlete-quick" className="flex flex-col gap-4 px-6 pb-6 sm:pl-[58px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-on-surface-variant">{meta}</span>
+        <span className="flex-1" />
+        <button type="button" onClick={onEdit} className="h-10 px-3 rounded-lg font-semibold text-primary hover:bg-surface-container-high">Edit info</button>
+        <button type="button" onClick={onLog} className="h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-[#030a14] font-bold">+ Log data</button>
+      </div>
+
+      {badge.tone === 'danger' && diff != null && (
+        <div role="status" className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl text-[15px]" style={{ background: '#2a1820', color: '#ffd6d1' }}>
+          <span className="px-2.5 py-0.5 rounded-full text-[13px] font-bold" style={{ background: '#5a1f24', color: '#ffb4ac' }}>Weight drop</span>
+          Down {Math.abs(diff).toFixed(1)} lb ({(Math.abs(diff) / baseW * 100).toFixed(1)}%) from baseline {baseW} lb{base?.date_str ? ` on ${base.date_str}` : ''}.
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: '20px', alignItems: 'start' }} className="athletes-layout">
-        {/* LEFT: consolidated list */}
-        <div className="bg-slate-900 rounded-2xl border border-white/10 p-5 flex flex-col gap-1">
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <Search size={18} style={{ position: 'absolute', left: '16px', color: 'var(--color-text-muted)', pointerEvents: 'none' }} />
-            <input
-              type="text"
-              className="input-glass"
-              placeholder="Search athletes by name or position..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              style={{ width: '100%', height: '46px', padding: '0 38px 0 44px', fontSize: '14px' }}
-            />
-            {search && (
-              <button onClick={() => setSearch('')} style={{ position: 'absolute', right: '14px', background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-                <X size={18} />
-              </button>
-            )}
+      <div className={`${panel} grid py-4 profile-strip`} style={{ '--cols': stats.length }} data-testid="athlete-quick-stats">
+        {stats.map((s, i) => (
+          <div key={s.label} className={`px-4 min-w-0 ${i < stats.length - 1 ? 'profile-strip-sep' : ''}`}>
+            <div className="text-[13px] text-on-surface-variant">{s.label}</div>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: '28px', fontWeight: 500, lineHeight: 1.2 }} className={s.tone === 'muted' ? 'text-[#6c778b]' : 'text-on-surface'}>{s.val} {s.unit && <span className="text-[15px] text-on-surface-variant">{s.unit}</span>}</div>
+            <div className={`text-[13px] mt-0.5 ${noteCls(s.tone)}`}>{s.note}</div>
           </div>
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '14px 0 4px' }}>
-            {['ALL', ...sportsList].map(sport => (
-              <button
-                key={sport}
-                onClick={() => setSelectedSportFilter(sport)}
-                style={{
-                  padding: '6px 14px', borderRadius: '999px', fontSize: '12px', fontWeight: 700, cursor: 'pointer',
-                  border: selectedSportFilter === sport ? '1px solid var(--color-accent)' : '1px solid rgba(255,255,255,0.1)',
-                  background: selectedSportFilter === sport ? 'var(--color-accent)' : 'rgba(255,255,255,0.02)',
-                  color: selectedSportFilter === sport ? 'var(--navy-950)' : 'var(--color-text)',
-                }}
-              >
-                {sport === 'ALL' ? 'All' : sport}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', padding: '8px 4px' }}>
-            {sortedRows.length} athlete{sortedRows.length !== 1 ? 's' : ''} &middot; sorted by needs attention
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '70vh', overflowY: 'auto' }}>
-            {sortedRows.map(({ athlete: a, badge, metric }, idx) => (
-              <div
-                key={a.id}
-                onClick={() => setSelectedAthleteId(a.id)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '14px', padding: '12px 8px', cursor: 'pointer', borderRadius: '10px',
-                  borderTop: idx === 0 ? 'none' : '1px solid rgba(255,255,255,0.06)',
-                  background: a.id === selectedId ? 'rgba(184, 156, 91, 0.12)' : 'transparent',
-                }}
-              >
-                <Avatar name={a.name} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</div>
-                  <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{[a.sport || 'No sport', a.team].filter(Boolean).join(' · ')}</div>
-                </div>
-                {/* The badge repeats the metric when the metric IS the flag (e.g. "-6.0 lb"). */}
-                {badge.label !== metric.val && <span className="athlete-row-badge"><Badge tone={badge.tone}>{badge.label}</Badge></span>}
-                <div style={{ textAlign: 'right', minWidth: '72px', flex: 'none' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff' }}>{metric.val}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{metric.lbl}</div>
-                </div>
-              </div>
-            ))}
-            {sortedRows.length === 0 && (
-              <div style={{ padding: '32px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-                {search ? `No athletes match "${search}".` : 'No athletes in this group yet.'}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* RIGHT: drill-in profile panel */}
-        {selectedRow ? (() => {
-          const { athlete: a, logs, badge } = selectedRow;
-          const weightLogs = logs.filter(l => hasWeight(l) && !isPostPracticeLog(l) && !isRpeLog(l));
-          const currentWeight = weightLogs[0] ? Number(weightLogs[0].weight_lbs) : null;
-          const baseInfo = getAthleteBaseline(a, logs);
-          const bestVertical = bestTestFor(performanceTests || [], a.id, 'vertical_jump');
-          const latestRpe = logs.find(isRpeLog);
-          // Best estimated 1RM across every lift this athlete has logged, whichever
-          // exercise it happened to be - same Epley estimate the Lift Tracker
-          // leaderboard ranks on, so this number can never disagree with that board.
-          const bestLift = (liftLogs || []).filter(l => l.athlete_id === a.id).reduce((best, l) => {
-            const est = estimate1RM(Number(l.weight_lbs), Number(l.reps));
-            return (!best || est > best.exact) ? { exact: est, liftType: l.lift_type } : best;
-          }, null);
-          if (bestLift) bestLift.est = round5(bestLift.exact);
-          const lastActive = logs[0]?.created_at ? new Date(logs[0].created_at).toLocaleDateString() : null;
-          const weeklyDelta = getWeeklyWeightDelta(reportData, a.id);
-
-          const historyLabel = (l) => {
-            if (l.is_baseline === true || l.is_baseline === 'true' || l.is_baseline === 1) return 'Baseline set';
-            if (isRpeLog(l)) return 'RPE logged';
-            if (isPostPracticeLog(l)) return 'Post-practice';
-            if (hasWeight(l)) return 'Weigh-in';
-            return 'Log';
-          };
-          const historyValue = (l) => {
-            if (isRpeLog(l)) return `${l.rpe} / ${settings.rpeScaleMax}`;
-            if (hasWeight(l)) return `${l.weight_lbs} lb`;
-            return '—';
-          };
-
-          return (
-            <div className="bg-slate-900 rounded-2xl border border-white/10 p-5 flex flex-col gap-4">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <Avatar name={a.name} size={56} />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '18px', fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</div>
-                  <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                    {[a.sport || 'No sport', a.team, lastActive ? `Active ${lastActive}` : null].filter(Boolean).join(' · ')}
-                  </div>
-                </div>
-              </div>
-              <div><Badge tone={badge.tone}>{badge.label}</Badge></div>
-
-              <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Biometric &amp; performance</div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div style={{ border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', padding: '12px' }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: 'var(--color-accent)' }}>{currentWeight != null ? `${currentWeight} lb` : '—'}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Current weight</div>
-                </div>
-                <div style={{ border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', padding: '12px' }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: 'var(--color-accent)' }}>{baseInfo ? `${baseInfo.weight_lbs} lb` : '—'}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>{baseInfo ? `Baseline (${baseInfo.date_str})` : 'Baseline'}</div>
-                </div>
-                <div style={{ border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', padding: '12px' }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: bestVertical ? '18px' : '13px', fontWeight: 700, color: bestVertical ? 'var(--color-accent)' : 'var(--color-text-muted)' }}>
-                    {bestVertical ? formatMetric(bestVertical.metric, bestVertical.unit) : 'Not tested'}
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Best vertical</div>
-                </div>
-                <div style={{ border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', padding: '12px' }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: latestRpe ? '18px' : '13px', fontWeight: 700, color: latestRpe ? 'var(--color-accent)' : 'var(--color-text-muted)' }}>
-                    {latestRpe ? `${latestRpe.rpe} / ${settings.rpeScaleMax}` : 'No RPE logged'}
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Most recent RPE</div>
-                </div>
-                <div style={{ border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', padding: '12px' }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: bestLift ? '18px' : '13px', fontWeight: 700, color: bestLift ? 'var(--color-accent)' : 'var(--color-text-muted)' }}>
-                    {bestLift ? `${bestLift.est} lb` : 'No lifts logged'}
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>{bestLift ? `Best est. 1RM (${bestLift.liftType})` : 'Best est. 1RM'}</div>
-                </div>
-                <div style={{ border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', padding: '12px' }}>
-                  <div style={{
-                    fontFamily: 'var(--font-display)', fontSize: weeklyDelta ? '18px' : '13px', fontWeight: 700,
-                    color: !weeklyDelta ? 'var(--color-text-muted)' : weeklyDelta.delta < 0 ? '#f87171' : weeklyDelta.delta > 0 ? '#4ade80' : 'var(--color-accent)',
-                  }}>
-                    {weeklyDelta ? `${weeklyDelta.delta > 0 ? '+' : ''}${weeklyDelta.delta} lb` : 'Not enough data'}
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
-                    Weekly weight change
-                    {weeklyDelta && (
-                      <span style={{ display: 'block', textTransform: 'none', marginTop: '2px' }}>
-                        vs {Number(weeklyDelta.previousDay.slice(5, 7))}/{Number(weeklyDelta.previousDay.slice(8, 10))}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {logs.length > 0 && (
-                <>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '4px' }}>Recent log history</div>
-                  <div>
-                    {logs.slice(0, 3).map((l, i) => (
-                      <div key={l.id || i} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: i < Math.min(2, logs.length - 1) ? '1px solid rgba(255,255,255,0.06)' : 'none', fontSize: '13px' }}>
-                        <span style={{ color: 'var(--color-text-muted)' }}>{new Date(l.created_at).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })} &mdash; {historyLabel(l)}</span>
-                        <span style={{ fontWeight: 700, color: badge.tone === 'danger' && hasWeight(l) && !isRpeLog(l) ? '#f87171' : '#fff' }}>{historyValue(l)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-
-              <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => handleSelectAthleteForEntry(a.id)}
-                  style={{ height: '36px', padding: '0 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', border: 'none', background: 'var(--color-accent)', color: 'var(--navy-950)' }}
-                >
-                  Log Entry
-                </button>
-                <button
-                  onClick={() => openTrends(a.id)}
-                  style={{ height: '36px', padding: '0 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: '#fff' }}
-                >
-                  View Full Trends
-                </button>
-                <button
-                  onClick={() => startEdit(a)}
-                  style={{ height: '36px', padding: '0 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.03)', color: 'var(--color-text-muted)' }}
-                >
-                  Edit Info
-                </button>
-              </div>
-            </div>
-          );
-        })() : (
-          <div className="bg-slate-900 rounded-2xl p-8 text-center text-gray-400">
-            No athletes to show.
-          </div>
-        )}
+        ))}
       </div>
 
-      <style>{`
-        @media (max-width: 960px) {
-          .athletes-layout { grid-template-columns: minmax(0, 1fr) !important; }
-        }
-        @media (max-width: 480px) {
-          .athlete-row-badge { display: none; }
-        }
-      `}</style>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
+        <div className={`${panel} px-5 py-4`}>
+          <div className="flex items-baseline justify-between gap-2"><span className="font-semibold text-on-surface">Body weight</span><span className="text-[13px] text-on-surface-variant">8 weeks{chart?.base != null ? ' · dashed = baseline' : ''}</span></div>
+          {chart ? (
+            <svg viewBox="0 0 440 120" role="img" aria-label={`Weight from ${chart.first.weight_lbs} lb on ${shortDate(chart.first.created_at)} to ${chart.last.weight_lbs} lb on ${shortDate(chart.last.created_at)}`} className="w-full h-auto mt-2">
+              {chart.base != null && <line x1="0" x2="440" y1={chart.base} y2={chart.base} stroke="#8994a8" strokeDasharray="5 5" />}
+              <polyline fill="none" stroke="#b89c5b" strokeWidth="2" strokeLinejoin="round" points={chart.line} />
+              <circle cx="432" cy={chart.lastY} r="4.5" fill="#b89c5b" stroke="#0a1324" strokeWidth="2" />
+              <text x="0" y="118" fill="#8994a8" fontSize="11">{shortDate(chart.first.created_at)}</text>
+              <text x="440" y="118" fill="#8994a8" fontSize="11" textAnchor="end">{shortDate(chart.last.created_at)} · {chart.last.weight_lbs} lb</text>
+            </svg>
+          ) : <p className="m-0 mt-3 text-sm text-on-surface-variant">Needs two weigh-ins in the last 8 weeks to draw a line.</p>}
+          {weekly && (
+            <p data-testid="weekly-change" className="m-0 mt-2 text-sm text-[#c7cfdd]">
+              Weekly weight change <b className={weekly.delta < 0 ? 'text-error' : 'text-on-surface'}>{weekly.delta > 0 ? '+' : ''}{weekly.delta} lb</b> <span className="text-[#8994a8]">vs {Number(weekly.previousDay.slice(5, 7))}/{Number(weekly.previousDay.slice(8, 10))}</span>
+            </p>
+          )}
+        </div>
+        <div className={`${panel} px-5 py-3`}>
+          <div className="flex items-baseline justify-between gap-2 py-1"><span className="font-semibold text-on-surface">Testing</span><span className="text-[13px] text-on-surface-variant">best · rank in {a.sport || 'team'}</span></div>
+          {tests.length === 0 ? <p className="m-0 mt-2 text-sm text-on-surface-variant">No tests or lifts logged yet.</p> : tests.map(t => (
+            <div key={t.name} className="flex justify-between gap-3 py-2 border-t border-[#16213a] text-sm">
+              <span className="text-[#c7cfdd] min-w-0 truncate">{t.name}</span>
+              <span className="flex gap-3 shrink-0"><span className="font-semibold text-on-surface">{t.val}</span><span className="text-[#8994a8] min-w-[54px] text-right">{t.rank}</span></span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <button type="button" onClick={onTrends} className="self-start text-sm font-semibold text-primary hover:underline">Full history and trends →</button>
     </div>
   );
 }

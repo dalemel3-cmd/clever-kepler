@@ -128,14 +128,13 @@ const newPage = async (browser) => {
     const page = await newPage(browser);
     await page.goto(`${APP}/#groups`); await page.waitForTimeout(2200);
     const body = await page.locator('body').innerText();
-    check('Avg Weight metric still present', /AVG WEIGHT/i.test(body));
-    check('AVG RPE metric present (RPE enabled)', /AVG RPE/.test(body));
-    check('AVG SLEEP metric present', /AVG SLEEP/.test(body));
-    // Wrestling never logs weight, only RPE/sleep - it must not show a permanent "--"
-    // on every metric, which is exactly the case the coach flagged.
-    const wrestlingCardText = (body.match(/WRESTLING[\s\S]{0,400}/) || [''])[0];
-    check('Wrestling (no weight) still shows a real Avg RPE / Avg Sleep value', /8\.0|7\.0|8|7/.test(wrestlingCardText) && !/AVG RPE\s*\n?\s*--\s*\n?\s*AVG RPE/.test(wrestlingCardText),
-      wrestlingCardText.slice(0, 200));
+    check('Avg weight column present', /Avg weight/i.test(body));
+    check('Avg RPE column present (RPE enabled)', /Avg RPE/i.test(body));
+    check('Avg sleep column present', /Avg sleep/i.test(body));
+    // Wrestling never logs weight, only RPE/sleep - it must still show real RPE and sleep
+    // averages, not a dash (RPE 7 and 9 -> 8.0; sleep 6 and 8 -> 7.0 hrs).
+    const wr = await page.locator('[data-testid="team-row"][data-sport="Wrestling"]').innerText();
+    check('Wrestling (no weight) still shows a real Avg RPE / Avg Sleep value', /8\.0/.test(wr) && /7\.0 hrs/.test(wr) && /No weights/.test(wr), wr);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

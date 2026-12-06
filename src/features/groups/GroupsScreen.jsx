@@ -1,4 +1,48 @@
-import { getAthleteBaseline, isRpeLog, hasSleep, getCentralDateString, isPostPracticeLog } from '../../utils/athleteData';
+import React from 'react';
+import { getAthleteBaseline, isRpeLog, hasSleep, hasWeight, getCentralDateString, isPostPracticeLog } from '../../utils/athleteData';
+
+// v5.17.9 Clean Navy Teams (owner approved the mockup, docs/HANDOFF.md §174): one calm
+// table instead of a card per team with three stacked gold buttons. A row opens that
+// team's roster; weigh-in status and team baselines live in the row's ⋯ menu.
+const DAY = 86400000;
+
+function TeamMenu({ sport, onWeighIn, onBaselines, onRoster }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    ref.current?.querySelector('[role="menuitem"]')?.focus();
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); } };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const item = 'w-full text-left px-4 py-2.5 text-[15px] text-on-surface hover:bg-surface-container-high';
+  const pick = (fn) => () => { setOpen(false); fn(); };
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button type="button" data-testid="team-more" aria-haspopup="menu" aria-expanded={open} aria-label={`More for ${sport}`} onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(o => !o)}
+        className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface-variant text-lg leading-none hover:bg-surface-container-high">⋯</button>
+      {open && (
+        <div role="menu" aria-label={`${sport} options`} data-testid="team-menu"
+          onBlur={(e) => { if (!ref.current?.contains(e.relatedTarget)) setOpen(false); }}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            const items = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
+            const i = items.indexOf(document.activeElement);
+            items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+          }}
+          className="absolute right-0 top-11 z-20 min-w-[220px] py-1.5 rounded-xl bg-[#111d35] border border-[#2c3b5c] shadow-xl">
+          <button type="button" role="menuitem" className={item} onClick={pick(onWeighIn)}>Weigh-in status</button>
+          <button type="button" role="menuitem" className={item} onClick={pick(onBaselines)}>Set team baselines</button>
+          <button type="button" role="menuitem" className={item} onClick={pick(onRoster)}>View roster</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function GroupsScreen({
   sportsList,
@@ -15,304 +59,210 @@ export default function GroupsScreen({
   setScreen,
   showToast,
   openWeighInStatus,
-  settings
+  settings,
+  athletesRecordedToday,
+  dailyAlerts = [],
+  alertStatusFor = () => null,
 }) {
+  const sameSport = (a, sport) => (a.sport || '').toLowerCase() === sport.toLowerCase();
+  const activeSports = React.useMemo(() => sportsList.filter(sp => athletes.some(a => sameSport(a, sp))), [sportsList, athletes]);
+  const recorded = athletesRecordedToday || new Set();
+  const showRpe = !!settings?.enableRpe;
+
+  const { rows, sleepAvg, attentionTotal } = React.useMemo(() => {
+    const today = getCentralDateString();
+    const weekAgo = Date.now() - 7 * DAY;
+    const flagged = new Set(dailyAlerts.filter(a => alertStatusFor(a.alert_key) !== 'resolved').map(a => a.athlete_id));
+    const recent = (reportData || []).filter(r => r.created_at && new Date(r.created_at).getTime() >= weekAgo);
+    const allSleep = recent.filter(hasSleep);
+    const out = activeSports.map(sport => {
+      const roster = athletes.filter(a => sameSport(a, sport));
+      const ids = new Set(roster.map(a => a.id));
+      let totalW = 0; let countW = 0;
+      roster.forEach(a => {
+        const base = getAthleteBaseline(a, reportData);
+        let w = base ? Number(base.weight_lbs) : 0;
+        if (!w) {
+          const latest = (reportData || []).filter(r => r.athlete_id === a.id && hasWeight(r)).sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0];
+          if (latest) w = Number(latest.weight_lbs);
+        }
+        if (w > 0) { totalW += w; countW += 1; }
+      });
+      const mine = recent.filter(r => ids.has(r.athlete_id));
+      const rpe = mine.filter(isRpeLog);
+      const sleep = mine.filter(hasSleep);
+      const done = roster.filter(a => recorded.has(a.id)).length;
+      const rpeToday = rpe.some(r => getCentralDateString(new Date(r.created_at)) === today);
+      return {
+        sport,
+        total: roster.length,
+        done,
+        active: done > 0 || rpeToday,
+        avgW: countW ? Math.round(totalW / countW) : null,
+        avgRpe: rpe.length ? rpe.reduce((s, r) => s + Number(r.rpe || 0), 0) / rpe.length : null,
+        avgSleep: sleep.length ? sleep.reduce((s, r) => s + Number(r.sleep_hrs), 0) / sleep.length : null,
+        attention: roster.filter(a => flagged.has(a.id)).length,
+      };
+    }).sort((a, b) => (b.active - a.active) || a.sport.localeCompare(b.sport));
+    return {
+      rows: out,
+      sleepAvg: allSleep.length ? allSleep.reduce((s, r) => s + Number(r.sleep_hrs), 0) / allSleep.length : null,
+      attentionTotal: out.reduce((s, r) => s + r.attention, 0),
+    };
+  }, [activeSports, athletes, reportData, recorded, dailyAlerts, alertStatusFor]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openRoster = (sport) => { setSelectedSportFilter(sport); setScreen('athletes'); };
+  const baselinesRef = React.useRef(null);
+  const openBaselines = (sport) => {
+    setBulkBaselineSport(sport); setBulkBaselineDate(''); setShowBulkBaselineStudio(true);
+    // The panel opens at the top of the page: bring it into view and move focus there.
+    setTimeout(() => { baselinesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); baselinesRef.current?.focus({ preventScroll: true }); }, 50);
+  };
+  const rosterCount = activeSports.reduce((s, sp) => s + athletes.filter(a => sameSport(a, sp)).length, 0);
+  const doneCount = rows.reduce((sum, r) => sum + r.done, 0);
+
+  const panel = 'rounded-2xl bg-surface-container';
+  const label = 'font-body-sm text-body-sm text-on-surface-variant';
+  const stat = { fontFamily: "'Oswald', sans-serif", fontSize: '34px', fontWeight: 500, lineHeight: 1.15 };
+  const muted = 'text-sm text-[#6c778b]';
+  const cols = showRpe ? 'teams-grid teams-grid-rpe' : 'teams-grid';
+
   return (
-    <div className="flex flex-col w-full pb-space-xl animate-slide-up">
-      {/* Top Workspace Context & Action Bar */}
-      <div className="flex flex-col gap-space-md pt-space-md mb-space-lg">
-        {/* Breadcrumb & System Sub-header */}
-        <div className="flex flex-wrap items-center justify-between gap-space-md">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-space-xs font-label-md text-label-md uppercase tracking-wider text-text-muted">
-              <span>Teams</span>
-              <span aria-hidden="true">&middot;</span>
-              <span className="text-antique-gold font-bold">By Sport</span>
-            </div>
-            <h1 className="font-display text-headline-xl text-text-headline uppercase tracking-wide flex items-center gap-space-sm">
-              Sport Groups & Readiness
-              <span className="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-collegiate-blue text-antique-gold border border-antique-gold/30 tracking-widest font-bold">
-                {(() => { const n = sportsList.filter(sp => athletes.some(a => (a.sport || '').toLowerCase() === sp.toLowerCase())).length; return `${n} SQUAD${n !== 1 ? 'S' : ''} TRACKED`; })()}
-              </span>
-            </h1>
-            <p className="font-body-md text-body-md text-text-body max-w-2xl">
-              Each team's roster, weigh-ins, sleep and training load.
-            </p>
-          </div>
-          {/* Quick Action Pill Buttons */}
-          <div className="flex items-center flex-wrap gap-space-sm self-start sm:self-center">
-            <div className="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-card-surface border border-card-border text-text-body font-label-md text-label-md uppercase tracking-wider">
-              <span aria-hidden="true" className="material-symbols-outlined text-antique-gold text-base">calendar_today</span>
-              <span>Date: {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-            </div>
-            <button
-              onClick={() => setShowBulkBaselineStudio(!showBulkBaselineStudio)}
-              className="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-antique-gold hover:bg-gold-hover text-antique-dark font-headline-md text-headline-md uppercase tracking-wider font-bold shadow-lg transition-all duration-150 active:scale-95"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-lg">bolt</span>
-              <span>{showBulkBaselineStudio ? 'Close team baselines' : 'Set team baselines'}</span>
-            </button>
-          </div>
+    <div data-testid="teams-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-6 pt-space-md" style={{ maxWidth: '1200px' }}>
+      <header className="flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <div className={label}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '44px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>Teams</h1>
         </div>
-      </div>
+        <button type="button" onClick={() => setShowBulkBaselineStudio(!showBulkBaselineStudio)} aria-expanded={showBulkBaselineStudio}
+          className="h-11 px-4 rounded-xl font-semibold text-primary hover:bg-surface-container-high transition-colors">
+          {showBulkBaselineStudio ? 'Close team baselines' : 'Set team baselines'}
+        </button>
+      </header>
 
-      {showBulkBaselineStudio && (
-        <div className="mb-space-lg p-space-lg bg-card-surface border border-antique-gold/40 rounded-xl flex flex-col gap-space-md animate-slide-up shadow-md">
-          <div className="flex items-center gap-space-md">
-            <div className="w-11 h-11 rounded-xl bg-antique-gold/20 border border-antique-gold flex items-center justify-center text-antique-gold shadow-[0_0_12px_rgba(184,156,91,0.3)]">
-              <span aria-hidden="true" className="material-symbols-outlined text-2xl">trending_up</span>
-            </div>
+      {showBulkBaselineStudio && (() => {
+        const activeSport = bulkBaselineSport || (sportsList.length > 0 ? sportsList[0] : 'Football');
+        const sportAthleteIds = new Set(athletes.filter(a => sameSport(a, activeSport)).map(a => a.id));
+        // Only real pre-practice weigh-ins can be a baseline: a post-practice sweat check
+        // is the athlete at their most dehydrated, and baselining on it hid later drops.
+        const sportLogs = reportData.filter(l => sportAthleteIds.has(l.athlete_id) && l.weight_lbs && Number(l.weight_lbs) > 0
+          && !isPostPracticeLog(l) && !isRpeLog(l));
+        const dateGroups = {};
+        sportLogs.forEach(l => {
+          // Program (Central) calendar day: the UTC slice put evening weigh-ins under
+          // the next day, so a Monday 7pm session showed up (and got baselined) as Tuesday.
+          const dStr = getCentralDateString(new Date(l.created_at));
+          if (!dateGroups[dStr]) dateGroups[dStr] = { date: dStr, logs: [], display: new Date(`${dStr}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) };
+          dateGroups[dStr].logs.push(l);
+        });
+        // One weigh-in per athlete per day - their first (pre-practice) one - so a
+        // second weigh-in that day can't overwrite it and the athlete count is real.
+        Object.values(dateGroups).forEach(g => {
+          const first = new Map();
+          g.logs.forEach(l => { const cur = first.get(l.athlete_id); if (!cur || new Date(l.created_at) < new Date(cur.created_at)) first.set(l.athlete_id, l); });
+          g.logs = [...first.values()];
+        });
+        const availableDates = Object.values(dateGroups).sort((a, b) => b.date.localeCompare(a.date));
+        const selectedDateObj = availableDates.find(d => d.date === bulkBaselineDate) || availableDates[0];
+        const field = 'h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface outline-none';
+        return (
+          <section ref={baselinesRef} tabIndex={-1} aria-label="Set team baselines" data-testid="team-baselines" className={`${panel} p-6 flex flex-col gap-4`}>
             <div>
-              <h3 className="font-display text-headline-lg font-bold m-0 text-antique-gold uppercase tracking-wide">
-                Set team baselines
-              </h3>
-              <p className="font-body-sm text-body-sm text-text-muted mt-1">
-                Select an entire sport team and designate a specific historical weigh-in date as their official baseline marker across all charts and dehydration alarms.
-              </p>
+              <h2 className="m-0 text-lg font-semibold text-on-surface">Set team baselines</h2>
+              <p className="m-0 mt-1 text-sm text-on-surface-variant">Pick a team and a past weigh-in day. That day's weigh-in becomes each athlete's baseline for charts and weight-loss alerts.</p>
             </div>
-          </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <label className="flex flex-col gap-1.5 flex-1 min-w-[200px]">
+                <span className={label}>Team</span>
+                <select value={activeSport} onChange={(e) => { setBulkBaselineSport(e.target.value); setBulkBaselineDate(''); }} className={field}>
+                  {sportsList.map(s => <option key={s} value={s}>{s} ({athletes.filter(a => sameSport(a, s)).length} athletes)</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 flex-1 min-w-[240px]">
+                <span className={label}>Weigh-in day</span>
+                <select value={selectedDateObj ? selectedDateObj.date : ''} onChange={(e) => setBulkBaselineDate(e.target.value)} disabled={availableDates.length === 0} className={field}>
+                  {availableDates.length > 0 ? availableDates.map(d => {
+                    const avgW = Math.round(d.logs.reduce((s, x) => s + Number(x.weight_lbs), 0) / Math.max(1, d.logs.length));
+                    return <option key={d.date} value={d.date}>{d.display} ({d.logs.length} weighed in · {avgW} lb avg)</option>;
+                  }) : <option value="">No weigh-ins for this team yet</option>}
+                </select>
+              </label>
+              <button type="button" disabled={!selectedDateObj}
+                onClick={() => {
+                  if (!selectedDateObj || selectedDateObj.logs.length === 0) { showToast(`No weigh-ins found for ${activeSport} on that day.`, 'error'); return; }
+                  handleBulkTeamBaseline(activeSport, selectedDateObj.date, selectedDateObj.display, selectedDateObj.logs);
+                }}
+                className={`h-11 px-5 rounded-xl font-bold transition-colors ${selectedDateObj ? 'bg-primary hover:bg-primary-hover text-[#030a14]' : 'bg-[#1b2740] text-on-surface-variant cursor-not-allowed'}`}>
+                Set {activeSport} baseline to {selectedDateObj ? selectedDateObj.display : 'a day'}
+              </button>
+            </div>
+          </section>
+        );
+      })()}
 
-          {(() => {
-            const activeSport = bulkBaselineSport || (sportsList.length > 0 ? sportsList[0] : 'Football');
-            const sportAthleteIds = new Set(athletes.filter(a => (a.sport || '').toLowerCase() === activeSport.toLowerCase()).map(a => a.id));
-            // Only real pre-practice weigh-ins can be a baseline: a post-practice sweat check
-            // is the athlete at their most dehydrated, and baselining on it hid later drops.
-            const sportLogs = reportData.filter(l => sportAthleteIds.has(l.athlete_id) && l.weight_lbs && Number(l.weight_lbs) > 0
-              && !isPostPracticeLog(l) && !isRpeLog(l));
-
-            const dateGroups = {};
-            sportLogs.forEach(l => {
-              // Program (Central) calendar day: the UTC slice put evening weigh-ins under
-              // the next day, so a Monday 7pm session showed up (and got baselined) as Tuesday.
-              const dStr = getCentralDateString(new Date(l.created_at));
-              if (!dateGroups[dStr]) dateGroups[dStr] = { date: dStr, logs: [], display: new Date(`${dStr}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) };
-              dateGroups[dStr].logs.push(l);
-            });
-            // One weigh-in per athlete per day - their first (pre-practice) one - so a
-            // second weigh-in that day can't overwrite it and the athlete count is real.
-            Object.values(dateGroups).forEach(g => {
-              const first = new Map();
-              g.logs.forEach(l => { const cur = first.get(l.athlete_id); if (!cur || new Date(l.created_at) < new Date(cur.created_at)) first.set(l.athlete_id, l); });
-              g.logs = [...first.values()];
-            });
-            const availableDates = Object.values(dateGroups).sort((a,b) => b.date.localeCompare(a.date));
-            const selectedDateObj = availableDates.find(d => d.date === bulkBaselineDate) || availableDates[0];
-
-            return (
-              <div className="flex gap-space-md flex-wrap items-center justify-between bg-midnight/50 p-space-md rounded-xl border border-card-border">
-                <div className="flex gap-space-md flex-wrap flex-1 min-w-[400px]">
-                  <div className="flex flex-col gap-1.5 flex-1 min-w-[200px]">
-                    <label className="font-label-md text-label-md font-bold text-text-muted uppercase tracking-wider">
-                      1. SELECT SPORT GROUP
-                    </label>
-                    <select
-                      value={activeSport}
-                      onChange={(e) => { setBulkBaselineSport(e.target.value); setBulkBaselineDate(''); }}
-                      className="p-2.5 bg-collegiate-dark border border-card-border rounded-lg text-text-headline font-body-md font-bold outline-none cursor-pointer"
-                    >
-                      {sportsList.map(s => (
-                        <option key={s} value={s}>{s.toUpperCase()} ({athletes.filter(a => (a.sport || '').toLowerCase() === s.toLowerCase()).length} Athletes)</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5 flex-1 min-w-[240px]">
-                    <label className="font-label-md text-label-md font-bold text-text-muted uppercase tracking-wider">
-                      2. SELECT HISTORICAL WEIGH-IN DATE
-                    </label>
-                    <select
-                      value={selectedDateObj ? selectedDateObj.date : ''}
-                      onChange={(e) => setBulkBaselineDate(e.target.value)}
-                      disabled={availableDates.length === 0}
-                      className={`p-2.5 bg-collegiate-dark border border-card-border rounded-lg font-body-md font-bold outline-none cursor-pointer ${availableDates.length > 0 ? 'text-text-headline' : 'text-text-muted'}`}
-                    >
-                      {availableDates.length > 0 ? (
-                        availableDates.map(d => {
-                          const avgW = Math.round(d.logs.reduce((s, x) => s + Number(x.weight_lbs), 0) / Math.max(1, d.logs.length));
-                          return (
-                            <option key={d.date} value={d.date}>
-                              {d.display} ({d.logs.length} weighed in &middot; {avgW} lb avg)
-                            </option>
-                          );
-                        })
-                      ) : (
-                        <option value="">No recorded weights for this sport yet</option>
-                      )}
-                    </select>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    if (!selectedDateObj || selectedDateObj.logs.length === 0) {
-                      showToast(`No weigh-in recordings found for ${activeSport} on the selected date.`, 'error');
-                      return;
-                    }
-                    handleBulkTeamBaseline(activeSport, selectedDateObj.date, selectedDateObj.display, selectedDateObj.logs);
-                  }}
-                  disabled={!selectedDateObj}
-                  className={`mt-4 sm:mt-0 flex items-center gap-space-xs px-space-md py-space-sm rounded-xl font-headline-md text-headline-md uppercase tracking-wider font-bold shadow transition-all duration-150 ${selectedDateObj ? 'bg-antique-gold hover:bg-gold-hover text-antique-dark shadow-[0_0_15px_rgba(184,156,91,0.4)] active:scale-95 cursor-pointer' : 'bg-card-border text-text-muted cursor-not-allowed'}`}
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-lg">check_circle</span>
-                  <span>Set All of {activeSport.toUpperCase()} To {selectedDateObj ? selectedDateObj.date : 'Date'}</span>
-                </button>
-              </div>
-            );
-          })()}
-        </div>
-      )}
-
-      {/* Roster cleanup (v5.3.0): athletes with no sport never appear in any team card,
-          so surface them here until someone assigns one on the Athletes screen. */}
       {(() => {
+        // Roster cleanup (v5.3.0): athletes with no sport never appear in any team row,
+        // so surface them here until someone assigns one on the Athletes screen.
         const noSport = athletes.filter(a => !(a.sport || '').trim());
         if (noSport.length === 0) return null;
         return (
-          <div className="flex flex-wrap items-center gap-space-sm p-space-md rounded-xl bg-card-surface border border-antique-gold/40 text-text-body">
-            <span aria-hidden="true" className="material-symbols-outlined text-antique-gold">person_alert</span>
-            <span className="font-label-md text-label-md uppercase tracking-wider text-antique-gold font-bold">{noSport.length} athlete{noSport.length === 1 ? '' : 's'} with no sport:</span>
-            <span className="font-body-md text-body-md">{noSport.map(a => a.name).join(', ')}</span>
-            <button onClick={() => setScreen('athletes')} className="ml-auto px-space-md py-1.5 rounded-lg border border-antique-gold text-antique-gold font-label-md text-label-md uppercase tracking-wider hover:bg-antique-gold/10">
-              Assign on Athletes
-            </button>
+          <div className={`${panel} flex flex-wrap items-center gap-3 px-5 py-4 text-on-surface`}>
+            <span className="font-semibold text-primary">{noSport.length} athlete{noSport.length === 1 ? '' : 's'} with no sport:</span>
+            <span>{noSport.map(a => a.name).join(', ')}</span>
+            <button type="button" onClick={() => setScreen('athletes')} className="ml-auto h-10 px-4 rounded-lg border border-[#2c3b5c] text-primary font-semibold hover:bg-surface-container-high">Assign on Athletes</button>
           </div>
         );
       })()}
 
-      {/* 3x2 High Impact Team Readiness Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-space-lg w-full">
-        {sportsList.filter(sport => athletes.some(a => (a.sport || '').toLowerCase() === sport.toLowerCase())).map(sport => {
-          const sportAthletes = athletes.filter(a => (a.sport || '').toLowerCase() === sport.toLowerCase());
+      <section aria-label="Department at a glance" className={`${panel} grid grid-cols-2 lg:grid-cols-4 py-5`}>
+        <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Athletes</div><div style={stat} className="text-on-surface">{rosterCount} <span className="text-lg text-on-surface-variant">· {activeSports.length} team{activeSports.length === 1 ? '' : 's'}</span></div></div>
+        <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Checked in today</div><div style={stat} className="text-on-surface">{doneCount} <span className="text-lg text-on-surface-variant">of {rosterCount}</span></div></div>
+        <div className="px-6 lg:border-r border-[#1e2b47] mt-4 lg:mt-0"><div className={label}>Avg sleep (7 days)</div><div style={stat} className={sleepAvg == null ? 'text-[#6c778b]' : 'text-on-surface'}>{sleepAvg == null ? '—' : sleepAvg.toFixed(1)} {sleepAvg != null && <span className="text-lg text-on-surface-variant">hrs</span>}</div></div>
+        <div className="px-6 mt-4 lg:mt-0"><div className={label}>Needs attention</div><div style={stat} className={attentionTotal > 0 ? 'text-error' : 'text-on-surface'}>{attentionTotal}</div></div>
+      </section>
 
-          let totalW = 0;
-          let countW = 0;
-
-          sportAthletes.forEach(a => {
-            const baseInfo = getAthleteBaseline(a, reportData);
-            let evalWeight = baseInfo ? baseInfo.weight_lbs : 0;
-            if (!evalWeight) {
-              const latestRecord = reportData
-                .filter(r => r.athlete_id === a.id && r.weight_lbs && !isNaN(parseFloat(r.weight_lbs)) && parseFloat(r.weight_lbs) > 0)
-                .sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0];
-              if (latestRecord) evalWeight = parseFloat(latestRecord.weight_lbs);
-            }
-            if (evalWeight > 0) {
-              totalW += evalWeight;
-              countW += 1;
-            }
-          });
-          const avgW = countW > 0 ? Math.round(totalW / countW) : 0;
-
-          const sportAthleteIds = new Set(sportAthletes.map(a => a.id));
-          const sportLogs = reportData.filter(r => sportAthleteIds.has(r.athlete_id));
-          const rpeLogs = sportLogs.filter(isRpeLog);
-          const avgRpe = rpeLogs.length > 0 ? (rpeLogs.reduce((s, r) => s + (r.rpe || 0), 0) / rpeLogs.length) : 0;
-          const sleepLogs = sportLogs.filter(hasSleep);
-          const avgSleep = sleepLogs.length > 0 ? (sleepLogs.reduce((s, r) => s + Number(r.sleep_hrs), 0) / sleepLogs.length) : 0;
-
-          return (
-            <div
-              key={sport}
-              className="sport-card flex flex-col justify-between rounded-xl bg-card-surface border border-card-border hover:border-antique-gold/40 transition-all duration-200 shadow-md overflow-hidden relative group"
-            >
-              <div className="p-space-lg flex flex-col gap-space-md">
-                {/* Top Status & Squad Monogram */}
-                <div className="flex items-start justify-between gap-space-sm cursor-pointer" onClick={() => { setSelectedSportFilter(sport); setScreen('athletes'); }}>
-                  <div className="flex flex-col">
-                    <div className="flex items-center gap-space-xs">
-                      <span className="font-display text-headline-lg text-text-headline uppercase tracking-wide">{sport}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Telemetry Matrix */}
-                <div className="grid grid-cols-4 gap-space-xs p-space-sm rounded-lg bg-midnight border border-card-border/60">
-                  <div className="flex flex-col cursor-pointer hover:bg-card-border/40 rounded p-1" onClick={() => { setSelectedSportFilter(sport); setScreen('athletes'); }}>
-                    <span className="min-h-[2.4em] block font-label-sm text-label-sm text-text-muted uppercase tracking-widest">Athletes</span>
-                    <span className="font-metric-val text-metric-val text-text-headline">{sportAthletes.length}</span>
-                    <span className="font-body-sm text-body-sm text-text-muted">Rostered</span>
-                  </div>
-                  <div className="flex flex-col cursor-pointer hover:bg-card-border/40 rounded p-1" onClick={() => openWeighInStatus(sport)}>
-                    <span className="min-h-[2.4em] block font-label-sm text-label-sm text-text-muted uppercase tracking-widest">Avg Weight</span>
-                    <span className={`font-metric-val text-metric-val ${avgW > 0 ? 'text-antique-gold' : 'text-card-border'}`}>{avgW > 0 ? avgW : '--'}</span>
-                    <span className="font-body-sm text-body-sm text-text-muted">Pounds</span>
-                  </div>
-                  {settings.enableRpe ? (
-                    <div className="flex flex-col">
-                      <span className="min-h-[2.4em] block font-label-sm text-label-sm text-text-muted uppercase tracking-widest">Avg RPE</span>
-                      <span className={`font-metric-val text-metric-val ${avgRpe > 0 ? 'text-antique-gold' : 'text-card-border'}`}>{avgRpe > 0 ? avgRpe.toFixed(1) : '--'}</span>
-                      <span className="font-body-sm text-body-sm text-text-muted">{avgRpe > 0 ? 'Active' : 'Unset'}</span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col">
-                      <span className="min-h-[2.4em] block font-label-sm text-label-sm text-text-muted uppercase tracking-widest">Avg RPE</span>
-                      <span className="font-metric-val text-metric-val text-card-border">--</span>
-                      <span className="font-body-sm text-body-sm text-text-muted">Disabled</span>
-                    </div>
-                  )}
-                  <div className="flex flex-col">
-                    <span className="min-h-[2.4em] block font-label-sm text-label-sm text-text-muted uppercase tracking-widest">Avg Sleep</span>
-                    <span className={`font-metric-val text-metric-val ${avgSleep > 0 ? 'text-slate-accent' : 'text-card-border'}`}>{avgSleep > 0 ? avgSleep.toFixed(1) : '--'}</span>
-                    <span className="font-body-sm text-body-sm text-text-muted">Hours</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Button Footer - stacked full-width (not a 3-up row): these
-                  labels ("Weigh-In Status", "Set Team Baselines") don't fit a
-                  third-width button without wrapping to multiple lines. */}
-              <div className="p-space-md bg-collegiate-dark/60 border-t border-card-border/60 flex flex-col gap-space-sm">
-                <button
-                  onClick={(e) => { e.stopPropagation(); setSelectedSportFilter(sport); setScreen('athletes'); }}
-                  className="w-full flex items-center justify-center gap-space-xs py-space-sm px-space-md bg-collegiate-blue hover:bg-collegiate-blue/80 text-text-headline border border-card-border font-headline-md text-headline-md uppercase tracking-wider rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-lg">badge</span>
-                  <span>View Roster</span>
-                </button>
-                <button
-                  onClick={(e) => { e.stopPropagation(); openWeighInStatus(sport); }}
-                  className="w-full flex items-center justify-center gap-space-xs py-space-sm px-space-md bg-antique-gold hover:bg-gold-hover text-antique-dark font-headline-md text-headline-md uppercase tracking-wider rounded-lg transition-colors shadow font-bold whitespace-nowrap"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-lg">assignment_turned_in</span>
-                  <span>Weigh-In Status</span>
-                </button>
-                <button
-                  onClick={(e) => { e.stopPropagation(); setBulkBaselineSport(sport); setBulkBaselineDate(''); setShowBulkBaselineStudio(true); }}
-                  className="w-full flex items-center justify-center gap-space-xs py-space-sm px-space-md bg-transparent hover:bg-card-surface text-text-muted border border-card-border font-headline-md text-headline-md uppercase tracking-wider rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-lg">tune</span>
-                  <span>Set Team Baselines</span>
-                </button>
-              </div>
+      <section aria-label="All teams" className={`${panel} py-2`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 px-6 pt-3 pb-2">
+          <h2 className="m-0 text-lg font-semibold text-on-surface">All teams {rows.length > 1 && <span className="font-normal text-sm text-on-surface-variant">· training today first · click a team for its roster</span>}</h2>
+        </div>
+        {rows.length === 0 ? (
+          <div className="px-6 py-10 text-center text-on-surface-variant">No teams yet. Add athletes with a sport to see them here.</div>
+        ) : (
+          <div>
+            <div aria-hidden="true" style={{ paddingRight: '76px' }} className={`${cols} pl-6 py-2.5 text-[13px] text-[#8994a8] border-b border-[#1b2740]`}>
+              <span>Team</span>
+              <span>Athletes</span>
+              <span>Checked in today</span>
+              <span className="teams-opt">Avg weight</span>
+              {showRpe && <span className="teams-opt">Avg RPE 7d</span>}
+              <span className="teams-opt">Avg sleep 7d</span>
+              <span>Attention</span>
             </div>
-          );
-        })}
-        {sportsList.filter(sport => athletes.some(a => (a.sport || '').toLowerCase() === sport.toLowerCase())).length === 0 && (
-          <div className="col-span-full text-center p-12 text-text-muted border border-card-border rounded-xl bg-card-surface/50">
-            No teams yet. Add athletes with a sport to see them here.
+            {rows.map(r => {
+              const pct = r.total ? Math.round(r.done / r.total * 100) : 0;
+              return (
+                <div key={r.sport} data-testid="team-row" data-sport={r.sport} className="flex items-center gap-3 pr-6 border-b border-[#16213a] last:border-b-0">
+                  <button type="button" onClick={() => openRoster(r.sport)} className={`${cols} flex-1 min-w-0 pl-6 py-3.5 text-left items-center hover:bg-surface-container-high/50 rounded-lg`}>
+                    <span className="min-w-0"><span className="block font-semibold text-base text-on-surface truncate" title={r.sport}>{r.sport}</span><span className="teams-mob text-[13px] text-on-surface-variant">{[r.avgW != null && `${r.avgW} lb`, showRpe && r.avgRpe != null && `RPE ${r.avgRpe.toFixed(1)}`, r.avgSleep != null && `${r.avgSleep.toFixed(1)} hrs sleep`].filter(Boolean).join(' · ') || 'No averages yet'}</span><span className="sr-only">, {r.total} athletes, </span></span>
+                    <span className="text-on-surface">{r.total}</span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {r.done > 0 ? <>
+                        <span className="flex-1 h-2 rounded bg-[#1b2740] min-w-[40px]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? '#34d399' : '#b89c5b' }} /></span>
+                        <span className={`text-sm whitespace-nowrap ${pct === 100 ? 'text-status-success font-semibold' : 'text-[#c7cfdd]'}`}>{r.done} of {r.total}</span>
+                      </> : <span className={muted}>None yet today</span>}
+                    </span>
+                    <span className={`teams-opt ${r.avgW == null ? muted : 'text-on-surface'}`}>{r.avgW == null ? 'No weights' : `${r.avgW} lb`}</span>
+                    {showRpe && <span className={`teams-opt ${r.avgRpe == null ? muted : r.avgRpe >= (settings.rpeHighThreshold || 8) - 1 ? 'text-primary font-semibold' : 'text-on-surface'}`}>{r.avgRpe == null ? 'None logged' : r.avgRpe.toFixed(1)}</span>}
+                    <span className={`teams-opt ${r.avgSleep == null ? muted : r.avgSleep < 7 ? 'text-primary font-semibold' : 'text-on-surface'}`}>{r.avgSleep == null ? 'None logged' : `${r.avgSleep.toFixed(1)} hrs`}</span>
+                    <span className={r.attention ? 'text-error font-semibold' : muted}>{r.attention ? `${r.attention} athlete${r.attention === 1 ? '' : 's'}` : 'All clear'}</span>
+                  </button>
+                  <TeamMenu sport={r.sport} onWeighIn={() => openWeighInStatus(r.sport)} onBaselines={() => openBaselines(r.sport)} onRoster={() => openRoster(r.sport)} />
+                </div>
+              );
+            })}
           </div>
         )}
-      </div>
-
-      {/* Bottom Global Summary Telemetry Bar */}
-      {(() => {
-        const activeSports = sportsList.filter(sport => athletes.some(a => (a.sport || '').toLowerCase() === sport.toLowerCase()));
-        if (activeSports.length === 0) return null;
-        return (
-          <div className="mt-space-xl p-space-md rounded-xl bg-card-surface border border-card-border flex flex-wrap items-center justify-between gap-space-md">
-            <div className="flex items-center gap-space-md">
-              <div className="flex items-center gap-space-xs text-antique-gold">
-                <span aria-hidden="true" className="material-symbols-outlined text-xl">hub</span>
-                <span className="font-headline-md text-headline-md uppercase tracking-wider text-text-headline">Department Overview</span>
-              </div>
-              <div className="hidden sm:flex items-center gap-space-md font-label-md text-label-md text-text-muted border-l border-card-border pl-space-md">
-                <span>Total Screened: <strong className="text-text-headline">{athletes.length} Athletes</strong></span>
-                <span>Total Groups: <strong className="text-text-headline">{activeSports.length}</strong></span>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      </section>
     </div>
   );
 }

@@ -232,9 +232,9 @@ const lift = { id: uuid(5), athlete_id: uuid(1), athlete_name: 'A', sport: 'Foot
   ];
   await page.goto(`${APP}/#groups`); await page.reload(); await page.waitForTimeout(3000);
   patches.length = 0;
-  await page.getByRole('button', { name: 'Set team baselines' }).first().click();
+  await page.getByRole('button', { name: 'Set team baselines' }).first().click(); // header button (v5.17.9)
   await page.locator('select').filter({ has: page.locator('option[value="Football"]') }).first().selectOption('Football');
-  await page.getByRole('button', { name: /Set All of FOOTBALL To/i }).click();
+  await page.getByRole('button', { name: /Set Football baseline to/i }).click();
   await page.getByRole('button', { name: 'Sync All Baselines' }).click();
   await page.waitForTimeout(1500);
   const wiPatches = patches.filter(u => u.includes('/rest/v1/weigh_ins?'));

@@ -43,6 +43,7 @@ const StrengthScreen = lazy(SCREEN_LOADERS.StrengthScreen = () => import('./feat
 const RpeScreen = lazy(SCREEN_LOADERS.RpeScreen = () => import('./features/rpe/RpeScreen'));
 const AnalyticsScreen = lazy(SCREEN_LOADERS.AnalyticsScreen = () => import('./features/analytics/AnalyticsScreen'));
 const ProfilesScreen = lazy(SCREEN_LOADERS.ProfilesScreen = () => import('./features/profiles/ProfilesScreen'));
+const CalendarScreen = lazy(SCREEN_LOADERS.CalendarScreen = () => import('./features/calendar/CalendarScreen'));
 const SettingsScreen = lazy(SCREEN_LOADERS.SettingsScreen = () => import('./features/settings/SettingsScreen'));
 
 const ScreenLoadingFallback = () => (
@@ -3002,6 +3003,9 @@ export default function App() {
                 showToast={showToast}
                 openWeighInStatus={openWeighInStatus}
                 settings={settings}
+                athletesRecordedToday={athletesRecordedToday}
+                dailyAlerts={dailyAlerts}
+                alertStatusFor={alertStatusFor}
               />
             )}
 
@@ -3186,6 +3190,10 @@ export default function App() {
                 updatePerformanceTest={updatePerformanceTest}
                 deletePerformanceTest={deletePerformanceTest}
               />
+            )}
+
+            {screen === 'calendar' && settings.enableLiftTracker && (
+              <CalendarScreen athletes={athletes} reportData={reportDataWithHistory} ensureReportWindow={ensureReportWindow} settings={settings} sportsList={sportsList} showToast={showToast} />
             )}
 
             {screen === 'programs' && settings.enableLiftTracker && (

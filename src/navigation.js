@@ -14,6 +14,7 @@ export const NAV_GROUPS = [
   ] },
   // v5.17.5: Programs is its own tab (it was under Log). Hidden with the Lift Tracker.
   { id: 'programs', label: 'Programs', icon: 'fitness_center', requires: 'enableLiftTracker', screens: [
+    { screen: 'calendar', label: 'Calendar', requires: 'enableLiftTracker' },
     { screen: 'programs', label: 'Programs', requires: 'enableLiftTracker' },
   ] },
   { id: 'teams', label: 'Teams', icon: 'group', screens: [

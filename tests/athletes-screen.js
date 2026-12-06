@@ -77,36 +77,38 @@ const newPage = async (browser) => {
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[B] List sorts by needs-attention: flagged athletes before Current ones');
+  console.log('\n[B] List: name, position, sport and a plain status, needs-attention first (v5.17.9)');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2000);
-    const body = await page.locator('body').innerText();
-    check('the dropping athlete shows a danger badge with the lb delta', /Dropping Athlete[\s\S]{0,60}-5\.0 lb/.test(body), body.match(/Dropping Athlete[\s\S]{0,60}/)?.[0]);
-    check('the sleep-only athlete reads "Needs baseline"', /Sleep Only Athlete[\s\S]{0,60}Needs baseline/i.test(body), body.match(/Sleep Only Athlete[\s\S]{0,60}/)?.[0]);
-    check('the never-logged athlete reads "No logs"', /No Logs Athlete[\s\S]{0,60}No logs/i.test(body), body.match(/No Logs Athlete[\s\S]{0,60}/)?.[0]);
-    check('the steady athlete reads "Current"', /Steady Athlete[\s\S]{0,60}Current/i.test(body), body.match(/Steady Athlete[\s\S]{0,60}/)?.[0]);
-    // Needs-attention first: the flagged athlete's name must appear before the
-    // steady (Current) athlete's name in the rendered list order.
-    const droppingIdx = body.indexOf('Dropping Athlete');
-    const steadyIdx = body.indexOf('Steady Athlete');
-    check('the flagged athlete is sorted ahead of the current one', droppingIdx >= 0 && steadyIdx >= 0 && droppingIdx < steadyIdx);
+    const rowText = async (name) => (await page.getByTestId('athlete-row').filter({ hasText: name }).first().innerText()).replace(/\s+/g, ' ');
+    check('the dropping athlete says how far down', /Down 5\.0 lb from baseline/.test(await rowText('Dropping Athlete')), await rowText('Dropping Athlete'));
+    check('the sleep-only athlete needs a baseline', /Needs a baseline weigh-in/.test(await rowText('Sleep Only Athlete')), await rowText('Sleep Only Athlete'));
+    check('the never-logged athlete reads "No logs yet"', /No logs yet/.test(await rowText('No Logs Athlete')), await rowText('No Logs Athlete'));
+    check('a row shows position and sport', /OH/.test(await rowText('Sleep Only Athlete')) && /Volleyball/.test(await rowText('Sleep Only Athlete')));
+    const order = await page.getByTestId('athlete-row').allInnerTexts();
+    const idx = (n) => order.findIndex(t => t.includes(n));
+    check('the flagged athlete is sorted ahead of the current one', idx('Dropping Athlete') >= 0 && idx('Dropping Athlete') < idx('Steady Athlete'));
+    check('nothing is open until a name is clicked', await page.getByTestId('athlete-quick').count() === 0);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[C] Selecting a row updates the profile panel in place');
+  console.log('\n[C] Clicking a name opens that athlete in the list; clicking again closes it');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2000);
-    // The section label renders with CSS text-transform: uppercase, so innerText
-    // reads back "BIOMETRIC & PERFORMANCE" - match case-insensitively.
-    const before = await page.locator('body').innerText();
-    check('panel defaults to the top (most flagged) athlete', /biometric/i.test(before), before.slice(-500));
-    await page.getByText('Steady Athlete', { exact: true }).click();
-    await page.waitForTimeout(400);
-    const body = await page.locator('body').innerText();
-    check('panel now shows the clicked athlete', /biometric[\s\S]{0,300}current weight/i.test(body), body.slice(-500));
-    check('current weight reflects the selected athlete', /180\.5 lb/.test(body), body.match(/Current weight[\s\S]{0,40}/)?.[0]);
+    const steady = page.getByRole('button', { name: /Steady Athlete/ });
+    await steady.click(); await page.waitForTimeout(400);
+    const quick = page.getByTestId('athlete-quick');
+    check('one athlete opens', await quick.count() === 1);
+    check('the row says it is expanded', await steady.getAttribute('aria-expanded') === 'true');
+    const txt = await quick.innerText();
+    check('shows their current weight', /180\.5/.test(txt), txt.slice(0, 300));
+    check('shows the key numbers strip', /Body weight[\s\S]*Sleep \(7 days\)[\s\S]*Logs/.test(txt));
+    await page.getByRole('button', { name: /Dropping Athlete/ }).click(); await page.waitForTimeout(400);
+    check('opening another closes the first', await quick.count() === 1 && /Weight drop/.test(await quick.innerText()));
+    await page.getByRole('button', { name: /Dropping Athlete/ }).click(); await page.waitForTimeout(300);
+    check('clicking again closes it', await quick.count() === 0);
     check('URL/screen did not navigate away (still on athletes)', page.url().includes('#athletes'));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
@@ -115,53 +117,61 @@ const newPage = async (browser) => {
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2000);
-    await page.getByPlaceholder('Search athletes by name or position...').fill('Steady');
+    await page.getByPlaceholder('Search athletes').fill('Steady');
     await page.waitForTimeout(400);
-    let body = await page.locator('body').innerText();
-    check('search narrows to the matching athlete', /Steady Athlete/.test(body) && !/Dropping Athlete/.test(body));
-    await page.getByPlaceholder('Search athletes by name or position...').fill('');
+    let rows = (await page.getByTestId('athlete-row').allInnerTexts()).join('|');
+    check('search narrows to the matching athlete', /Steady Athlete/.test(rows) && !/Dropping Athlete/.test(rows), rows);
+    await page.getByPlaceholder('Search athletes').fill('');
     await page.waitForTimeout(300);
     await page.getByRole('button', { name: 'Volleyball', exact: true }).click();
     await page.waitForTimeout(400);
-    body = await page.locator('body').innerText();
-    // Same uppercase-transform caveat as above.
-    const rosterSection = body.slice(body.search(/sorted by needs attention/i));
-    check('Volleyball filter shows Volleyball athletes', /Sleep Only Athlete/.test(rosterSection), rosterSection.slice(0, 300));
-    check('Volleyball filter hides Football athletes', !/Steady Athlete/.test(rosterSection) && !/Dropping Athlete/.test(rosterSection), rosterSection.slice(0, 200));
+    rows = (await page.getByTestId('athlete-row').allInnerTexts()).join('|');
+    check('Volleyball filter shows Volleyball athletes', /Sleep Only Athlete/.test(rows), rows.slice(0, 300));
+    check('Volleyball filter hides Football athletes', !/Steady Athlete/.test(rows) && !/Dropping Athlete/.test(rows), rows.slice(0, 200));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[E] Log Entry jumps to the kiosk pre-selected for the panel\'s athlete');
+  console.log('\n[E] + Log data jumps to the kiosk pre-selected for that athlete');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2000);
-    await page.getByText('Steady Athlete', { exact: true }).click();
+    await page.getByRole('button', { name: /Steady Athlete/ }).click();
     await page.waitForTimeout(400);
-    // Exact, case-sensitive match - the sidebar's own nav item renders as the
-    // literal all-caps "LOG ENTRY", which a case-insensitive match would also hit.
-    await page.getByRole('button', { name: 'Log Entry', exact: true }).click();
+    await page.getByTestId('athlete-quick').getByRole('button', { name: '+ Log data' }).click();
     await page.waitForTimeout(1200);
     const body = await page.locator('body').innerText();
     check('lands on the kiosk entry screen', /weigh-in/i.test(body), body.slice(0, 150));
-    check('the panel\'s athlete is pre-selected', /Steady Athlete/.test(body));
+    check('the athlete is pre-selected', /Steady Athlete/.test(body));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[F] View Full Trends opens the deep-dive Profiles screen, back chevron returns to Athletes');
+  console.log('\n[F] Full history and trends opens the full profile; back returns to Athletes');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2000);
-    await page.getByText('Steady Athlete', { exact: true }).click();
+    await page.getByRole('button', { name: /Steady Athlete/ }).click();
     await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /View Full Trends/i }).click();
+    await page.getByRole('button', { name: /Full history and trends/i }).click();
     await page.waitForTimeout(1200);
-    let body = await page.locator('body').innerText();
-    check('opens the full profile dossier', /Steady Athlete/.test(body) && /CURRENT BODY MASS/i.test(body), body.slice(0, 150));
-    await page.getByText(/ALL PROFILES/i).click();
+    let body = await page.locator('main').innerText();
+    check('opens the full profile', /Steady Athlete/i.test(body) && await page.getByTestId('profile-clean').count() === 1, body.slice(0, 150));
+    const strip = await page.getByTestId('profile-strip').innerText();
+    check('the five numbers sit on top', /Body weight[\s\S]*Sleep \(7 days\)[\s\S]*Load \(7 days\)[\s\S]*Workload ratio[\s\S]*Logs/.test(strip), strip);
+    check('one gold Log data button', await page.getByTestId('profile-clean').getByRole('button', { name: '+ Log data' }).count() === 1);
+    await page.getByTestId('profile-clean').getByRole('button', { name: 'Athletes', exact: true }).click();
     await page.waitForTimeout(600);
-    body = await page.locator('body').innerText();
-    check('back chevron returns to the Athletes list, not the old Profiles picker', /sorted by needs attention/i.test(body), body.slice(0, 200));
+    check('back returns to the Athletes list, not the old Profiles picker', await page.getByTestId('athletes-clean').count() === 1);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
+  }
+
+  console.log('\n[G] Fits a phone');
+  {
+    const page = await newPage(browser);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2000);
+    await page.getByRole('button', { name: /Steady Athlete/ }).click(); await page.waitForTimeout(400);
+    const side = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check('no sideways scroll at 390 px with a profile open', side <= 0, String(side));
   }
 
   console.log(`\n${fail === 0 ? 'ALL PROBES PASSED' : 'PROBES FAILED'}  (${pass} passed, ${fail} failed)`);

@@ -59,7 +59,7 @@ await page.route(SUPA, async (route) => {
   return route.fulfill({ status: 200, headers: h, body: '[]' });
 });
 await page.goto(`${APP}/#athletes`); await page.waitForTimeout(2000);
-await page.getByText('Drake Schmidt', { exact: true }).first().click(); await page.waitForTimeout(600);
+await page.getByRole('button', { name: /Drake Schmidt/ }).first().click(); await page.waitForTimeout(600);
 const txt = await page.locator('main').innerText();
 check('label reads "Weekly weight change"', /WEEKLY WEIGHT CHANGE/i.test(txt), (txt.match(/WEIGHT CHANGE[^\n]*/i) || [''])[0]);
 check('no drifting "(Nd)" label', !/WEIGHT CHANGE \(\d+D\)/i.test(txt));

@@ -3,7 +3,7 @@ const ProgressCard = React.lazy(() => import('../reports/ProgressCard'));
 import { User, Search, X, ArrowUpRight, ArrowUp, ArrowDown, ChevronLeft, ChevronDown, ChevronUp, RefreshCw, Plus, TrendingUp, Clock, Zap, Activity, Trash2, Pencil, Target } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar, ReferenceLine } from 'recharts';
 import { CustomTooltip } from '../../components/CustomTooltip';
-import { isPostPracticeLog, getAthleteBaseline, getCentralDateString, getCentralTimeString, centralWallTimeToISO, hasWeight, isRpeLog, computeAcuteChronicLoad, initialsFor, cleanDecimalTyping, parseDecimalInput } from '../../utils/athleteData';
+import { isPostPracticeLog, getAthleteBaseline, getCentralDateString, getCentralTimeString, centralWallTimeToISO, hasWeight, isRpeLog, computeAcuteChronicLoad, initialsFor, cleanDecimalTyping, parseDecimalInput, parseAthleteMeta } from '../../utils/athleteData';
 import { TEST_TYPES, TEST_TYPE_BY_KEY, VARIANT_LABEL, UNTAGGED_VARIANT_LABEL, formatMetric } from '../analytics/SpeedPowerPanel';
 
 // Best (per better:'asc'|'desc') result for one athlete/test_type out of their logged
@@ -32,7 +32,7 @@ export const bestTestFor = (tests, athleteId, testKey, variantKey = null) => {
 // roster - both program-wide and within their own sport. Ranked on the same best-result
 // reduction the leaderboards use, so "#4 overall" here always agrees with where they'd
 // land on the Analytics board for the same test *and technique*.
-const rankAthleteForTest = (tests, roster, athlete, testKey, variantKey = null) => {
+export const rankAthleteForTest = (tests, roster, athlete, testKey, variantKey = null) => {
   const bests = [];
   for (const a of roster) {
     const b = bestTestFor(tests, a.id, testKey, variantKey);
@@ -96,10 +96,9 @@ export default function ProfilesScreen({
   // cards on the page - collapsed behind a chevron by default, same pattern the
   // dashboard's Session Accountability Tracker already uses, so a coach lands on a
   // shorter page and opens either one only when they actually need it.
-  const [postPracticeOpen, setPostPracticeOpen] = useState(false);
-  const [logLedgerOpen, setLogLedgerOpen] = useState(false);
   const [progressCardOpen, setProgressCardOpen] = useState(false);
   const [progressCardWho, setProgressCardWho] = useState(null);
+  const [profileTab, setProfileTab] = useState(settings.enableSpeedPower ? 'testing' : 'weight');
   if (!selectedProfileId) {
     return (
       <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -332,7 +331,6 @@ export default function ProfilesScreen({
   const latestWeight = weightLogs.length > 0 ? Number(weightLogs[weightLogs.length-1].weight_lbs) : null;
   const baseInfo = getAthleteBaseline(athlete, sortedLogs.length ? sortedLogs : reportData);
   const baselineWeight = baseInfo ? baseInfo.weight_lbs : (weightLogs.length > 0 ? Number(weightLogs[0].weight_lbs) : null);
-  const weightDelta = (latestWeight && baselineWeight && weightLogs.length > 1) ? (latestWeight - baselineWeight) : 0;
   const maxWeight = weightLogs.length > 0 ? Math.max(...weightLogs.map(l => Number(l.weight_lbs))) : '--';
   const minWeight = weightLogs.length > 0 ? Math.min(...weightLogs.map(l => Number(l.weight_lbs))) : '--';
 
@@ -370,176 +368,117 @@ export default function ProfilesScreen({
   const colorIdx = athlete.name.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % avatarColors.length;
   const avatarBg = avatarColors[colorIdx];
 
-  return (
-    <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* Top Control & Switcher Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '16px' }}>
-        <div onClick={() => (handleBackFromProfile ? handleBackFromProfile() : setSelectedProfileId(null))} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-accent)', fontSize: '13px', fontWeight: 800, cursor: 'pointer', letterSpacing: '0.1em', background: 'rgba(184, 156, 91, 0.12)', padding: '8px 16px', borderRadius: '16px', border: '1px solid rgba(184, 156, 91, 0.3)', transition: 'all 0.2s' }}>
-          <ChevronLeft size={16} /> ALL PROFILES / {athlete.name.toUpperCase()}
-        </div>
+  // v5.17.9 Clean Navy full profile (owner approved the mockup, docs/HANDOFF.md §174):
+  // the name, one gold button and five numbers stay on top; everything else is one tab
+  // at a time instead of one long scroll of big boxes.
+  const tabs = [
+    settings.enableSpeedPower && ['testing', 'Testing'],
+    ['weight', 'Body weight'],
+    ['sleep', 'Sleep'],
+    settings.enableRpe && ['load', 'Load & RPE'],
+    ['sweat', 'Sweat loss'],
+    ['logs', `Log history (${sortedLogs.length})`],
+  ].filter(Boolean);
+  const tab = tabs.some(([k]) => k === profileTab) ? profileTab : tabs[0][0];
+  const pos = parseAthleteMeta(athlete.position).pos;
+  const latestW = weightLogs[weightLogs.length - 1];
+  const hasRealBaseline = baseInfo && latestW && baseInfo.id !== latestW.id;
+  const recent7 = sleepLogs.filter(l => (todayMs - new Date(l.created_at).getTime()) < daysMs(7));
+  const sleep7 = recent7.length ? recent7.reduce((s, l) => s + Number(l.sleep_hrs), 0) / recent7.length : null;
+  // Same rule as the Athletes list: a change counts whenever the baseline is a different
+  // log (or a saved/roster baseline), even with only one morning weigh-in on file.
+  const baseDelta = latestWeight != null && hasRealBaseline && baselineWeight ? latestWeight - Number(baselineWeight) : null;
+  const dropping = baseDelta != null && baseDelta <= -settings.dehydrationThreshold;
+  const strip = [
+    { label: 'Body weight', val: latestWeight != null ? String(latestWeight) : '—', unit: latestWeight != null ? 'lb' : '',
+      note: latestWeight == null ? 'No weigh-ins yet' : !baseInfo ? 'No baseline yet' : baseDelta == null ? 'Baseline is the latest weigh-in' : Math.abs(baseDelta) < 0.05 ? 'Same as baseline' : `${baseDelta < 0 ? '▼' : '▲'} ${Math.abs(baseDelta).toFixed(1)} lb from baseline`,
+      tone: dropping ? 'red' : latestWeight == null ? 'muted' : '' },
+    { label: 'Sleep (7 days)', val: sleep7 == null ? '—' : sleep7.toFixed(1), unit: sleep7 == null ? '' : 'hrs',
+      note: sleep7 == null ? (sleepLogs.length ? 'None this week' : 'No sleep check-ins yet') : sleep7 < sleepDeficitBelow ? 'Below target' : `avg of ${recent7.length} night${recent7.length === 1 ? '' : 's'}`,
+      tone: sleep7 == null ? 'muted' : sleep7 < sleepDeficitBelow ? 'gold' : '' },
+  ];
+  if (settings.enableRpe) strip.push(
+    { label: 'Load (7 days)', val: String(Math.round(acuteLoad)), unit: 'AU', note: recentRpe.length ? `Avg RPE ${avgRpeNum}` : 'No RPE logged this week', tone: recentRpe.length ? '' : 'muted' },
+    { label: 'Workload ratio', val: acRatio === '--' ? '—' : acRatio, unit: '', note: acRatio === '--' ? 'Needs 2+ weeks of RPE' : isDangerSpike ? `Load spike (${settings.rpeLoadSpikeRatio}+)` : `vs ${settings.rpeChronicWeeks}-week average`, tone: acRatio === '--' ? 'muted' : isDangerSpike ? 'red' : '' },
+  );
+  strip.push({ label: 'Logs', val: String(sortedLogs.length), unit: '', note: daysAgo == null ? 'Nothing logged yet' : daysAgo === 0 ? 'Active today' : `Last log ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago`, tone: sortedLogs.length ? '' : 'muted' });
+  const noteCls = (t) => t === 'red' ? 'text-error font-semibold' : t === 'gold' ? 'text-primary font-semibold' : 'text-[#8994a8]';
+  const cardH = 'm-0 text-lg font-semibold text-on-surface';
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <RefreshCw size={12} style={{ cursor: 'pointer' }} onClick={() => fetchProfileData(athlete.id)} title="Refresh Data" /> SWITCH ATHLETE:
-          </span>
+  return (
+    <div data-testid="profile-clean" className="animate-fade-in flex flex-col gap-5 pt-space-md pb-space-xl" style={{ maxWidth: '1200px' }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={() => (handleBackFromProfile ? handleBackFromProfile() : setSelectedProfileId(null))} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+          <ChevronLeft size={16} /> Athletes
+        </button>
+        <label className="flex items-center gap-2 text-sm text-on-surface-variant">
+          Switch athlete
           <select
-            className="input-glass"
+            aria-label="Switch athlete"
             value={selectedProfileId}
-            onChange={e => {
-              if (e.target.value) {
-                setSelectedProfileId(e.target.value);
-                fetchProfileData(e.target.value);
-              }
-            }}
-            style={{ height: '38px', padding: '0 16px', fontSize: '13px', borderRadius: '10px', background: 'var(--navy-900)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', minWidth: '0', width: '260px', maxWidth: '100%', textOverflow: 'ellipsis' }}
+            onChange={e => { if (e.target.value) { setSelectedProfileId(e.target.value); fetchProfileData(e.target.value); } }}
+            className="h-10 px-3 rounded-lg bg-surface-container border border-[#2c3b5c] text-on-surface max-w-[240px]"
           >
-            {athletes.slice().sort((a,b) => a.name.localeCompare(b.name)).map(a => (
-              <option key={a.id} value={a.id} style={{ background: '#0a192f', color: '#fff' }}>
-                {a.name.toUpperCase()} &bull; {a.sport || 'General'}
-              </option>
+            {athletes.slice().sort((a, b) => a.name.localeCompare(b.name)).map(a => (
+              <option key={a.id} value={a.id}>{a.name} · {a.sport || 'General'}</option>
             ))}
           </select>
-        </div>
+          <button type="button" aria-label="Refresh" title="Refresh" onClick={() => fetchProfileData(athlete.id)} className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface"><RefreshCw size={15} /></button>
+        </label>
       </div>
 
-      {/* Hero Athlete Dossier Card */}
-      <div className="card-glass glow-card" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '28px', border: '1px solid rgba(184, 156, 91, 0.3)', position: 'relative', overflow: 'hidden', boxShadow: '0 12px 36px rgba(0,0,0,0.4)' }}>
-        <div style={{ position: 'absolute', top: '-100px', right: '-100px', width: '280px', height: '280px', background: 'radial-gradient(circle, rgba(184, 156, 91, 0.12) 0%, rgba(0,0,0,0) 70%)', pointerEvents: 'none' }} />
-
-        <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ width: '88px', height: '88px', borderRadius: '16px', background: avatarBg, border: '2px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontFamily: 'var(--font-display)', fontSize: '34px', fontWeight: 800, flexShrink: 0, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
-            {initialsFor(athlete.name)}
-          </div>
-          <div style={{ flex: 1, minWidth: '240px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(24px, 6vw, 34px)', fontWeight: 800, textTransform: 'uppercase', lineHeight: 1.05, color: '#fff', letterSpacing: '0.02em', overflowWrap: 'anywhere' }}>{athlete.name}</h1>
-            <span style={{ fontSize: '15px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-              <strong style={{ color: '#fff' }}>{athlete.sport || 'Athletics'}</strong>
-              {[athlete.position, athlete.grade, settings.organizationName].filter(Boolean).map(t => ` · ${t}`).join('')}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginLeft: 'auto', flexWrap: 'wrap' }}>
-            <button onClick={() => handleSelectAthleteForEntry(athlete.id)} className="glow-card" style={{ background: 'var(--color-accent)', color: 'var(--navy-950)', border: 'none', borderRadius: '10px', padding: '12px 22px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              <Plus size={18} /> LOG DATA
-            </button>
-            <button onClick={() => handleEditClick(athlete)} style={{ background: 'rgba(255,255,255,0.04)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', padding: '12px 20px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              EDIT INFO
-            </button>
-            <button data-testid="pc-open" onClick={() => { setProgressCardWho(athlete.id); setProgressCardOpen(true); }} style={{ background: 'rgba(255,255,255,0.04)', color: 'var(--color-accent)', border: '1px solid rgba(184,156,91,0.5)', borderRadius: '10px', padding: '12px 20px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              PROGRESS CARD
-            </button>
-            <button data-testid="pc-team-open" onClick={() => { setProgressCardWho(`sport:${athlete.sport || 'General'}`); setProgressCardOpen(true); }} style={{ background: 'rgba(255,255,255,0.04)', color: 'var(--color-accent)', border: '1px solid rgba(184,156,91,0.5)', borderRadius: '10px', padding: '12px 20px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              {athlete.sport ? `${athlete.sport.toUpperCase()} CARDS` : 'TEAM CARDS'}
-            </button>
-          </div>
-          {progressCardOpen && (
-            <React.Suspense fallback={null}>
-              <ProgressCard athlete={athlete} athletes={athletes} liftLogs={liftLogs} performanceTests={performanceTests || []} reportData={reportData} settings={settings} initialWho={progressCardWho} onClose={() => setProgressCardOpen(false)} />
-            </React.Suspense>
-          )}
+      <header className="flex flex-wrap items-center justify-between gap-5">
+        <div className="min-w-0">
+          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: 'clamp(30px, 6vw, 44px)', lineHeight: 1.05, fontWeight: 600, letterSpacing: '0.01em', overflowWrap: 'anywhere' }}>{athlete.name}</h1>
+          <div data-testid="profile-sub" className="text-[15px] text-on-surface-variant mt-1">{[athlete.sport || 'No sport', pos, athlete.grade, athlete.team].filter(Boolean).join(' · ')}</div>
         </div>
-
-        {/* Executive KPI Stat Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '16px', paddingTop: '8px' }}>
-
-          <div className="card-glass" style={{ padding: '20px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>CURRENT BODY MASS</span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 800, color: '#fff' }}>
-                {latestWeight != null ? `${latestWeight} lb` : 'Sleep Only'}
-              </span>
-            </div>
-            {latestWeight != null && (
-              <span style={{ fontSize: '12px', fontWeight: 700, color: weightDelta > 0 ? 'var(--status-success)' : weightDelta < 0 ? 'var(--status-error)' : 'var(--color-text-muted)' }}>
-                {weightDelta > 0 ? `▲ +${weightDelta.toFixed(1)} lb from baseline` : weightDelta < 0 ? `▼ ${weightDelta.toFixed(1)} lb from baseline` : '• Unchanged vs baseline'}
-              </span>
-            )}
-            {latestWeight == null && (
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Scale weight not recorded</span>
-            )}
-          </div>
-
-          <div className="card-glass" style={{ padding: '20px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>AVERAGE SLEEP DURATION</span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 800, color: '#fff' }}>
-                {avgSleep} <span style={{ fontSize: '16px', color: 'var(--color-text-muted)' }}>hrs</span>
-              </span>
-            </div>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: sleepLogs.length >= MIN_SLEEP_SAMPLE && sleepBand(Number(avgSleep)) === 'optimal' ? 'var(--status-success)' : sleepLogs.length >= MIN_SLEEP_SAMPLE && sleepBand(Number(avgSleep)) === 'adequate' ? '#f59e0b' : 'var(--color-text-muted)' }}>
-              {sleepLogs.length >= MIN_SLEEP_SAMPLE ? (sleepBand(Number(avgSleep)) === 'optimal' ? 'Optimal Rest Standard' : sleepBand(Number(avgSleep)) === 'adequate' ? 'Adequate Recovery' : 'Sleep Deficit Warning') : (avgSleep !== '--' ? `Not enough check-ins yet (${sleepLogs.length}/${MIN_SLEEP_SAMPLE})` : 'No sleep data')}
-            </span>
-            {sleepDelta != null && Math.abs(sleepDelta) >= 0.1 && (
-              <span style={{ fontSize: '12px', fontWeight: 700, color: sleepDelta > 0 ? 'var(--status-success)' : 'var(--status-error)' }}>
-                {sleepDelta > 0 ? `▲ +${sleepDelta} hr` : `▼ ${sleepDelta} hr`} vs the night before
-              </span>
-            )}
-          </div>
-
-          <div className="card-glass" style={{ padding: '20px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>RECOVERY INDEX SCORE</span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 800, color: 'var(--color-accent)' }}>
-                {recoveryScore != null ? `${recoveryScore}%` : '--'}
-              </span>
-            </div>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-              {/* Counted with the SAME threshold as the percentage above it. This used to
-                  read `sleepLogs.length - deficitNights`, which counts nights above
-                  settings.sleepThreshold while the percentage counts nights above
-                  settings.sleepRecoveryHours - so the card could say "50%" directly above
-                  "12 / 12 sessions optimal" whenever those two settings differed. */}
-              {recoveryScore != null ? `${recoveredNights} / ${sleepLogs.length} sessions optimal` : 'Awaiting sleep check-ins'}
-            </span>
-          </div>
-
-          <div className="card-glass" style={{ padding: '20px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>TOTAL RECORDED LOGS</span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 800, color: '#fff' }}>
-                {sortedLogs.length}
-              </span>
-              <span style={{ fontSize: '14px', color: 'var(--color-text-muted)', fontWeight: 700 }}>SESSIONS</span>
-            </div>
-            <span style={{ fontSize: '12px', color: 'var(--color-accent)', fontWeight: 700 }}>
-              {daysAgo != null ? (daysAgo === 0 ? 'Active Today' : `Last active ${daysAgo}d ago`) : 'No historical sessions'}
-            </span>
-          </div>
-
-          {settings.enableRpe && (
-            <>
-              <div className="card-glass" style={{ padding: '20px', background: 'rgba(0,0,0,0.25)', border: isDangerSpike ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>7-DAY A:C WORKLOAD RATIO</span>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 800, color: isDangerSpike ? '#ef4444' : '#60a5fa' }}>
-                    {acRatio}
-                  </span>
-                </div>
-                <span style={{ fontSize: '12px', color: isDangerSpike ? '#ef4444' : 'var(--color-text-muted)', fontWeight: 600 }}>
-                  {isDangerSpike ? `High Spike Risk (≥${settings.rpeLoadSpikeRatio})` : `Compared to ${settings.rpeChronicWeeks}-wk baseline`}
-                </span>
-              </div>
-              <div className="card-glass" style={{ padding: '20px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>7-DAY CUMULATIVE LOAD</span>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 800, color: '#fff' }}>
-                    {acuteLoad}
-                  </span>
-                  <span style={{ fontSize: '14px', color: 'var(--color-text-muted)', fontWeight: 700 }}>AU</span>
-                </div>
-                <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-                  Average RPE: {avgRpeNum}
-                </span>
-              </div>
-            </>
-          )}
-
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => handleEditClick(athlete)} className="h-11 px-3.5 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Edit info</button>
+          <button type="button" data-testid="pc-open" onClick={() => { setProgressCardWho(athlete.id); setProgressCardOpen(true); }} className="h-11 px-4 rounded-xl border border-[#2c3b5c] text-on-surface font-semibold hover:bg-surface-container-high">Progress card</button>
+          <button type="button" data-testid="pc-team-open" onClick={() => { setProgressCardWho(`sport:${athlete.sport || 'General'}`); setProgressCardOpen(true); }} className="h-11 px-4 rounded-xl border border-[#2c3b5c] text-on-surface font-semibold hover:bg-surface-container-high">{athlete.sport ? `${athlete.sport} cards` : 'Team cards'}</button>
+          <button type="button" onClick={() => handleSelectAthleteForEntry(athlete.id)} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#030a14] font-bold">+ Log data</button>
         </div>
+        {progressCardOpen && (
+          <React.Suspense fallback={null}>
+            <ProgressCard athlete={athlete} athletes={athletes} liftLogs={liftLogs} performanceTests={performanceTests || []} reportData={reportData} settings={settings} initialWho={progressCardWho} onClose={() => setProgressCardOpen(false)} />
+          </React.Suspense>
+        )}
+      </header>
+
+      {dropping && (
+        <div role="status" className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl text-[15px]" style={{ background: '#2a1820', color: '#ffd6d1' }}>
+          <span className="px-2.5 py-0.5 rounded-full text-[13px] font-bold" style={{ background: '#5a1f24', color: '#ffb4ac' }}>Weight drop</span>
+          Down {Math.abs(baseDelta).toFixed(1)} lb ({(Math.abs(baseDelta) / Number(baselineWeight) * 100).toFixed(1)}%) from baseline {baselineWeight} lb{baseInfo?.date_str ? ` on ${baseInfo.date_str}` : ''}.
+        </div>
+      )}
+
+      <section aria-label="Key numbers" data-testid="profile-strip" className="rounded-2xl bg-surface-container grid py-5 profile-strip" style={{ '--cols': strip.length }}>
+        {strip.map((s, i) => (
+          <div key={s.label} className={`px-5 min-w-0 ${i < strip.length - 1 ? 'profile-strip-sep' : ''}`}>
+            <div className="text-[13px] text-on-surface-variant">{s.label}</div>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: '30px', fontWeight: 500, lineHeight: 1.2 }} className={s.tone === 'muted' ? 'text-[#6c778b]' : 'text-on-surface'}>{s.val} {s.unit && <span className="text-[15px] text-on-surface-variant">{s.unit}</span>}</div>
+            <div className={`text-[13px] mt-0.5 ${noteCls(s.tone)}`}>{s.note}</div>
+          </div>
+        ))}
+      </section>
+
+      <div role="tablist" aria-label="Profile sections" className="flex gap-1 border-b border-[#1b2740] overflow-x-auto" onKeyDown={(e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const i = tabs.findIndex(([k]) => k === tab);
+        const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length][0];
+        setProfileTab(next);
+        e.currentTarget.querySelector(`[data-tab="${next}"]`)?.focus();
+      }}>
+        {tabs.map(([k, label]) => (
+          <button key={k} type="button" role="tab" data-tab={k} id={`ptab-${k}`} aria-controls="ptab-panel" aria-selected={k === tab} tabIndex={k === tab ? 0 : -1} onClick={() => setProfileTab(k)}
+            className={`h-11 px-4 -mb-px whitespace-nowrap font-semibold text-[15px] ${k === tab ? 'text-primary shadow-[inset_0_-2px_0_#b89c5b]' : 'text-on-surface-variant hover:text-on-surface'}`}>{label}</button>
+        ))}
       </div>
 
+      <div id="ptab-panel" role="tabpanel" aria-labelledby={`ptab-${tab}`} className="flex flex-col gap-5">
       {/* Speed & Power sits right under the name card, ahead of body weight/sleep -
           the coach reads it first when checking on an athlete. */}
-      {settings.enableSpeedPower && (
+      {tab === 'testing' && settings.enableSpeedPower && (
         <AthleteSpeedPowerCard
           athlete={athlete}
           athletes={athletes}
@@ -550,20 +489,14 @@ export default function ProfilesScreen({
         />
       )}
 
-      {/* Trend Analytics Section (2 Columns) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: '20px' }}>
+      {/* One trend per tab (v5.17.9). */}
+      <div className="flex flex-col gap-5">
 
         {/* Body Weight Evolution Curve */}
-        <div className="card-glass" style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px' }}>
+        {tab === 'weight' && (
+        <div className="rounded-2xl bg-surface-container p-6 flex flex-col gap-5">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent)', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <TrendingUp size={15} /> MASS EVOLUTION CURVE
-              </span>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, margin: '4px 0 0', color: '#fff', textTransform: 'uppercase' }}>
-                BODY WEIGHT TRENDS
-              </h3>
-            </div>
+            <h2 className="m-0 text-lg font-semibold text-on-surface">Body weight</h2>
             {weightLogs.length > 0 && (
               <div style={{ display: 'flex', gap: '16px', background: 'rgba(0,0,0,0.25)', padding: '8px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.04)' }}>
                 <div>
@@ -631,17 +564,24 @@ export default function ProfilesScreen({
             )}
           </div>
         </div>
+        )}
 
         {/* Sleep Duration & Recovery Pattern */}
-        <div className="card-glass" style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px' }}>
+        {tab === 'sleep' && (
+        <div className="rounded-2xl bg-surface-container p-6 flex flex-col gap-5">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
             <div>
-              <span style={{ fontSize: '11px', fontWeight: 800, color: '#60a5fa', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={15} /> RECOVERY & REST PATTERN
-              </span>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, margin: '4px 0 0', color: '#fff', textTransform: 'uppercase' }}>
-                SLEEP DURATION TRENDS
-              </h3>
+              <h2 className="m-0 text-lg font-semibold text-on-surface">Sleep</h2>
+              {sleepLogs.length > 0 && (
+                <p data-testid="sleep-summary" className="m-0 mt-1 text-sm text-on-surface-variant">
+                  Average {avgSleep} hrs over {sleepLogs.length} night{sleepLogs.length === 1 ? '' : 's'}
+                  {sleepLogs.length >= MIN_SLEEP_SAMPLE ? ` · ${sleepBand(Number(avgSleep)) === 'optimal' ? 'optimal' : sleepBand(Number(avgSleep)) === 'adequate' ? 'adequate' : 'below target'}` : ''}
+                  {recoveryScore != null ? ` · recovery index ${recoveryScore}% (${recoveredNights} of ${sleepLogs.length} nights at ${sleepRecoveryAt}+ hrs)` : ` · recovery index needs ${MIN_SLEEP_SAMPLE}+ nights`}
+                </p>
+              )}
+              {sleepDelta != null && Math.abs(sleepDelta) >= 0.1 && (
+                <p data-testid="sleep-delta" className={`m-0 mt-1 text-sm font-semibold ${sleepDelta > 0 ? 'text-status-success' : 'text-error'}`}>{sleepDelta > 0 ? `▲ +${sleepDelta} hr` : `▼ ${sleepDelta} hr`} vs the night before</p>
+              )}
             </div>
             {sleepLogs.length > 0 && (
               <div style={{ display: 'flex', gap: '16px', background: 'rgba(0,0,0,0.25)', padding: '8px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.04)' }}>
@@ -683,19 +623,13 @@ export default function ProfilesScreen({
             )}
           </div>
         </div>
+        )}
 
         {/* 3. Session RPE Trends (Only if enabled) */}
-        {settings.enableRpe && (
-          <div className="card-glass" style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px' }}>
+        {tab === 'load' && settings.enableRpe && (
+          <div className="rounded-2xl bg-surface-container p-6 flex flex-col gap-5">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
-              <div>
-                <span style={{ fontSize: '11px', fontWeight: 800, color: '#60a5fa', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Target size={15} /> INTERNAL LOAD TRACKING
-                </span>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, margin: '4px 0 0', color: '#fff', textTransform: 'uppercase' }}>
-                  SESSION LOAD & RPE TRENDS
-                </h3>
-              </div>
+              <h2 className="m-0 text-lg font-semibold text-on-surface">Session RPE</h2>
             </div>
 
             <div style={{ height: '260px', position: 'relative', paddingTop: '16px', marginLeft: '-20px' }}>
@@ -738,29 +672,12 @@ export default function ProfilesScreen({
       </div>
 
       {/* Post-Practice Sweat & Acute Weight Drop Tracker */}
-      <div className="card-glass glow-card" style={{ padding: '32px', borderRadius: '16px', border: '1px solid rgba(59, 130, 246, 0.4)', background: 'linear-gradient(135deg, rgba(30, 58, 138, 0.25) 0%, rgba(15, 23, 42, 0.7) 100%)', display: 'flex', flexDirection: 'column', gap: postPracticeOpen ? '20px' : 0, boxShadow: '0 8px 32px rgba(0,0,0,0.3)' }}>
+      {tab === 'sweat' && (
+      <div className="rounded-2xl bg-surface-container p-6 flex flex-col gap-5">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          <div
-            onClick={() => setPostPracticeOpen(o => !o)}
-            role="button"
-            aria-expanded={postPracticeOpen}
-            style={{ display: 'flex', alignItems: 'center', gap: '16px', cursor: 'pointer' }}
-          >
-            {postPracticeOpen ? <ChevronUp size={20} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} /> : <ChevronDown size={20} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} />}
-            <div style={{ width: '52px', height: '52px', borderRadius: '16px', background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa', flexShrink: 0 }}>
-              <Zap size={28} />
-            </div>
-            <div>
-              <span style={{ fontSize: '11px', fontWeight: 800, color: '#60a5fa', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                • ACUTE EXERTIONAL MONITORING
-              </span>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 800, margin: '4px 0 0', color: '#fff', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                POST-PRACTICE SWEAT LOSS &amp; HYDRATION TRACKER
-              </h3>
-              <div style={{ fontSize: '13px', color: 'var(--color-text-muted)', marginTop: '2px', fontWeight: 600 }}>
-                Post-practice weigh-ins, kept separate from the morning weight trend.
-              </div>
-            </div>
+          <div>
+            <h2 className="m-0 text-lg font-semibold text-on-surface">Sweat loss</h2>
+            <p className="m-0 mt-1 text-sm text-on-surface-variant">Post-practice weigh-ins, kept separate from the morning weight trend.</p>
           </div>
           <button
             onClick={() => {
@@ -774,29 +691,13 @@ export default function ProfilesScreen({
               }));
               setShowManualEntryModal(true);
             }}
-            style={{
-              padding: '14px 22px',
-              borderRadius: '16px',
-              background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-              border: 'none',
-              color: '#fff',
-              fontFamily: 'var(--font-display)',
-              fontSize: '15px',
-              fontWeight: 800,
-              letterSpacing: '0.04em',
-              cursor: 'pointer',
-              boxShadow: '0 4px 20px rgba(59, 130, 246, 0.35)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              transition: 'all 0.2s ease'
-            }}
+            className="h-11 px-4 rounded-xl border border-[#2c3b5c] text-primary font-semibold hover:bg-surface-container-high"
           >
             <span>Log Post-Practice Weight</span>
           </button>
         </div>
 
-        {postPracticeOpen && (postPracticeLogs.length === 0 ? (
+        {(postPracticeLogs.length === 0 ? (
           <div style={{ padding: '24px', borderRadius: '16px', background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.15)', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '14px' }}>
             No post-practice weigh-ins yet. Use the button above to log one.
           </div>
@@ -890,46 +791,28 @@ export default function ProfilesScreen({
           </div>
         ))}
       </div>
+      )}
 
       {/* All Attributes Over Time - Full Chronological Ledger */}
-      <div className="card-glass" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: logLedgerOpen ? '20px' : 0, border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px' }}>
-        <div
-          onClick={() => setLogLedgerOpen(o => !o)}
-          role="button"
-          aria-expanded={logLedgerOpen}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', cursor: 'pointer' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {logLedgerOpen ? <ChevronUp size={20} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} /> : <ChevronDown size={20} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} />}
-            <div>
-              <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent)', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                <Activity size={14} /> LOG HISTORY
-              </span>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 800, margin: 0, color: '#fff', textTransform: 'uppercase' }}>
-                LOG HISTORY ({sortedLogs.length})
-              </h3>
-              <div style={{ fontSize: '13px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
-                Every check-in: weight change, sleep and recovery.
-              </div>
-            </div>
-          </div>
-          <span style={{ fontSize: '12px', color: 'var(--color-accent)', background: 'rgba(184, 156, 91, 0.12)', padding: '6px 14px', borderRadius: '16px', border: '1px solid rgba(184, 156, 91, 0.25)', fontWeight: 700, textTransform: 'uppercase' }}>
-            CHRONOLOGICAL ORDER (NEWEST FIRST)
-          </span>
+      {tab === 'logs' && (
+      <div className="rounded-2xl bg-surface-container p-6 flex flex-col gap-5">
+        <div>
+          <h2 className="m-0 text-lg font-semibold text-on-surface">Log history ({sortedLogs.length})</h2>
+          <p className="m-0 mt-1 text-sm text-on-surface-variant">Every check-in, newest first. Edit fixes a wrong date, time or weight.</p>
         </div>
 
-        {logLedgerOpen && (sortedLogs.length > 0 ? (
+        {(sortedLogs.length > 0 ? (
           <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.06)', background: 'rgba(0,0,0,0.2)' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '680px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.03)' }}>
-                  <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>DATE & TIME</th>
-                  <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>BODY WEIGHT</th>
-                  <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>SESSION DELTA</th>
-                  <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>SLEEP DURATION</th>
-                  <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>RECOVERY STATUS</th>
-                  {settings.enableRpe && <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>RPE / LOAD</th>}
-                  <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', textAlign: 'right' }}>ACTION</th>
+                  <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: '#8994a8' }}>Date</th>
+                  <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: '#8994a8' }}>Weight</th>
+                  <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: '#8994a8' }}>Change</th>
+                  <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: '#8994a8' }}>Sleep</th>
+                  <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: '#8994a8' }}>Recovery</th>
+                  {settings.enableRpe && <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: '#8994a8' }}>RPE / load</th>}
+                  <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: '#8994a8', textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1028,7 +911,7 @@ export default function ProfilesScreen({
                           {currentW ? (
                             log.is_baseline ? (
                               <span style={{ fontSize: '11px', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--color-accent)', border: '1px solid var(--color-accent)', padding: '6px 14px', borderRadius: '16px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '5px', boxShadow: '0 0 10px rgba(184, 156, 91, 0.3)', whiteSpace: 'nowrap' }}>
-                                ACTIVE BASELINE MARKER
+                                Baseline
                               </span>
                             ) : (
                               <button
@@ -1036,7 +919,7 @@ export default function ProfilesScreen({
                                 style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.35)', padding: '6px 12px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
                                 title={`Make this specific date and weight the official baseline marker for ${athlete.name || 'this athlete'}'s dehydration alerts. To set a baseline for a whole team/sport at once, use Bulk Team Baseline Studio under Teams & Rosters.`}
                               >
-                                MAKE BASELINE MARKER
+                                Make baseline
                               </button>
                             )
                           ) : null}
@@ -1075,7 +958,7 @@ export default function ProfilesScreen({
                             style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.2)', padding: '6px 12px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
                             title={isRpeLog(log) ? 'Correct a mis-entered RPE, session length, or label on this log' : 'Correct a mis-entered date, time, or weight on this log'}
                           >
-                            <Pencil size={14} /> EDIT
+                            <Pencil size={14} /> Edit
                           </button>
                           <button
                             onClick={() => {
@@ -1109,6 +992,8 @@ export default function ProfilesScreen({
             No check-ins yet. Use Log Data above or the kiosk.
           </div>
         ))}
+      </div>
+      )}
       </div>
     </div>
   );
@@ -1204,14 +1089,10 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
   };
 
   return (
-    <div className="card-glass glow-card" style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(251, 191, 36, 0.25)', borderRadius: '16px' }}>
+    <div data-testid="testing-profile" className="rounded-2xl bg-surface-container p-6 flex flex-col gap-5">
       <div>
-        <span style={{ fontSize: '11px', fontWeight: 800, color: '#fbbf24', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Zap size={15} /> SPEED &amp; POWER
-        </span>
-        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, margin: '4px 0 0', color: '#fff', textTransform: 'uppercase' }}>
-          TESTING PROFILE &amp; RANKINGS
-        </h3>
+        <h2 className="m-0 text-lg font-semibold text-on-surface">Testing profile and rankings</h2>
+        <p className="m-0 mt-1 text-sm text-on-surface-variant">Best result per test, rank in {athlete.sport || 'the team'} and the whole program.</p>
       </div>
 
       {attempted.length === 0 ? (
