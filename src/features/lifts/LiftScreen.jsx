@@ -22,6 +22,7 @@ import { formatGearNote, pctOf1RM } from './plateMath';
 import './shilohRack.css';
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
 export { estimate1RM };
+const IDLE_RESET_MS = 5 * 60 * 1000;
 
 // The best set an athlete has ever logged for a given lift, ranked by estimated 1RM
 // - same "one PB per category" convention as bestTestFor in Speed & Power.
@@ -60,6 +61,7 @@ export default function LiftScreen({
   addRpeSessions,
   onCoachWeight,
   coachUnlocked = false,
+  idleReset = false,
 }) {
   const liftTypes = settings.liftTypes && settings.liftTypes.length ? settings.liftTypes : ['Bench', 'Squat', 'Deadlift', 'Hang Clean', 'Power Clean'];
 
@@ -249,6 +251,26 @@ export default function LiftScreen({
   const [multiSelect, setMultiSelect] = React.useState(() => { try { return localStorage.getItem('hpd_lift_multi_select') === '1'; } catch { return false; } });
   const toggleMultiSelect = () => setMultiSelect(v => { try { localStorage.setItem('hpd_lift_multi_select', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
   const [rackTab, setRackTab] = React.useState('workout'); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'adjust'
+  // A rack iPad goes back to "find your name" after 5 idle minutes, so the next athlete starts
+  // clean and nobody lifts under the last athlete's name (v5.28.0). Saved sets are untouched
+  // (the workout lives on the device), a running rest timer postpones it, and a coach who is
+  // unlocked is never reset.
+  const idleRef = React.useRef({ timers: {}, unlocked: false });
+  React.useEffect(() => {
+    if (!isKioskMode || !idleReset) return undefined;
+    let t;
+    const arm = () => {
+      clearTimeout(t);
+      t = setTimeout(function fire() {
+        const { timers, unlocked } = idleRef.current;
+        if (unlocked || Object.values(timers).some(x => x?.running)) { t = setTimeout(fire, 60000); return; }
+        setRackAthleteIds([]); setRestTimers({}); setEntryAthleteId(null); setShowFindAthlete(true); setRackTab('workout');
+      }, IDLE_RESET_MS);
+    };
+    arm();
+    window.addEventListener('pointerdown', arm, true);
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', arm, true); };
+  }, [isKioskMode, idleReset]);
   // Locking the coach tools while on a coach tab drops back to the athlete workout view.
   React.useEffect(() => { if (!coachUnlocked) setRackTab(t => (['day', 'weights', 'adjust'].includes(t) ? 'workout' : t)); }, [coachUnlocked]);
   const [activeDetailLift, setActiveDetailLift] = React.useState('');
@@ -257,6 +279,7 @@ export default function LiftScreen({
   const [freeGear, setFreeGear] = React.useState({ chains: false, bands: false });
 
   const [restTimers, setRestTimers] = React.useState({});
+  idleRef.current = { timers: restTimers, unlocked: coachUnlocked };
   const [restNow, setRestNow] = React.useState(Date.now());
   const hasRunningRest = Object.values(restTimers).some(t => t?.running && t.endsAt > restNow);
   React.useEffect(() => {
@@ -1167,7 +1190,7 @@ export default function LiftScreen({
                       key={sport}
                       onClick={() => setSportFilter(sport)}
                       className={isKioskMode
-                        ? `sport-pill px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
+                        ? `sport-pill min-h-[44px] min-w-[44px] px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
                         : `sport-pill px-space-sm py-1 rounded font-label-md text-label-md whitespace-nowrap ${sportFilter === sport ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors'}`}
                     >
                       {sport === 'ALL' ? 'All' : sport}

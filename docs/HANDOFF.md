@@ -5375,7 +5375,18 @@ Independent review (12/7) of §183-185 found no critical issues; fixed here.
 - **Left as is:** the 10-minute idle lock still discards unsaved Adjust edits (any tap resets the timer); 2000 px width on every screen is the owner's request.
 - **Tests:** `rack-coach-unlock.js` 23, `athlete-override.js` 6.
 
-## 187. Next up
+## 187. Rack iPad as a floor tool (v5.28.0)
+
+Owner, 12/7: the iPad is the floor tool, the web app is the office. Plan agreed: (1) lock down the rack iPad, (2) measure and fix speed, (3) per-screen width/spacing rules for the web app. This release is step 1.
+
+- **Stays on the rack:** `App.jsx` sends a `rackActive` iPad back to `lifts` if the screen changes (hash link, back swipe) while in kiosk mode. Leaving still takes the PIN (Exit Kiosk).
+- **Idle reset:** `LiftScreen.jsx` (`idleReset`, `IDLE_RESET_MS` 5 min, `pointerdown` resets): clears the rack, rest timers and open entry and shows "find your name". Postponed while a rest timer runs or a coach is unlocked. Sets already saved are not affected (the workout lives on the device and in `workout_sessions`).
+- **Touch targets:** sport filter chips and the sync pill are at least 44 px high; `tests/rack-floor.js` fails on any visible rack-screen button under 44 x 44.
+- **Weigh-in iPad:** owner chose a separate station with no PIN; unchanged.
+- **Next:** step 2 (measure tap-to-response on the rack screen; the main bundle and `App.jsx` re-renders are the suspects) then step 3 (wide / medium / narrow page widths, shared padding), then the light/dark toggle and a PIN stored on the account.
+- **Tests:** `tests/rack-floor.js` (5).
+
+## 188. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

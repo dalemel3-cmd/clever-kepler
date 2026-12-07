@@ -67,7 +67,7 @@ export function AppHeader({
                 <span>{unsyncedQueueCount} UNSYNCED LOGS</span>
               </button>
             ) : (
-              <button onClick={handleManualCloudRefresh} className={`flex items-center gap-2 px-space-sm py-1 rounded-full ${isOnline ? 'bg-secondary-container text-secondary border border-secondary/40' : 'bg-error-container text-error border border-error/40'} font-label-md text-label-md`}>
+              <button onClick={handleManualCloudRefresh} className={`flex items-center gap-2 px-space-sm min-h-[44px] rounded-full ${isOnline ? 'bg-secondary-container text-secondary border border-secondary/40' : 'bg-error-container text-error border border-error/40'} font-label-md text-label-md`}>
                 <span aria-hidden="true" className="material-symbols-outlined text-sm">{isOnline ? 'cloud_done' : 'cloud_off'}</span>
                 <span>{isRefreshing ? 'REFRESHING...' : (!isOnline ? 'OFFLINE QUEUE' : cloudStatus === 'live' ? 'CLOUD SYNCED' : 'RECONNECTING…')}</span>
               </button>

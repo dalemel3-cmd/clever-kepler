@@ -332,6 +332,9 @@ export default function App() {
   const [coachUnlocked, setCoachUnlocked] = useState(false);
   const [coachPinOpen, setCoachPinOpen] = useState(false);
   useEffect(() => { if (!isKioskMode) { setCoachUnlocked(false); setCoachPinOpen(false); } }, [isKioskMode]);
+  // A rack iPad shows only the rack screen: a stray link, back swipe or typed address cannot
+  // wander off to another screen (v5.28.0). Leaving takes the PIN (Exit Kiosk).
+  useEffect(() => { if (isKioskMode && rackActive(settings) && screen !== 'lifts') setScreen('lifts'); }, [isKioskMode, screen, settings]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!coachUnlocked) return undefined;
     let t;
@@ -3302,6 +3305,7 @@ export default function App() {
                 addRpeSessions={addRpeSessions}
                 onCoachWeight={handleCoachWeight}
                 coachUnlocked={coachUnlocked}
+                idleReset={rackActive(settings)}
               />
             )}
 

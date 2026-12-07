@@ -1,0 +1,50 @@
+// Run with:  node tests/rack-floor.js   (preview on :4173; Supabase stubbed)
+// v5.28.0 rack iPad as a floor tool: stays on the rack screen, resets after idle, touch targets.
+import { chromium } from 'playwright';
+import { createHash } from 'node:crypto';
+import { stubAuth, isAuthRoute, fulfillAuth } from './lib/auth-stub.js';
+const LAUNCH_OPTS = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
+const APP = process.env.APP_URL || 'http://127.0.0.1:4173';
+const SUPA = '**/cwfpjlomlvkburugolky.supabase.co/**';
+const uuid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; console.log(`  FAIL  ${name}${detail ? ` -> ${detail}` : ''}`); } };
+const athletes = ['Ava Able', 'Ben Baker'].map((name, i) => ({ id: uuid(i + 1), name, sport: 'Football' }));
+const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
+
+(async () => {
+  const browser = await chromium.launch(LAUNCH_OPTS);
+  const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  await page.clock.install();
+  await stubAuth(page);
+  await page.addInitScript(([pin]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('hpd_rack_device', '1'); localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true, kioskPin: pin })); } }, [stored]);
+  await page.route(SUPA, async (route) => {
+    const req = route.request(); const url = req.url(); const m = req.method();
+    const h = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+    if (m === 'OPTIONS') return route.fulfill({ status: 200, headers: { ...h, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (url.includes('/realtime/')) return route.abort();
+    if (isAuthRoute(url)) return fulfillAuth(route, url, h);
+    if (url.includes('/rest/v1/coaches')) return route.fulfill({ status: 200, headers: h, body: '[{"approved":true}]' });
+    if (url.includes('/rest/v1/athletes') && m === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify(athletes) });
+    if (url.includes('/rest/v1/weigh_ins')) return route.fulfill({ status: 200, headers: { ...h, 'content-range': '*/0', 'access-control-expose-headers': 'content-range' }, body: '[]' });
+    return route.fulfill({ status: 200, headers: h, body: '[]' });
+  });
+
+  await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2500);
+  check('rack iPad boots into the rack screen', await page.getByTestId('rack-bottom-nav').count() === 1);
+  // A stray address / back swipe to another screen is sent straight back.
+  await page.evaluate(() => { window.location.hash = '#dashboard'; }); await page.waitForTimeout(800);
+  check('a link to another screen returns to the rack screen', (await page.evaluate(() => window.location.hash)) === '#lifts' && await page.getByTestId('rack-bottom-nav').count() === 1);
+  // Touch targets: every visible button on the rack screen is at least 44 px.
+  const small = await page.locator('button:visible, [role=button]:visible').evaluateAll(bs => bs.filter(b => { const r = b.getBoundingClientRect(); return (r.width < 44 || r.height < 44) && r.width > 0; }).map(b => `${(b.getAttribute('aria-label') || b.innerText || b.className).toString().slice(0, 30)} ${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`));
+  check('rack screen buttons are at least 44 x 44', small.length === 0, JSON.stringify(small));
+  // Idle: pick a name, wait 5 minutes, the rack is back to "find your name".
+  await page.getByTestId('lk-tile').filter({ hasText: 'Ava Able' }).click(); await page.waitForTimeout(500);
+  check('a name on the rack', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 1);
+  await page.clock.fastForward(5 * 60 * 1000 + 2000); await page.waitForTimeout(600);
+  check('after 5 idle minutes the rack is empty again', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 0 && await page.getByTestId('lk-tile').count() >= 1);
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  await browser.close(); process.exit(fail ? 1 : 0);
+})();
