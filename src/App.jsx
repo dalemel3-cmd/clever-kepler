@@ -2910,7 +2910,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <div style={{ maxWidth: '1000px', width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ maxWidth: screen === 'programs' ? '2000px' : '1000px', width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
             {!isKioskMode && <SubTabs screen={screen} setScreen={setScreen} settings={settings} />}
             <Suspense fallback={<ScreenLoadingFallback />}>
             {screen === 'dashboard' && (

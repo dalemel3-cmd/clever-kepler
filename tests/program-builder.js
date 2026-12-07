@@ -54,7 +54,7 @@ async function run(cloud) {
   check(`${tag} weights explained in one sentence`, /% of each athlete's best Hang Clean, Bench, Front Squat and Deadlift in Lift Tracker \(all time\)/.test(await page.getByTestId('pb-max-summary').innerText()), await page.getByTestId('pb-max-summary').innerText());
   await page.getByTestId('pb-maxes-toggle').click();
   check(`${tag} maxes default to the app's lifts`, (await page.getByTestId('pb-max-squat').inputValue()) === 'Front Squat' && (await page.getByTestId('pb-max-clean').inputValue()) === 'Hang Clean');
-  check(`${tag} cards show a short prescription`, /Hang Power Clean[\s\S]*3 @ 65%, 3 @ 70%, 2 × 2 @ 75%/.test(await page.getByTestId('pb-block').first().innerText()), await page.getByTestId('pb-block').first().innerText());
+  check(`${tag} cards list each set (reps, weight)`, /Hang Power Clean[\s\S]*65%[\s\S]*70%[\s\S]*75%/.test(await page.getByTestId('pb-block').first().innerText()), await page.getByTestId('pb-block').first().innerText());
   await page.getByTestId('pb-add-day').click();
   check(`${tag} add day -> 3`, await page.getByTestId('pb-day').count() === 3);
   const day3 = page.getByTestId('pb-day').nth(2);
@@ -67,7 +67,7 @@ async function run(cloud) {
   await ed.getByLabel('Set 1 percent').fill('80');
   await ed.getByTestId('pb-add-set').click();
   check(`${tag} set-by-set rows`, await ed.getByTestId('pb-set').count() === 2);
-  check(`${tag} card updates as you type`, /Front Squat[\s\S]*2 × 5 @ 80%/.test(await day3.getByTestId('pb-block').first().innerText()), await day3.getByTestId('pb-block').first().innerText());
+  check(`${tag} card updates as you type`, /Front Squat[\s\S]*5[\s\S]*80%[\s\S]*5[\s\S]*80%/.test(await day3.getByTestId('pb-block').first().innerText()), await day3.getByTestId('pb-block').first().innerText());
   await page.getByTestId('pb-save').click(); await page.waitForTimeout(500);
   await page.getByTestId('pb-back').click(); await page.waitForTimeout(200);
   check(`${tag} saved + listed`, await page.getByTestId('pb-item').count() === 1);

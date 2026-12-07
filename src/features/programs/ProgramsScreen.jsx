@@ -84,13 +84,24 @@ const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo
   const rx = rxSummary(b);
   return (
     <button type="button" data-testid="pb-block" aria-pressed={active} aria-label={`Day ${dayNo} exercise ${idx + 1}: ${b.name || 'new exercise'}`} onClick={onPick}
-      style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}` }}>
+      style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '14px 16px', borderRadius: '12px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}` }}>
       <span style={{ display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: 0 }}>
-        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent)', minWidth: '20px' }}>{b.code}</span>
-        <span style={{ fontWeight: 700, fontSize: '15px', overflowWrap: 'anywhere', color: b.name ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{b.name || 'New exercise'}</span>
+        <span style={{ fontSize: '14px', fontWeight: 800, color: '#030a14', background: 'var(--color-accent)', borderRadius: '6px', padding: '2px 7px', minWidth: '24px', textAlign: 'center' }}>{b.code}</span>
+        <span style={{ fontWeight: 700, fontSize: '18px', overflowWrap: 'anywhere', color: b.name ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{b.name || 'New exercise'}</span>
       </span>
-      <span style={{ fontSize: '14px', color: rx ? 'var(--color-text)' : 'var(--color-text-muted)', paddingLeft: '28px', opacity: 0.9, overflowWrap: 'anywhere' }}>{rx || 'Tap to add sets'}</span>
-      {b.note && <span style={{ fontSize: '13px', color: 'var(--color-text-muted)', paddingLeft: '28px', overflowWrap: 'anywhere' }}>{b.note}</span>}
+      {b.note && <span style={{ fontSize: '14px', color: 'var(--color-text-muted)', overflowWrap: 'anywhere' }}>{b.note}</span>}
+      {b.sets?.length > 0 ? (
+        <span data-testid="pb-sets" style={{ display: 'grid', gridTemplateColumns: '22px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)', gap: '4px 10px', marginTop: '6px', fontSize: '15px' }}>
+          <span /><span style={{ ...lbl, fontSize: '10px' }}>Reps</span><span style={{ ...lbl, fontSize: '10px' }}>Weight</span><span style={{ ...lbl, fontSize: '10px' }}>Tempo</span>
+          {b.sets.map((st, k) => (
+            <React.Fragment key={k}>
+              <span style={{ color: 'var(--color-text-muted)' }}>{k + 1}</span><span>{st.reps || '-'}</span><span>{loadText(st) || '-'}</span><span style={{ color: 'var(--color-text-muted)' }}>{st.tempo || ''}</span>
+            </React.Fragment>
+          ))}
+        </span>
+      ) : (
+        <span style={{ fontSize: '16px', color: rx ? 'var(--color-text)' : 'var(--color-text-muted)', overflowWrap: 'anywhere' }}>{rx || 'Click to add sets'}</span>
+      )}
     </button>
   );
 });
@@ -701,7 +712,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
             </nav>
           )}
           <div data-testid="pb-days-scroll" className="pb-days-scroll" style={{ overflowX: 'auto', paddingBottom: '10px', minWidth: 0 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(250px, 1fr))${draft.days.length < 4 && !isTemplate ? ' 110px' : ''}`, gap: '14px', alignItems: 'start', minWidth: 'min-content' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(340px, 1fr))${draft.days.length < 4 && !isTemplate ? ' 110px' : ''}`, gap: '14px', alignItems: 'start', minWidth: 'min-content' }}>
               {draft.days.map((d, i) => (
                 <DayColumn key={d.id || i} d={d} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} templates={templates} onSaveTemplate={saveDayAsTemplate} isTemplate={isTemplate} />
               ))}
