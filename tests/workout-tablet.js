@@ -170,9 +170,22 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('finished workout saved: finish time, RPE 7, 40 min', !!rayDone.finished_at && Number(rayDone.rpe) === 7 && rayDone.minutes === 40, JSON.stringify(rayDone));
 
   await page.getByTestId('wo-free-log').click(); await page.waitForTimeout(300);
-  check('"Log a lift not on the plan" opens the normal log form', await page.getByRole('button', { name: /Log Lift/ }).count() === 1 && await page.getByTestId('wo-back').count() === 1);
+  check('"Log a lift not on the plan" opens the stand-alone log form with Plate Loader', await page.getByRole('button', { name: /Log Lift/ }).count() === 1 && await page.getByTestId('wo-back').count() === 1 && await page.getByTestId('free-plate-btn').count() === 1);
   await page.getByTestId('wo-back').click(); await page.waitForTimeout(300);
   check('back to the workout', await page.getByTestId('workout-panel').count() === 1);
+
+  // v5.23.0: 3-tab bottom nav (Home / Workout / Exercise Detail) and Visual Plate Loader.
+  await page.getByTestId('rack-tab-detail').click(); await page.waitForTimeout(300);
+  check('Exercise Detail tab shows Ray\'s Squat PR (300 lb)', await page.getByTestId('exercise-detail-tab').count() === 1 && /300 lb/.test(await page.getByTestId('ed-pr-1rm').innerText()), await page.getByTestId('ed-pr-1rm').innerText().catch(() => ''));
+  await page.getByTestId('rack-tab-home').click(); await page.waitForTimeout(250);
+  check('Home tab shows Shiloh Rack Station Ready screen', await page.getByTestId('rack-home-tab').count() === 1);
+  await page.getByTestId('rack-tab-workout').click(); await page.waitForTimeout(300);
+  await page.getByTestId('wo-plate-btn').click(); await page.waitForTimeout(250);
+  check('Plate Loader modal opens with visual barbell and rack partner % 1RM', await page.getByTestId('plate-loader-modal').count() === 1 && await page.getByTestId('plate-barbell').count() === 1 && await page.getByTestId('plate-partner-pct').count() >= 2);
+  await page.getByTestId('plate-plus-10').click();
+  await page.getByTestId('plate-chains').click();
+  await page.getByTestId('plate-done').click(); await page.waitForTimeout(250);
+  check('Plate Loader applies weight (+20 lbs) and Chains badge to active set', (await page.getByTestId('wo-weight').inputValue()) === '260' && /\+ chains/i.test(await page.getByTestId('wo-gear-badge').innerText()), await page.getByTestId('wo-weight').inputValue());
 
   // v5.11.1: nobody tapped Finish - the timer stops at the 60 min cap, and the time can be changed.
   await page.evaluate(({ id, d }) => { const k = `hpd_workout_${id}_${d}`; const s = JSON.parse(localStorage.getItem(k)); s.startedAt = Date.now() - 3 * 3600000; localStorage.setItem(k, JSON.stringify(s)); }, { id: uuid(2), d: TODAY });

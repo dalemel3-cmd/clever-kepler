@@ -1,6 +1,7 @@
 import React from 'react';
-import { Check, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList } from 'lucide-react';
+import { Check, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3 } from 'lucide-react';
 import { estimate1RM, round5 } from './liftRanking';
+import { formatGearNote } from './plateMath';
 import { buildWorkoutDay, capOf, doneItems, elapsedMinutes, readSession, sameDay, sessionFromRow, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
 import { discardPendingSave, fetchAthleteSessions, queueSessionSave, savedElsewhere, serverCopy, sessionRow } from '../programs/sessionCloud';
 import { weekWindow } from '../programs/useTodaysWorkouts';
@@ -64,6 +65,9 @@ export default function WorkoutPanel({
   onFreeLog,
   onChange,
   onSetLogged,
+  onOpenPlates,
+  onActiveLiftChange,
+  sharedBarWeight,
 }) {
   // Which day: the one this tablet already has going today; else one saved from another
   // rack today (checked once when the panel opens); else today's dated day; else they pick.
@@ -186,6 +190,27 @@ export default function WorkoutPanel({
 
   const activeEntry = openLoggableSets.find(e => e.key === selectedSetKey) || openLoggableSets[0] || null;
   const activeKey = activeEntry?.key || null;
+
+  React.useEffect(() => {
+    if (onActiveLiftChange && activeEntry?.block?.lift) {
+      onActiveLiftChange(activeEntry.block.lift);
+    }
+  }, [activeEntry?.block?.lift, onActiveLiftChange]);
+
+  const [gearBySet, setGearBySet] = React.useState({});
+  const lastSharedSeq = React.useRef(0);
+  React.useEffect(() => {
+    if (!sharedBarWeight?.seq || sharedBarWeight.seq === lastSharedSeq.current || !activeEntry) return;
+    lastSharedSeq.current = sharedBarWeight.seq;
+    setVals(v => ({
+      ...v,
+      [activeEntry.key]: {
+        ...(v[activeEntry.key] || { w: num(activeEntry.set.wt), r: num(activeEntry.set.repsNum) }),
+        w: String(sharedBarWeight.weight),
+      },
+    }));
+    setGearBySet(g => ({ ...g, [activeEntry.key]: { chains: !!sharedBarWeight.chains, bands: !!sharedBarWeight.bands } }));
+  }, [sharedBarWeight, activeEntry]);
 
   const advanceActiveSet = () => {
     if (openLoggableSets.length <= 1) return;
@@ -350,7 +375,10 @@ export default function WorkoutPanel({
     // PR check against everything logged before this set (same rule as Lift Tracker).
     let prevBest = 0;
     for (const l of liftLogs || []) if (l.athlete_id === athlete.id && l.lift_type === b.lift) prevBest = Math.max(prevBest, estimate1RM(Number(l.weight_lbs), Number(l.reps)));
-    const res = await addLift({ athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: b.lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes: `Workout: ${cur.program.name} · ${b.code} set ${s.k + 1}` });
+    const gear = gearBySet[key];
+    const gearTxt = formatGearNote(gear?.chains, gear?.bands);
+    const noteBase = `Workout: ${cur.program.name} · ${b.code} set ${s.k + 1}`;
+    const res = await addLift({ athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: b.lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes: gearTxt ? `${noteBase} · ${gearTxt}` : noteBase });
     setBusy(x => ({ ...x, [key]: false }));
     if (!res?.ok) { setMsg("That set wasn't saved. Check the numbers and try again."); return; }
     update(n => { n.sets[b.id] = { ...(n.sets[b.id] || {}), [s.k]: { w: wn, r: rn, liftId: res.ids?.[0] || null } }; return n; });
@@ -788,7 +816,7 @@ export default function WorkoutPanel({
       {/* Sticky Bottom Active-Set Dock */}
       <div
         data-testid="wo-dock"
-        className="sticky bottom-0 z-20 -mx-1 px-4 py-3.5 rounded-xl bg-white border border-[var(--sr-neutral-300)] shadow-[var(--sr-shadow-md)] flex flex-col gap-3"
+        className="sticky bottom-[58px] z-20 -mx-1 px-4 py-3.5 rounded-xl bg-white border border-[var(--sr-neutral-300)] shadow-[var(--sr-shadow-md)] flex flex-col gap-3"
       >
         {activeEntry ? (
           <>
@@ -816,6 +844,28 @@ export default function WorkoutPanel({
                   unit="lbs"
                   testid="wo-weight"
                 />
+                {onOpenPlates && (
+                  <button
+                    type="button"
+                    data-testid="wo-plate-btn"
+                    aria-label="Open plate loader"
+                    onClick={() => onOpenPlates({
+                      exerciseName: activeEntry.block.name,
+                      liftType: activeEntry.block.lift,
+                      weight: parseFloat(activeVal.w) || 45,
+                      max1RM: activeEntry.block.max || null,
+                      chains: !!gearBySet[activeEntry.key]?.chains,
+                      bands: !!gearBySet[activeEntry.key]?.bands,
+                      onApply: ({ weight: nw, chains, bands }) => {
+                        setVal(activeEntry.block, activeEntry.set, { w: String(nw) });
+                        setGearBySet(g => ({ ...g, [activeEntry.key]: { chains, bands } }));
+                      },
+                    })}
+                    className="sr-btn sr-btn-outline min-h-[44px] px-3 text-xs uppercase tracking-wider font-bold"
+                  >
+                    <Disc3 size={16} /> Plates
+                  </button>
+                )}
                 <Stepper
                   value={activeVal.r}
                   onChange={r => setVal(activeEntry.block, activeEntry.set, { r: r.replace(/\..*/, '') })}
@@ -851,13 +901,20 @@ export default function WorkoutPanel({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--sr-neutral-100)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--sr-neutral-100)]">
               {freeLogBtn}
-              {activeEntry.set.pct && (
-                <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">
-                  Target: {activeEntry.set.pct}%{activeEntry.block.max ? ` of ${activeEntry.block.max} lb` : ''}
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands) && (
+                  <span data-testid="wo-gear-badge" className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold uppercase">
+                    {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands)}
+                  </span>
+                )}
+                {activeEntry.set.pct && (
+                  <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">
+                    Target: {activeEntry.set.pct}%{activeEntry.block.max ? ` of ${activeEntry.block.max} lb` : ''}
+                  </span>
+                )}
+              </div>
             </div>
           </>
         ) : (

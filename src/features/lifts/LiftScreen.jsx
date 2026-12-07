@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Play, Pause, RotateCcw, UserPlus, Timer } from 'lucide-react';
+import { ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Play, Pause, RotateCcw, UserPlus, Timer, Home, Dumbbell, BarChart2, Disc3 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import { getCentralDateString, hasWeight, isPostPracticeLog, isRpeLog, initialsFor } from '../../utils/athleteData';
 import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
@@ -10,9 +10,12 @@ import { renderLeaderboardPng, shareOrDownload } from './leaderboardImage';
 import LiftExportPanel from './LiftExportPanel';
 import LiftTeamEntryPanel from './LiftTeamEntryPanel';
 import WorkoutPanel from './WorkoutPanel';
+import PlateLoaderSheet from './PlateLoaderSheet';
+import ExerciseDetailTab from './ExerciseDetailTab';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
 import { workoutChoices, readSession } from '../programs/workoutSession';
 import { DEFAULT_REST_SEC, REST_PRESETS, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
+import { formatGearNote, pctOf1RM } from './plateMath';
 import './shilohRack.css';
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
 export { estimate1RM };
@@ -240,6 +243,12 @@ export default function LiftScreen({
   // adding". Remembered on the tablet, so a rack iPad stays in that mode.
   const [multiSelect, setMultiSelect] = React.useState(() => { try { return localStorage.getItem('hpd_lift_multi_select') === '1'; } catch { return false; } });
   const toggleMultiSelect = () => setMultiSelect(v => { try { localStorage.setItem('hpd_lift_multi_select', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
+  const [rackTab, setRackTab] = React.useState('workout'); // 'home' | 'workout' | 'detail'
+  const [activeDetailLift, setActiveDetailLift] = React.useState('');
+  const [plateModal, setPlateModal] = React.useState(null);
+  const [sharedBarWeight, setSharedBarWeight] = React.useState(null);
+  const [freeGear, setFreeGear] = React.useState({ chains: false, bands: false });
+
   const [restTimers, setRestTimers] = React.useState({});
   const [restNow, setRestNow] = React.useState(Date.now());
   const hasRunningRest = Object.values(restTimers).some(t => t?.running && t.endsAt > restNow);
@@ -321,10 +330,12 @@ export default function LiftScreen({
     setLiftType(liftTypes[0] || '');
     setWeight('');
     setReps('');
+    setFreeGear({ chains: false, bands: false });
     setSuccessMsg('');
     setEditingLiftId(null);
     setShowFreeLog(false);
     if (isKioskMode) {
+      if (rackTab === 'home') setRackTab('workout');
       setRackAthleteIds(prev => (prev.includes(athleteId) ? prev : [...prev, athleteId]));
       // Collapse the full roster grid once someone's actually selected - an athlete
       // who's already found their own name doesn't need every other name on screen
@@ -401,6 +412,7 @@ export default function LiftScreen({
     const prev = bestLiftFor(liftLogs || [], selectedAthlete.id, liftType);
     const newExact = estimate1RM(w, r);
     const prNote = prev && newExact > prev.exact1RM ? ` New PR! Est. 1RM ${round5(newExact)} (was ${prev.estimated1RM}).` : '';
+    const gearTxt = isKioskMode ? formatGearNote(freeGear.chains, freeGear.bands) : '';
     const res = await addLift({
       athlete_id: selectedAthlete.id,
       athlete_name: selectedAthlete.name,
@@ -408,6 +420,8 @@ export default function LiftScreen({
       lift_type: liftType,
       weight_lbs: w,
       reps: r,
+      ...(isKioskMode ? { source: 'kiosk' } : {}),
+      ...(gearTxt ? { notes: `Stand-alone · ${gearTxt}` } : {}),
     });
     setSaving(false);
     if (res.ok && isKioskMode) triggerRestFor(selectedAthlete.id);
@@ -529,6 +543,9 @@ export default function LiftScreen({
           onFreeLog={() => setShowFreeLog(true)}
           onChange={() => setWorkoutTick(t => t + 1)}
           onSetLogged={triggerRestFor}
+          onOpenPlates={(cfg) => setPlateModal(cfg)}
+          onActiveLiftChange={setActiveDetailLift}
+          sharedBarWeight={sharedBarWeight}
         />
       ) : (
         <div className={isKioskMode ? 'sr-freelog flex flex-col gap-4' : 'contents'}>
@@ -591,9 +608,43 @@ export default function LiftScreen({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="min-w-0">
-          <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Weight (lbs)</label>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Weight (lbs)</label>
+            {isKioskMode && (() => {
+              const best = bestLiftFor(liftLogs || [], selectedAthlete.id, liftType);
+              const pct = best ? pctOf1RM(parseFloat(weight), best.estimated1RM) : 0;
+              return (
+                <div className="flex items-center gap-1.5">
+                  {pct > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold">
+                      {pct}% 1RM
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="free-plate-btn"
+                    onClick={() => setPlateModal({
+                      exerciseName: liftType || 'Stand-Alone Lift',
+                      liftType,
+                      weight: parseFloat(weight) || 45,
+                      max1RM: best?.estimated1RM || null,
+                      chains: freeGear.chains,
+                      bands: freeGear.bands,
+                      onApply: ({ weight: nw, chains, bands }) => {
+                        setWeight(String(nw));
+                        setFreeGear({ chains, bands });
+                      },
+                    })}
+                    className="sr-btn sr-btn-outline min-h-[34px] px-2.5 text-[11px] uppercase tracking-wider font-bold"
+                  >
+                    <Disc3 size={14} /> Plates
+                  </button>
+                </div>
+              );
+            })()}
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
@@ -620,6 +671,13 @@ export default function LiftScreen({
               <Plus size={16} />
             </button>
           </div>
+          {isKioskMode && formatGearNote(freeGear.chains, freeGear.bands) && (
+            <div className="mt-1.5">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold uppercase">
+                {formatGearNote(freeGear.chains, freeGear.bands)}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="min-w-0">
@@ -758,7 +816,7 @@ export default function LiftScreen({
   const activeRestDone = !!activeRestTimer && activeRestTimer.running && activeRestRem === 0;
 
   return (
-    <div className={isKioskMode ? 'shiloh-rack flex flex-col w-full min-h-full pb-10' : 'flex flex-col w-full h-full overflow-y-auto pb-space-xl'}>
+    <div className={isKioskMode ? 'shiloh-rack flex flex-col w-full min-h-full pb-24' : 'flex flex-col w-full h-full overflow-y-auto pb-space-xl'}>
       {isKioskMode ? (
         /* Shiloh Athletics Rack Kiosk Top Bar: Athlete Circles + Per-Athlete Rest Timer */
         <div className="flex flex-col gap-3 pt-3 pb-2">
@@ -1009,9 +1067,56 @@ export default function LiftScreen({
         </>
       )}
 
-      {(isKioskMode || view === 'log') && (
+      {isKioskMode && rackTab === 'home' && (
+        <div data-testid="rack-home-tab" className="sr-card mt-3 p-6 sm:p-8 flex flex-col items-center text-center gap-5">
+          <div className="w-24 h-24 rounded-2xl bg-[var(--sr-navy-900)] flex items-center justify-center shadow-[var(--sr-shadow-md)] p-3 border-2 border-[var(--sr-gold-500)]">
+            <img src="/logo1.png" alt="Shiloh Christian Athletics" className="w-full h-full object-contain" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-bold uppercase tracking-widest text-[var(--sr-gold-700)]">Shiloh Christian Athletics</span>
+            <h2 className="sr-display text-3xl font-bold uppercase text-[var(--sr-navy-900)] m-0">Rack Station Ready</h2>
+            <p className="text-sm text-[var(--sr-neutral-700)] max-w-md m-0">
+              {rackAthleteIds.length > 0
+                ? `${rackAthleteIds.length} ${rackAthleteIds.length === 1 ? 'athlete' : 'athletes'} on this rack. Tap your circle above to lift, or add another athlete below.`
+                : 'Add athletes to this rack to open today\'s programmed workout or run a stand-alone lift.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 w-full max-w-md">
+            <button
+              type="button"
+              onClick={() => { setShowFindAthlete(true); setRackTab('workout'); }}
+              className="sr-btn sr-btn-primary flex-1 min-h-[48px] px-5 sr-display text-base uppercase tracking-wider"
+            >
+              <UserPlus size={18} /> {rackAthleteIds.length > 0 ? 'Add / Switch Athletes' : 'Find Your Name'}
+            </button>
+            {selectedAthlete && (
+              <button
+                type="button"
+                onClick={() => { setShowFreeLog(true); setRackTab('workout'); }}
+                className="sr-btn sr-btn-outline flex-1 min-h-[48px] px-5 sr-display text-base uppercase tracking-wider"
+              >
+                <Dumbbell size={18} /> Stand-Alone Lift
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {isKioskMode && rackTab === 'detail' && (
+        <div className="mt-3">
+          <ExerciseDetailTab
+            athlete={selectedAthlete}
+            liftLogs={liftLogs}
+            liftTypes={liftTypes}
+            initialLift={activeDetailLift || liftType}
+            today={todayStr}
+          />
+        </div>
+      )}
+
+      {((isKioskMode && rackTab === 'workout') || (!isKioskMode && view === 'log')) && (
         <>
-          {isKioskMode && selectedAthlete && (
+          {isKioskMode && selectedAthlete && !showFindAthlete && (
             <div className="sticky top-0 z-10 mt-2 p-4 sm:p-5 sr-card flex flex-col gap-4">
               {entryPanelInner}
             </div>
@@ -1656,6 +1761,76 @@ export default function LiftScreen({
             </button>
           </div>
         </div>,
+        document.body
+      )}
+      {isKioskMode && createPortal(
+        <nav
+          data-testid="rack-bottom-nav"
+          aria-label="Rack station navigation"
+          className="shiloh-rack fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[var(--sr-neutral-200)] shadow-[0_-2px_10px_oklch(0.19_0.03_258_/_0.06)]"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          <div className="max-w-[1000px] mx-auto grid grid-cols-3">
+            {[
+              { id: 'home', label: 'Home', Icon: Home },
+              { id: 'workout', label: 'Workout', Icon: Dumbbell },
+              { id: 'detail', label: 'Exercise Detail', Icon: BarChart2 },
+            ].map(({ id, label, Icon: TabIcon }) => {
+              const active = rackTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={`rack-tab-${id}`}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setRackTab(id)}
+                  className={`min-h-[54px] py-2 px-2 flex flex-col items-center justify-center gap-1 border-t-2 transition-colors cursor-pointer bg-transparent border-x-0 border-b-0 ${
+                    active
+                      ? 'border-[var(--sr-gold-500)] text-[var(--sr-navy-900)] font-bold'
+                      : 'border-transparent text-[var(--sr-neutral-500)] hover:text-[var(--sr-navy-900)] font-medium'
+                  }`}
+                >
+                  <TabIcon size={20} />
+                  <span className="text-[11px] uppercase tracking-wider leading-none">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>,
+        document.body
+      )}
+
+      {isKioskMode && plateModal && createPortal(
+        <PlateLoaderSheet
+          open={!!plateModal}
+          exerciseName={plateModal.exerciseName}
+          initialWeight={plateModal.weight}
+          max1RM={plateModal.max1RM}
+          initialChains={plateModal.chains}
+          initialBands={plateModal.bands}
+          rackPartners={rackAthleteIds.map(id => {
+            const a = athletes.find(x => x.id === id);
+            if (!a) return null;
+            const best = plateModal.liftType ? bestLiftFor(liftLogs || [], a.id, plateModal.liftType) : null;
+            return {
+              id: a.id,
+              name: a.name,
+              initials: initialsOf(a.name).slice(0, 2),
+              max1RM: best?.estimated1RM || null,
+              isActive: a.id === selectedAthlete?.id,
+            };
+          }).filter(Boolean)}
+          onApply={(res) => {
+            if (plateModal.onApply) plateModal.onApply(res);
+            setPlateModal(null);
+          }}
+          onApplyAll={rackAthleteIds.length > 1 ? (res) => {
+            if (plateModal.onApply) plateModal.onApply(res);
+            setSharedBarWeight({ ...res, seq: Date.now() });
+            setPlateModal(null);
+          } : undefined}
+          onClose={() => setPlateModal(null)}
+        />,
         document.body
       )}
     </div>
