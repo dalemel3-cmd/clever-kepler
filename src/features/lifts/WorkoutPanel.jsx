@@ -1,20 +1,17 @@
 import React from 'react';
-import { Check, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3 } from 'lucide-react';
 import { estimate1RM, round5 } from './liftRanking';
+import { formatGearNote } from './plateMath';
 import { buildWorkoutDay, capOf, doneItems, elapsedMinutes, readSession, sameDay, sessionFromRow, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
 import { discardPendingSave, fetchAthleteSessions, queueSessionSave, savedElsewhere, serverCopy, sessionRow } from '../programs/sessionCloud';
 import { weekWindow } from '../programs/useTodaysWorkouts';
 
-// Today's workout on the rack tablet (v5.10.0, docs/HANDOFF.md §134). Shows the athlete's
-// program day with their own working weights; each set logs to Lift Tracker with one tap
-// (adjust weight/reps first if needed); Finish asks for session RPE with the duration
-// timed from when they opened the workout. Lives in Lift Kiosk Mode's pinned card.
-// v5.13.0 (§141): the athlete picks the day ("Change workout": this week's and next week's
-// team days, Done marks), today's dated day is the default, and the session is saved to
-// workout_sessions as it goes - opened on another rack, it carries on where it left off.
+// Today's workout on the rack tablet (v5.10.0, docs/HANDOFF.md §134; v5.13.0 §141;
+// v5.23.0 Shiloh Athletics rack-kiosk layout): collapsible warm-up, exercise blocks,
+// and finisher with one highlighted active set controlled from a sticky bottom dock.
+// Each logged set saves to lift_logs and workout_sessions and triggers the athlete's
+// personal rest timer.
 const RPE_WORDS = { 1: 'Very easy', 2: 'Easy', 3: 'Moderate', 4: 'Somewhat hard', 5: 'Hard', 6: 'Hard', 7: 'Very hard', 8: 'Very hard', 9: 'Near max', 10: 'Max effort' };
-const chip = 'px-2 py-0.5 rounded font-label-sm text-label-sm uppercase tracking-wider';
-const stepBtn = 'w-11 h-11 shrink-0 rounded-lg bg-surface-container-highest hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center';
 const num = (v) => (v === '' || v == null ? '' : String(v));
 const fmtDay = (ymd) => (ymd ? new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' }) : '');
 const shiftDays = (ymd, n) => { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -23,17 +20,55 @@ const STATUS = { current: 'Selected', done: 'Done', started: 'Started', today: '
 function Stepper({ value, onChange, step, label, unit, testid }) {
   const n = parseFloat(value);
   return (
-    <div className="flex items-center gap-1">
-      <button type="button" className={stepBtn} aria-label={`Less ${label}`} onClick={() => onChange(String(Math.max(0, (Number.isFinite(n) ? n : 0) - step)))}><Minus size={16} /></button>
-      <input data-testid={testid} type="text" inputMode="decimal" aria-label={label} value={value} onChange={e => onChange(e.target.value.replace(/[^0-9.]/g, ''))}
-        className="w-16 h-11 rounded-lg bg-surface-container-highest text-on-surface font-display text-xl font-bold text-center border border-transparent focus:border-primary focus:outline-none" />
-      <button type="button" className={stepBtn} aria-label={`More ${label}`} onClick={() => onChange(String((Number.isFinite(n) ? n : 0) + step))}><Plus size={16} /></button>
-      <span className="font-label-sm text-label-sm text-on-surface-variant uppercase w-8">{unit}</span>
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        className="sr-btn sr-btn-subtle w-11 h-11 shrink-0"
+        aria-label={`Less ${label}`}
+        onClick={() => onChange(String(Math.max(0, (Number.isFinite(n) ? n : 0) - step)))}
+      >
+        <Minus size={16} />
+      </button>
+      <div className="relative flex items-center">
+        <input
+          data-testid={testid}
+          type="text"
+          inputMode="decimal"
+          aria-label={label}
+          value={value}
+          onChange={e => onChange(e.target.value.replace(/[^0-9.]/g, ''))}
+          className="sr-input sr-display w-20 h-11 text-2xl font-bold text-center"
+        />
+      </div>
+      <button
+        type="button"
+        className="sr-btn sr-btn-subtle w-11 h-11 shrink-0"
+        aria-label={`More ${label}`}
+        onClick={() => onChange(String((Number.isFinite(n) ? n : 0) + step))}
+      >
+        <Plus size={16} />
+      </button>
+      {unit && <span className="text-xs font-semibold uppercase tracking-wider text-[var(--sr-neutral-500)] min-w-[28px]">{unit}</span>}
     </div>
   );
 }
 
-export default function WorkoutPanel({ athlete, choices, liftLogs, settings, addLift, deleteLift, addRpeSessions, today, onFreeLog, onChange }) {
+export default function WorkoutPanel({
+  athlete,
+  choices,
+  liftLogs,
+  settings,
+  addLift,
+  deleteLift,
+  addRpeSessions,
+  today,
+  onFreeLog,
+  onChange,
+  onSetLogged,
+  onOpenPlates,
+  onActiveLiftChange,
+  sharedBarWeight,
+}) {
   // Which day: the one this tablet already has going today; else one saved from another
   // rack today (checked once when the panel opens); else today's dated day; else they pick.
   const [selKey, setSelKey] = React.useState(() => choices.find(c => sameDay(readSession(athlete.id, today), c))?.key || null);
@@ -52,6 +87,9 @@ export default function WorkoutPanel({ athlete, choices, liftLogs, settings, add
   const [minutes, setMinutes] = React.useState(null);
   const [savingRpe, setSavingRpe] = React.useState(false);
   const [showWarm, setShowWarm] = React.useState(true);
+  const [showFin, setShowFin] = React.useState(true);
+  const [collapsedBlocks, setCollapsedBlocks] = React.useState({});
+  const [selectedSetKey, setSelectedSetKey] = React.useState(null);
   const [now, setNow] = React.useState(Date.now());
   React.useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
 
@@ -135,6 +173,57 @@ export default function WorkoutPanel({ athlete, choices, liftLogs, settings, add
   const blocks = React.useMemo(() => (cur && session && sameDay(session, cur) ? buildWorkoutDay(cur.program, cur.day, session.maxes || {}) : []), [cur, session?.maxes, session?.dayId]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = totalItems(blocks);
   const locked = !!session && !session.finishedAt && (session.progress?.done > 0) && !!cur && sameDay(session, cur);
+
+  // Ordered list of all unlogged loggable sets for the sticky bottom active-set dock.
+  const openLoggableSets = React.useMemo(() => {
+    const out = [];
+    for (const b of blocks) {
+      if (!b.loggable || !b.sets.length) continue;
+      for (const s of b.sets) {
+        if (!session?.sets?.[b.id]?.[s.k]) {
+          out.push({ key: `${b.id}_${s.k}`, block: b, set: s });
+        }
+      }
+    }
+    return out;
+  }, [blocks, session?.sets]);
+
+  const activeEntry = openLoggableSets.find(e => e.key === selectedSetKey) || openLoggableSets[0] || null;
+  const activeKey = activeEntry?.key || null;
+
+  React.useEffect(() => {
+    if (onActiveLiftChange && activeEntry?.block?.lift) {
+      onActiveLiftChange(activeEntry.block.lift);
+    }
+  }, [activeEntry?.block?.lift, onActiveLiftChange]);
+
+  const [gearBySet, setGearBySet] = React.useState({});
+  const lastSharedSeq = React.useRef(0);
+  React.useEffect(() => {
+    if (!sharedBarWeight?.seq || sharedBarWeight.seq === lastSharedSeq.current || !activeEntry) return;
+    lastSharedSeq.current = sharedBarWeight.seq;
+    setVals(v => ({
+      ...v,
+      [activeEntry.key]: {
+        ...(v[activeEntry.key] || { w: num(activeEntry.set.wt), r: num(activeEntry.set.repsNum) }),
+        w: String(sharedBarWeight.weight),
+      },
+    }));
+    setGearBySet(g => ({ ...g, [activeEntry.key]: { chains: !!sharedBarWeight.chains, bands: !!sharedBarWeight.bands } }));
+  }, [sharedBarWeight, activeEntry]);
+
+  const advanceActiveSet = () => {
+    if (openLoggableSets.length <= 1) return;
+    const idx = openLoggableSets.findIndex(e => e.key === activeKey);
+    const next = openLoggableSets[(idx + 1) % openLoggableSets.length];
+    if (next) {
+      setSelectedSetKey(next.key);
+      setCollapsedBlocks(prev => ({ ...prev, [next.block.id]: false }));
+    }
+  };
+
+  const toggleBlock = (id) => setCollapsedBlocks(prev => ({ ...prev, [id]: !prev[id] }));
+
   const statusOf = (c) => {
     if (cur && c.key === cur.key) return session?.finishedAt ? 'done' : 'current';
     const rows = recent.filter(r => r.day_id === String(c.day.id || ''));
@@ -146,22 +235,29 @@ export default function WorkoutPanel({ athlete, choices, liftLogs, settings, add
     setPicking(false);
     if (cur && c.key === cur.key) return;
     if (locked) return;
-    setVals({}); setMsg(''); setStep('workout');
+    setVals({}); setMsg(''); setStep('workout'); setSelectedSetKey(null); setCollapsedBlocks({});
     setSelKey(c.key);
   };
 
   const freeLogBtn = (
-    <button type="button" data-testid="wo-free-log" onClick={onFreeLog} className="min-h-[48px] px-space-md rounded-xl bg-surface-container-highest text-on-surface font-label-md uppercase font-bold flex items-center gap-1">
+    <button
+      type="button"
+      data-testid="wo-free-log"
+      onClick={onFreeLog}
+      className="sr-btn sr-btn-outline min-h-[44px] px-4 text-xs uppercase tracking-wider"
+    >
       <Plus size={16} /> Log a lift not on the plan
     </button>
   );
+
   if (!resolved) {
     return (
-      <div data-testid="workout-panel" className="flex flex-col gap-space-md">
-        <div data-testid="wo-loading" className="font-label-md text-label-md text-on-surface-variant">Loading your workout…</div>
+      <div data-testid="workout-panel" className="flex flex-col gap-4 py-6">
+        <div data-testid="wo-loading" className="text-sm font-medium text-[var(--sr-neutral-500)]">Loading your workout…</div>
       </div>
     );
   }
+
   if (picking || !cur) {
     // Grouped by program week, in date order.
     const groups = [];
@@ -172,40 +268,86 @@ export default function WorkoutPanel({ athlete, choices, liftLogs, settings, add
       g.items.push(c);
     }
     return (
-      <div data-testid="workout-panel" className="flex flex-col gap-space-md">
-        <div data-testid="wo-picker" className="flex flex-col gap-space-sm">
+      <div data-testid="workout-panel" className="flex flex-col gap-4">
+        <div data-testid="wo-picker" className="flex flex-col gap-3">
           <div>
-            <div className="font-label-sm text-label-sm uppercase tracking-wider text-primary">Workout</div>
-            <div className="font-headline-md text-headline-md uppercase text-on-surface">{cur ? 'Pick a different workout' : 'Pick your workout'}</div>
-            {!cur && !choices.some(c => c.isToday) && <div className="font-label-sm text-label-sm text-on-surface-variant">Nothing is dated today - pick the day you're doing.</div>}
+            <div className="text-xs font-bold uppercase tracking-widest text-[var(--sr-gold-700)]">Workout</div>
+            <div className="sr-display text-2xl font-bold uppercase text-[var(--sr-navy-900)]">
+              {cur ? 'Pick a different workout' : 'Pick your workout'}
+            </div>
+            {!cur && !choices.some(c => c.isToday) && (
+              <div className="text-sm text-[var(--sr-neutral-500)] mt-0.5">Nothing is dated today - pick the day you're doing.</div>
+            )}
           </div>
-          {locked && <div data-testid="wo-locked" className="px-4 py-3 rounded-xl bg-primary-container/20 border border-primary/30 text-on-surface font-label-md">Finish this workout first - or undo its logged sets - to switch to another day.</div>}
+          {locked && (
+            <div data-testid="wo-locked" className="px-4 py-3 rounded-lg bg-[var(--sr-gold-50)] border border-[var(--sr-gold-300)] text-[var(--sr-navy-900)] text-sm font-medium">
+              Finish this workout first - or undo its logged sets - to switch to another day.
+            </div>
+          )}
           {groups.map(g => (
-            <div key={g.key} className="flex flex-col gap-1">
-              <div className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">{g.title}</div>
+            <div key={g.key} className="flex flex-col gap-1.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] mt-1">{g.title}</div>
               {g.items.map(c => {
                 const st = statusOf(c);
+                const isSel = !!cur && c.key === cur.key;
                 return (
-                  <button key={c.key} type="button" data-testid="wo-pick" aria-pressed={!!cur && c.key === cur.key} disabled={locked && (!cur || c.key !== cur.key)} onClick={() => choose(c)}
-                    className={`min-h-[48px] px-space-sm rounded-lg flex items-center justify-between gap-2 text-left disabled:opacity-40 ${cur && c.key === cur.key ? 'bg-primary-container text-on-primary-container border-2 border-primary' : 'bg-surface-container-highest text-on-surface hover:bg-surface-container-high'}`}>
-                    <span className="flex flex-col">
-                      <span className="font-label-md text-label-md font-bold uppercase">{c.label}</span>
-                      <span className={`font-label-sm text-label-sm ${cur && c.key === cur.key ? 'opacity-80' : 'text-on-surface-variant'}`}>{c.date ? fmtDay(c.date) : 'No date'}</span>
+                  <button
+                    key={c.key}
+                    type="button"
+                    data-testid="wo-pick"
+                    aria-pressed={isSel}
+                    disabled={locked && !isSel}
+                    onClick={() => choose(c)}
+                    className={`sr-btn min-h-[52px] px-4 py-2.5 justify-between text-left w-full ${
+                      isSel
+                        ? 'bg-[var(--sr-navy-900)] text-white border border-[var(--sr-navy-900)]'
+                        : 'bg-white text-[var(--sr-neutral-900)] border border-[var(--sr-neutral-200)] hover:bg-[var(--sr-navy-50)]'
+                    }`}
+                  >
+                    <span className="flex flex-col items-start">
+                      <span className="sr-display text-base font-semibold uppercase tracking-wide">{c.label}</span>
+                      <span className={`text-xs ${isSel ? 'text-white/75' : 'text-[var(--sr-neutral-500)]'}`}>
+                        {c.date ? fmtDay(c.date) : 'No date'}
+                      </span>
                     </span>
-                    {st && <span data-testid="wo-pick-status" className={`${chip} ${st === 'done' ? 'bg-secondary-container/30 text-secondary' : 'bg-surface-container text-on-surface'} flex items-center gap-1`}>{st === 'done' && <Check size={12} />}{STATUS[st]}</span>}
+                    {st && (
+                      <span
+                        data-testid="wo-pick-status"
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${
+                          st === 'done'
+                            ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)]'
+                            : isSel
+                              ? 'bg-[var(--sr-gold-500)] text-[var(--sr-navy-900)]'
+                              : 'bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)]'
+                        }`}
+                      >
+                        {st === 'done' && <Check size={12} />}
+                        {STATUS[st]}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {cur && <button type="button" data-testid="wo-pick-back" onClick={() => setPicking(false)} className="min-h-[48px] px-space-md rounded-xl bg-surface-container-highest text-on-surface font-label-md uppercase font-bold">Back to my workout</button>}
+        <div className="flex flex-wrap gap-2 pt-1">
+          {cur && (
+            <button
+              type="button"
+              data-testid="wo-pick-back"
+              onClick={() => setPicking(false)}
+              className="sr-btn sr-btn-subtle min-h-[48px] px-5 text-sm uppercase tracking-wider"
+            >
+              Back to my workout
+            </button>
+          )}
           {freeLogBtn}
         </div>
       </div>
     );
   }
+
   if (!session || !sameDay(session, cur)) return null;
   const done = doneItems(blocks, session);
   const finished = !!session.finishedAt;
@@ -233,13 +375,18 @@ export default function WorkoutPanel({ athlete, choices, liftLogs, settings, add
     // PR check against everything logged before this set (same rule as Lift Tracker).
     let prevBest = 0;
     for (const l of liftLogs || []) if (l.athlete_id === athlete.id && l.lift_type === b.lift) prevBest = Math.max(prevBest, estimate1RM(Number(l.weight_lbs), Number(l.reps)));
-    const res = await addLift({ athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: b.lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes: `Workout: ${cur.program.name} · ${b.code} set ${s.k + 1}` });
+    const gear = gearBySet[key];
+    const gearTxt = formatGearNote(gear?.chains, gear?.bands);
+    const noteBase = `Workout: ${cur.program.name} · ${b.code} set ${s.k + 1}`;
+    const res = await addLift({ athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: b.lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes: gearTxt ? `${noteBase} · ${gearTxt}` : noteBase });
     setBusy(x => ({ ...x, [key]: false }));
     if (!res?.ok) { setMsg("That set wasn't saved. Check the numbers and try again."); return; }
     update(n => { n.sets[b.id] = { ...(n.sets[b.id] || {}), [s.k]: { w: wn, r: rn, liftId: res.ids?.[0] || null } }; return n; });
+    if (onSetLogged) onSetLogged(athlete.id);
     const est = estimate1RM(wn, rn);
     setMsg(prevBest && est > prevBest ? `New PR! ${b.lift} est. 1RM ${round5(est)} (was ${round5(prevBest)}).` : res.queued ? 'Saved on this tablet. It uploads when the signal is back.' : '');
   };
+
   const undoSet = async (b, s) => {
     const key = `${b.id}_${s.k}`;
     const logged = session.sets?.[b.id]?.[s.k];
@@ -249,11 +396,24 @@ export default function WorkoutPanel({ athlete, choices, liftLogs, settings, add
     setBusy(x => ({ ...x, [key]: false }));
     if (!res?.ok) { setMsg("Couldn't undo that set. Try again."); return; }
     update(n => { if (n.sets[b.id]) delete n.sets[b.id][s.k]; return n; });
+    setSelectedSetKey(key);
     setMsg('');
   };
-  const toggleDone = (k) => update(n => { if (n.done[k]) delete n.done[k]; else n.done[k] = true; return n; });
 
-  const openFinish = () => { setMinutes(elapsedMinutes(session.startedAt, Date.now(), cap)); setRpe(null); setStep(settings.enableRpe && addRpeSessions ? 'rpe' : 'workout'); if (!(settings.enableRpe && addRpeSessions)) update(n => { n.finishedAt = Date.now(); n.minutes = elapsedMinutes(n.startedAt, Date.now(), cap); return n; }); };
+  const toggleDone = (k) => {
+    const wasDone = !!session.done?.[k];
+    update(n => { if (n.done[k]) delete n.done[k]; else n.done[k] = true; return n; });
+    if (!wasDone && onSetLogged) onSetLogged(athlete.id);
+  };
+
+  const openFinish = () => {
+    setMinutes(elapsedMinutes(session.startedAt, Date.now(), cap));
+    setRpe(null);
+    setStep(settings.enableRpe && addRpeSessions ? 'rpe' : 'workout');
+    if (!(settings.enableRpe && addRpeSessions)) {
+      update(n => { n.finishedAt = Date.now(); n.minutes = elapsedMinutes(n.startedAt, Date.now(), cap); return n; });
+    }
+  };
   const labels = settings.rpeSessionLabels?.length ? settings.rpeSessionLabels : ['Lift'];
   const sessionLabel = labels.includes('Lift') ? 'Lift' : labels[0];
   const saveRpe = async () => {
@@ -272,37 +432,55 @@ export default function WorkoutPanel({ athlete, choices, liftLogs, settings, add
   const scaleMax = Number(settings.rpeScaleMax) || 10;
   if (step === 'rpe') {
     return (
-      <div data-testid="wo-rpe" className="flex flex-col gap-space-md">
+      <div data-testid="wo-rpe" className="flex flex-col gap-5 py-2">
         <div>
-          <div className="font-headline-md text-headline-md uppercase text-on-surface">How hard was today's workout?</div>
-          <div className="font-body-md text-body-md text-on-surface-variant">Session RPE, 1 (very easy) to {scaleMax} (max effort).</div>
+          <div className="text-xs font-bold uppercase tracking-widest text-[var(--sr-gold-700)]">Session Complete</div>
+          <div className="sr-display text-2xl font-bold uppercase text-[var(--sr-navy-900)]">How hard was today's workout?</div>
+          <div className="text-sm text-[var(--sr-neutral-500)] mt-0.5">Session RPE, 1 (very easy) to {scaleMax} (max effort).</div>
         </div>
         {scaleMax <= 10 ? (
           <div className="grid grid-cols-5 gap-2">
             {Array.from({ length: scaleMax }, (_, i) => i + 1).map(v => (
-              <button key={v} type="button" data-testid={`wo-rpe-${v}`} aria-pressed={rpe === v} onClick={() => setRpe(v)}
-                className={`h-14 rounded-xl font-display text-2xl font-bold ${rpe === v ? 'bg-primary text-on-primary' : 'bg-surface-container-highest text-on-surface hover:bg-surface-container-high'}`}>{v}</button>
+              <button
+                key={v}
+                type="button"
+                data-testid={`wo-rpe-${v}`}
+                aria-pressed={rpe === v}
+                onClick={() => setRpe(v)}
+                className={`sr-btn sr-display h-14 text-2xl font-bold ${
+                  rpe === v
+                    ? 'bg-[var(--sr-navy-900)] text-white border-2 border-[var(--sr-gold-500)]'
+                    : 'bg-white text-[var(--sr-navy-900)] border border-[var(--sr-neutral-200)] hover:bg-[var(--sr-navy-50)]'
+                }`}
+              >
+                {v}
+              </button>
             ))}
           </div>
         ) : (
           <Stepper value={rpe == null ? '' : String(rpe)} onChange={v => setRpe(Math.min(scaleMax, Math.max(1, parseInt(v, 10) || 0)) || null)} step={1} label="RPE" unit="" testid="wo-rpe-input" />
         )}
-        <div className="font-label-md text-label-md text-on-surface-variant h-5">{rpe && scaleMax === 10 ? RPE_WORDS[rpe] : ''}</div>
+        <div className="text-sm font-semibold text-[var(--sr-navy-900)] h-5">{rpe && scaleMax === 10 ? RPE_WORDS[rpe] : ''}</div>
         {settings.rpeTrackDuration !== false && (
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-space-sm">
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Time</span>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)]">Time</span>
               <Stepper value={String(minutes ?? '')} onChange={v => setMinutes(v)} step={5} label="minutes" unit="min" testid="wo-minutes" />
             </div>
-            <span data-testid="wo-minutes-hint" className="font-label-sm text-label-sm text-on-surface-variant">
-              {timerCapped(session.startedAt, Date.now(), cap) ? `The timer stopped at ${capOf(cap)} min. Change it if the workout ran longer or shorter.` : 'Timed from when the workout was opened. Change it if it\'s off.'}
+            <span data-testid="wo-minutes-hint" className="text-xs text-[var(--sr-neutral-500)]">
+              {timerCapped(session.startedAt, Date.now(), cap) ? `The timer stopped at ${capOf(cap)} min. Change it if the workout ran longer or shorter.` : "Timed from when the workout was opened. Change it if it's off."}
             </span>
           </div>
         )}
-        <div className="flex gap-2">
-          <button type="button" onClick={() => setStep('workout')} className="h-12 px-space-md rounded-xl bg-surface-container-highest text-on-surface font-label-md uppercase font-bold">Back</button>
-          <button type="button" data-testid="wo-rpe-save" disabled={!rpe || savingRpe} onClick={saveRpe}
-            className={`flex-1 h-12 rounded-xl font-headline-md text-headline-md uppercase flex items-center justify-center gap-2 ${!rpe || savingRpe ? 'bg-primary-container/50 text-on-primary-container/50' : 'bg-primary text-on-primary hover:bg-primary-fixed'}`}>
+        <div className="flex gap-2.5 pt-1">
+          <button type="button" onClick={() => setStep('workout')} className="sr-btn sr-btn-outline h-12 px-5 text-sm uppercase tracking-wider">Back</button>
+          <button
+            type="button"
+            data-testid="wo-rpe-save"
+            disabled={!rpe || savingRpe}
+            onClick={saveRpe}
+            className="sr-btn sr-btn-primary flex-1 h-12 sr-display text-lg uppercase tracking-wider"
+          >
             <Check size={18} /> {savingRpe ? 'Saving...' : 'Save & finish'}
           </button>
         </div>
@@ -310,122 +488,448 @@ export default function WorkoutPanel({ athlete, choices, liftLogs, settings, add
     );
   }
 
-  const list = (title, items, testid) => items && items.length > 0 && (
-    <div data-testid={testid} className="flex flex-col gap-1">
-      <button type="button" onClick={() => setShowWarm(v => !v)} className="flex items-center gap-1 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant self-start min-h-[44px]">
-        {title} {showWarm ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+  const renderCollapsibleList = (title, items, testid, isOpen, onToggle) => items && items.length > 0 && (
+    <div data-testid={testid} className="sr-card overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--sr-navy-50)] transition-colors"
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="w-7 h-7 rounded-md bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)] text-xs font-bold flex items-center justify-center uppercase">
+            {testid === 'wo-warm' ? 'W' : 'F'}
+          </span>
+          <span className="sr-display text-base font-semibold uppercase tracking-wide text-[var(--sr-navy-900)]">{title}</span>
+          <span className="text-xs text-[var(--sr-neutral-500)]">{items.length} {items.length === 1 ? 'item' : 'items'}</span>
+        </div>
+        {isOpen ? <ChevronUp size={18} className="text-[var(--sr-neutral-500)]" /> : <ChevronDown size={18} className="text-[var(--sr-neutral-500)]" />}
       </button>
-      {showWarm && <div className="flex flex-wrap gap-x-space-md gap-y-1 font-body-md text-body-md text-on-surface">{items.map((t, i) => <span key={i}>{t}</span>)}</div>}
+      {isOpen && (
+        <div className="px-4 pb-3.5 pt-1 border-t border-[var(--sr-neutral-100)] flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-[var(--sr-neutral-700)]">
+          {items.map((t, i) => <span key={i} className="font-medium">{t}</span>)}
+        </div>
+      )}
     </div>
   );
 
+  const activeVal = activeEntry ? valFor(activeEntry.block, activeEntry.set) : null;
+  const activeBusy = activeEntry ? !!busy[activeEntry.key] : false;
+  const activeCanLog = activeVal && parseFloat(activeVal.w) > 0 && parseInt(activeVal.r, 10) > 0;
+
   return (
-    <div data-testid="workout-panel" className="flex flex-col gap-space-md">
-      <div className="flex flex-wrap items-start justify-between gap-space-sm">
-        <div className="min-w-0">
-          <div className="font-label-sm text-label-sm uppercase tracking-wider text-primary">{cur.isToday ? "Today's workout" : cur.date ? `Workout · planned ${fmtDay(cur.date)}` : 'Workout'}</div>
-          <div data-testid="wo-title" className="font-headline-md text-headline-md uppercase text-on-surface">{cur.day.focus || cur.program.name}</div>
-          <div data-testid="wo-subtitle" className="font-label-sm text-label-sm text-on-surface-variant">{[cur.program.name, cur.program.week_label, `Day ${cur.index + 1}`, cur.program.phase].filter(Boolean).join(' · ')}</div>
+    <div data-testid="workout-panel" className="flex flex-col gap-3.5">
+      {/* Sticky-style Workout Header Bar (Day Dropdown + Finish Workout) */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--sr-neutral-200)]">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          {choices.length > 1 ? (
+            <button
+              type="button"
+              data-testid="wo-change"
+              onClick={() => setPicking(true)}
+              className="sr-btn sr-btn-outline min-h-[44px] px-3.5 text-sm font-semibold"
+            >
+              <ClipboardList size={16} className="text-[var(--sr-navy-900)] shrink-0" />
+              <span className="truncate max-w-[240px]">
+                {`Day ${cur.index + 1}`}{cur.program.week_label ? ` - ${cur.program.week_label}` : ''}
+              </span>
+              <ChevronDown size={15} className="text-[var(--sr-neutral-500)] shrink-0" />
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-lg border border-[var(--sr-neutral-200)] bg-white text-sm font-semibold text-[var(--sr-navy-900)]">
+              <ClipboardList size={16} />
+              <span>{`Day ${cur.index + 1}`}{cur.program.week_label ? ` - ${cur.program.week_label}` : ''}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span data-testid="wo-title" className="sr-display text-lg font-bold uppercase text-[var(--sr-navy-900)] leading-tight">
+                {cur.day.focus || cur.program.name}
+              </span>
+              {!cur.isToday && cur.date && (
+                <span className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold uppercase">
+                  planned {fmtDay(cur.date)}
+                </span>
+              )}
+            </div>
+            <div data-testid="wo-subtitle" className="text-xs text-[var(--sr-neutral-500)]">
+              {[cur.program.name, cur.program.week_label, `Day ${cur.index + 1}`, cur.program.phase].filter(Boolean).join(' · ')}
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span data-testid="wo-timer" data-capped={capped ? '1' : undefined} title={capped ? 'The timer stops here. The time can be changed when finishing.' : undefined} className={`${chip} bg-surface-container-highest text-on-surface flex items-center gap-1`}><Timer size={13} /> {mins} min{capped ? ' max' : ''}</span>
-          <span data-testid="wo-progress" className={`${chip} ${done >= total ? 'bg-secondary-container/30 text-secondary' : 'bg-surface-container-highest text-on-surface'}`}>{done}/{total}</span>
+
+        <div className="flex items-center gap-2 ml-auto">
+          <span
+            data-testid="wo-timer"
+            data-capped={capped ? '1' : undefined}
+            title={capped ? 'The timer stops here. The time can be changed when finishing.' : undefined}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] text-xs font-semibold"
+          >
+            <Timer size={13} /> {mins} min{capped ? ' max' : ''}
+          </span>
+          <span
+            data-testid="wo-progress"
+            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
+              done >= total && total > 0
+                ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)]'
+                : 'bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)]'
+            }`}
+          >
+            {done}/{total}
+          </span>
+          {!finished && (
+            <button
+              type="button"
+              data-testid="wo-finish"
+              onClick={openFinish}
+              className="sr-btn sr-btn-primary min-h-[44px] px-4 text-xs uppercase tracking-wider font-bold"
+            >
+              Finish Workout
+            </button>
+          )}
         </div>
       </div>
 
-      {choices.length > 1 && (
-        <button type="button" data-testid="wo-change" onClick={() => setPicking(true)}
-          className="self-start min-h-[44px] px-space-sm rounded-lg bg-surface-container-highest hover:bg-surface-container-high text-on-surface font-label-md text-label-md uppercase font-bold">
-          Change workout
-        </button>
-      )}
-
       {finished && (
-        <div data-testid="wo-complete" className="px-4 py-3 rounded-xl bg-secondary-container/20 border border-secondary-container/40 text-secondary font-label-md">
+        <div data-testid="wo-complete" className="px-4 py-3 rounded-lg bg-[var(--sr-success-bg)] border border-[var(--sr-success)]/30 text-[var(--sr-success)] text-sm font-semibold">
           Workout complete{session.rpe ? ` · RPE ${session.rpe}` : ''} · {session.minutes} min. Nice work.
         </div>
       )}
-      {msg && <div data-testid="wo-msg" className="px-4 py-3 rounded-xl bg-primary-container/20 border border-primary/30 text-on-surface font-label-md">{msg}</div>}
+      {msg && (
+        <div data-testid="wo-msg" className="px-4 py-3 rounded-lg bg-[var(--sr-gold-50)] border border-[var(--sr-gold-500)] text-[var(--sr-navy-900)] text-sm font-semibold">
+          {msg}
+        </div>
+      )}
 
-      {list(cur.day.warmTitle || 'Warm-up', cur.day.warm, 'wo-warm')}
+      {renderCollapsibleList(cur.day.warmTitle || 'Warm-up', cur.day.warm, 'wo-warm', showWarm, () => setShowWarm(v => !v))}
 
-      <div className="flex flex-col gap-space-sm">
-        {blocks.map(b => (
-          <div key={b.id} data-testid="wo-block" className={`p-space-sm rounded-xl bg-surface-container ${b.newGroup ? 'mt-space-sm' : ''}`}>
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className={`${chip} bg-primary-container text-on-primary-container font-bold`}>{b.code}</span>
-              <span className="font-headline-md text-headline-md text-on-surface">{b.name}</span>
-              {b.lift && b.max ? <span className="font-label-sm text-label-sm text-on-surface-variant">Max {b.max}</span> : null}
-              {b.velocity ? <span className="font-label-sm text-label-sm text-on-surface-variant">Velocity {b.velocity} m/s</span> : null}
-            </div>
-            {b.note && <div className="font-body-md text-body-md text-on-surface-variant mt-1">{b.note}</div>}
-            {!b.sets.length ? (
-              <div className="flex items-center justify-between gap-2 mt-2">
-                <span className="font-display text-xl font-bold text-on-surface">{b.rx}</span>
-                <button type="button" data-testid="wo-done" aria-pressed={!!session.done?.[b.id]} onClick={() => toggleDone(b.id)}
-                  className={`min-h-[44px] min-w-[88px] px-space-sm rounded-lg font-label-md uppercase font-bold flex items-center justify-center gap-1 ${session.done?.[b.id] ? 'bg-secondary-container/40 text-secondary' : 'bg-surface-container-highest text-on-surface'}`}>
-                  <Check size={16} /> {session.done?.[b.id] ? 'Done' : 'Mark done'}
-                </button>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2 mt-2">
-                {b.sets.map(s => {
-                  const key = `${b.id}_${s.k}`;
-                  const logged = session.sets?.[b.id]?.[s.k];
-                  const v = valFor(b, s);
-                  const head = (
-                    <div className="flex flex-col min-w-[96px]">
-                      <span className="font-label-md text-label-md font-bold text-on-surface uppercase">Set {s.k + 1}</span>
-                      <span className="font-label-sm text-label-sm text-on-surface-variant">{[s.reps && `${s.reps} reps`, s.pct && `${s.pct}%`, s.wt && `${s.wt} lb`, s.tempo].filter(Boolean).join(' · ')}</span>
+      {/* Exercise Blocks with Collapsible Dropdowns */}
+      <div className="flex flex-col gap-2.5">
+        {blocks.map(b => {
+          const isCollapsed = !!collapsedBlocks[b.id];
+          const blockTotal = b.sets.length || 1;
+          const blockDone = b.sets.length
+            ? b.sets.filter(s => (b.loggable ? !!session.sets?.[b.id]?.[s.k] : !!session.done?.[`${b.id}_${s.k}`])).length
+            : (session.done?.[b.id] ? 1 : 0);
+          const blockComplete = blockDone >= blockTotal;
+          const blockHasActive = activeEntry?.block.id === b.id;
+
+          return (
+            <div
+              key={b.id}
+              data-testid="wo-block"
+              className={`sr-card overflow-hidden transition-colors ${
+                blockHasActive ? 'border-[var(--sr-navy-900)]' : ''
+              } ${b.newGroup ? 'mt-1.5' : ''}`}
+            >
+              <button
+                type="button"
+                data-testid="wo-block-toggle"
+                aria-expanded={!isCollapsed}
+                onClick={() => toggleBlock(b.id)}
+                className="w-full min-h-[54px] px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--sr-navy-50)] transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`sr-display w-9 h-9 rounded-lg text-sm font-bold flex items-center justify-center shrink-0 uppercase ${
+                      blockHasActive
+                        ? 'bg-[var(--sr-navy-900)] text-white'
+                        : blockComplete
+                          ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)]'
+                          : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)]'
+                    }`}
+                  >
+                    {b.code || '·'}
+                  </span>
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="sr-display text-lg font-semibold uppercase text-[var(--sr-navy-900)] leading-tight">
+                        {b.name}
+                      </span>
+                      {b.lift && b.max ? (
+                        <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">Max {b.max}</span>
+                      ) : null}
+                      {b.velocity ? (
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-50)] text-[var(--sr-gold-900)] text-[11px] font-semibold">
+                          Velocity {b.velocity} m/s
+                        </span>
+                      ) : null}
                     </div>
-                  );
-                  if (logged) {
-                    return (
-                      <div key={key} data-testid="wo-set" data-logged="1" className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-secondary-container/20">
-                        {head}
-                        <span className="font-display text-xl font-bold text-secondary flex items-center gap-1"><Check size={18} /> {logged.w} × {logged.r}</span>
-                        <button type="button" onClick={() => undoSet(b, s)} disabled={!!busy[key]} aria-label={`Undo set ${s.k + 1}`} className="min-h-[44px] min-w-[44px] px-2 rounded-lg text-on-surface-variant hover:text-on-surface flex items-center gap-1 font-label-sm uppercase"><Undo2 size={16} /> Undo</button>
-                      </div>
-                    );
-                  }
-                  if (!b.loggable) {
-                    const k2 = `${b.id}_${s.k}`;
-                    return (
-                      <div key={key} data-testid="wo-set" className="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface-container-high">
-                        {head}
-                        <button type="button" data-testid="wo-done" aria-pressed={!!session.done?.[k2]} onClick={() => toggleDone(k2)}
-                          className={`min-h-[44px] min-w-[88px] px-space-sm rounded-lg font-label-md uppercase font-bold flex items-center justify-center gap-1 ${session.done?.[k2] ? 'bg-secondary-container/40 text-secondary' : 'bg-surface-container-highest text-on-surface'}`}>
-                          <Check size={16} /> {session.done?.[k2] ? 'Done' : 'Mark done'}
-                        </button>
-                      </div>
-                    );
-                  }
-                  return (
-                    <div key={key} data-testid="wo-set" className="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-surface-container-high">
-                      {head}
-                      <Stepper value={v.w} onChange={w => setVal(b, s, { w })} step={5} label={`Set ${s.k + 1} weight`} unit="lb" testid="wo-weight" />
-                      <Stepper value={v.r} onChange={r => setVal(b, s, { r: r.replace(/\..*/, '') })} step={1} label={`Set ${s.k + 1} reps`} unit="reps" testid="wo-reps" />
-                      <button type="button" data-testid="wo-log" onClick={() => logSet(b, s)} disabled={!!busy[key] || !(parseFloat(v.w) > 0) || !(parseInt(v.r, 10) > 0)}
-                        className="ml-auto min-h-[44px] min-w-[88px] px-space-sm rounded-lg bg-primary text-on-primary hover:bg-primary-fixed disabled:opacity-40 font-label-md uppercase font-bold flex items-center justify-center gap-1">
-                        <Check size={16} /> {busy[key] ? 'Saving' : 'Log'}
+                    <span className="text-xs text-[var(--sr-neutral-500)]">
+                      {b.sets.length
+                        ? `${blockDone} of ${blockTotal} ${blockTotal === 1 ? 'set' : 'sets'} completed`
+                        : (blockComplete ? 'Completed' : b.rx || '1 item')}
+                    </span>
+                  </div>
+                </div>
+                {isCollapsed
+                  ? <ChevronDown size={18} className="text-[var(--sr-neutral-500)] shrink-0" />
+                  : <ChevronUp size={18} className="text-[var(--sr-neutral-500)] shrink-0" />}
+              </button>
+
+              {!isCollapsed && (
+                <div className="px-4 pb-3.5 pt-2 border-t border-[var(--sr-neutral-100)] flex flex-col gap-2">
+                  {b.note && <div className="text-xs text-[var(--sr-neutral-700)] bg-[var(--sr-neutral-50)] px-3 py-1.5 rounded-md">{b.note}</div>}
+
+                  {!b.sets.length ? (
+                    <div className="flex items-center justify-between gap-3 pt-0.5">
+                      <span className="sr-display text-xl font-bold text-[var(--sr-navy-900)]">{b.rx}</span>
+                      <button
+                        type="button"
+                        data-testid="wo-done"
+                        aria-pressed={!!session.done?.[b.id]}
+                        onClick={() => toggleDone(b.id)}
+                        className={`sr-btn min-h-[44px] min-w-[104px] px-4 text-xs uppercase tracking-wider font-bold ${
+                          session.done?.[b.id]
+                            ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)] border border-[var(--sr-success)]/30'
+                            : 'sr-btn-subtle'
+                        }`}
+                      >
+                        <Check size={15} /> {session.done?.[b.id] ? 'Done' : 'Mark done'}
                       </button>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ))}
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      {b.sets.map(s => {
+                        const key = `${b.id}_${s.k}`;
+                        const logged = session.sets?.[b.id]?.[s.k];
+                        const v = valFor(b, s);
+                        const isActive = key === activeKey;
+                        const rxText = [
+                          v.r ? `${v.r} ×` : (s.reps ? `${s.reps} ×` : ''),
+                          v.w ? `${v.w} lbs` : (s.wt ? `${s.wt} lbs` : ''),
+                          s.pct ? `(${s.pct}%)` : '',
+                          s.tempo || '',
+                        ].filter(Boolean).join(' ');
+
+                        if (logged) {
+                          return (
+                            <div
+                              key={key}
+                              data-testid="wo-set"
+                              data-logged="1"
+                              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--sr-success-bg)]/60 border border-[var(--sr-success)]/20"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--sr-success)] text-white text-xs font-bold">
+                                  <Check size={13} strokeWidth={3} /> Set {s.k + 1}
+                                </span>
+                                <span className="sr-display text-lg font-bold text-[var(--sr-navy-900)]">
+                                  {logged.w} × {logged.r}
+                                </span>
+                                {s.pct && <span className="text-xs text-[var(--sr-neutral-500)]">({s.pct}%)</span>}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => undoSet(b, s)}
+                                disabled={!!busy[key]}
+                                aria-label={`Undo set ${s.k + 1}`}
+                                className="sr-btn min-h-[44px] min-w-[44px] px-3 text-xs uppercase tracking-wider text-[var(--sr-neutral-700)] hover:bg-white"
+                              >
+                                <Undo2 size={14} /> Undo
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        if (!b.loggable) {
+                          const k2 = `${b.id}_${s.k}`;
+                          const isChecked = !!session.done?.[k2];
+                          return (
+                            <div
+                              key={key}
+                              data-testid="wo-set"
+                              className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--sr-neutral-50)] border border-[var(--sr-neutral-200)]"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="px-2.5 py-1 rounded-md bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] text-xs font-bold">
+                                  Set {s.k + 1}
+                                </span>
+                                <span className="text-sm font-medium text-[var(--sr-neutral-900)]">
+                                  {[s.reps && `${s.reps} reps`, s.pct && `${s.pct}%`, s.wt && `${s.wt} lbs`, s.tempo].filter(Boolean).join(' · ')}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                data-testid="wo-done"
+                                aria-pressed={isChecked}
+                                onClick={() => toggleDone(k2)}
+                                className={`sr-btn min-h-[44px] min-w-[104px] px-3 text-xs uppercase tracking-wider font-bold ${
+                                  isChecked
+                                    ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)] border border-[var(--sr-success)]/30'
+                                    : 'sr-btn-subtle'
+                                }`}
+                              >
+                                <Check size={15} /> {isChecked ? 'Done' : 'Mark done'}
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            data-testid="wo-set"
+                            data-active={isActive ? '1' : undefined}
+                            aria-pressed={isActive}
+                            onClick={() => setSelectedSetKey(key)}
+                            className={`w-full min-h-[48px] px-3 py-2 rounded-lg flex items-center justify-between gap-3 text-left transition-colors ${
+                              isActive
+                                ? 'bg-[var(--sr-navy-50)] border-2 border-[var(--sr-navy-900)] shadow-[var(--sr-shadow-xs)]'
+                                : 'bg-white border border-[var(--sr-neutral-200)] hover:bg-[var(--sr-navy-50)]/60'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span
+                                className={`px-2.5 py-1 rounded-md text-xs font-bold shrink-0 ${
+                                  isActive
+                                    ? 'bg-[var(--sr-navy-900)] text-white'
+                                    : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)]'
+                                }`}
+                              >
+                                Set {s.k + 1}
+                              </span>
+                              <span className={`text-sm font-semibold truncate ${isActive ? 'text-[var(--sr-navy-900)]' : 'text-[var(--sr-neutral-700)]'}`}>
+                                {rxText || 'Enter weight & reps'}
+                              </span>
+                            </div>
+                            {isActive && (
+                              <span className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold uppercase shrink-0">
+                                Active
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      {list(cur.day.finTitle || 'Finisher', cur.day.fin, 'wo-fin')}
+      {renderCollapsibleList(cur.day.finTitle || 'Finisher', cur.day.fin, 'wo-fin', showFin, () => setShowFin(v => !v))}
 
-      <div className="flex flex-wrap gap-2">
-        {freeLogBtn}
-        {!finished && (
-          <button type="button" data-testid="wo-finish" onClick={openFinish} className="flex-1 min-h-[48px] px-space-md rounded-xl bg-primary text-on-primary hover:bg-primary-fixed font-headline-md text-headline-md uppercase flex items-center justify-center gap-2">
-            <Check size={18} /> Finish workout
-          </button>
+      {/* Sticky Bottom Active-Set Dock */}
+      <div
+        data-testid="wo-dock"
+        className="sticky bottom-[58px] z-20 -mx-1 px-4 py-3.5 rounded-xl bg-white border border-[var(--sr-neutral-300)] shadow-[var(--sr-shadow-md)] flex flex-col gap-3"
+      >
+        {activeEntry ? (
+          <>
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--sr-neutral-100)]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="sr-display px-2 py-0.5 rounded bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)] text-sm font-bold uppercase shrink-0">
+                  {activeEntry.block.code || '·'}
+                </span>
+                <span className="sr-display text-xl font-bold uppercase text-[var(--sr-navy-900)] truncate">
+                  {activeEntry.block.name}
+                </span>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-[var(--sr-navy-900)] text-white text-xs font-bold uppercase tracking-wider shrink-0">
+                Set {activeEntry.set.k + 1}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <Stepper
+                  value={activeVal.w}
+                  onChange={w => setVal(activeEntry.block, activeEntry.set, { w })}
+                  step={5}
+                  label={`Set ${activeEntry.set.k + 1} weight`}
+                  unit="lbs"
+                  testid="wo-weight"
+                />
+                {onOpenPlates && (
+                  <button
+                    type="button"
+                    data-testid="wo-plate-btn"
+                    aria-label="Open plate loader"
+                    onClick={() => onOpenPlates({
+                      exerciseName: activeEntry.block.name,
+                      liftType: activeEntry.block.lift,
+                      weight: parseFloat(activeVal.w) || 45,
+                      max1RM: activeEntry.block.max || null,
+                      chains: !!gearBySet[activeEntry.key]?.chains,
+                      bands: !!gearBySet[activeEntry.key]?.bands,
+                      onApply: ({ weight: nw, chains, bands }) => {
+                        setVal(activeEntry.block, activeEntry.set, { w: String(nw) });
+                        setGearBySet(g => ({ ...g, [activeEntry.key]: { chains, bands } }));
+                      },
+                    })}
+                    className="sr-btn sr-btn-outline min-h-[44px] px-3 text-xs uppercase tracking-wider font-bold"
+                  >
+                    <Disc3 size={16} /> Plates
+                  </button>
+                )}
+                <Stepper
+                  value={activeVal.r}
+                  onChange={r => setVal(activeEntry.block, activeEntry.set, { r: r.replace(/\..*/, '') })}
+                  step={1}
+                  label={`Set ${activeEntry.set.k + 1} reps`}
+                  unit="reps"
+                  testid="wo-reps"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  data-testid="wo-log"
+                  onClick={() => logSet(activeEntry.block, activeEntry.set)}
+                  disabled={activeBusy || !activeCanLog}
+                  className="sr-btn sr-btn-primary min-h-[48px] min-w-[132px] px-6 sr-display text-lg uppercase tracking-wider"
+                >
+                  <Check size={18} /> {activeBusy ? 'Saving...' : 'Log Set'}
+                </button>
+                {openLoggableSets.length > 1 && (
+                  <button
+                    type="button"
+                    data-testid="wo-next"
+                    aria-label="Next set"
+                    title="Skip to next set"
+                    onClick={advanceActiveSet}
+                    className="sr-btn sr-btn-subtle w-12 h-12 rounded-full shrink-0"
+                  >
+                    <FastForward size={18} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--sr-neutral-100)]">
+              {freeLogBtn}
+              <div className="flex items-center gap-2">
+                {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands) && (
+                  <span data-testid="wo-gear-badge" className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold uppercase">
+                    {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands)}
+                  </span>
+                )}
+                {activeEntry.set.pct && (
+                  <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">
+                    Target: {activeEntry.set.pct}%{activeEntry.block.max ? ` of ${activeEntry.block.max} lb` : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            {freeLogBtn}
+            {!finished && (
+              <button
+                type="button"
+                onClick={openFinish}
+                className="sr-btn sr-btn-primary min-h-[48px] px-6 sr-display text-lg uppercase tracking-wider"
+              >
+                <Check size={18} /> Finish Workout
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

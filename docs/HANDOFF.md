@@ -5324,7 +5324,18 @@ its max).
 - Tests: new `program-library-templates` (27) and `program-supersets` (14); `program-builder`
   (67), `program-manual-weight`, `program-template-periodization`, `calendar-week` unchanged.
 
-## 182. Next up
+## 182. Rack Kiosk Shiloh Athletics redesign + per-athlete rest timers (v5.24.0)
+
+Owner, 12/7: asked to redesign the rack iPad view (Lift Kiosk Mode) to match a Perch-style workout flow—athletes in circle view at the top, independent per-athlete rest timer underneath, collapsible exercise dropdowns, clean sets/reps with an active-set dock, Free Log kept, no live bar speed—styled with the Shiloh Athletics Design System (Navy `#061c41`, Gold `#b89c5b`, White `#ffffff`, cool near-navy neutrals, Oswald display + Manrope body), without affecting any Coach AMS screens.
+
+- **Scoped theme (`src/features/lifts/shilohRack.css`):** all Shiloh Athletics tokens and component classes live strictly under `.shiloh-rack`. `App.jsx` switches `<main>` to the light canvas and `AppHeader.jsx` switches the top bar to Shiloh Navy only when `isKioskMode && screen === 'lifts'`. Coach AMS screens and modals are untouched.
+- **Top circle athlete switcher + per-athlete rest timer (`src/features/lifts/LiftScreen.jsx`, `src/features/lifts/restTimer.js`):** rack athletes appear as circular avatars with Navy/Gold active styling, set progress, remove (`×`), and live rest badges. Each athlete has an independent rest timer (`DEFAULT_REST_SEC = 120`, presets `1:00`, `1:30`, `2:00`, `3:00`, Start/Pause, Reset) that auto-starts when they log a set or check off work and keeps counting in the background when another athlete switches in.
+- **Collapsible workout + bottom active-set dock (`src/features/lifts/WorkoutPanel.jsx`):** sticky header with Day dropdown (`wo-change`), elapsed timer (`wo-timer`), progress (`wo-progress`), and `Finish Workout` (`wo-finish`). Warm-Up, every exercise block, and Finisher collapse/expand cleanly. Unlogged sets show as compact tappable rows with one active set highlighted; the sticky bottom dock (`wo-dock`) controls Weight, Reps, `Plates` (`wo-plate-btn`), `Log Set` (`wo-log`), `Next/Skip` (`wo-next`), and `Log a lift not on the plan` (`wo-free-log`). All sync, offline queue, PR detection, day-lock, and RPE finish logic is unchanged.
+- **Visual Plate Loader (`src/features/lifts/plateMath.js`, `src/features/lifts/PlateLoaderSheet.jsx`):** tappable per-side plate buttons (`45`, `25`, `10`, `5`, `2.5` lb), live SVG barbell graphic, synced Total Weight ↔ `% 1RM` inputs, live `% 1RM` under each rack partner's avatar, optional `Chains` / `Bands` toggles saved into the set's notes, and an `All` button to apply the bar weight across the rack. Also wired into Stand-Alone / Free Log (`free-plate-btn`).
+- **3-Tab Rack Navigation & Exercise Detail (`src/features/lifts/ExerciseDetailTab.jsx`, `LiftScreen.jsx`):** fixed Shiloh bottom bar (`Home` · `Workout` · `Exercise Detail`). `Home` shows the Shiloh Athletics crest and quick-start actions; `Exercise Detail` shows floor-side Est. 1RM PR, Heaviest Set, Today's Sets bar chart, and recent session history from already-loaded `liftLogs` (zero extra egress).
+- **Tests:** added `tests/rest-timer.js` (8/8) and `tests/plate-math.js` (8/8); updated `tests/workout-tablet.js` (54/54); verified `tests/lift-kiosk-multi.js` (13/13), `tests/lift-tracker-redesign.js` (24/24), and `tests/workout-timer.js` (8/8).
+
+## 183. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

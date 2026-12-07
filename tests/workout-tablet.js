@@ -107,18 +107,25 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   const panel = page.getByTestId('workout-panel');
   check('athlete opens today\'s workout', await panel.count() === 1 && (await page.getByTestId('wo-title').innerText()).toUpperCase().includes('LOWER + POWER'));
   check('warm-up and finisher show', /Band Pull Apart x 12/.test(await page.getByTestId('wo-warm').innerText()) && /Plank x 30s/.test(await page.getByTestId('wo-fin').innerText()));
-  const w = async () => page.getByTestId('wo-weight').evaluateAll(els => els.map(e => e.value));
-  check('working weights from his max: 70% / 80% of 300 = 210 / 240', JSON.stringify(await w()) === '["210","240"]', JSON.stringify(await w()));
+  // Collapsible exercise block dropdowns work (collapse then expand back).
+  await page.getByTestId('wo-block-toggle').first().click(); await page.waitForTimeout(150);
+  check('exercise block dropdown collapses', await page.getByTestId('wo-block-toggle').first().getAttribute('aria-expanded') === 'false');
+  await page.getByTestId('wo-block-toggle').first().click(); await page.waitForTimeout(150);
+  check('exercise block dropdown expands back', await page.getByTestId('wo-block-toggle').first().getAttribute('aria-expanded') === 'true');
+  // Working weights show on the set rows and in the bottom active-set dock.
+  const setTexts = await page.getByTestId('wo-block').first().getByTestId('wo-set').allInnerTexts();
+  check('working weights from his max: 70% / 80% of 300 = 210 / 240', /210 lbs/.test(setTexts[0] || '') && /240 lbs/.test(setTexts[1] || '') && (await page.getByTestId('wo-weight').inputValue()) === '210', JSON.stringify(setTexts));
   check('max and velocity target shown', /Max 300/.test(await panel.innerText()) && /Velocity \.55–\.65/.test(await panel.innerText()));
   check('progress starts 0/4, timer running', (await page.getByTestId('wo-progress').innerText()) === '0/4' && /\d+ min/i.test(await page.getByTestId('wo-timer').innerText()), `${await page.getByTestId('wo-progress').innerText()} | ${await page.getByTestId('wo-timer').innerText()}`);
 
-  await page.getByTestId('wo-log').first().click(); await page.waitForTimeout(800);
+  await page.getByTestId('wo-log').click(); await page.waitForTimeout(800);
   const p1 = liftPosts[0] || {};
   check('Log saves the set to Lift Tracker: Squat 210 × 5, kiosk, note names the block', p1.lift_type === 'Squat' && Number(p1.weight_lbs) === 210 && Number(p1.reps) === 5 && p1.source === 'kiosk' && /Workout: Football Strength · 1a set 1/.test(p1.notes || ''), JSON.stringify(p1));
-  check('set shows logged, progress 1/4', /210 × 5/.test(await panel.innerText()) && (await page.getByTestId('wo-progress').innerText()) === '1/4');
+  check('set shows logged, progress 1/4, dock advances to Set 2 (240)', /210 × 5/.test(await panel.innerText()) && (await page.getByTestId('wo-progress').innerText()) === '1/4' && (await page.getByTestId('wo-weight').inputValue()) === '240');
+  check('logging a set auto-starts Ray\'s personal rest timer', await page.getByTestId('rest-timer-bar').count() === 1 && /Pause/i.test(await page.getByTestId('rest-toggle').innerText()));
   await page.getByRole('button', { name: 'More Set 2 weight' }).click();
   await page.getByRole('button', { name: 'Less Set 2 reps' }).click();
-  await page.getByTestId('wo-log').first().click(); await page.waitForTimeout(800);
+  await page.getByTestId('wo-log').click(); await page.waitForTimeout(800);
   check('adjusted set: 245 × 2', Number(liftPosts[1]?.weight_lbs) === 245 && Number(liftPosts[1]?.reps) === 2, JSON.stringify(liftPosts[1]));
   await page.getByRole('button', { name: 'Undo set 2' }).click(); await page.waitForTimeout(800);
   check('undo deletes that exact set', liftDeletes.length === 1 && liftDeletes[0].includes(liftPosts[1]?.id), JSON.stringify(liftDeletes));
@@ -132,12 +139,16 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('progress saved to the database: date, program day, 3 of 4, the logged set and the checked-off work', ray.session_date === TODAY && ray.day_id === 'd1' && ray.program_id === uuid(900) && ray.program_name === 'Football Strength' && ray.day_label === 'Day 1 · Lower + Power' && ray.planned_date === TODAY && ray.items_done === 3 && ray.items_total === 4 && ray.sets?.d1b1?.[0]?.w === 210 && ray.done?.d1b2 === true && !ray.finished_at, JSON.stringify(ray));
   check('saves are batched (not one request per tap)', sessionPosts.filter(r => r.athlete_id === uuid(1)).length <= 2, String(sessionPosts.length));
 
-  // Another athlete on the same rack: own weights, own session; PR message.
+  // Another athlete on the same rack: own weights, own session, own independent rest timer; PR message.
   await page.getByRole('button', { name: 'Add Another Athlete' }).click(); await page.waitForTimeout(400);
   await page.getByText('Rack Rita', { exact: true }).first().click(); await page.waitForTimeout(800);
-  check('second athlete: her own weights (175 / 200)', JSON.stringify(await w()) === '["175","200"]', JSON.stringify(await w()));
-  await page.getByTestId('wo-weight').nth(1).fill('260');
-  await page.getByTestId('wo-log').nth(1).click(); await page.waitForTimeout(800);
+  const ritaSets = await page.getByTestId('wo-block').first().getByTestId('wo-set').allInnerTexts();
+  check('second athlete: her own weights (175 / 200)', /175 lbs/.test(ritaSets[0] || '') && /200 lbs/.test(ritaSets[1] || '') && (await page.getByTestId('wo-weight').inputValue()) === '175', JSON.stringify(ritaSets));
+  check('second athlete has her own independent rest timer (idle at 2:00 while Ray rests)', /Start/i.test(await page.getByTestId('rest-toggle').innerText()) && (await page.getByTestId('rest-timer-value').innerText()).trim() === '2:00');
+  // Select Set 2 via Next button in bottom dock, fill 260, and log.
+  await page.getByTestId('wo-next').click(); await page.waitForTimeout(150);
+  await page.getByTestId('wo-weight').fill('260');
+  await page.getByTestId('wo-log').click(); await page.waitForTimeout(800);
   check('new PR message (260 × 3 beats 250)', /New PR! Squat est. 1RM 285 \(was 250\)/.test(await page.getByTestId('wo-msg').innerText().catch(() => '')), await page.getByTestId('wo-msg').innerText().catch(() => '(none)'));
 
   // Finish: duration timed from when he opened the workout.
@@ -159,9 +170,22 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('finished workout saved: finish time, RPE 7, 40 min', !!rayDone.finished_at && Number(rayDone.rpe) === 7 && rayDone.minutes === 40, JSON.stringify(rayDone));
 
   await page.getByTestId('wo-free-log').click(); await page.waitForTimeout(300);
-  check('"Log a lift not on the plan" opens the normal log form', await page.getByRole('button', { name: /Log Lift/ }).count() === 1 && await page.getByTestId('wo-back').count() === 1);
+  check('"Log a lift not on the plan" opens the stand-alone log form with Plate Loader', await page.getByRole('button', { name: /Log Lift/ }).count() === 1 && await page.getByTestId('wo-back').count() === 1 && await page.getByTestId('free-plate-btn').count() === 1);
   await page.getByTestId('wo-back').click(); await page.waitForTimeout(300);
   check('back to the workout', await page.getByTestId('workout-panel').count() === 1);
+
+  // v5.23.0: 3-tab bottom nav (Home / Workout / Exercise Detail) and Visual Plate Loader.
+  await page.getByTestId('rack-tab-detail').click(); await page.waitForTimeout(300);
+  check('Exercise Detail tab shows Ray\'s Squat PR (300 lb)', await page.getByTestId('exercise-detail-tab').count() === 1 && /300 lb/.test(await page.getByTestId('ed-pr-1rm').innerText()), await page.getByTestId('ed-pr-1rm').innerText().catch(() => ''));
+  await page.getByTestId('rack-tab-home').click(); await page.waitForTimeout(250);
+  check('Home tab shows Shiloh Rack Station Ready screen', await page.getByTestId('rack-home-tab').count() === 1);
+  await page.getByTestId('rack-tab-workout').click(); await page.waitForTimeout(300);
+  await page.getByTestId('wo-plate-btn').click(); await page.waitForTimeout(250);
+  check('Plate Loader modal opens with visual barbell and rack partner % 1RM', await page.getByTestId('plate-loader-modal').count() === 1 && await page.getByTestId('plate-barbell').count() === 1 && await page.getByTestId('plate-partner-pct').count() >= 2);
+  await page.getByTestId('plate-plus-10').click();
+  await page.getByTestId('plate-chains').click();
+  await page.getByTestId('plate-done').click(); await page.waitForTimeout(250);
+  check('Plate Loader applies weight (+20 lbs) and Chains badge to active set', (await page.getByTestId('wo-weight').inputValue()) === '260' && /\+ chains/i.test(await page.getByTestId('wo-gear-badge').innerText()), await page.getByTestId('wo-weight').inputValue());
 
   // v5.11.1: nobody tapped Finish - the timer stops at the 60 min cap, and the time can be changed.
   await page.evaluate(({ id, d }) => { const k = `hpd_workout_${id}_${d}`; const s = JSON.parse(localStorage.getItem(k)); s.startedAt = Date.now() - 3 * 3600000; localStorage.setItem(k, JSON.stringify(s)); }, { id: uuid(2), d: TODAY });

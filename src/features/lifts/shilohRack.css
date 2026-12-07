@@ -1,0 +1,180 @@
+/* ==========================================================================
+   Shiloh Athletics Design System — Scoped Rack Kiosk Theme
+   Strictly scoped to .shiloh-rack so the Coach AMS dark theme stays untouched.
+   Brand tokens: Navy #061c41, Gold #b89c5b, White #ffffff, cool near-navy
+   oklch neutrals, flat surfaces, 1px hairline borders, modest squared radii,
+   Oswald display + Manrope body, 120ms ease-out motion.
+   ========================================================================== */
+
+.shiloh-rack {
+  --sr-navy-950: #030e21;
+  --sr-navy-900: #061c41;
+  --sr-navy-800: #0b2a5c;
+  --sr-navy-700: #133b78;
+  --sr-navy-100: #e4eaf3;
+  --sr-navy-50: #f2f5fa;
+
+  --sr-gold-900: #6f5c33;
+  --sr-gold-700: #93783f;
+  --sr-gold-500: #b89c5b;
+  --sr-gold-300: #d3bf8c;
+  --sr-gold-100: #ecdfbf;
+  --sr-gold-50: #f7f0e0;
+
+  --sr-white: #ffffff;
+  --sr-neutral-900: oklch(0.19 0.014 258);
+  --sr-neutral-700: oklch(0.38 0.012 258);
+  --sr-neutral-500: oklch(0.58 0.010 258);
+  --sr-neutral-300: oklch(0.79 0.008 258);
+  --sr-neutral-200: oklch(0.88 0.006 258);
+  --sr-neutral-100: oklch(0.94 0.004 258);
+  --sr-neutral-50: oklch(0.985 0.002 258);
+
+  --sr-success: oklch(0.50 0.12 152);
+  --sr-success-bg: oklch(0.95 0.03 152);
+  --sr-danger: oklch(0.55 0.16 25);
+  --sr-danger-bg: oklch(0.95 0.04 25);
+
+  --sr-font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --sr-font-body: 'Manrope', -apple-system, 'Segoe UI', sans-serif;
+
+  --sr-shadow-xs: 0 1px 2px oklch(0.19 0.03 258 / 0.06);
+  --sr-shadow-sm: 0 2px 6px oklch(0.19 0.03 258 / 0.08);
+  --sr-shadow-md: 0 8px 20px oklch(0.19 0.03 258 / 0.10);
+  --sr-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  font-family: var(--sr-font-body);
+  color: var(--sr-neutral-900);
+  background: var(--sr-neutral-50);
+  -webkit-font-smoothing: antialiased;
+}
+
+.shiloh-rack .sr-display {
+  font-family: var(--sr-font-display);
+  letter-spacing: 0.02em;
+}
+
+.shiloh-rack .sr-card {
+  background: var(--sr-white);
+  border: 1px solid var(--sr-neutral-200);
+  border-radius: 12px;
+  box-shadow: var(--sr-shadow-xs);
+}
+
+.shiloh-rack .sr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-family: var(--sr-font-body);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms var(--sr-ease), color 120ms var(--sr-ease), border-color 120ms var(--sr-ease), transform 120ms var(--sr-ease);
+}
+
+.shiloh-rack .sr-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.shiloh-rack .sr-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.shiloh-rack .sr-btn-primary {
+  background: var(--sr-navy-900);
+  color: var(--sr-white);
+  border: 1px solid transparent;
+}
+
+.shiloh-rack .sr-btn-primary:hover:not(:disabled) {
+  background: var(--sr-navy-800);
+}
+
+.shiloh-rack .sr-btn-accent {
+  background: var(--sr-gold-500);
+  color: var(--sr-navy-900);
+  border: 1px solid transparent;
+}
+
+.shiloh-rack .sr-btn-accent:hover:not(:disabled) {
+  background: var(--sr-gold-700);
+  color: var(--sr-white);
+}
+
+.shiloh-rack .sr-btn-outline {
+  background: var(--sr-white);
+  color: var(--sr-navy-900);
+  border: 1px solid var(--sr-neutral-300);
+}
+
+.shiloh-rack .sr-btn-outline:hover:not(:disabled) {
+  background: var(--sr-navy-50);
+  border-color: var(--sr-navy-900);
+}
+
+.shiloh-rack .sr-btn-subtle {
+  background: var(--sr-neutral-100);
+  color: var(--sr-neutral-900);
+  border: 1px solid var(--sr-neutral-200);
+}
+
+.shiloh-rack .sr-btn-subtle:hover:not(:disabled) {
+  background: var(--sr-navy-100);
+}
+
+.shiloh-rack .sr-input {
+  background: var(--sr-white);
+  color: var(--sr-neutral-900);
+  border: 1px solid var(--sr-neutral-300);
+  border-radius: 8px;
+  transition: border-color 120ms var(--sr-ease), box-shadow 120ms var(--sr-ease);
+}
+
+.shiloh-rack .sr-input:focus {
+  outline: none;
+  border-color: var(--sr-navy-900);
+  box-shadow: 0 0 0 3px var(--sr-gold-300);
+}
+
+/* Light-surface overrides for the shared Free-Log form when rendered inside Lift Kiosk */
+.shiloh-rack .sr-freelog {
+  color: var(--sr-neutral-900);
+}
+.shiloh-rack .sr-freelog .text-on-surface {
+  color: var(--sr-navy-900);
+}
+.shiloh-rack .sr-freelog .text-on-surface-variant {
+  color: var(--sr-neutral-700);
+}
+.shiloh-rack .sr-freelog .bg-surface-container-highest {
+  background-color: var(--sr-neutral-100);
+  color: var(--sr-navy-900);
+}
+.shiloh-rack .sr-freelog .bg-primary-container {
+  background-color: var(--sr-navy-900);
+  color: var(--sr-white);
+}
+.shiloh-rack .sr-freelog .text-on-primary-container {
+  color: var(--sr-white);
+}
+.shiloh-rack .sr-freelog .border-primary {
+  border-color: var(--sr-gold-500);
+}
+.shiloh-rack .sr-freelog .bg-primary {
+  background-color: var(--sr-navy-900);
+  color: var(--sr-white);
+}
+.shiloh-rack .sr-freelog .text-on-primary {
+  color: var(--sr-white);
+}
+.shiloh-rack .sr-freelog input {
+  background-color: var(--sr-white);
+  color: var(--sr-navy-900);
+  border: 1px solid var(--sr-neutral-300);
+}
+.shiloh-rack .sr-freelog input:focus {
+  border-color: var(--sr-navy-900);
+  box-shadow: 0 0 0 3px var(--sr-gold-300);
+}
