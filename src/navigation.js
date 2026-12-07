@@ -9,7 +9,7 @@ export const NAV_GROUPS = [
     { screen: 'alerts', label: 'Alerts' },
   ] },
   { id: 'log', label: 'Log', icon: 'touch_app', screens: [
-    { screen: 'entry', label: 'Weigh-In & RPE' },
+    { screen: 'entry', label: 'Weigh-in' },
     { screen: 'lifts', label: 'Lifts', requires: 'enableLiftTracker' },
   ] },
   // v5.17.5: Programs is its own tab (it was under Log). Hidden with the Lift Tracker.
@@ -18,7 +18,7 @@ export const NAV_GROUPS = [
     { screen: 'programs', label: 'Programs', requires: 'enableLiftTracker' },
   ] },
   { id: 'teams', label: 'Teams', icon: 'group', screens: [
-    { screen: 'groups', label: 'By Sport' },
+    { screen: 'groups', label: 'By sport' },
     { screen: 'athletes', label: 'Athletes' },
   ] },
   { id: 'performance', label: 'Performance', icon: 'monitoring', screens: [

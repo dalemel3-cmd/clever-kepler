@@ -95,8 +95,8 @@ const ends = (d) => {
   check('compare note shown', await page.getByTestId('compare-trend-note').count() === 1);
 
   console.log('\n[D] Jumps & Sprints');
-  const perf = page.getByRole('tablist', { name: 'Performance' });
-  await perf.getByRole('tab', { name: /Jumps & Sprints/ }).click(); await page.waitForTimeout(1200);
+  const perf = page.locator('aside nav');
+  await perf.getByRole('link', { name: /Jumps & Sprints/ }).click(); await page.waitForTimeout(1200);
   await page.getByLabel('Test').selectOption('10yd_fly'); await page.waitForTimeout(500);
   const rows = page.locator('tbody tr');
   const fastRow = rows.filter({ hasText: 'Fast Feet' }).first();
@@ -139,7 +139,7 @@ const ends = (d) => {
 
   console.log('\n[F] Printable leaderboard');
   await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2500);
-  await page.getByRole('button', { name: /LEADERBOARD/ }).first().click(); await page.waitForTimeout(600);
+  await page.getByRole('button', { name: /Leaderboard/ }).first().click(); await page.waitForTimeout(600);
   await page.getByRole('button', { name: /Printable leaderboard/i }).click(); await page.waitForTimeout(1500);
   const dlg = page.getByRole('dialog', { name: 'Printable leaderboard' });
   await page.locator('#lb-metric').selectOption({ label: '10yd Fly' }); await page.waitForTimeout(500);

@@ -81,7 +81,7 @@ const SEED = { enableRpe: true, rpeTrackDuration: true, rpeScaleMax: 10, rpeHigh
   check('no page errors', errors.length === 0, errors.join(' | '));
   check('reachable from the sidebar', (await page.getByText('ANALYTICS', { exact: false }).count()) > 0);
   const body = await page.locator('body').innerText();
-  check('renders the analytics heading', /PERFORMANCE ANALYTICS/i.test(body));
+  check('renders the analytics heading', await page.getByRole('heading', { name: /^analytics$/i }).count() === 1);
 
   console.log('\n[B] Charts are actually drawn');
   // Body weight renders open by default. Sleep collapses by default (v4.18.0) - expand

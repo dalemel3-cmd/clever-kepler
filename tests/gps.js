@@ -65,10 +65,10 @@ const FILE = [HEAD,
   page.on('request', (r) => { if (r.url().includes('/rest/v1/gps_sessions') && r.method() === 'GET') firstGets.push(decodeURIComponent(r.url())); });
   console.log('\n[A] The tab and the team table');
   await page.goto(`${APP}/#analytics`); await page.waitForTimeout(2200);
-  const perf = page.getByRole('tablist', { name: 'Performance' });
-  await perf.getByRole('tab', { name: /^GPS$/ }).click(); await page.waitForTimeout(1200);
+  const perf = page.locator('aside nav');
+  await perf.getByRole('link', { name: /^GPS$/ }).click(); await page.waitForTimeout(1200);
   check('the download asks only for the columns it shows (no id)', firstGets.length >= 1 && !/select=[^&]*\bid\b/.test(firstGets[0].replace('athlete_id', '')), firstGets[0]);
-  check('heading, and the page title', /PERFORMANCE · GPS/.test(await page.locator('main').innerText()) && /GPS · Performance/.test(await page.title()), await page.title());
+  check('heading, and the page title', /Performance\s+GPS/.test(await page.locator('main').innerText()) && /GPS · Performance/.test(await page.title()), await page.title());
   const rows = page.getByTestId('gps-row');
   check('the latest day is shown with football athletes only, biggest distance first', await rows.count() === 2 && /ANN ALPHA/.test(await rows.nth(0).innerText()) && /6,?000/.test(await rows.nth(0).innerText()), await rows.first().innerText());
   await rows.nth(0).click(); await page.waitForTimeout(700);
@@ -107,8 +107,8 @@ const FILE = [HEAD,
   console.log('\n[A1c] GPS rows are kept between visits (v5.17.3)');
   const gpsGets = [];
   page.on('request', (r) => { if (r.url().includes('/rest/v1/gps_sessions') && r.method() === 'GET') gpsGets.push(r.url()); });
-  await page.getByRole('tablist', { name: 'Performance' }).getByRole('tab', { name: /^Strength$/ }).click(); await page.waitForTimeout(600);
-  await page.getByRole('tablist', { name: 'Performance' }).getByRole('tab', { name: /^GPS$/ }).click(); await page.waitForTimeout(800);
+  await page.locator('aside nav').getByRole('link', { name: /^Strength$/ }).click(); await page.waitForTimeout(600);
+  await page.locator('aside nav').getByRole('link', { name: /^GPS$/ }).click(); await page.waitForTimeout(800);
   check('going back to the GPS tab within 10 minutes downloads nothing', gpsGets.length === 0 && await page.getByTestId('gps-row').count() === 2, String(gpsGets.length));
 
   console.log('\n[A2] Trends view: the whole team by day');

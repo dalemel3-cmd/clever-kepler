@@ -38,7 +38,7 @@ await d.route(SUPA,async r=>{const u=r.request().url(),m=r.request().method();co
  if(u.includes('/coaches'))return r.fulfill({status:200,headers:h,body:JSON.stringify([{approved:true}])});
  return r.fulfill({status:200,headers:h,body:'[]'});});
 await d.goto(`${APP}/#dashboard`);await d.waitForTimeout(1500);
-const tabH=await d.getByRole('tab').first().evaluate(e=>e.getBoundingClientRect().height);
-check('desktop sub-tabs keep their compact height', tabH<44, String(tabH));
+const navH=await d.locator('aside nav > div > a').evaluateAll(els=>Math.min(...els.map(e=>e.getBoundingClientRect().height)));
+check('desktop sidebar rows are at least 44px tall', navH>=44, String(navH));
 console.log(`\n${fail===0?'ALL PROBES PASSED':'PROBES FAILED'}  (${pass} passed, ${fail} failed)`);
 await b.close();process.exit(fail===0?0:1);

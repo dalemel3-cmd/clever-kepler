@@ -43,7 +43,7 @@ const open = async (browser, failPatch = false) => {
     return route.fulfill({ status: 200, headers: h, body: '[]' });
   });
   await page.goto(`${APP}/#analytics`); await page.waitForTimeout(2200);
-  await page.getByRole('tablist', { name: 'Performance' }).getByRole('tab', { name: /^Strength$/ }).click(); await page.waitForTimeout(1000);
+  await page.locator('aside nav').getByRole('link', { name: /^Strength$/ }).click(); await page.waitForTimeout(1000);
   await page.getByLabel('Lift').selectOption('Hang Clean'); await page.waitForTimeout(400);
   await page.getByTestId('strength-row').first().click(); await page.waitForTimeout(700);
   return page;

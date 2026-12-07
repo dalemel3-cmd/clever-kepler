@@ -2823,12 +2823,12 @@ export default function App() {
     const active = groupForScreen(screen)?.id === key;
     const target = NAV_GROUPS.find(g => g.id === key).screens[0].screen;
     return (
-      <div onClick={() => { setScreen(target); setSaved(false); setSelectedProfileId(null); setProfileEntryScreen(null); setIsAddingAthlete(false); }}
-           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', cursor: 'pointer', flex: 1, minWidth: '56px', height: '100%',
-                    color: active ? 'var(--color-accent)' : 'var(--color-text-muted)', transition: 'color 0.2s, transform 0.15s' }}>
+      <a href="#" aria-current={active ? 'page' : undefined}
+         onClick={(e) => { e.preventDefault(); setScreen(target); setSaved(false); setSelectedProfileId(null); setProfileEntryScreen(null); setIsAddingAthlete(false); }}
+         className={`bn-item${active ? ' bn-active' : ''}`}>
         {icon}
-        <span style={{ fontSize: '11px', fontWeight: active ? 700 : 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</span>
-      </div>
+        <span className="bn-label">{label}</span>
+      </a>
     );
   };
 
@@ -2865,7 +2865,7 @@ export default function App() {
       )}
       
 
-      {!isKioskMode && <AppSidebar cloudStatus={cloudStatus} organizationName={settings.organizationName} screen={screen} setScreen={setScreen} getDailyAlerts={() => dailyAlerts.filter(a => alertStatusFor(a.alert_key) !== 'resolved')} coachName={settings.coachName} coachInitials={coachInitials} collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebarCollapsed} enableLiftTracker={settings.enableLiftTracker} onActivateKioskMode={handleActivateKioskMode} />}
+      {!isKioskMode && <AppSidebar cloudStatus={cloudStatus} organizationName={settings.organizationName} screen={screen} setScreen={setScreen} getDailyAlerts={() => dailyAlerts.filter(a => alertStatusFor(a.alert_key) !== 'resolved')} coachName={settings.coachName} coachInitials={coachInitials} collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebarCollapsed} enableLiftTracker={settings.enableLiftTracker} settings={settings} onActivateKioskMode={handleActivateKioskMode} />}
 
       <div className={`flex-1 min-w-0 ${isKioskMode ? "w-full" : (sidebarCollapsed ? "md:pl-20" : "md:pl-64")}`}>
         <AppHeader
@@ -3284,14 +3284,14 @@ export default function App() {
       {/* Bottom Nav (Mobile & Tablet - Hidden in Kiosk Mode) */}
       {!isKioskMode && (
         <>
-          <div className="bottom-nav">
+          <nav className="bottom-nav" aria-label="Main">
             {navItem('today', <Grid size={22} />, 'Today')}
             {navItem('log', <Plus size={22} />, 'Log')}
             {settings.enableLiftTracker && navItem('programs', <Dumbbell size={22} />, 'Programs')}
             {navItem('teams', <Users size={22} />, 'Teams')}
             {navItem('performance', <Activity size={22} />, 'Performance')}
             {navItem('settings', <Settings size={22} />, 'Settings')}
-          </div>
+          </nav>
 
         </>
       )}

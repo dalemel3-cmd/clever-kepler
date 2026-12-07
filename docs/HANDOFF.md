@@ -5223,7 +5223,63 @@ Owner, 12/7: "add All Time to Performance analytics so I can see the 10 yard fly
 - Tests: `analytics-jump-trends` [F] (30 Days leaves old tests out, All Time reaches the
   oldest with the year, no weigh-in request).
 
-## 179. Programs: Exercise library, Templates, supersets, week rail (v5.21.0)
+## 179. Clean Navy navigation (v5.21.0)
+
+Owner, 12/7: finish the Clean Navy redesign in three releases (navigation, remaining coach
+screens, Programs home + block grid). The nested-sidebar mock (canvas board
+"sidebar with screens nested") was approved first: "looks good".
+
+- **Sidebar (AppSidebar.jsx):** small text wordmark instead of the logo image; one row per
+  group with its icon; the open group gets a subtle fill, gold text and a 2 px gold left edge
+  and lists its screens underneath (`groupScreens`, honouring the feature flags; only groups
+  with 2+ screens nest). The group row is `aria-current="true"` (it holds the page), the
+  screen is `aria-current="page"`; a single-screen group is "page" itself. Alert count badge
+  on Today (a dot when collapsed). "Kiosk mode" is an outlined button above the coach footer;
+  coach, cloud status, version and date stay. Collapsed (80 px) shows icons only; groups with
+  several screens open a flyout on hover or keyboard focus (CSS `group-hover` /
+  `group-focus-within`, so the aside is `overflow-visible` only while collapsed). `settings`
+  is now passed from App so the flyout and list follow Lift Tracker / RPE / Speed & Power.
+- **In-page tabs (SubTabs.jsx):** now `md:hidden`: they show on phones only, 44 px tall, in
+  the same quiet style. Labels shortened: "Weigh-in" (was "Weigh-In & RPE") and "By sport".
+- **Bottom nav (App.jsx, styles.css):** real `<nav>` with links and `aria-current`. Found
+  while testing: the bar had no `position` and sat below the 100vh page, so it was off
+  screen on phones; it is now `position: fixed` (the page already left room for it). Six
+  items fit at 390 px (sentence-case 10.5 px labels, no overlap or cut-off), every target is
+  at least 44 px, the open group has a gold bar on top. Programs stays hidden with the Lift
+  Tracker off (five items).
+- **No data, route or icon changes.** The icon subset in index.html is unchanged.
+- Tests: new `nav-clean` (39: items and nesting, active state, badge, collapse and flyout,
+  keyboard, bottom nav at 390 px, Lift Tracker off). Updated to use the sidebar instead of
+  the in-page tabs on a computer: `nav-cleanup`, `gps`, `power-deep-dive`, `power-swc`,
+  `rpe-deep-dive`, `speed-trend`, `strength-deep-dive`, `strength-edit`, `calendar-year`,
+  `week-builder`, `tap-targets` (sidebar rows >= 44 px).
+
+## 180. Clean Navy: Alerts, Lifts, Settings, Performance (v5.22.0)
+
+Owner, 12/7: "start release 2": restyle the remaining coach screens, the busiest first, no
+mockup round, behaviour unchanged.
+
+- **Shared (styles.css):** `.card-glass` is now the Clean Navy panel (`#0d172b`, 16 px radius,
+  no border or shadow), which restyles every screen that uses it at once. New `.btn-quiet`
+  (outlined, 44 px) for every button that is not the screen's one gold action.
+- **Alerts:** title "Alerts" with a muted "Today" line, a two-number strip (Still open /
+  Resolved today), one row per athlete (initials circle, name, plain-words type and status:
+  "Not yet seen", "Seen, being handled", "Resolved"; "3 days in a row"), quiet Acknowledge /
+  Resolve (gold text) / Reopen. Empty state in sentences. Logic untouched.
+- **Lifts (LiftScreen.jsx, coach view only):** breadcrumb and icon tile removed; "Log" line,
+  title, one gold button (Log a lift, or Leaderboard while that view is open), icon buttons
+  outlined (the kiosk button is no longer gold). Button names are sentence case now
+  ("Leaderboard"), so two tests match `/Leaderboard/`.
+- **Settings:** "Settings" title, sentence-case section names, no gold borders or glow, one gold
+  button (Save all settings), the rest `.btn-quiet`. The configuration dropdown's group
+  names are unchanged (tests select them by label).
+- **Performance (Analytics, RPE, Strength, Jumps & Sprints, GPS):** shared header only: a
+  muted "Performance" line instead of the gold capital kicker, title weight 600, the rule under
+  the header removed. Analytics' title is "Analytics". Cards pick up the new panel.
+- Tests: updated `analytics`, `gps`, `power-deep-dive`, `nav-cleanup`, `print-leaderboard`,
+  `speed-trend` for the new wording. No new file (restyling only).
+
+## 181. Programs: Exercise library, Templates, supersets, week rail (v5.23.0)
 
 Owner, 12/7: liked Perch's program view; computer only (iPad later); exercises fully visible;
 supersets added or removed at will; a collapsible week rail; Templates as its own tab that
@@ -5268,14 +5324,15 @@ its max).
 - Tests: new `program-library-templates` (27) and `program-supersets` (14); `program-builder`
   (67), `program-manual-weight`, `program-template-periodization`, `calendar-week` unchanged.
 
-## 180. Next up
+## 182. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
 
 
-**New look:** Option 1 Clean Navy, screen by screen (Today, Weigh-in, Teams, Athletes and
-profile done); Option 5's bold athlete kiosk still on the table.
+**New look:** Option 1 Clean Navy: navigation (v5.21.0) and Release 2 (Alerts, Lifts,
+Settings, Performance headers; v5.22.0) done. Release 3 (Programs home + block grid) is next. Option 5's bold athlete kiosk and the rack iPad 6A / TV whiteboard wait for
+the owner (the 11/11 audit says rack tablets have never been used).
 
 
 **Programs redesign, in order (owner, 12/4):** programs home (this week per team, programs

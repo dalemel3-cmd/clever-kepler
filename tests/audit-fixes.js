@@ -86,7 +86,7 @@ async function newPage(browser, { athletes, weighIns = [], tests = [], failTable
   });
   await page.goto(`${APP}/#alerts`); await page.waitForTimeout(2500);
   const body = await page.locator('main').innerText();
-  const cards = (body.match(/DEHYDRATION RISK/g) || []).length;
+  const cards = (body.match(/dehydration risk/gi) || []).length;
   check('exactly one dehydration card (was two)', cards === 1, String(cards));
   check('it uses the latest weigh-in (-5.0 lbs)', /-5\.0 lbs drop/.test(body), (body.match(/-[\d.]+ lbs drop/g) || []).join(','));
 

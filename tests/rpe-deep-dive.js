@@ -52,10 +52,10 @@ for (let d = 0; d < 35; d += 2) logs.push(rpe(uuid(2), d, 6, 60));
 
   console.log('\n[A] Performance has an RPE sub-tab; Analytics keeps its chart');
   await page.goto(`${APP}/#analytics`); await page.waitForTimeout(2500);
-  const perf = page.getByRole('tablist', { name: 'Performance' });
-  check('RPE tab present', await perf.getByRole('tab', { name: /^RPE$/ }).count() === 1);
+  const perf = page.locator('aside nav');
+  check('RPE tab present', await perf.getByRole('link', { name: /^RPE$/ }).count() === 1);
   check('Analytics still shows RPE content', /RPE|LOAD/i.test(await page.locator('main').innerText()));
-  await perf.getByRole('tab', { name: /^RPE$/ }).click(); await page.waitForTimeout(1200);
+  await perf.getByRole('link', { name: /^RPE$/ }).click(); await page.waitForTimeout(1200);
   const body = await page.locator('body').innerText();
   check('RPE screen heading', /SESSION RPE/.test(body));
   check('page title', /RPE · Performance/.test(await page.title()), await page.title());
