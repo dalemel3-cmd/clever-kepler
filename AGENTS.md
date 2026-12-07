@@ -139,6 +139,26 @@ npm run lint         # oxlint; a few existing warnings, no errors
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
    rewrite `main`.
 
+### Keeping usage down (owner, 2026-12-07)
+
+The owner shares one weekly usage allowance across several projects. Spend it on building,
+not on re-checking:
+
+- **One independent review per release, and only when the change is risky**: saving or sync
+  logic, athlete data, offline, auth/RLS, or a large new screen. Small visual fixes,
+  wording, docs and test-only changes get the area's tests plus one full suite run, no
+  review. Review findings are fixed and re-tested, not sent back for another review.
+- **Batch releases**: aim for one or two a week. Several small asks can ride in one release
+  (one version bump, one suite run, one review if needed).
+- **Run the full suite once per release**, after the last change. While working, run only
+  the area's tests. Don't rebuild `dist/` while a suite is running.
+- **Screenshots and PDFs only where layout is the point** of the change, and look once.
+- **Mockups:** one round when the owner already knows what they want; skip the canvas when
+  the owner says "build it straight".
+- **Routine checks run in fresh sessions on smaller models** (docs/OPS.md), never inside a
+  long working conversation. Start a new session per project; this file and
+  docs/HANDOFF.md carry the context.
+
 ## 6. Code map
 
 - `src/App.jsx` (~3,100 lines): auth gate, the main data pipeline and routing.

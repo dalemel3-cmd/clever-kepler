@@ -18,9 +18,16 @@ binding on all of them.
 
 | When | What | Who runs it |
 |---|---|---|
-| Daily, ~14:10 UTC | **Error check**: new `app_errors` rows only. Messages the owner only when there is something new | Scheduled task (Claude Code) |
-| Weekly, Sunday evening (Central) | **Health review**: `hpd-reliability` + `hpd-performance` + `hpd-qa` on `main`, `hpd-reviewer` on the week's commits. One combined report to the owner | Scheduled task (Claude Code) |
-| Every release | **Pre-release review**: `hpd-reviewer` on the diff before the preview link goes to the owner; the area's tests (AGENTS.md §4) | Whoever made the change |
+| Daily, 08:13 Central | **Error check** (light): `app_errors` from the last 26 hours, one line when there are none. Fresh session, small model, read-only | Scheduled task "HPD App - daily error check (light)" |
+| Weekly, Sunday 19:23 Central | **Health review** (light): production queries (errors, last night's backup, last weigh-in, new advisor items) and the full test suite, done directly, no sub-agents. Speed (bundle size + `stress.js`) only on the first Sunday of the month. No weekly code review: releases get one before they ship | Scheduled task "HPD App - weekly health review (light)" |
+| Every risky release | **Pre-release review**: `hpd-reviewer` on the diff, once, before the preview link goes to the owner (saving/sync, athlete data, offline, auth/RLS, large new screens; see AGENTS.md §5 "Keeping usage down"). Every release: the area's tests and one full suite run | Whoever made the change |
+
+Until 2026-12-07 the daily and weekly checks ran inside one long working conversation and
+the weekly one started four sub-agents; that used a large share of the owner's weekly
+allowance. The light versions start a fresh session each time on a smaller model. They need
+the Supabase connector attached to the scheduled task (claude.ai, scheduled tasks screen);
+without it they report that the tool is missing. The four agent briefs below stay for a
+deeper check when something looks wrong.
 
 ## Rules for every agent run
 
