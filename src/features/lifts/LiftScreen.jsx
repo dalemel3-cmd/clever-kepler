@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check } from 'lucide-react';
+import { ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Play, Pause, RotateCcw, UserPlus, Timer } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import { getCentralDateString, hasWeight, isPostPracticeLog, isRpeLog, initialsFor } from '../../utils/athleteData';
 import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
@@ -12,6 +12,8 @@ import LiftTeamEntryPanel from './LiftTeamEntryPanel';
 import WorkoutPanel from './WorkoutPanel';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
 import { workoutChoices, readSession } from '../programs/workoutSession';
+import { DEFAULT_REST_SEC, REST_PRESETS, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
+import './shilohRack.css';
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
 export { estimate1RM };
 
@@ -238,8 +240,48 @@ export default function LiftScreen({
   // adding". Remembered on the tablet, so a rack iPad stays in that mode.
   const [multiSelect, setMultiSelect] = React.useState(() => { try { return localStorage.getItem('hpd_lift_multi_select') === '1'; } catch { return false; } });
   const toggleMultiSelect = () => setMultiSelect(v => { try { localStorage.setItem('hpd_lift_multi_select', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
+  const [restTimers, setRestTimers] = React.useState({});
+  const [restNow, setRestNow] = React.useState(Date.now());
+  const hasRunningRest = Object.values(restTimers).some(t => t?.running && t.endsAt > restNow);
+  React.useEffect(() => {
+    if (!hasRunningRest) return undefined;
+    const id = setInterval(() => setRestNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [hasRunningRest]);
+
+  const triggerRestFor = React.useCallback((athleteId) => {
+    if (!athleteId) return;
+    const now = Date.now();
+    setRestNow(now);
+    setRestTimers(prev => {
+      const dur = prev[athleteId]?.durationSec || DEFAULT_REST_SEC;
+      return { ...prev, [athleteId]: startRestTimer(dur, now) };
+    });
+  }, []);
+  const toggleRestFor = (athleteId) => {
+    if (!athleteId) return;
+    const now = Date.now();
+    setRestNow(now);
+    setRestTimers(prev => {
+      const cur = prev[athleteId] || makeRestTimer(DEFAULT_REST_SEC);
+      const rem = remainingRestSec(cur, now);
+      return { ...prev, [athleteId]: cur.running && rem > 0 ? pauseRestTimer(cur, now) : resumeRestTimer(cur, now) };
+    });
+  };
+  const resetRestFor = (athleteId) => {
+    if (!athleteId) return;
+    setRestTimers(prev => ({ ...prev, [athleteId]: resetRestTimer(prev[athleteId]) }));
+  };
+  const presetRestFor = (athleteId, sec) => {
+    if (!athleteId) return;
+    const now = Date.now();
+    setRestNow(now);
+    setRestTimers(prev => ({ ...prev, [athleteId]: setRestPreset(prev[athleteId], sec, now, false) }));
+  };
+
   const removeFromRack = (id) => {
     setRackAthleteIds(prev => prev.filter(x => x !== id));
+    setRestTimers(prev => { if (!prev[id]) return prev; const next = { ...prev }; delete next[id]; return next; });
     if (entryAthleteId === id) closeEntry();
   };
   // An empty rack with the grid still hidden left the whole screen blank - nothing
@@ -368,6 +410,7 @@ export default function LiftScreen({
       reps: r,
     });
     setSaving(false);
+    if (res.ok && isKioskMode) triggerRestFor(selectedAthlete.id);
     setSuccessMsg(!res.ok
       ? `That set wasn't saved (the server refused it). Check the numbers and try again.`
       : res.queued
@@ -458,12 +501,12 @@ export default function LiftScreen({
               <ChevronLeft size={14} /> BACK
             </div>
           )}
-          <h3 className="font-display text-2xl font-bold text-on-surface uppercase m-0">{selectedAthlete.name}</h3>
-          <div className="font-label-sm text-label-sm text-on-surface-variant mt-1 uppercase">{selectedAthlete.sport || 'General'}</div>
+          <h3 className={isKioskMode ? 'sr-display text-2xl font-bold text-[var(--sr-navy-900)] uppercase m-0 leading-tight' : 'font-display text-2xl font-bold text-on-surface uppercase m-0'}>{selectedAthlete.name}</h3>
+          <div className={isKioskMode ? 'text-xs font-semibold tracking-wider text-[var(--sr-neutral-500)] mt-0.5 uppercase' : 'font-label-sm text-label-sm text-on-surface-variant mt-1 uppercase'}>{selectedAthlete.sport || 'General'}</div>
         </div>
         {isKioskMode ? (
-          <button onClick={closeEntry} className="flex items-center gap-1.5 px-space-sm py-1.5 rounded-lg bg-surface-container-highest hover:bg-surface-container-high text-on-surface font-label-md text-label-md uppercase font-bold transition-colors">
-            <Check size={16} /> Done
+          <button onClick={closeEntry} className="sr-btn sr-btn-outline min-h-[44px] px-3.5 text-xs uppercase tracking-wider font-bold">
+            <Check size={15} /> Done
           </button>
         ) : (
           <button onClick={closeEntry} className="bg-transparent border-none text-on-surface-variant hover:text-on-surface cursor-pointer">
@@ -485,11 +528,12 @@ export default function LiftScreen({
           today={workoutDay}
           onFreeLog={() => setShowFreeLog(true)}
           onChange={() => setWorkoutTick(t => t + 1)}
+          onSetLogged={triggerRestFor}
         />
       ) : (
-        <>
+        <div className={isKioskMode ? 'sr-freelog flex flex-col gap-4' : 'contents'}>
       {athleteWorkouts.length > 0 && (
-        <button type="button" data-testid="wo-back" onClick={() => setShowFreeLog(false)} className="self-start min-h-[44px] flex items-center gap-1 px-space-sm rounded-lg bg-surface-container-highest text-on-surface font-label-md uppercase font-bold">
+        <button type="button" data-testid="wo-back" onClick={() => setShowFreeLog(false)} className={isKioskMode ? 'sr-btn sr-btn-subtle self-start min-h-[44px] px-4 text-xs uppercase tracking-wider font-bold' : 'self-start min-h-[44px] flex items-center gap-1 px-space-sm rounded-lg bg-surface-container-highest text-on-surface font-label-md uppercase font-bold'}>
           <ChevronLeft size={16} /> Back to my workout
         </button>
       )}
@@ -703,24 +747,210 @@ export default function LiftScreen({
           </div>
         </div>
       )}
-        </>
+        </div>
       )}
     </>
   );
 
+  const activeRestTimer = selectedAthlete ? (restTimers[selectedAthlete.id] || makeRestTimer(DEFAULT_REST_SEC)) : null;
+  const activeRestRem = activeRestTimer ? remainingRestSec(activeRestTimer, restNow) : 0;
+  const activeRestPct = activeRestTimer && activeRestTimer.durationSec > 0 ? Math.min(100, Math.max(0, (activeRestRem / activeRestTimer.durationSec) * 100)) : 0;
+  const activeRestDone = !!activeRestTimer && activeRestTimer.running && activeRestRem === 0;
+
   return (
-    <div className="flex flex-col w-full h-full overflow-y-auto pb-space-xl">
+    <div className={isKioskMode ? 'shiloh-rack flex flex-col w-full min-h-full pb-10' : 'flex flex-col w-full h-full overflow-y-auto pb-space-xl'}>
       {isKioskMode ? (
-        /* Compact kiosk header: an athlete walking up to the rack needs "tap your
-           name," not the coach's admin toolbar (leaderboard, CSV export, view
-           toggles) or the descriptive copy meant for a coach reading a dashboard. */
-        <div className="flex flex-col gap-1 pt-space-md pb-space-sm">
-          <h1 className="font-headline-xl text-headline-xl tracking-tight text-on-surface uppercase">
-            LIFT TRACKER
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            {teamHasWorkoutToday ? "Find your name below to open today's workout and log your sets." : 'Find your name below, then tap it to log your set.'}
-          </p>
+        /* Shiloh Athletics Rack Kiosk Top Bar: Athlete Circles + Per-Athlete Rest Timer */
+        <div className="flex flex-col gap-3 pt-3 pb-2">
+          {rackAthleteIds.length === 0 ? (
+            <div className="flex flex-col gap-1 py-1">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--sr-gold-700)]">Shiloh Athletics · Rack Station</span>
+              <h1 className="sr-display text-3xl font-bold tracking-wide text-[var(--sr-navy-900)] uppercase m-0 leading-tight">
+                LIFT TRACKER
+              </h1>
+              <p className="text-sm text-[var(--sr-neutral-700)] m-0">
+                {teamHasWorkoutToday ? "Find your name below to open today's workout and log your sets." : 'Find your name below, then tap it to log your set.'}
+              </p>
+            </div>
+          ) : (
+            <div className="sr-card px-4 py-3 flex flex-col gap-3">
+              {/* Top Circle Athlete Switcher */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 overflow-x-auto pt-1.5 pb-1 flex-1 min-w-0">
+                  {rackAthleteIds.map(id => {
+                    const athlete = athletes.find(a => a.id === id);
+                    if (!athlete) return null;
+                    const isSel = entryAthleteId === id;
+                    const p = readSession(id, workoutDay)?.progress;
+                    const t = restTimers[id];
+                    const rem = t ? remainingRestSec(t, restNow) : null;
+                    const resting = !!t?.running && rem > 0;
+                    const restReady = !!t?.running && rem === 0;
+                    return (
+                      <div key={id} className="relative flex flex-col items-center shrink-0 w-[86px]">
+                        <button
+                          type="button"
+                          onClick={() => openEntry(id)}
+                          className="flex flex-col items-center gap-1.5 group cursor-pointer bg-transparent border-0 p-0 w-full focus:outline-none"
+                        >
+                          <div
+                            style={{ borderRadius: '9999px' }}
+                            className={`w-14 h-14 sr-display text-xl font-bold flex items-center justify-center transition-all ${
+                              isSel
+                                ? 'bg-[var(--sr-navy-900)] text-white ring-[3px] ring-[var(--sr-gold-500)] ring-offset-2 ring-offset-white shadow-[var(--sr-shadow-sm)]'
+                                : 'bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)] group-hover:bg-[var(--sr-navy-900)] group-hover:text-white'
+                            }`}
+                          >
+                            {initialsOf(athlete.name).slice(0, 2)}
+                          </div>
+                          <span
+                            className={`text-xs font-bold text-center leading-tight line-clamp-2 ${
+                              isSel ? 'text-[var(--sr-navy-900)]' : 'text-[var(--sr-neutral-500)] group-hover:text-[var(--sr-navy-900)]'
+                            }`}
+                          >
+                            {athlete.name}
+                          </span>
+                          {p && (
+                            <span data-testid="rack-progress" className="text-[11px] font-semibold text-[var(--sr-neutral-500)] leading-none">
+                              {p.done}/{p.total} sets
+                            </span>
+                          )}
+                          {resting && (
+                            <span data-testid="rack-rest-badge" className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[10px] font-bold leading-none">
+                              {formatRestSec(rem)}
+                            </span>
+                          )}
+                          {restReady && (
+                            <span data-testid="rack-rest-badge" className="px-2 py-0.5 rounded-full bg-[var(--sr-success-bg)] text-[var(--sr-success)] text-[10px] font-bold uppercase leading-none">
+                              Ready
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); removeFromRack(id); }}
+                          aria-label={`Remove ${athlete.name} from your rack`}
+                          className="absolute -top-1 right-1 w-6 h-6 rounded-full bg-[var(--sr-neutral-100)] hover:bg-[var(--sr-danger-bg)] text-[var(--sr-neutral-700)] hover:text-[var(--sr-danger)] border border-[var(--sr-neutral-300)] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* + Add Athlete Circle Button */}
+                <button
+                  type="button"
+                  onClick={() => setShowFindAthlete(v => !v)}
+                  aria-label={showFindAthlete ? 'Hide Roster' : 'Add Another Athlete'}
+                  className="flex flex-col items-center gap-1.5 shrink-0 w-[76px] pt-1.5 bg-transparent border-0 p-0 cursor-pointer group"
+                >
+                  <div style={{ borderRadius: '9999px' }} className="w-14 h-14 border-2 border-dashed border-[var(--sr-neutral-300)] group-hover:border-[var(--sr-navy-900)] bg-[var(--sr-neutral-50)] group-hover:bg-[var(--sr-navy-50)] text-[var(--sr-navy-900)] flex items-center justify-center transition-colors">
+                    {showFindAthlete ? <X size={20} /> : <UserPlus size={20} />}
+                  </div>
+                  <span className="text-xs font-bold text-[var(--sr-navy-900)] text-center leading-tight">
+                    {showFindAthlete ? 'Hide Roster' : 'Add Athlete'}
+                  </span>
+                </button>
+              </div>
+
+              {!entryAthleteId && (
+                <div data-testid="rack-hint" className="text-xs font-semibold text-[var(--sr-neutral-700)] bg-[var(--sr-navy-50)] border border-[var(--sr-navy-100)] rounded-lg px-3 py-2 text-center">
+                  {todaysPrograms.length ? 'Tap your name to open your workout.' : 'Tap your name to log your set.'}
+                </div>
+              )}
+
+              {/* Per-Athlete Rest Timer Strip (right under the circles) */}
+              {selectedAthlete && activeRestTimer && (
+                <div
+                  data-testid="rest-timer-bar"
+                  className="pt-2.5 border-t border-[var(--sr-neutral-200)] flex flex-col gap-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                        activeRestDone
+                          ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)]'
+                          : activeRestTimer.running
+                            ? 'bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)]'
+                            : 'bg-[var(--sr-navy-50)] text-[var(--sr-navy-900)]'
+                      }`}>
+                        <Timer size={18} />
+                      </span>
+                      <div className="flex flex-col">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] leading-none">
+                          {selectedAthlete.name} · Rest Timer
+                        </span>
+                        <div className="flex items-baseline gap-2 mt-0.5">
+                          <span
+                            data-testid="rest-timer-value"
+                            className={`sr-display text-2xl font-bold leading-none ${
+                              activeRestDone ? 'text-[var(--sr-success)]' : 'text-[var(--sr-navy-900)]'
+                            }`}
+                          >
+                            {formatRestSec(activeRestRem)}
+                          </span>
+                          {activeRestDone && (
+                            <span className="text-xs font-bold uppercase tracking-wider text-[var(--sr-success)]">Ready for next set</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {REST_PRESETS.map(sec => (
+                        <button
+                          key={sec}
+                          type="button"
+                          data-testid={`rest-preset-${sec}`}
+                          aria-pressed={activeRestTimer.durationSec === sec}
+                          onClick={() => presetRestFor(selectedAthlete.id, sec)}
+                          className={`sr-btn min-h-[44px] min-w-[48px] px-2.5 text-xs font-bold ${
+                            activeRestTimer.durationSec === sec
+                              ? 'bg-[var(--sr-navy-900)] text-white border border-[var(--sr-navy-900)]'
+                              : 'sr-btn-outline'
+                          }`}
+                        >
+                          {formatRestSec(sec)}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        data-testid="rest-toggle"
+                        aria-label={activeRestTimer.running && activeRestRem > 0 ? 'Pause rest timer' : 'Start rest timer'}
+                        onClick={() => toggleRestFor(selectedAthlete.id)}
+                        className="sr-btn sr-btn-accent min-h-[44px] min-w-[44px] px-3 text-xs uppercase font-bold"
+                      >
+                        {activeRestTimer.running && activeRestRem > 0 ? <Pause size={15} /> : <Play size={15} />}
+                        <span>{activeRestTimer.running && activeRestRem > 0 ? 'Pause' : 'Start'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="rest-reset"
+                        aria-label="Reset rest timer"
+                        onClick={() => resetRestFor(selectedAthlete.id)}
+                        className="sr-btn sr-btn-subtle w-11 h-11 shrink-0"
+                      >
+                        <RotateCcw size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Subtle Shiloh progress rail */}
+                  <div className="w-full h-1.5 rounded-full bg-[var(--sr-neutral-100)] overflow-hidden">
+                    <div
+                      className="h-full transition-[width] duration-300"
+                      style={{
+                        width: `${activeRestPct}%`,
+                        background: activeRestDone ? 'var(--sr-success)' : activeRestTimer.running ? 'var(--sr-gold-500)' : 'var(--sr-navy-900)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <>
@@ -782,69 +1012,19 @@ export default function LiftScreen({
       {(isKioskMode || view === 'log') && (
         <>
           {isKioskMode && selectedAthlete && (
-            <div className="sticky top-0 z-20 mt-space-md p-space-md rounded-xl bg-surface-container-low border border-primary/40 shadow-lg flex flex-col gap-space-md">
+            <div className="sticky top-0 z-10 mt-2 p-4 sm:p-5 sr-card flex flex-col gap-4">
               {entryPanelInner}
-            </div>
-          )}
-
-          {isKioskMode && rackAthleteIds.length > 0 && (
-            <div className="flex flex-col gap-space-sm mt-space-md">
-              <div className="flex items-center justify-between">
-                <span className="flex flex-col">
-                  <span className="font-headline-md text-headline-md uppercase tracking-wider text-on-surface">YOUR RACK</span>
-                  {!entryAthleteId && <span data-testid="rack-hint" className="font-label-sm text-label-sm text-on-surface-variant">{todaysPrograms.length ? 'Tap your name to open your workout.' : 'Tap your name to log your set.'}</span>}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowFindAthlete(v => !v)}
-                  className="flex items-center gap-1.5 px-space-sm py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md uppercase transition-colors"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-base">{showFindAthlete ? 'close' : 'person_add'}</span>
-                  <span>{showFindAthlete ? 'Hide Roster' : 'Add Another Athlete'}</span>
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-space-sm">
-                {rackAthleteIds.map(id => {
-                  const athlete = athletes.find(a => a.id === id);
-                  if (!athlete) return null;
-                  return (
-                    <div key={id} className="relative">
-                      <button
-                        type="button"
-                        onClick={() => openEntry(id)}
-                        className={`flex items-center gap-2 pl-2 pr-8 py-2 rounded-xl transition-colors ${entryAthleteId === id ? 'bg-primary-container border-2 border-primary' : 'bg-surface-container hover:bg-surface-container-high border border-transparent'}`}
-                      >
-                        <div className="w-8 h-8 rounded-full bg-surface-container-highest text-primary font-headline-md text-headline-md flex items-center justify-center shrink-0">
-                          {initialsOf(athlete.name).slice(0, 2)}
-                        </div>
-                        <span className="flex flex-col items-start">
-                          <span className="font-headline-md text-headline-md text-on-surface uppercase whitespace-nowrap">{athlete.name}</span>
-                          {(() => { const p = readSession(id, workoutDay)?.progress; return p ? <span data-testid="rack-progress" className="font-label-sm text-label-sm text-on-surface-variant">{p.done}/{p.total} sets</span> : null; })()}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); removeFromRack(id); }}
-                        aria-label={`Remove ${athlete.name} from your rack`}
-                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-surface-container-highest hover:bg-error-container text-on-surface-variant hover:text-error flex items-center justify-center"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
           )}
 
           {gridVisible && (
             <>
               {/* Search and Live Sport Chips */}
-              <div className="flex flex-col gap-space-sm mt-space-md p-space-md bg-surface-container-low rounded-xl sticky top-0 z-10">
+              <div className={isKioskMode ? 'sr-card flex flex-col gap-3 mt-3 p-4' : 'flex flex-col gap-space-sm mt-space-md p-space-md bg-surface-container-low rounded-xl sticky top-0 z-10'}>
                 <div className="relative w-full">
-                  <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl">search</span>
+                  <span aria-hidden="true" className={`material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-xl ${isKioskMode ? 'text-[var(--sr-neutral-500)]' : 'text-on-surface-variant'}`}>search</span>
                   <input
-                    className="w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-10 pr-24 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-outline"
+                    className={isKioskMode ? 'sr-input w-full pl-10 pr-24 py-2.5 text-sm font-medium' : 'w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-10 pr-24 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-outline'}
                     placeholder="Search athlete by name..."
                     type="text"
                     value={search}
@@ -852,20 +1032,22 @@ export default function LiftScreen({
                   />
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
                     {search ? (
-                      <button onClick={() => setSearch('')} className="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm uppercase">Clear</button>
+                      <button onClick={() => setSearch('')} className={isKioskMode ? 'px-2 py-1 rounded bg-[var(--sr-neutral-100)] text-[var(--sr-navy-900)] text-xs font-bold uppercase' : 'px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm uppercase'}>Clear</button>
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">Esc to clear</span>
+                      <span className={isKioskMode ? 'px-2 py-1 rounded bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-500)] text-[11px] font-semibold' : 'px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm'}>Esc to clear</span>
                     )}
                   </div>
                 </div>
 
                 <div ref={rosterSportDrag.ref} {...rosterSportDrag.dragHandlers} className="flex items-center gap-space-xs overflow-x-auto pb-1 scrollbar-none cursor-grab active:cursor-grabbing select-none">
-                  <span className="text-[14px] text-on-surface-variant whitespace-nowrap mr-1">Teams:</span>
+                  <span className={isKioskMode ? 'text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] whitespace-nowrap mr-1' : 'text-[14px] text-on-surface-variant whitespace-nowrap mr-1'}>Teams:</span>
                   {['ALL', ...sports].map(sport => (
                     <button
                       key={sport}
                       onClick={() => setSportFilter(sport)}
-                      className={`sport-pill px-space-sm py-1 rounded font-label-md text-label-md whitespace-nowrap ${sportFilter === sport ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors'}`}
+                      className={isKioskMode
+                        ? `sport-pill px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
+                        : `sport-pill px-space-sm py-1 rounded font-label-md text-label-md whitespace-nowrap ${sportFilter === sport ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors'}`}
                     >
                       {sport === 'ALL' ? 'All' : sport}
                     </button>
@@ -873,29 +1055,29 @@ export default function LiftScreen({
                 </div>
                 <DragScrollBar drag={rosterSportDrag} className="mt-1" />
                 {isKioskMode && (
-                  <div className="flex flex-wrap items-center gap-space-sm">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1 border-t border-[var(--sr-neutral-100)]">
                     <button
                       type="button"
                       data-testid="lk-multi-toggle"
                       role="switch"
                       aria-checked={multiSelect}
                       onClick={toggleMultiSelect}
-                      className={`min-h-[44px] flex items-center gap-2 px-space-sm rounded-lg font-label-md text-label-md uppercase font-bold transition-colors ${multiSelect ? 'bg-primary-container text-on-primary-container border-2 border-primary' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high border border-transparent'}`}
+                      className={`sr-btn min-h-[44px] px-3.5 text-xs uppercase tracking-wider font-bold ${multiSelect ? 'bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)] border-2 border-[var(--sr-navy-900)]' : 'sr-btn-outline'}`}
                     >
-                      <span aria-hidden="true" className={`w-9 h-5 rounded-full relative transition-colors ${multiSelect ? 'bg-primary' : 'bg-surface-container-highest'}`}>
-                        <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-on-surface transition-all ${multiSelect ? 'left-[18px]' : 'left-0.5'}`} />
+                      <span aria-hidden="true" className={`w-9 h-5 rounded-full relative transition-colors ${multiSelect ? 'bg-[var(--sr-navy-900)]' : 'bg-[var(--sr-neutral-300)]'}`}>
+                        <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${multiSelect ? 'left-[18px]' : 'left-0.5'}`} />
                       </span>
                       Select multiple
                     </button>
                     {multiSelect && (
-                      <span className="font-label-sm text-label-sm text-on-surface-variant">Tap each name for this rack.</span>
+                      <span className="text-xs font-medium text-[var(--sr-neutral-500)]">Tap each name for this rack.</span>
                     )}
                     {multiSelect && rackAthleteIds.length > 0 && (
                       <button
                         type="button"
                         data-testid="lk-done-adding"
                         onClick={doneAdding}
-                        className="ml-auto min-h-[44px] flex items-center gap-1.5 px-space-md rounded-lg bg-primary hover:bg-primary-fixed text-on-primary font-label-md text-label-md uppercase font-bold"
+                        className="sr-btn sr-btn-primary ml-auto min-h-[44px] px-4 text-xs uppercase tracking-wider font-bold"
                       >
                         <Check size={16} /> Done adding ({rackAthleteIds.length})
                       </button>
@@ -908,7 +1090,7 @@ export default function LiftScreen({
 
           {gridVisible && (
           /* Full Roster Log Section */
-          <div className="flex flex-col gap-space-sm mt-space-xl">
+          <div className={isKioskMode ? 'flex flex-col gap-3 mt-4' : 'flex flex-col gap-space-sm mt-space-xl'}>
             {!isKioskMode && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
@@ -921,16 +1103,12 @@ export default function LiftScreen({
             )}
 
             {filteredAthletes.length === 0 ? (
-              <div className="bg-surface-container-low rounded-xl p-space-xl text-center text-on-surface-variant">
+              <div className={isKioskMode ? 'sr-card p-8 text-center text-[var(--sr-neutral-500)] text-sm font-medium' : 'bg-surface-container-low rounded-xl p-space-xl text-center text-on-surface-variant'}>
                 {search ? `No athletes match "${search}".` : 'No athletes in this group yet.'}
               </div>
             ) : isKioskMode ? (
-              /* Big tap-target tile picker - an athlete walking up finds their own
-                 name by scanning tiles, not scrolling a dense admin table meant for
-                 a coach reading bodyweight/status/last-set columns at a desk.
-                 Tapping a tile opens the exact same lift-entry modal as the coach's
-                 own "LOG SET" action - only the way you get there differs. */
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-space-sm">
+              /* Shiloh Athletics tap-target tile picker */
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
                 {pagedAthletes.map((a) => {
                   const lastLog = lastLiftByAthlete.get(a.id);
                   const inRack = rackAthleteIds.includes(a.id);
@@ -941,18 +1119,24 @@ export default function LiftScreen({
                       data-testid="lk-tile"
                       aria-pressed={inRack}
                       onClick={() => (multiSelect ? toggleInRack(a.id) : openEntry(a.id))}
-                      className={`relative flex flex-col items-center justify-center gap-2 p-space-md rounded-xl active:scale-[0.97] transition-all shadow-sm text-center ${inRack ? 'bg-primary-container border-2 border-primary' : 'bg-surface-container hover:bg-primary-container border-2 border-transparent'}`}
+                      className={`sr-btn relative flex flex-col items-center justify-center gap-2 p-4 rounded-xl text-center ${
+                        inRack
+                          ? 'bg-[var(--sr-navy-50)] border-2 border-[var(--sr-navy-900)] shadow-[var(--sr-shadow-sm)]'
+                          : 'bg-white hover:bg-[var(--sr-navy-50)] border border-[var(--sr-neutral-200)] shadow-[var(--sr-shadow-xs)]'
+                      }`}
                     >
                       {inRack && (
-                        <span aria-hidden="true" className="absolute top-2 right-2 w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center"><Check size={14} /></span>
+                        <span aria-hidden="true" className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[var(--sr-navy-900)] text-white flex items-center justify-center"><Check size={14} /></span>
                       )}
-                      <div className="w-14 h-14 rounded-full bg-surface-container-highest text-primary font-headline-lg text-headline-lg flex items-center justify-center">
+                      <div style={{ borderRadius: '9999px' }} className={`w-14 h-14 sr-display text-xl font-bold flex items-center justify-center ${
+                        inRack ? 'bg-[var(--sr-navy-900)] text-white ring-2 ring-[var(--sr-gold-500)]' : 'bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)]'
+                      }`}>
                         {initialsOf(a.name).slice(0, 2)}
                       </div>
-                      <span className="font-headline-md text-headline-md text-on-surface uppercase leading-tight">{a.name}</span>
-                      <span className="font-label-sm text-label-sm text-on-surface-variant uppercase">{a.sport || 'General'}</span>
+                      <span className="sr-display text-base font-bold text-[var(--sr-navy-900)] uppercase leading-tight">{a.name}</span>
+                      <span className="text-[11px] font-semibold text-[var(--sr-neutral-500)] uppercase tracking-wider">{a.sport || 'General'}</span>
                       {lastLog && (
-                        <span className="font-label-sm text-label-sm text-outline">Last: {lastLog.lift_type} {lastLog.weight_lbs}×{lastLog.reps}</span>
+                        <span className="text-[11px] text-[var(--sr-neutral-500)]">Last: {lastLog.lift_type} {lastLog.weight_lbs}×{lastLog.reps}</span>
                       )}
                     </button>
                   );

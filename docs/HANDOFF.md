@@ -5279,7 +5279,16 @@ mockup round, behaviour unchanged.
 - Tests: updated `analytics`, `gps`, `power-deep-dive`, `nav-cleanup`, `print-leaderboard`,
   `speed-trend` for the new wording. No new file (restyling only).
 
-## 181. Next up
+## 181. Rack Kiosk Shiloh Athletics redesign + per-athlete rest timers (v5.23.0)
+
+Owner, 12/7: asked to redesign the rack iPad view (Lift Kiosk Mode) to match a Perch-style workout flow—athletes in circle view at the top, independent per-athlete rest timer underneath, collapsible exercise dropdowns, clean sets/reps with an active-set dock, Free Log kept, no live bar speed—styled with the Shiloh Athletics Design System (Navy `#061c41`, Gold `#b89c5b`, White `#ffffff`, cool near-navy neutrals, Oswald display + Manrope body), without affecting any Coach AMS screens.
+
+- **Scoped theme (`src/features/lifts/shilohRack.css`):** all Shiloh Athletics tokens and component classes live strictly under `.shiloh-rack`. `App.jsx` switches `<main>` to the light canvas and `AppHeader.jsx` switches the top bar to Shiloh Navy only when `isKioskMode && screen === 'lifts'`. Coach AMS screens and modals are untouched.
+- **Top circle athlete switcher + per-athlete rest timer (`src/features/lifts/LiftScreen.jsx`, `src/features/lifts/restTimer.js`):** rack athletes appear as circular avatars with Navy/Gold active styling, set progress, remove (`×`), and live rest badges. Each athlete has an independent rest timer (`DEFAULT_REST_SEC = 120`, presets `1:00`, `1:30`, `2:00`, `3:00`, Start/Pause, Reset) that auto-starts when they log a set or check off work and keeps counting in the background when another athlete switches in.
+- **Collapsible workout + bottom active-set dock (`src/features/lifts/WorkoutPanel.jsx`):** sticky header with Day dropdown (`wo-change`), elapsed timer (`wo-timer`), progress (`wo-progress`), and `Finish Workout` (`wo-finish`). Warm-Up, every exercise block, and Finisher collapse/expand cleanly. Unlogged sets show as compact tappable rows with one active set highlighted; the sticky bottom dock (`wo-dock`) controls Weight, Reps, `Log Set` (`wo-log`), `Next/Skip` (`wo-next`), and `Log a lift not on the plan` (`wo-free-log`). All sync, offline queue, PR detection, day-lock, and RPE finish logic is unchanged.
+- **Tests:** added `tests/rest-timer.js` (8/8); updated `tests/workout-tablet.js` (50/50); verified `tests/lift-kiosk-multi.js` (13/13), `tests/lift-tracker-redesign.js` (24/24), and `tests/workout-timer.js` (8/8).
+
+## 182. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
