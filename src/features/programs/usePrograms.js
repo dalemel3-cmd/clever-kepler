@@ -24,6 +24,20 @@ const byUpdated = (a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at 
 let memList = null;
 let memMode = 'loading';
 const memFull = new Map();
+// Bumped on every change to the list (save, archive, delete, import), so a screen that
+// keeps its own copy of the programs - the Calendar's Month view - knows to reload.
+let version = 0;
+export const programsVersion = () => version;
+
+// Every program with its days, without mounting the hook (which also fetches the list).
+// For the Calendar's Month view (v5.18.1). Same brake as loadAll.
+export async function loadAllPrograms() {
+  if (memMode === 'local') return { ok: true, rows: readFallback() };
+  if (!allowFetch('programs:all', { max: 6, windowMs: 60000 })) return { ok: false, error: new Error('Too many reloads') };
+  const { data, error } = await supabase.from('programs').select('id,name,week_label,phase,sport,days,archived_at,updated_at');
+  if (error) return isMissingTable(error) ? { ok: true, rows: readFallback() } : { ok: false, error };
+  return { ok: true, rows: data || [] };
+}
 
 export function usePrograms() {
   const [list, setList] = useState(() => memList || []);
@@ -33,6 +47,8 @@ export function usePrograms() {
   const updateList = useCallback((updater) => {
     setList(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
+      // Only a real change counts (a reload that returns the same list doesn't).
+      if (next !== prev && JSON.stringify(next) !== JSON.stringify(prev)) version++;
       memList = next;
       return next;
     });

@@ -5143,7 +5143,45 @@ Owner, 12/6: "Make sure you can scroll on the yearly calendar view. also start m
 - Tests: new `calendar-month` (21); `calendar-year` 49 (scroll controls, Month -> Year,
   game day saved in its own row).
 
-## 176. Next up
+## 176. Calendar fixes: spaces, print and speed (v5.18.1)
+
+Weekly review 12/7 (code and performance reviews); owner: "fix the calendar spaces and
+print", then "do the calendar speed fixes too".
+
+- **Spaces:** every keystroke runs the plan through `applyOps` -> `cleanPlan` -> `cleanWeek`,
+  which trimmed text, so the space typed between words vanished before the next letter
+  ("vs Eagles" saved as "vsEagles"). `game` and `note` are no longer trimmed there; the week
+  panel trims them when the box loses focus. Names already saved without spaces have to be
+  retyped.
+- **Print:** both views called `window.print()` on the live page, which printed the sidebar,
+  header and dark background (the sidebar has no `.sidebar` class). New
+  `CalendarPrint.jsx`: `YearPrint` and `MonthPrint` open a print sheet in a portal like the
+  other printables (body class `cal-printing` hides `#root`, `@page` letter landscape only
+  while open, Escape / Close). Year prints 26 weeks a page with the labels repeated and the
+  key; Month prints one page with the week column and the key.
+- **Speed (weekly review, owner: "do the calendar speed fixes too"):**
+  - The Year chart's rows are `Row` components memoised on a signature of their own data;
+    the selected week is one injected style rule on `[data-c]`, not a class on every cell.
+    A click redraws one row (was all ~1,100 buttons, ~190 ms on the iPad profile).
+  - Actual load no longer widens the shared report window (which pulled every team's
+    check-ins for up to 730 days). `calendarData.loadTeamRpe` fetches only the team's
+    session RPE rows for the plan's dates (paged, braked `calendar:rpe` 6/min, cached 5 min)
+    and merges them with what the app already has loaded.
+  - The Month view loads programs through `loadAllPrograms()` (no hook, so no list fetch,
+    and the Programs screen's `programs:list` brake stays free). Its 5-minute cache also
+    checks `programsVersion()`, bumped on every program save / archive / delete / import.
+- **Review fixes:** the Month sheet's week column shows at most 4 teams (+N more) on one line
+  each, so 12 teams still print on one page; game names are trimmed where they're read
+  (`planEventsOn`, labels, print), since the box saves as you type; the print sheet makes
+  `#root` inert and gives focus back on close; the RPE fetch pages through `fetchAllRows`
+  with id as tie-break (team RPE entries share a timestamp), the app's live rows win over
+  fetched ones, and it retries when the device comes back online; the selected-week rule is
+  screen-only; `programsVersion` only bumps when the list really changed.
+- Tests: `calendar-year` 61 (typing key by key, trim on blur, print sheet pages, #root hidden
+  when printing, team-only RPE request, one click mutates under 40 nodes), `calendar-month`
+  26 (print; Year <-> Month loads programs once and never the list).
+
+## 177. Next up
 
 **Calendar:** Week view (teams × days, leads into the week builder), from the CalWeek
 mockup.

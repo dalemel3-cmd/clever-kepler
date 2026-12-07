@@ -3193,7 +3193,7 @@ export default function App() {
             )}
 
             {screen === 'calendar' && settings.enableLiftTracker && (
-              <CalendarScreen athletes={athletes} reportData={reportDataWithHistory} ensureReportWindow={ensureReportWindow} settings={settings} sportsList={sportsList} showToast={showToast} />
+              <CalendarScreen athletes={athletes} reportData={reportDataWithHistory} settings={settings} sportsList={sportsList} showToast={showToast} />
             )}
 
             {screen === 'programs' && settings.enableLiftTracker && (

@@ -26,7 +26,7 @@ const weigh = [
   { id: uuid(103), athlete_id: uuid(9), athlete_name: 'Soccer Kid01', sport: 'Soccer', weight_lbs: 0, rpe: 9, session_minutes: 90, session_type: 'rpe', created_at: at(1, 1) }, // other team
 ];
 
-let server = null; const saves = []; let failNext = 0; let daysServer = null;
+let server = null; const saves = []; let failNext = 0; let daysServer = null; const rpeQueries = [];
 const browser = await chromium.launch(LAUNCH_OPTS);
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
 page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
@@ -54,6 +54,7 @@ await page.route(SUPA, async (route) => {
     return route.fulfill({ status: 200, headers: h, body: 'null' });
   }
   if (m !== 'GET') return route.fulfill({ status: 201, headers: h, body: '[]' });
+  if (url.includes('/rest/v1/weigh_ins') && /rpe=not\.is\.null/.test(url)) rpeQueries.push(decodeURIComponent(url));
   const rows = url.includes('/rest/v1/athletes') ? athletes : url.includes('/rest/v1/weigh_ins') ? weigh : [];
   return route.fulfill({ status: 200, headers: { ...h, 'content-range': `0-${rows.length}/${rows.length}` }, body: JSON.stringify(rows) });
 });
@@ -185,6 +186,49 @@ const b2 = await sx();
 await page.getByRole('button', { name: 'Later weeks ›' }).click(); await page.waitForTimeout(800);
 check('...and still scroll the chart', (await sx()) > b2, `${b2} -> ${await sx()}`);
 check('the game day picker kept Thursday', await page.getByTestId('cal-game-day').inputValue() === '3');
+
+console.log('\n[E4] Typing keeps spaces; Print shows only the plan, on white');
+await page.getByRole('button', { name: /^Week 8$/ }).click();
+await page.getByTestId('cal-game').fill('');
+await page.getByTestId('cal-game').pressSequentially('vs Eagles ', { delay: 40 });
+check('typing key by key keeps the space between words', await page.getByTestId('cal-game').inputValue() === 'vs Eagles ', JSON.stringify(await page.getByTestId('cal-game').inputValue()));
+await page.getByTestId('cal-load').click(); await page.waitForTimeout(1200);
+check('...and the trailing space is trimmed when you leave the box', server.plans.Football.weeks[7].game === 'vs Eagles', JSON.stringify(server.plans.Football.weeks[7].game));
+await page.getByTestId('cal-print-open').click(); await page.waitForTimeout(500);
+const pp = page.getByTestId('cal-print');
+check('Print opens a print sheet', await pp.count() === 1);
+check('a 52-week plan prints on 2 pages of 26 weeks', await pp.locator('.cal-page').count() === 2, String(await pp.locator('.cal-page').count()));
+check('the sheet shows the game name', /vs Eagles/.test(await pp.innerText()));
+await page.emulateMedia({ media: 'print' });
+check('when printing, the app behind it is hidden', await page.evaluate(() => getComputedStyle(document.getElementById('root')).display) === 'none');
+check('...and the paper is white with dark ink', await pp.locator('.cal-page').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(el).color === 'rgb(13, 27, 46)'));
+await page.emulateMedia({ media: 'screen' });
+await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+check('Escape closes it', await pp.count() === 0 && await page.evaluate(() => !document.body.classList.contains('cal-printing')));
+
+console.log('\n[E5] Speed: one team\'s RPE only; a click redraws one row');
+check('actual load asks only for this team\'s session RPE', rpeQueries.length >= 1 && rpeQueries.every(q => q.includes(athletes[0].id) && !q.includes(athletes[3].id) && /created_at=gte\./.test(q)), rpeQueries[0]?.slice(-300));
+const changed = await page.evaluate(async () => {
+  const grid = document.querySelector('.cal-grid');
+  let n = 0; const mo = new MutationObserver(recs => { n += recs.length; });
+  mo.observe(grid, { subtree: true, childList: true, attributes: true, characterData: true });
+  document.querySelector('[aria-label^="Week 20 Speed:"]').click();
+  await new Promise(r => setTimeout(r, 300));
+  mo.disconnect();
+  return n;
+});
+check('changing one cell touches a handful of nodes, not the whole chart', changed > 0 && changed < 40, String(changed));
+const selChanged = await page.evaluate(async () => {
+  const grid = document.querySelector('.cal-grid');
+  let n = 0; const mo = new MutationObserver(recs => { n += recs.length; });
+  mo.observe(grid, { subtree: true, childList: true, attributes: true, characterData: true });
+  document.querySelector('[aria-label^="Week 30 Agility:"]').click(); document.querySelector('[aria-label^="Week 31, "]').click();
+  await new Promise(r => setTimeout(r, 300));
+  mo.disconnect();
+  return n;
+});
+check('selecting another week doesn\'t redraw the chart', selChanged < 40, String(selChanged));
+check('the selected week is still highlighted', await page.locator('[aria-label^="Week 31 Speed:"]').evaluate(el => getComputedStyle(el).boxShadow.includes('184, 156, 91')));
 
 console.log('\n[F] Reload reads the shared plan; fits an iPad and a phone');
 await page.reload(); await page.waitForTimeout(2500);

@@ -1,8 +1,9 @@
 import React from 'react';
 import { getCentralDateString } from '../../utils/athleteData';
-import { usePrograms } from '../programs/usePrograms';
+import { loadAllPrograms, programsVersion } from '../programs/usePrograms';
 import { sessionsFrom } from '../programs/periodization';
 import { planEventsOn, ymd, mondayOf } from './seasonPlan';
+import { MonthPrint } from './CalendarPrint';
 
 // v5.18.0 Calendar · Month (owner approved the CalMonth mockup, docs/HANDOFF.md §175):
 // every team on one month grid. Games and testing come from each team's season plan (on
@@ -17,7 +18,7 @@ const addDays = (dayStr, n) => { const d = new Date(`${dayStr}T12:00:00`); d.set
 
 // Programs with their days, kept for a few minutes so switching Year <-> Month doesn't
 // download them again (the fetch brake allows 6 a minute).
-let programCache = { at: 0, rows: null };
+let programCache = { at: 0, rows: null, version: -1 };
 const CACHE_MS = 5 * 60 * 1000;
 
 export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpenWeek }) {
@@ -26,22 +27,26 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
   const [off, setOff] = React.useState(() => { try { return JSON.parse(localStorage.getItem('hpd_cal_month_off') || '{}') || {}; } catch { return {}; } });
   const toggle = (t) => { const next = { ...off, [t]: !off[t] }; setOff(next); try { localStorage.setItem('hpd_cal_month_off', JSON.stringify(next)); } catch { /* ignore */ } };
   const [picked, setPicked] = React.useState(today);
+  const [printing, setPrinting] = React.useState(false);
+  const closePrint = React.useCallback(() => setPrinting(false), []);
 
   // Every program (with its days) once; sessions for the month come from the dated days.
-  const { loadAll, mode } = usePrograms();
-  const fresh = programCache.rows && Date.now() - programCache.at < CACHE_MS;
+  // A saved program (any screen) makes the cached copy stale straight away.
+  const isFresh = () => programCache.rows && Date.now() - programCache.at < CACHE_MS && programCache.version === programsVersion();
+  const fresh = isFresh();
   const [rows, setRows] = React.useState(fresh ? programCache.rows : null);
   const [loadError, setLoadError] = React.useState('');
   React.useEffect(() => {
-    if (mode === 'loading' || (programCache.rows && Date.now() - programCache.at < CACHE_MS)) return undefined;
+    if (isFresh()) return undefined;
     let live = true;
-    loadAll().then(res => {
+    const v = programsVersion();
+    loadAllPrograms().then(res => {
       if (!live) return;
-      if (res.ok) { programCache = { at: Date.now(), rows: res.rows }; setRows(res.rows); setLoadError(''); }
+      if (res.ok) { programCache = { at: Date.now(), rows: res.rows, version: v }; setRows(res.rows); setLoadError(''); }
       else setLoadError("Programs couldn't load, so sessions aren't shown. Games and testing still are.");
     });
     return () => { live = false; };
-  }, [loadAll, mode]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // One name per team, whatever its case in a program ("football" vs "Football").
   const allTeams = React.useMemo(() => {
@@ -107,6 +112,14 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
   const shift = (n) => { const d = new Date(`${first}T12:00:00`); d.setMonth(d.getMonth() + n); setMonth(ymd(d).slice(0, 7)); };
   const monthName = fmt(new Date(`${first}T12:00:00`), { month: 'long', year: 'numeric' });
   const pickedItems = itemsOn(picked);
+  const printWeeks = printing ? Array.from({ length: weeksCount }, (_, wi) => {
+    const monday = addDays(gridStart, wi * 7);
+    return {
+      monday,
+      summary: weekSummary(monday).map(x => `${x.team} ${x.text}`),
+      days: Array.from({ length: 7 }, (_, d) => { const day = addDays(monday, d); return { day, inMonth: day.slice(0, 7) === month, items: itemsOn(day) }; }),
+    };
+  }) : [];
   const pickedSummary = weekSummary(mondayOf(picked));
 
   return (
@@ -121,7 +134,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
           <button type="button" onClick={() => { setMonth(today.slice(0, 7)); setPicked(today); }} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-primary font-semibold">Today</button>
           <button type="button" aria-label="Next month" onClick={() => shift(1)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface text-lg">›</button>
           {viewTabs}
-          <button type="button" onClick={() => window.print()} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print</button>
+          <button type="button" data-testid="cal-print-open" onClick={() => setPrinting(true)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print</button>
         </div>
       </header>
 
@@ -135,7 +148,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
         <span className="ml-auto text-[13px] text-on-surface-variant">Colour = team · ● game · ★ testing · ⬢ screening · sessions come from Programs</span>
       </div>
       {loadError && <p className="m-0 text-sm text-primary">{loadError}</p>}
-      <div className="hidden print:block text-lg font-semibold">{monthName} · {shown.join(', ')}</div>
+      {printing && <MonthPrint title={monthName} teamsLine={shown.length === allTeams.length ? 'All teams' : shown.join(', ')} weeks={printWeeks} onClose={closePrint} />}
 
       <section aria-label={monthName} className="rounded-2xl bg-surface-container overflow-hidden">
         <div className="cal-month-grid border-b border-[#1b2740] text-[12px] text-[#8994a8]" aria-hidden="true">

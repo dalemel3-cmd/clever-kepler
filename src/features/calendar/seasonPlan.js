@@ -49,7 +49,9 @@ function cleanWeek(w) {
   x.screen = w.screen === true;
   x.recovery = ['R', 'U'].includes(w.recovery) ? w.recovery : '';
   x.ha = ['H', 'A'].includes(w.ha) ? w.ha : '';
-  x.game = str(w.game, 60);
+  // Free text isn't trimmed here: this runs on every keystroke, and trimming ate the space
+  // between words while typing ("vs Eagles" became "vsEagles"). The week panel trims on blur.
+  x.game = typeof w.game === 'string' ? w.game.slice(0, 60) : '';
   // Day of the week (0 = Monday … 6 = Sunday) the game and the testing fall on, for the
   // Month view (v5.18.0). Games default to Friday, testing to Monday.
   x.gameDay = [0, 1, 2, 3, 4, 5, 6].includes(Number(w.gameDay)) && w.gameDay !== null && w.gameDay !== '' ? Number(w.gameDay) : 4;
@@ -59,7 +61,7 @@ function cleanWeek(w) {
   if (w.focus && typeof w.focus === 'object') {
     for (const [k, v] of Object.entries(w.focus)) if (FOCUS_KEYS.has(k) && ['H', 'M', 'L'].includes(v)) x.focus[k] = v;
   }
-  x.note = str(w.note, 200);
+  x.note = typeof w.note === 'string' ? w.note.slice(0, 200) : '';
   return x;
 }
 
@@ -205,7 +207,8 @@ export function planEventsOn(plan, dayStr) {
   return {
     week: i,
     w,
-    game: (w.ha || w.game) && w.gameDay === dow ? { ha: w.ha, name: w.game } : null,
+    // Trimmed here: the box saves as you type, so a value can briefly end (or be) a space.
+    game: (w.ha || w.game.trim()) && w.gameDay === dow ? { ha: w.ha, name: w.game.trim() } : null,
     test: w.test && w.testDay === dow,
     screen: w.screen && w.testDay === dow,
   };

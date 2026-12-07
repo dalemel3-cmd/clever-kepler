@@ -1,6 +1,8 @@
 import React from 'react';
 import { useSharedValue } from '../../utils/sharedValue';
 import CalendarMonth from './CalendarMonth';
+import { YearPrint } from './CalendarPrint';
+import { loadTeamRpe } from './calendarData';
 import { getCentralDateString } from '../../utils/athleteData';
 import {
   FOCUS_ROWS, FOCUS_NEXT, RECOVERY_NEXT, HA_NEXT, READY_NEXT, MAX_WEEKS, EMPTY_PLANS,
@@ -11,9 +13,12 @@ import {
 // textbook periodization chart for one team. Weeks across; click a cell to change it,
 // click any week to edit its game, phase and planned load in the panel underneath.
 const SAVE_DELAY = 700;
+// One row of the Year chart, redrawn only when its own data (its `sig`) changes, so a
+// click redraws one row instead of all ~1,100 cells (weekly review 12/7).
+const Row = React.memo(function Row({ render }) { return render(); }, (a, b) => a.sig === b.sig);
 const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 
-export default function CalendarScreen({ athletes = [], reportData = [], ensureReportWindow, settings = {}, sportsList = [], showToast }) {
+export default function CalendarScreen({ athletes = [], reportData = [], settings = {}, sportsList = [], showToast }) {
   const [shared, save] = useSharedValue('season_plans', cleanSeasonPlans, EMPTY_PLANS);
   const [view, setView] = React.useState(() => { try { return localStorage.getItem('hpd_cal_view') === 'month' ? 'month' : 'year'; } catch { return 'year'; } });
   const pickView = (v) => { setView(v); try { localStorage.setItem('hpd_cal_view', v); } catch { /* ignore */ } };
@@ -103,6 +108,8 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
   const switchTeam = (t) => { flushRef.current(); setSel(0); setTeam(t); };
 
   const [sel, setSel] = React.useState(0);
+  const [printing, setPrinting] = React.useState(false);
+  const closePrint = React.useCallback(() => setPrinting(false), []);
   const n = plan ? plan.weeks.length : 0;
   const s = Math.min(sel, Math.max(0, n - 1));
   const setDay = async (i, which, value) => {
@@ -118,16 +125,37 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
   };
   const setWeek = (i, patch) => commit({ t: 'week', i, patch });
   const setFocus = (i, k, v) => commit({ t: 'focus', i, k, v });
-  // Only what the actual load depends on, so typing in the week panel doesn't redo it.
-  const loadKey = plan ? `${plan.team}|${plan.start}|${n}` : '';
-  const actual = React.useMemo(() => (plan ? actualLoads(plan, athletes, reportData, { trackDuration: settings.rpeTrackDuration !== false }) : null), [loadKey, athletes, reportData, settings.rpeTrackDuration]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Actual load needs the RPE logs back to the plan's first week, older than the usual window.
+  // Actual load: this team's session RPE for the plan's dates, fetched on its own
+  // (calendarData.loadTeamRpe), merged with what the app already has loaded so a session
+  // logged a moment ago counts too.
+  const teamIds = React.useMemo(() => athletes.filter(a => (a.sport || '').toLowerCase() === current.toLowerCase()).map(a => a.id), [athletes, current]);
   const planStart = plan?.start;
+  const [rpe, setRpe] = React.useState({ key: '', rows: null });
+  // Retry the RPE fetch when the device comes back online.
+  const [online, setOnline] = React.useState(0);
+  React.useEffect(() => { const on = () => setOnline(v => v + 1); window.addEventListener('online', on); return () => window.removeEventListener('online', on); }, []);
+  const rpeKey = planStart ? `${current}|${planStart}|${n}|${teamIds.length}` : '';
   React.useEffect(() => {
-    if (!planStart || !ensureReportWindow) return;
-    const days = Math.ceil((Date.now() - new Date(`${planStart}T00:00:00`).getTime()) / 86400000) + 1;
-    if (days > 0) ensureReportWindow(Math.min(days, 730));
-  }, [planStart, ensureReportWindow]);
+    if (!planStart || !n) return undefined;
+    let live = true;
+    const end = new Date(`${planStart}T12:00:00`); end.setDate(end.getDate() + n * 7 - 1);
+    const endDay = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+    const today = getCentralDateString();
+    if (planStart > today) { setRpe({ key: rpeKey, rows: [] }); return undefined; }
+    loadTeamRpe(teamIds, planStart, endDay < today ? endDay : today).then(res => { if (live && res.ok) setRpe({ key: rpeKey, rows: res.rows }); });
+    return () => { live = false; };
+  }, [rpeKey, online]); // eslint-disable-line react-hooks/exhaustive-deps
+  const actual = React.useMemo(() => {
+    if (!plan) return null;
+    const fetched = rpe.key === rpeKey ? rpe.rows : null;
+    let rows = reportData;
+    if (fetched) {
+      // The app's live copy wins (an edit made a moment ago); fetched rows fill in older weeks.
+      const live = new Set((reportData || []).map(r => r.id));
+      rows = fetched.filter(r => !live.has(r.id)).concat(reportData || []);
+    }
+    return actualLoads(plan, athletes, rows, { trackDuration: settings.rpeTrackDuration !== false });
+  }, [plan?.team, plan?.start, n, athletes, reportData, rpe, rpeKey, settings.rpeTrackDuration]); // eslint-disable-line react-hooks/exhaustive-deps
   const todayIdx = plan ? weeksBetween(plan.start, getCentralDateString()) : -1;
 
   // Sideways scrolling (owner, 12/6: "make sure you can scroll"): the app hides scrollbars,
@@ -218,7 +246,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
           {teams.map(t => <option key={t} value={t}>{t}{shared.plans[t] ? '' : ' (no plan yet)'}</option>)}
         </select>
         {plan && <button type="button" onClick={() => setSetup({ start: plan.start, weeks: n })} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Dates & length</button>}
-        {plan && <button type="button" onClick={() => window.print()} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print</button>}
+        {plan && <button type="button" data-testid="cal-print-open" onClick={() => setPrinting(true)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print</button>}
       </div>
     </header>
   );
@@ -259,13 +287,17 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
   // ---------- the chart ----------
   const weeks = plan.weeks;
   const cols = `150px repeat(${n}, minmax(34px, 1fr))`;
-  const cellCls = (i, extra = '') => `cal-cell ${i === s ? 'cal-sel' : ''} ${extra}`;
+  // The selected week is highlighted by one style rule (below), not a class on every
+  // cell, so selecting a week doesn't redraw the chart.
+  const cellCls = (i, extra = '') => `cal-cell ${extra}`;
+  const base = `${current}|${plan.start}|${n}`;
+  const sig = (key, f) => `${base}|${key}|${weeks.map(f).join('\u0001')}`;
   const rowLabel = (text, sub) => <div className={`cal-label ${sub ? 'cal-label-sub' : ''}`}>{text}</div>;
   const section = (text) => <div className="cal-section">{text}</div>;
   // One tab stop for the whole chart (the selected week in the date row); arrow keys move
   // between cells by where they sit on screen, so spans and single cells mix freely.
   const cellBtn = (i, content, onClick, aria, extra = '', style, tab = false) => (
-    <button key={i} type="button" tabIndex={tab ? 0 : -1} className={cellCls(i, extra)} style={style} onClick={() => { setSel(i); onClick?.(); }} aria-label={aria} title={aria}>{content}</button>
+    <button key={i} type="button" data-c={i} tabIndex={tab ? 0 : -1} className={cellCls(i, extra)} style={style} onClick={() => { setSel(i); onClick?.(); }} aria-label={aria} title={aria}>{content}</button>
   );
   const onGridKey = (e) => {
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -320,10 +352,9 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
 
   return (
     <div data-testid="calendar-year" className="flex flex-col gap-5 pt-space-md pb-space-xl" style={{ maxWidth: '1600px' }}>
-      <style>{'@media print { @page { size: landscape; margin: 8mm } }'}</style>
       {head}
       {setupForm}
-      <div className="hidden print:block text-lg font-semibold">{current} · {plan.name} · from {fmt(weekStart(plan, 0), { month: 'long', day: 'numeric', year: 'numeric' })}</div>
+      {printing && <YearPrint plan={plan} actual={actual} todayIdx={todayIdx} onClose={closePrint} />}
 
       <a href="#cal-week-panel" className="sr-only focus:not-sr-only focus:self-start text-primary font-semibold no-print">Skip to the selected week</a>
       {scroll.can && (
@@ -341,44 +372,66 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
       )}
       <section ref={sheetRef} data-testid="cal-sheet" aria-label={`${current} season plan. Arrow keys move between cells; Enter changes a cell.`} className="cal-sheet cal-scroll rounded-2xl bg-surface-container py-3 overflow-x-auto">
         <div className="cal-grid px-4" onKeyDown={onGridKey} style={{ gridTemplateColumns: cols, minWidth: `${150 + n * 34}px`, '--cal-weeks': n }}>
+          <style>{`@media screen { .cal-grid .cal-cell[data-c="${s}"] { background: #1e2b47; box-shadow: inset 0 0 0 1px #b89c5b; } }`}</style>
+          <Row sig={`${base}|months`} render={() => (<>
           {rowLabel('Month')}
           {months.map(m => <div key={m.from} className="cal-month" style={{ gridColumn: `${m.from + 2} / ${m.to + 3}` }}>{m.m}</div>)}
+          </>)} />
+          <Row sig={`${base}|dates|${s}|${todayIdx}`} render={() => (<>
           {rowLabel('Week of (Mon)', true)}
           {weeks.map((_, i) => cellBtn(i, weekStart(plan, i).getDate(), null, `Week ${i + 1}, ${dateLabel(i)}${i === todayIdx ? ' (this week)' : ''}`, `cal-muted ${i === todayIdx ? 'cal-today' : ''}`, undefined, i === s))}
+          </>)} />
 
           {section('Competitions')}
+          <Row sig={sig('ha', w => w.ha)} render={() => (<>
           {rowLabel('Home / away', true)}
           {weeks.map((x, i) => cellBtn(i, x.ha, () => setWeek(i, { ha: HA_NEXT[x.ha] }), `Week ${i + 1} game: ${x.ha === 'H' ? 'home' : x.ha === 'A' ? 'away' : 'none'} (click to change)`, `cal-bold ${x.ha === 'H' ? 'cal-home' : x.ha === 'A' ? 'cal-away' : ''}`))}
+          </>)} />
+          <Row sig={sig('game', w => w.game)} render={() => (<>
           {rowLabel('Game', true)}
-          {weeks.map((x, i) => cellBtn(i, <span className="cal-vert">{x.game}</span>, null, x.game ? `Week ${i + 1}: ${x.game}` : `Week ${i + 1}: no game named (edit below)`, 'cal-game'))}
+          {weeks.map((x, i) => cellBtn(i, <span className="cal-vert">{x.game}</span>, null, x.game.trim() ? `Week ${i + 1}: ${x.game.trim()}` : `Week ${i + 1}: no game named (edit below)`, 'cal-game'))}
+          </>)} />
 
           {section('Periodization')}
+          <Row sig={`${sig('spans', w => `${w.period}|${w.phase}|${w.block}`)}|${s}`} render={() => (<>
           {spanRow('period', 'Period', false)}
           {spanRow('phase', 'Phase', true)}
           {spanRow('block', 'Block (meso)', false)}
+          </>)} />
+          <Row sig={`${base}|micro`} render={() => (<>
           {rowLabel('Week (micro)', true)}
           {weeks.map((_, i) => cellBtn(i, i + 1, null, `Week ${i + 1}`, 'cal-muted'))}
+          </>)} />
+          <Row sig={sig('ready', w => w.ready)} render={() => (<>
           {rowLabel('Readiness 1–5', true)}
           {weeks.map((x, i) => cellBtn(i, x.ready, () => setWeek(i, { ready: READY_NEXT[x.ready] }), `Week ${i + 1} readiness: ${x.ready || 'not set'} (click to change)`, `cal-bold ${readyCls[x.ready] || ''}`))}
+          </>)} />
+          <Row sig={sig('test', w => w.test)} render={() => (<>
           {rowLabel('Testing', true)}
           {weeks.map((x, i) => cellBtn(i, x.test ? '★' : '', () => setWeek(i, { test: !x.test }), `Week ${i + 1} testing: ${x.test ? 'yes' : 'no'} (click to change)`, 'cal-star'))}
+          </>)} />
+          <Row sig={sig('screen', w => w.screen)} render={() => (<>
           {rowLabel('Screening', true)}
           {weeks.map((x, i) => cellBtn(i, x.screen ? '⬢' : '', () => setWeek(i, { screen: !x.screen }), `Week ${i + 1} medical screening: ${x.screen ? 'yes' : 'no'} (click to change)`, 'cal-hex'))}
+          </>)} />
+          <Row sig={sig('rec', w => w.recovery)} render={() => (<>
           {rowLabel('Recovery', true)}
           {weeks.map((x, i) => cellBtn(i, x.recovery, () => setWeek(i, { recovery: RECOVERY_NEXT[x.recovery] }), `Week ${i + 1}: ${x.recovery === 'R' ? 'recovery week' : x.recovery === 'U' ? 'unload' : 'normal'} (click to change)`, 'cal-bold'))}
+          </>)} />
 
           {section('Training focus')}
           {FOCUS_ROWS.map(([k, name]) => (
-            <React.Fragment key={k}>
+            <Row key={k} sig={sig(`focus-${k}`, w => w.focus[k] || '')} render={() => (<>
               {rowLabel(name, true)}
               {weeks.map((x, i) => {
                 const v = x.focus[k] || '';
                 return cellBtn(i, v || '·', () => setFocus(i, k, FOCUS_NEXT[v] || ''), `Week ${i + 1} ${name}: ${({ H: 'high', M: 'medium', L: 'low' })[v] || 'none'} (click to change)`, `cal-bold ${focusCls[v] || 'cal-none'}`);
               })}
-            </React.Fragment>
+            </>)} />
           ))}
 
           {section('Workload')}
+          <Row sig={`${sig('load', w => w.load)}|${(actual?.scaled || []).join(',')}|${(actual?.reported || []).join(',')}`} render={() => (<>
           {rowLabel(<span>Planned <span className="cal-key cal-key-plan" /> vs actual <span className="cal-key cal-key-act" /></span>, true)}
           {weeks.map((x, i) => {
             const a = actual?.scaled[i];
@@ -389,6 +442,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
               </span>
             ), null, `Week ${i + 1}: planned ${x.load ?? 'not set'}${a != null ? `, actual ${a} (${actual.reported[i]} reported)` : ''}`, 'cal-load');
           })}
+          </>)} />
         </div>
       </section>
 
@@ -409,7 +463,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
         </div>
         <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <label className="flex flex-col gap-1.5"><span className={label}>Game</span>
-            <input data-testid="cal-game" value={w.game} maxLength={60} placeholder="e.g. vs Eagles (Fri)" onChange={e => setWeek(s, { game: e.target.value })} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
+            <input data-testid="cal-game" value={w.game} maxLength={60} placeholder="e.g. vs Eagles (Fri)" onChange={e => setWeek(s, { game: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== e.target.value) setWeek(s, { game: v }); }} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
           </label>
           <label className="flex flex-col gap-1.5"><span className={label}>Home or away</span>
             <select value={w.ha} onChange={e => setWeek(s, { ha: e.target.value })} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface">
@@ -436,7 +490,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
         <SpanEditor key={`${current}-${s}`} weeks={weeks} sel={s} n={n} known={{ period: knownLabels('period'), phase: knownLabels('phase'), block: knownLabels('block') }}
           onApply={(key, value, from, to) => commit({ t: 'range', key, value, from, to })} />
         <label className="flex flex-col gap-1.5"><span className={label}>Note for this week</span>
-          <input value={w.note} maxLength={200} onChange={e => setWeek(s, { note: e.target.value })} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
+          <input value={w.note} maxLength={200} onChange={e => setWeek(s, { note: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== e.target.value) setWeek(s, { note: v }); }} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
         </label>
       </section>
     </div>

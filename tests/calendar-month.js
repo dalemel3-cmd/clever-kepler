@@ -34,6 +34,7 @@ const programs = [
 ];
 const athletes = [{ id: uuid(1), name: 'Football Kid01', sport: 'Football', team: 'Varsity' }, { id: uuid(2), name: 'Soccer Kid01', sport: 'Soccer', team: 'Varsity' }];
 
+const programQueries = [];
 const browser = await chromium.launch(LAUNCH_OPTS);
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
 page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
@@ -52,6 +53,7 @@ await page.route(SUPA, async (route) => {
     if (url.includes('season_plan_days')) return route.fulfill({ status: 200, headers: h, body: JSON.stringify({ value: { teams: { Football: { 1: [3, 0] }, Soccer: { 0: [4, 2] } } } }) });
     return route.fulfill({ status: 200, headers: h, body: 'null' });
   }
+  if (url.includes('/rest/v1/programs')) programQueries.push(decodeURIComponent(url));
   if (url.includes('/rest/v1/programs')) return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs) });
   if (m !== 'GET') return route.fulfill({ status: 201, headers: h, body: '[]' });
   const rows = url.includes('/rest/v1/athletes') ? athletes : [];
@@ -99,6 +101,22 @@ const yr = await page.getByTestId('calendar-year').count();
 check('Open week goes to the Year view on that team and week', yr === 1 && /Week 1 ·/i.test(await page.getByTestId('cal-week-panel').innerText()) && await page.getByTestId('cal-team').inputValue() === 'Football', yr ? (await page.getByTestId('cal-week-panel').innerText()).slice(0, 80) + ' / ' + await page.getByTestId('cal-team').inputValue() : (await page.locator('main').innerText()).slice(0, 300));
 await page.getByRole('tab', { name: 'Month' }).click(); await page.waitForTimeout(500);
 check('back to Month from the tabs', await page.getByTestId('calendar-month').count() === 1);
+
+console.log('\n[F2] Print');
+await page.getByTestId('cal-print-open').click(); await page.waitForTimeout(500);
+const mp = page.getByTestId('cal-print');
+check('Print opens a one-page month sheet', await mp.count() === 1 && await mp.locator('.cal-page').count() === 1);
+check('it has the month title and the game', new RegExp(monthName, 'i').test(await mp.innerText()) && /vs Eagles/.test(await mp.innerText()));
+await page.emulateMedia({ media: 'print' });
+check('when printing, only the sheet shows', await page.evaluate(() => getComputedStyle(document.getElementById('root')).display) === 'none');
+await page.emulateMedia({ media: 'screen' });
+await mp.getByRole('button', { name: 'Close' }).click(); await page.waitForTimeout(300);
+check('Close closes it', await mp.count() === 0);
+
+console.log('\n[F3] Programs load once, without the list');
+await page.getByRole('tab', { name: 'Year' }).click(); await page.waitForTimeout(500);
+await page.getByRole('tab', { name: 'Month' }).click(); await page.waitForTimeout(800);
+check('switching Year <-> Month loads programs with their days once, and never the list', programQueries.filter(q => /select=id,name,week_label,phase,sport,days/.test(q)).length === 1 && !programQueries.some(q => /max_map/.test(q)), JSON.stringify(programQueries.map(q => q.slice(q.indexOf('select='), q.indexOf('select=') + 70))));
 
 console.log('\n[G] Next / previous month, phone width');
 await page.getByRole('button', { name: 'Next month' }).click(); await page.waitForTimeout(300);
