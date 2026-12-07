@@ -35,7 +35,7 @@ const isDate = (v) => {
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 export function blankWeek() {
-  return { period: '', phase: '', block: '', ready: '', test: false, screen: false, recovery: '', ha: '', game: '', load: null, focus: {}, note: '' };
+  return { period: '', phase: '', block: '', ready: '', test: false, screen: false, recovery: '', ha: '', game: '', gameDay: 4, testDay: 0, load: null, focus: {}, note: '' };
 }
 
 function cleanWeek(w) {
@@ -50,6 +50,10 @@ function cleanWeek(w) {
   x.recovery = ['R', 'U'].includes(w.recovery) ? w.recovery : '';
   x.ha = ['H', 'A'].includes(w.ha) ? w.ha : '';
   x.game = str(w.game, 60);
+  // Day of the week (0 = Monday … 6 = Sunday) the game and the testing fall on, for the
+  // Month view (v5.18.0). Games default to Friday, testing to Monday.
+  x.gameDay = [0, 1, 2, 3, 4, 5, 6].includes(Number(w.gameDay)) && w.gameDay !== null && w.gameDay !== '' ? Number(w.gameDay) : 4;
+  x.testDay = [0, 1, 2, 3, 4, 5, 6].includes(Number(w.testDay)) && w.testDay !== null && w.testDay !== '' ? Number(w.testDay) : 0;
   const load = Number(w.load);
   x.load = w.load === null || w.load === '' || w.load === undefined || isNaN(load) ? null : Math.max(0, Math.min(100, Math.round(load)));
   if (w.focus && typeof w.focus === 'object') {
@@ -187,4 +191,47 @@ export function applyOps(plan, team, ops) {
 export function weeksBetween(fromDay, toDay) {
   const days = Math.round((new Date(`${toDay}T12:00:00`) - new Date(`${fromDay}T12:00:00`)) / 86400000);
   return Math.floor(days / 7);
+}
+
+export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+// What a plan puts on one calendar day: its game and its testing, if that day is theirs.
+export function planEventsOn(plan, dayStr) {
+  if (!plan) return null;
+  const i = weeksBetween(plan.start, dayStr);
+  if (i < 0 || i >= plan.weeks.length) return null;
+  const w = plan.weeks[i];
+  const dow = (new Date(`${dayStr}T12:00:00`).getDay() + 6) % 7;
+  return {
+    week: i,
+    w,
+    game: (w.ha || w.game) && w.gameDay === dow ? { ha: w.ha, name: w.game } : null,
+    test: w.test && w.testDay === dow,
+    screen: w.screen && w.testDay === dow,
+  };
+}
+
+// Game and testing days live in their own shared row ('season_plan_days'), not in the
+// plan: a device still on v5.17.9 rewrites every plan with only the fields it knows, which
+// would quietly reset these to Friday / Monday. Shape: { teams: { [team]: { [week]: [game, test] } } }.
+export const EMPTY_PLAN_DAYS = { teams: {} };
+const okDay = (v) => Number.isInteger(v) && v >= 0 && v <= 6;
+export function cleanPlanDays(v) {
+  if (!v || typeof v !== 'object' || !v.teams || typeof v.teams !== 'object') return null;
+  const teams = {};
+  for (const [team, weeks] of Object.entries(v.teams).slice(0, MAX_PLANS)) {
+    if (BAD_KEYS.has(team) || !weeks || typeof weeks !== 'object') continue;
+    const out = {};
+    for (const [k, pair] of Object.entries(weeks)) {
+      const i = Number(k);
+      if (!Number.isInteger(i) || i < 0 || i >= MAX_WEEKS || !Array.isArray(pair) || !okDay(pair[0]) || !okDay(pair[1])) continue;
+      out[i] = [pair[0], pair[1]];
+    }
+    teams[str(team, 60)] = out;
+  }
+  return { teams };
+}
+export function mergeDays(plan, days) {
+  if (!plan || !days) return plan;
+  return { ...plan, weeks: plan.weeks.map((w, i) => (days[i] ? { ...w, gameDay: days[i][0], testDay: days[i][1] } : w)) };
 }

@@ -380,6 +380,12 @@ h1, h2, h3 { overflow-wrap: break-word; }
 }
 
 /* v5.17.9 Calendar · Year: the textbook periodization chart. */
+/* index.css hides every scrollbar; the season chart needs its sideways one (v5.18.0). */
+.cal-scroll { scrollbar-width: auto; scrollbar-color: #3a4a6b #0a1324; }
+.cal-scroll::-webkit-scrollbar { display: block; height: 12px; }
+.cal-scroll::-webkit-scrollbar-track { background: #0a1324; border-radius: 6px; }
+.cal-scroll::-webkit-scrollbar-thumb { background: #3a4a6b; border-radius: 6px; }
+.cal-scroll::-webkit-scrollbar-thumb:hover { background: #4d6190; }
 .cal-grid { display: grid; font-size: 12px; align-items: stretch; }
 .cal-label { position: sticky; left: 0; z-index: 2; background: #0a1120; padding: 6px 10px 6px 4px; color: #e8ecf4; font-weight: 600; border-top: 1px solid #16213a; display: flex; align-items: center; white-space: nowrap; grid-column: 1; }
 .cal-label-sub { color: #aab4c6; font-weight: 500; }
@@ -431,4 +437,28 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .cal-sel { background: transparent !important; box-shadow: none !important; }
   .cal-m, .cal-home, .cal-away, .cal-r3 { background: #e3e7ef !important; }
   .cal-h, .cal-r2 { background: #c9b27a !important; color: #0d1b2e !important; }
+}
+
+/* v5.18.0 Calendar · Month: a week-summary column, then Monday to Sunday. */
+.cal-month-grid { display: grid; grid-template-columns: 170px repeat(7, minmax(0, 1fr)); }
+.cal-day { min-height: 118px; background: transparent; border-top: 0; border-bottom: 0; border-left: 0; cursor: pointer; }
+.cal-day:hover { background: #111d35; }
+.cal-day:focus-visible { outline: 2px solid #b89c5b; outline-offset: -2px; }
+.cal-day-picked { background: #1e2b47 !important; box-shadow: inset 0 0 0 2px #b89c5b; }
+.cal-day-today { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 999px; background: #34d399; color: #030a14 !important; padding: 0 4px; align-self: flex-start; }
+.cal-chip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 11px; line-height: 1.3; padding: 2px 6px; border-left: 3px solid #3a4a6b; border-radius: 2px 6px 6px 2px; color: #c7cfdd; overflow: hidden; overflow-wrap: anywhere; max-width: 100%; }
+.cal-chip-game { border-left-color: transparent; }
+.cal-chip-game { color: #0b1220; font-weight: 700; }
+.cal-day-out { opacity: .45; }
+.cal-month-wk-btn { background: transparent; border: 0; color: inherit; padding: 0; cursor: pointer; font-size: 12px; }
+@media (max-width: 899px) {
+  .cal-month-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-month-wk { display: none !important; }
+  .cal-day { min-height: 76px; padding: 4px; }
+  .cal-chip { font-size: 9px; padding: 1px 3px; }
+}
+@media print {
+  .cal-month-grid { grid-template-columns: 110px repeat(7, minmax(0, 1fr)); }
+  .cal-day, .cal-day span, .cal-chip, .cal-month-wk, .cal-month-wk span { color: #0d1b2e !important; background: #fff !important; }
+  .cal-chip-game { background: #e3e7ef !important; }
 }

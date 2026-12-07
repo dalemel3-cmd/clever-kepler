@@ -1,9 +1,10 @@
 import React from 'react';
 import { useSharedValue } from '../../utils/sharedValue';
+import CalendarMonth from './CalendarMonth';
 import { getCentralDateString } from '../../utils/athleteData';
 import {
   FOCUS_ROWS, FOCUS_NEXT, RECOVERY_NEXT, HA_NEXT, READY_NEXT, MAX_WEEKS, EMPTY_PLANS,
-  cleanSeasonPlans, mondayOf, weekStart, spansOf, colourFor, actualLoads, applyOps, weeksBetween,
+  cleanSeasonPlans, mondayOf, weekStart, spansOf, colourFor, actualLoads, applyOps, weeksBetween, DAY_NAMES, cleanPlanDays, EMPTY_PLAN_DAYS, mergeDays,
 } from './seasonPlan';
 
 // v5.17.9 Calendar · Year (owner approved the mockup, docs/HANDOFF.md §174): the
@@ -14,6 +15,8 @@ const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 
 export default function CalendarScreen({ athletes = [], reportData = [], ensureReportWindow, settings = {}, sportsList = [], showToast }) {
   const [shared, save] = useSharedValue('season_plans', cleanSeasonPlans, EMPTY_PLANS);
+  const [view, setView] = React.useState(() => { try { return localStorage.getItem('hpd_cal_view') === 'month' ? 'month' : 'year'; } catch { return 'year'; } });
+  const pickView = (v) => { setView(v); try { localStorage.setItem('hpd_cal_view', v); } catch { /* ignore */ } };
   const teams = React.useMemo(() => {
     const withAthletes = sportsList.filter(sp => athletes.some(a => (a.sport || '').toLowerCase() === sp.toLowerCase()));
     return [...new Set([...withAthletes, ...Object.keys(shared.plans)])].sort((a, b) => a.localeCompare(b));
@@ -35,7 +38,20 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
   const busy = React.useRef(false);
   const toastRef = React.useRef(showToast);
   toastRef.current = showToast;
-  const plan = React.useMemo(() => applyOps(shared.plans[current] || null, current, queue.filter(o => o.team === current)), [shared, current, queue]);
+  // Game / testing days come from their own shared row (see seasonPlan.cleanPlanDays).
+  const [daysVal, saveDays] = useSharedValue('season_plan_days', cleanPlanDays, EMPTY_PLAN_DAYS);
+  const [dayEdits, setDayEdits] = React.useState({});
+  const daysFor = (t) => ({ ...(daysVal.teams[t] || {}), ...(dayEdits[t] || {}) });
+  const plan = React.useMemo(() => mergeDays(applyOps(shared.plans[current] || null, current, queue.filter(o => o.team === current)), daysFor(current)), [shared, current, queue, daysVal, dayEdits]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Every team's plan with unsaved edits applied, for the Month view.
+  const allPlans = React.useMemo(() => {
+    const out = {};
+    for (const t of new Set([...Object.keys(shared.plans), ...queue.map(o => o.team)])) {
+      const p = mergeDays(applyOps(shared.plans[t] || null, t, queue.filter(o => o.team === t)), daysFor(t));
+      if (p) out[t] = p;
+    }
+    return out;
+  }, [shared, queue, daysVal, dayEdits]); // eslint-disable-line react-hooks/exhaustive-deps
   const flush = React.useCallback(async () => {
     clearTimeout(timer.current);
     if (busy.current) { timer.current = setTimeout(() => flushRef.current(), SAVE_DELAY); return; }
@@ -89,6 +105,17 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
   const [sel, setSel] = React.useState(0);
   const n = plan ? plan.weeks.length : 0;
   const s = Math.min(sel, Math.max(0, n - 1));
+  const setDay = async (i, which, value) => {
+    const team = current;
+    const curr = plan.weeks[i];
+    const pair = which === 'game' ? [value, curr.testDay] : [curr.gameDay, value];
+    setDayEdits(d => ({ ...d, [team]: { ...(d[team] || {}), [i]: pair } }));
+    setStatus('Saving…');
+    const res = await saveDays(v => ({ teams: { ...v.teams, [team]: { ...(v.teams[team] || {}), [i]: pair } } }));
+    setStatus(res.ok ? 'Saved' : 'Not saved - check the connection and pick the day again');
+    if (res.ok) setDayEdits(d => { const t = { ...(d[team] || {}) }; delete t[i]; return { ...d, [team]: t }; });
+    else toastRef.current?.('The game / testing day did not save. Check the connection and pick it again.', 'error');
+  };
   const setWeek = (i, patch) => commit({ t: 'week', i, patch });
   const setFocus = (i, k, v) => commit({ t: 'focus', i, k, v });
   // Only what the actual load depends on, so typing in the week panel doesn't redo it.
@@ -103,6 +130,58 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
   }, [planStart, ensureReportWindow]);
   const todayIdx = plan ? weeksBetween(plan.start, getCentralDateString()) : -1;
 
+  // Sideways scrolling (owner, 12/6: "make sure you can scroll"): the app hides scrollbars,
+  // so the chart gets visible bars above and below, Earlier / This week / Later buttons,
+  // and opens scrolled to this week.
+  const sheetRef = React.useRef(null);
+  const topRef = React.useRef(null);
+  const echo = React.useRef(false);
+  const [scroll, setScroll] = React.useState({ width: 0, can: false, left: 0, max: 0 });
+  React.useEffect(() => {
+    const el = sheetRef.current;
+    if (!el) return undefined;
+    // Only re-render when something the controls show actually changed.
+    const measure = () => {
+      const next = { width: el.scrollWidth, can: el.scrollWidth > el.clientWidth + 2, left: el.scrollLeft <= 1 ? 0 : el.scrollLeft >= el.scrollWidth - el.clientWidth - 1 ? 'end' : 'mid', max: el.scrollWidth - el.clientWidth };
+      setScroll(prev => (prev.width === next.width && prev.can === next.can && prev.left === next.left && prev.max === next.max ? prev : next));
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    // Moving the top bar from here must not echo back and cut a smooth scroll short.
+    const onScroll = () => { if (topRef.current && Math.abs(topRef.current.scrollLeft - el.scrollLeft) > 1) { echo.current = true; topRef.current.scrollLeft = el.scrollLeft; } measure(); };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => { ro?.disconnect(); el.removeEventListener('scroll', onScroll); };
+  }, [current, n, view]); // the chart leaves the page while the Month view shows
+  const onTopScroll = () => { if (echo.current) { echo.current = false; return; } const el = sheetRef.current; if (el && topRef.current && Math.abs(el.scrollLeft - topRef.current.scrollLeft) > 1) el.scrollLeft = topRef.current.scrollLeft; };
+  const scrollWeeks = (dir) => { const el = sheetRef.current; if (el) el.scrollBy({ left: dir * Math.max(200, el.clientWidth - 220), behavior: 'smooth' }); };
+  const goToThisWeek = (smooth) => {
+    const el = sheetRef.current;
+    const cell = el?.querySelector('.cal-today');
+    if (!el || !cell) return;
+    const x = el.scrollLeft + cell.getBoundingClientRect().left - el.getBoundingClientRect().left;
+    el.scrollTo({ left: Math.max(0, x - 170 - 2 * cell.offsetWidth), behavior: smooth ? 'smooth' : 'auto' });
+  };
+  // Opening a week from the Month view scrolls to that week instead of this one.
+  const goToWeek = (i) => {
+    const el = sheetRef.current;
+    const cell = el?.querySelector(`[aria-label^="Week ${i + 1}, "]`);
+    if (!el || !cell) return;
+    const x = el.scrollLeft + cell.getBoundingClientRect().left - el.getBoundingClientRect().left;
+    el.scrollTo({ left: Math.max(0, x - 170 - 2 * cell.offsetWidth) });
+  };
+  const jumpTo = React.useRef(null);
+  const jumped = React.useRef('');
+  React.useEffect(() => {
+    const key = `${view}|${current}|${plan?.start}|${n}`;
+    if (!plan || view !== 'year' || (jumped.current === key && jumpTo.current == null)) return;
+    jumped.current = key;
+    const target = jumpTo.current;
+    jumpTo.current = null;
+    requestAnimationFrame(() => (target != null ? goToWeek(target) : goToThisWeek(false)));
+  }, [current, plan, n, view]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Plan setup.
   const defaultStart = mondayOf(settings.seasonStartDate || getCentralDateString());
   const [setup, setSetup] = React.useState(null); // { start, weeks } while the form is open
@@ -114,6 +193,18 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
   };
 
   const label = 'text-sm text-on-surface-variant';
+  const viewTabs = (
+    <div role="tablist" aria-label="Calendar view" className="flex p-1 rounded-xl bg-surface-container">
+      {[['year', 'Year'], ['month', 'Month']].map(([k, l]) => (
+        <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => pickView(k)} className={`h-9 px-4 rounded-lg font-semibold ${view === k ? 'bg-[#1e2b47] text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{l}</button>
+      ))}
+      <button type="button" role="tab" aria-selected="false" disabled title="Coming next" className="h-9 px-4 rounded-lg text-[#6c778b] font-semibold cursor-not-allowed">Week</button>
+    </div>
+  );
+  if (view === 'month') {
+    return <CalendarMonth viewTabs={viewTabs} plans={allPlans} teams={teams} onOpenWeek={(t, i) => { flushRef.current(); jumpTo.current = i; setTeam(t); setSel(i); pickView('year'); }} />;
+  }
+
   const head = (
     <header className="flex flex-wrap items-end justify-between gap-4 no-print">
       <div>
@@ -121,11 +212,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
         <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600 }}>Calendar</h1>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Calendar view" className="flex p-1 rounded-xl bg-surface-container">
-          <button type="button" role="tab" aria-selected="true" className="h-9 px-4 rounded-lg bg-[#1e2b47] text-primary font-semibold">Year</button>
-          <button type="button" role="tab" aria-selected="false" disabled title="Coming next" className="h-9 px-4 rounded-lg text-[#6c778b] font-semibold cursor-not-allowed">Month</button>
-          <button type="button" role="tab" aria-selected="false" disabled title="Coming next" className="h-9 px-4 rounded-lg text-[#6c778b] font-semibold cursor-not-allowed">Week</button>
-        </div>
+        {viewTabs}
         <label className="sr-only" htmlFor="cal-team">Team</label>
         <select id="cal-team" data-testid="cal-team" value={current} onChange={e => switchTeam(e.target.value)} className="h-11 px-3 rounded-xl bg-surface-container border border-[#2c3b5c] text-on-surface font-semibold">
           {teams.map(t => <option key={t} value={t}>{t}{shared.plans[t] ? '' : ' (no plan yet)'}</option>)}
@@ -239,7 +326,20 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
       <div className="hidden print:block text-lg font-semibold">{current} · {plan.name} · from {fmt(weekStart(plan, 0), { month: 'long', day: 'numeric', year: 'numeric' })}</div>
 
       <a href="#cal-week-panel" className="sr-only focus:not-sr-only focus:self-start text-primary font-semibold no-print">Skip to the selected week</a>
-      <section aria-label={`${current} season plan. Arrow keys move between cells; Enter changes a cell.`} className="cal-sheet rounded-2xl bg-surface-container py-3 overflow-x-auto">
+      {scroll.can && (
+        <div className="flex flex-wrap items-center gap-2 no-print" data-testid="cal-scroll-controls">
+          <button type="button" onClick={() => scrollWeeks(-1)} disabled={scroll.left === 0} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-on-surface font-semibold disabled:opacity-40">‹ Earlier weeks</button>
+          {todayIdx >= 0 && todayIdx < n && <button type="button" onClick={() => goToThisWeek(true)} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-primary font-semibold">This week</button>}
+          <button type="button" onClick={() => scrollWeeks(1)} disabled={scroll.left === 'end'} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-on-surface font-semibold disabled:opacity-40">Later weeks ›</button>
+          <span className="text-[13px] text-on-surface-variant">or swipe / drag the bar below sideways</span>
+        </div>
+      )}
+      {scroll.can && (
+        <div ref={topRef} onScroll={onTopScroll} aria-hidden="true" className="cal-scroll overflow-x-auto no-print" style={{ height: '14px' }}>
+          <div style={{ width: `${scroll.width}px`, height: '1px' }} />
+        </div>
+      )}
+      <section ref={sheetRef} data-testid="cal-sheet" aria-label={`${current} season plan. Arrow keys move between cells; Enter changes a cell.`} className="cal-sheet cal-scroll rounded-2xl bg-surface-container py-3 overflow-x-auto">
         <div className="cal-grid px-4" onKeyDown={onGridKey} style={{ gridTemplateColumns: cols, minWidth: `${150 + n * 34}px`, '--cal-weeks': n }}>
           {rowLabel('Month')}
           {months.map(m => <div key={m.from} className="cal-month" style={{ gridColumn: `${m.from + 2} / ${m.to + 3}` }}>{m.m}</div>)}
@@ -314,6 +414,16 @@ export default function CalendarScreen({ athletes = [], reportData = [], ensureR
           <label className="flex flex-col gap-1.5"><span className={label}>Home or away</span>
             <select value={w.ha} onChange={e => setWeek(s, { ha: e.target.value })} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface">
               <option value="">No game</option><option value="H">Home</option><option value="A">Away</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5"><span className={label}>Game day</span>
+            <select data-testid="cal-game-day" value={w.gameDay} onChange={e => setDay(s, 'game', Number(e.target.value))} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface">
+              {DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5"><span className={label}>Testing / screening day</span>
+            <select data-testid="cal-test-day" value={w.testDay} onChange={e => setDay(s, 'test', Number(e.target.value))} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface">
+              {DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1.5"><span className={label}>Planned load (0–100)</span>

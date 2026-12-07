@@ -5116,10 +5116,37 @@ view".
   progress-card, speed-trend, usage-guards, weekly-weight-change, settings-live,
   tooltip-units. index.html icon subset trimmed (7 unused).
 
-## 175. Next up
+## 175. Calendar: Year scrolls; Month view (v5.18.0)
 
-**Calendar:** Month view (all teams, sessions and games per day) and Week view (teams ×
-days, leads into the week builder), from the CalMonth / CalWeek mockups.
+Owner, 12/6: "Make sure you can scroll on the yearly calendar view. also start monthly view."
+
+- **Year scrolling (CalendarScreen.jsx):** `src/index.css` hides every scrollbar, so the
+  wide chart could only be scrolled with a trackpad and nothing showed it could. `.cal-scroll`
+  turns the chart's own bar back on; a mirrored bar above it (synced both ways, an `echo`
+  guard so a smooth scroll isn't cut short); Earlier / This week / Later buttons; the chart
+  opens on this week, or on the week opened from the Month view. The listeners re-attach when
+  the view changes (the chart leaves the page while Month shows).
+- **Game / testing day:** each week has a game day (default Friday) and a testing /
+  screening day (default Monday), picked in the Year week panel. They live in their own
+  shared row, `season_plan_days` (`{ teams: { [team]: { [week]: [game, test] } } }`,
+  `cleanPlanDays`, `mergeDays`), because a device still on v5.17.9 rewrites every plan with
+  only the fields it knows and would reset them.
+- **Month view (CalendarMonth.jsx):** Year / Month tabs (choice remembered in
+  `hpd_cal_view`). Whole weeks Monday-Sunday covering the month; every team, coloured, with
+  chips to switch teams off (`hpd_cal_month_off`). Games and testing from each plan on that
+  week's days (`planEventsOn`); sessions from the programs' dated days (`usePrograms().loadAll`
+  + `sessionsFrom`, cached 5 min so switching views doesn't refetch; archived programs only
+  for days already past; team names matched ignoring case). The left column sums up each
+  team's week (phase, readiness, load, recovery, testing) and opens it in the Year view. Click
+  a day for everything on it, with "Open week". Print has a title and dark text. Phones drop
+  the week column.
+- Tests: new `calendar-month` (21); `calendar-year` 49 (scroll controls, Month -> Year,
+  game day saved in its own row).
+
+## 176. Next up
+
+**Calendar:** Week view (teams × days, leads into the week builder), from the CalWeek
+mockup.
 
 
 **New look:** Option 1 Clean Navy, screen by screen (Today, Weigh-in, Teams, Athletes and

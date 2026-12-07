@@ -26,7 +26,7 @@ const weigh = [
   { id: uuid(103), athlete_id: uuid(9), athlete_name: 'Soccer Kid01', sport: 'Soccer', weight_lbs: 0, rpe: 9, session_minutes: 90, session_type: 'rpe', created_at: at(1, 1) }, // other team
 ];
 
-let server = null; const saves = []; let failNext = 0;
+let server = null; const saves = []; let failNext = 0; let daysServer = null;
 const browser = await chromium.launch(LAUNCH_OPTS);
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
 page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
@@ -40,6 +40,11 @@ await page.route(SUPA, async (route) => {
   if (isAuthRoute(url)) return fulfillAuth(route, url, h);
   if (url.includes('/rest/v1/coaches')) return route.fulfill({ status: 200, headers: h, body: '[{"approved":true}]' });
   if (url.includes('/rest/v1/shared_settings')) {
+    if (url.includes('season_plan_days') || (m === 'POST' && req.postDataJSON()?.key === 'season_plan_days')) {
+      if (m === 'GET') return route.fulfill({ status: 200, headers: h, body: daysServer ? JSON.stringify({ value: daysServer }) : 'null' });
+      daysServer = req.postDataJSON().value;
+      return route.fulfill({ status: 201, headers: h, body: '' });
+    }
     if (url.includes('season_plans') || (m === 'POST' && req.postDataJSON()?.key === 'season_plans')) {
       if (m === 'GET') return route.fulfill({ status: 200, headers: h, body: server ? JSON.stringify({ value: server }) : 'null' });
       if (failNext > 0) { failNext--; return route.fulfill({ status: 500, headers: h, body: '{"message":"boom"}' }); }
@@ -145,6 +150,41 @@ const down = await page.evaluate(() => document.activeElement?.getAttribute('ari
 check('ArrowRight moves to the next week', /^Week \d+, /.test(right), right);
 check('ArrowDown moves into the row below, same week', /game:/.test(down) && down.startsWith(right.match(/^Week \d+/)[0] + ' '), down);
 check('a skip link leads to the week panel', await page.getByRole('link', { name: 'Skip to the selected week' }).count() === 1);
+
+console.log('\n[E2] A long season scrolls sideways with visible controls');
+await page.getByRole('button', { name: 'Dates & length' }).click();
+await page.getByTestId('cal-setup').locator('input[type="number"]').fill('52');
+await page.getByTestId('cal-create').click(); await page.waitForTimeout(1500);
+const sheet = page.getByTestId('cal-sheet');
+const sx = () => sheet.evaluate(el => el.scrollLeft);
+check('52 weeks: the chart is wider than the screen', await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
+check('Earlier / This week / Later buttons appear', await page.getByTestId('cal-scroll-controls').count() === 1);
+// Headless Chromium draws overlay scrollbars (0 px), so check the style that un-hides it.
+check('the chart\'s own scrollbar is turned back on (the app hides scrollbars)', await sheet.evaluate(el => getComputedStyle(el).scrollbarWidth) === 'auto' && await page.locator('.cal-scroll').count() === 2);
+const before = await sx();
+await page.getByRole('button', { name: 'Later weeks ›' }).click(); await page.waitForTimeout(800);
+check('Later weeks scrolls right', (await sx()) > before, `${before} -> ${await sx()}`);
+await page.getByRole('button', { name: '‹ Earlier weeks' }).click(); await page.waitForTimeout(800);
+check('Earlier weeks scrolls back', (await sx()) < before + 5, String(await sx()));
+await sheet.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+await page.getByRole('button', { name: 'This week', exact: true }).click(); await page.waitForTimeout(800);
+const vis = await page.locator('.cal-today').evaluate(c => { const s = c.closest('[data-testid="cal-sheet"]').getBoundingClientRect(); const r = c.getBoundingClientRect(); return r.left >= s.left && r.right <= s.right; });
+check('This week brings the current week into view', vis, JSON.stringify(await page.locator('.cal-today').evaluate(c => { const s = c.closest('[data-testid="cal-sheet"]'); return { sl: s.scrollLeft, sw: s.scrollWidth, cw: s.clientWidth, cl: c.getBoundingClientRect().left, sLeft: s.getBoundingClientRect().left, sRight: s.getBoundingClientRect().right, cr: c.getBoundingClientRect().right }; })));
+await page.mouse.move(700, 600); await page.mouse.wheel(0, 400); await page.waitForTimeout(300);
+check('the page still scrolls up and down over the chart', await page.evaluate(() => document.querySelector('[data-scroll-root]').scrollTop) > 0);
+
+console.log('\n[E3] Game / testing day; the scroll controls survive a visit to the Month view');
+await page.getByRole('button', { name: /^Week 7$/ }).click();
+await page.getByTestId('cal-game-day').selectOption('3');
+await page.waitForTimeout(1200);
+check('the game day is saved in its own row (old app versions can\'t reset it)', JSON.stringify(daysServer?.teams?.Football?.[6]) === '[3,0]' && server.plans.Football.weeks[6].gameDay !== 3, JSON.stringify(daysServer));
+await page.getByRole('tab', { name: 'Month' }).click(); await page.waitForTimeout(800);
+await page.getByRole('tab', { name: 'Year' }).click(); await page.waitForTimeout(800);
+check('back on Year, the scroll buttons are there', await page.getByTestId('cal-scroll-controls').count() === 1);
+const b2 = await sx();
+await page.getByRole('button', { name: 'Later weeks ›' }).click(); await page.waitForTimeout(800);
+check('...and still scroll the chart', (await sx()) > b2, `${b2} -> ${await sx()}`);
+check('the game day picker kept Thursday', await page.getByTestId('cal-game-day').inputValue() === '3');
 
 console.log('\n[F] Reload reads the shared plan; fits an iPad and a phone');
 await page.reload(); await page.waitForTimeout(2500);
