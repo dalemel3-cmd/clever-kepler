@@ -102,6 +102,14 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   await page.getByTestId('coach-lock').click(); await page.waitForTimeout(400);
   check('locking hides the coach tabs again', await page.getByTestId('rack-tab-day').count() === 0 && await page.getByTestId('coach-adjust-tab').count() === 0 && await page.getByTestId('kiosk-exit').count() === 0);
 
+  // A device flagged as a rack iPad boots straight into the rack screen (no tap on "Activate Lift Kiosk Mode").
+  await page.evaluate(() => localStorage.setItem('hpd_rack_device', '1'));
+  await page.goto(`${APP}/#dashboard`); await page.reload(); await page.waitForTimeout(2500);
+  check('rack iPad opens on the rack screen, locked', await page.getByTestId('rack-bottom-nav').count() === 1 && await page.getByTestId('coach-lock').count() === 1 && await page.getByTestId('rack-tab-day').count() === 0);
+  await page.evaluate(() => localStorage.removeItem('hpd_rack_device'));
+  await page.goto(`${APP}/#dashboard`); await page.reload(); await page.waitForTimeout(2000);
+  check('without the flag the full app opens', await page.getByTestId('rack-bottom-nav').count() === 0);
+
   console.log(`\n${pass} passed, ${fail} failed`);
   await browser.close(); process.exit(fail ? 1 : 0);
 })();

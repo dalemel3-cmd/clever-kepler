@@ -5354,7 +5354,16 @@ Owner, 12/7: add the per-athlete change deferred in §183. The owner chose to ke
 - **Limits:** an athlete's version is a full copy of the day, so later team changes to that day do not reach them until "Back to team plan". The Program Builder does not show or edit overrides. Not reviewed independently yet.
 - **Tests:** `tests/athlete-override.js` (5, pure); `tests/rack-coach-unlock.js` now 18.
 
-## 185. Next up
+## 185. Rack iPad is the default screen (v5.27.0)
+
+Owner, 12/7: the rack iPad should be the main screen unless you have a master login (owner and coaches). Chosen design: a per-device switch.
+
+- **Switch:** Settings > Lift Tracker > "This is a Rack iPad" (`RackDeviceField`, `coach/rackDevice.js`). Stored in this browser only (`hpd_rack_device`), never in the shared Settings, so it cannot spread to other devices. It cannot be turned on until the Kiosk Coach PIN is set (the PIN is the only way off the rack screen).
+- **Boot:** `App.jsx` starts a flagged device on `lifts` with kiosk mode on (when Lift Tracker is enabled). Coach: lock icon, PIN, Exit Kiosk reaches the full app; a reload returns to the rack screen. Turn the switch off in Settings to stop that.
+- **Not done:** the device does not go back to the rack screen by itself after a coach exits kiosk and walks away (only on reload); sign-in is unchanged (rack iPads stay signed in under a coach account).
+- **Tests:** `tests/rack-coach-unlock.js` now 20.
+
+## 186. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

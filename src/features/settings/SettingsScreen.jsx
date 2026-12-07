@@ -4,6 +4,7 @@ import { getAppHost } from '../../settings';
 import CoachAccessCard from './CoachAccessCard';
 import FullBackupRow from './FullBackupRow';
 import { hashPin, isValidPin } from '../lifts/coach/coachPin';
+import { isRackDevice, setRackDevice } from '../lifts/coach/rackDevice';
 
 // A comma-separated list field (Lift Types, Session Labels, etc.) needs its own text
 // buffer, separate from the parsed array in settings. Deriving the input's `value`
@@ -33,6 +34,21 @@ function PinField({ id, isSet, onCommit }) {
         {isSet && <button type="button" onClick={() => { onCommit(''); setNote('PIN cleared.'); }} style={{ height: '42px', padding: '0 12px', borderRadius: '10px', cursor: 'pointer' }}>Clear</button>}
       </div>
       <div role="status" style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{note || (isSet ? 'A PIN is set.' : 'No PIN set - the coach tabs stay locked.')}</div>
+    </div>
+  );
+}
+
+function RackDeviceField({ id, hasPin }) {
+  const [on, setOn] = useState(isRackDevice);
+  const blocked = !on && !hasPin;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <button id={id} type="button" role="switch" aria-checked={on} disabled={blocked}
+        onClick={() => { setRackDevice(!on); setOn(!on); }}
+        style={{ height: '42px', borderRadius: '10px', cursor: blocked ? 'not-allowed' : 'pointer', fontWeight: 800, opacity: blocked ? 0.5 : 1 }}>
+        {on ? 'ON - this device opens on the rack screen' : 'OFF'}
+      </button>
+      {blocked && <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Set the Kiosk Coach PIN first - it is the only way off the rack screen.</div>}
     </div>
   );
 }
@@ -327,6 +343,7 @@ export default function SettingsScreen({
                 { key: 'enableLiftTracker', label: 'Lift Tracker', type: 'toggle', help: 'Off by default. When on, a Lift Tracker screen is added for logging weight-room lifts.' },
                 { key: 'liftTypes', label: 'Lift Types', type: 'list', help: 'Buttons a coach/athlete picks from when logging a lift, comma separated. One list for every device: a change is sent to the database when you Save All Settings, and each device picks it up when it opens the app.' },
                 { key: 'kioskPin', label: 'Kiosk Coach PIN', type: 'pin', help: 'A 4-digit code that unlocks the coach tabs (Day, Weights, Adjust today) on a rack iPad. It locks again after 10 idle minutes. Stored scrambled, not as the digits.' },
+                { key: 'rackDevice', label: 'This is a Rack iPad', type: 'rack', help: 'Only this device: it opens straight to the rack screen. Coaches unlock with the PIN to reach the full app. Other devices are not affected.' },
                 { key: 'workoutTimerCapMin', label: 'Workout Timer Stops At', unit: 'min', step: 5, min: 10, max: 240, help: "Rack tablet workouts are timed from when the athlete opens them. The timer stops here if nobody taps Finish, and the minutes can still be changed before saving the RPE. Set on each tablet." },
               ]
             },
@@ -383,6 +400,8 @@ export default function SettingsScreen({
                           <span style={{ position: 'absolute', top: '2px', left: settings[f.key] ? '18px' : '2px', width: '14px', height: '14px', borderRadius: '50%', background: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', transition: 'left 0.15s' }} />
                         </span>
                       </button>
+                    ) : f.type === 'rack' ? (
+                      <RackDeviceField id={`setting-${f.key}`} hasPin={!!settings.kioskPin} />
                     ) : f.type === 'pin' ? (
                       <PinField id={`setting-${f.key}`} isSet={!!settings[f.key]} onCommit={(h) => (updateSettingNow || updateSetting)(f.key, h)} />
                     ) : f.type === 'list' ? (

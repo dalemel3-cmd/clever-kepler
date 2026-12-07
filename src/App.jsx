@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { isRackDevice } from './features/lifts/coach/rackDevice';
 import CoachPinModal from './features/lifts/coach/CoachPinModal';
 import { IDLE_MS as COACH_IDLE_MS, verifyPin as verifyCoachPin } from './features/lifts/coach/coachPin';
 import { Users, Plus, CheckCircle, RefreshCw, Grid, Activity, Settings, Dumbbell } from 'lucide-react';
@@ -98,6 +99,8 @@ const applyAthleteOps = (list, ops) => {
 export default function App() {
   // App State
   const [screen, setScreenState] = useState(() => {
+    // A rack iPad (Settings > Lift Tracker > "This is a rack iPad") opens on the rack screen.
+    if (isRackDevice() && loadSettings().enableLiftTracker) return 'lifts';
     const hash = window.location.hash.replace('#', '');
     return hash || 'dashboard';
   });
@@ -323,7 +326,7 @@ export default function App() {
   const profileAthletes = React.useMemo(() => filterRoster(profileSearch, profileSportFilter),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [athletes, profileSearch, profileSportFilter, nameSortOrder]);
-  const [isKioskMode, setIsKioskMode] = useState(false);
+  const [isKioskMode, setIsKioskMode] = useState(() => isRackDevice() && !!settings.enableLiftTracker);
   // Coach unlock on the rack iPad (v5.25.0): a 4-digit PIN opens the Day / Weights / Adjust
   // tabs and re-locks after 10 minutes without a touch. Leaving kiosk mode also locks it.
   const [coachUnlocked, setCoachUnlocked] = useState(false);
