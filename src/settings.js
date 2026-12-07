@@ -108,6 +108,8 @@ export const DEFAULT_SETTINGS = {
   liftTypes: ['Bench', 'Squat', 'Deadlift', 'Hang Clean', 'Power Clean'],
   // The rack tablet's workout timer stops here if nobody taps Finish (v5.11.1).
   workoutTimerCapMin: 60,
+  // The rack iPad's coach unlock (v5.25.0): a salted hash of a 4-digit PIN, never the PIN. Empty = no PIN set.
+  kioskPin: '',
 };
 
 // Numeric fields get coerced and range-checked so a corrupt localStorage entry

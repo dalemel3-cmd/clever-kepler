@@ -1,4 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import CoachPinModal from './features/lifts/coach/CoachPinModal';
+import { IDLE_MS as COACH_IDLE_MS, verifyPin as verifyCoachPin } from './features/lifts/coach/coachPin';
 import { Users, Plus, CheckCircle, RefreshCw, Grid, Activity, Settings, Dumbbell } from 'lucide-react';
 import { supabase, clearSignedInBefore } from './supabaseClient';
 import { reportDataError } from './errorReporting';
@@ -322,6 +324,20 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [athletes, profileSearch, profileSportFilter, nameSortOrder]);
   const [isKioskMode, setIsKioskMode] = useState(false);
+  // Coach unlock on the rack iPad (v5.25.0): a 4-digit PIN opens the Day / Weights / Adjust
+  // tabs and re-locks after 10 minutes without a touch. Leaving kiosk mode also locks it.
+  const [coachUnlocked, setCoachUnlocked] = useState(false);
+  const [coachPinOpen, setCoachPinOpen] = useState(false);
+  useEffect(() => { if (!isKioskMode) { setCoachUnlocked(false); setCoachPinOpen(false); } }, [isKioskMode]);
+  useEffect(() => {
+    if (!coachUnlocked) return undefined;
+    let t;
+    const arm = () => { clearTimeout(t); t = setTimeout(() => setCoachUnlocked(false), COACH_IDLE_MS); };
+    arm();
+    window.addEventListener('pointerdown', arm, true);
+    window.addEventListener('keydown', arm, true);
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', arm, true); window.removeEventListener('keydown', arm, true); };
+  }, [coachUnlocked]);
   // The kiosk has its own search (kioskSearch) and its own sport pills, so the
   // Athletes tab's filters never carry over; just clear any stale kiosk search.
   const handleActivateKioskMode = () => {
@@ -2066,6 +2082,56 @@ export default function App() {
     setKioskSearch('');
   };
 
+  // Coach unlock on the rack iPad (v5.25.0): saves one athlete's body weight for today
+  // without going through the athlete picker. Same row rules as handleSave's weight mode -
+  // one morning weigh-in per athlete per day (a repeat replaces it, keeping its sleep), never
+  // a post-practice or RPE row - plus the same vault copy, optimistic update and offline queue.
+  const handleCoachWeight = async (athlete, rawWeight) => {
+    const weightVal = parseWeightInput(String(rawWeight ?? ''));
+    if (!athlete || !isPlausibleWeight(weightVal)) return { ok: false };
+    const todayStr = getCentralDateString();
+    const existing = reportData.find(r => r.athlete_id === athlete.id && !isPostPracticeLog(r) && !isRpeLog(r) && getCentralDateString(new Date(r.created_at)) === todayStr);
+    const record = {
+      athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport,
+      weight_lbs: weightVal, sleep_hrs: existing?.sleep_hrs || 0, rpe: null, session_minutes: null,
+      session_label: null, session_type: null, created_at: new Date().toISOString(),
+    };
+    try {
+      const vault = JSON.parse(localStorage.getItem('shiloh_permanent_vault') || '[]');
+      vault.unshift({ saved_at: record.created_at, record });
+      localStorage.setItem('shiloh_permanent_vault', JSON.stringify(vault.slice(0, 1000)));
+    } catch {}
+    if (existing) setReportData(prev => prev.map(r => r.id === existing.id ? { ...existing, ...record } : r));
+    else { setReportData(prev => [{ id: 'opt_' + Date.now(), ...record }, ...prev]); setTodaySessions(prev => prev + 1); }
+    try {
+      if (!isValidUuid(athlete.id)) throw new Error('local athlete');
+      const payload = { ...record, is_baseline: false };
+      const existingId = existing && !String(existing.id).startsWith('opt_') && !String(existing.id).startsWith('offline_') ? existing.id : null;
+      let saved = null;
+      if (existingId) {
+        const { error } = await supabase.from('weigh_ins').update(payload).eq('id', existingId);
+        if (error) throw error;
+        saved = { ...payload, id: existingId };
+      } else {
+        const { data, error } = await supabase.from('weigh_ins').insert([payload]).select();
+        if (error) throw error;
+        saved = data && data[0] ? data[0] : null;
+      }
+      if (saved) applyWeighInChangeRef.current({ eventType: existingId ? 'UPDATE' : 'INSERT', new: saved, old: {} });
+      else fetchReportData(true);
+      broadcastDeviceSync({ type: 'NEW_WEIGH_IN_LOGGED', record: { id: 'broadcast_' + Date.now(), ...record } });
+    } catch (err) {
+      console.warn('Coach weight queued for background sync:', err);
+      try {
+        const q = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
+        q.push({ action: existing ? 'update' : 'insert', id: existing ? existing.id : null, record });
+        localStorage.setItem('shiloh_offline_weigh_ins', JSON.stringify(q));
+        setUnsyncedQueueCount(q.length);
+      } catch {}
+    }
+    return { ok: true };
+  };
+
   const handleSaveManualLog = async (newRec) => {
     if (manualSaveInFlight.current) return; // rapid double-click => duplicate rows
     manualSaveInFlight.current = true;
@@ -2834,6 +2900,13 @@ export default function App() {
 
   return (
     <div className="app-layout">
+      {coachPinOpen && (
+        <CoachPinModal
+          hasPin={!!settings.kioskPin}
+          onClose={() => setCoachPinOpen(false)}
+          onVerify={async (pin) => { const ok = await verifyCoachPin(pin, settings.kioskPin); if (ok) { setCoachUnlocked(true); setCoachPinOpen(false); } return ok; }}
+        />
+      )}
       {saved && <Confetti />}
       {saved && (
         <div style={{ position: 'fixed', top: '82px', left: '50%', transform: 'translateX(-50%)', zIndex: 10000, background: 'rgba(22, 163, 74, 0.96)', border: '2px solid #86efac', color: '#fff', padding: '12px 28px', borderRadius: '40px', display: 'flex', alignItems: 'center', gap: '12px', boxShadow: '0 10px 36px rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(10px)', animation: 'slideDown 0.3s ease' }}>
@@ -2875,6 +2948,9 @@ export default function App() {
           screen={screen}
           organizationName={settings.organizationName}
           isKioskMode={isKioskMode}
+          coachUnlocked={coachUnlocked}
+          onCoachLock={() => setCoachUnlocked(false)}
+          onCoachUnlockRequest={() => setCoachPinOpen(true)}
           setIsKioskMode={setIsKioskMode}
           isOnline={isOnline}
           isRefreshing={isRefreshing}
@@ -2910,7 +2986,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <div style={{ maxWidth: screen === 'programs' ? '2000px' : '1000px', width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ maxWidth: '2000px', width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
             {!isKioskMode && <SubTabs screen={screen} setScreen={setScreen} settings={settings} />}
             <Suspense fallback={<ScreenLoadingFallback />}>
             {screen === 'dashboard' && (
@@ -3220,6 +3296,8 @@ export default function App() {
                 isKioskMode={isKioskMode}
                 onActivateLiftKioskMode={handleActivateLiftKioskMode}
                 addRpeSessions={addRpeSessions}
+                onCoachWeight={handleCoachWeight}
+                coachUnlocked={coachUnlocked}
               />
             )}
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Play, Pause, RotateCcw, UserPlus, Timer, Home, Dumbbell, BarChart2, Disc3 } from 'lucide-react';
+import { ClipboardList, Scale, SlidersHorizontal, ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Play, Pause, RotateCcw, UserPlus, Timer, Home, Dumbbell, BarChart2, Disc3 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import { getCentralDateString, hasWeight, isPostPracticeLog, isRpeLog, initialsFor } from '../../utils/athleteData';
 import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
@@ -12,6 +12,9 @@ import LiftTeamEntryPanel from './LiftTeamEntryPanel';
 import WorkoutPanel from './WorkoutPanel';
 import PlateLoaderSheet from './PlateLoaderSheet';
 import ExerciseDetailTab from './ExerciseDetailTab';
+import CoachDayTab from './coach/CoachDayTab';
+import CoachWeightsTab from './coach/CoachWeightsTab';
+import CoachAdjustTab from './coach/CoachAdjustTab';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
 import { workoutChoices, readSession } from '../programs/workoutSession';
 import { DEFAULT_REST_SEC, REST_PRESETS, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
@@ -55,6 +58,8 @@ export default function LiftScreen({
   isKioskMode,
   onActivateLiftKioskMode,
   addRpeSessions,
+  onCoachWeight,
+  coachUnlocked = false,
 }) {
   const liftTypes = settings.liftTypes && settings.liftTypes.length ? settings.liftTypes : ['Bench', 'Squat', 'Deadlift', 'Hang Clean', 'Power Clean'];
 
@@ -127,7 +132,7 @@ export default function LiftScreen({
   // Today's workout (v5.10.0): in Lift Kiosk Mode, an athlete whose team has a program
   // day dated today sees it in their pinned card and logs sets from it. Coaches outside
   // kiosk mode keep the plain log form (opening an athlete shouldn't start their timer).
-  const { programs: todaysPrograms, today: workoutDay } = useTodaysWorkouts(!!isKioskMode);
+  const { programs: todaysPrograms, today: workoutDay, refresh: refreshWorkouts } = useTodaysWorkouts(!!isKioskMode);
   const [showFreeLog, setShowFreeLog] = React.useState(false);
   const [, setWorkoutTick] = React.useState(0); // re-reads the rack chips' progress
 
@@ -243,7 +248,9 @@ export default function LiftScreen({
   // adding". Remembered on the tablet, so a rack iPad stays in that mode.
   const [multiSelect, setMultiSelect] = React.useState(() => { try { return localStorage.getItem('hpd_lift_multi_select') === '1'; } catch { return false; } });
   const toggleMultiSelect = () => setMultiSelect(v => { try { localStorage.setItem('hpd_lift_multi_select', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
-  const [rackTab, setRackTab] = React.useState('workout'); // 'home' | 'workout' | 'detail'
+  const [rackTab, setRackTab] = React.useState('workout'); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'adjust'
+  // Locking the coach tools while on a coach tab drops back to the athlete workout view.
+  React.useEffect(() => { if (!coachUnlocked) setRackTab(t => (['day', 'weights', 'adjust'].includes(t) ? 'workout' : t)); }, [coachUnlocked]);
   const [activeDetailLift, setActiveDetailLift] = React.useState('');
   const [plateModal, setPlateModal] = React.useState(null);
   const [sharedBarWeight, setSharedBarWeight] = React.useState(null);
@@ -822,8 +829,7 @@ export default function LiftScreen({
         <div className="flex flex-col gap-3 pt-3 pb-2">
           {rackAthleteIds.length === 0 ? (
             <div className="flex flex-col gap-1 py-1">
-              <span className="text-xs font-bold uppercase tracking-widest text-[var(--sr-gold-700)]">Shiloh Athletics · Rack Station</span>
-              <h1 className="sr-display text-3xl font-bold tracking-wide text-[var(--sr-navy-900)] uppercase m-0 leading-tight">
+                            <h1 className="sr-display text-3xl font-bold tracking-wide text-[var(--sr-navy-900)] uppercase m-0 leading-tight">
                 LIFT TRACKER
               </h1>
               <p className="text-sm text-[var(--sr-neutral-700)] m-0">
@@ -834,7 +840,7 @@ export default function LiftScreen({
             <div className="sr-card px-4 py-3 flex flex-col gap-3">
               {/* Top Circle Athlete Switcher */}
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3 overflow-x-auto pt-1.5 pb-1 flex-1 min-w-0">
+                <div className="flex items-start gap-7 overflow-x-auto pt-2 pb-2 flex-1 min-w-0">
                   {rackAthleteIds.map(id => {
                     const athlete = athletes.find(a => a.id === id);
                     if (!athlete) return null;
@@ -853,7 +859,7 @@ export default function LiftScreen({
                         >
                           <div
                             style={{ borderRadius: '9999px' }}
-                            className={`w-14 h-14 sr-display text-xl font-bold flex items-center justify-center transition-all ${
+                            className={`w-[68px] h-[68px] sr-display text-2xl font-bold flex items-center justify-center transition-all ${
                               isSel
                                 ? 'bg-[var(--sr-navy-900)] text-white ring-[3px] ring-[var(--sr-gold-500)] ring-offset-2 ring-offset-white shadow-[var(--sr-shadow-sm)]'
                                 : 'bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)] group-hover:bg-[var(--sr-navy-900)] group-hover:text-white'
@@ -904,7 +910,7 @@ export default function LiftScreen({
                   aria-label={showFindAthlete ? 'Hide Roster' : 'Add Another Athlete'}
                   className="flex flex-col items-center gap-1.5 shrink-0 w-[76px] pt-1.5 bg-transparent border-0 p-0 cursor-pointer group"
                 >
-                  <div style={{ borderRadius: '9999px' }} className="w-14 h-14 border-2 border-dashed border-[var(--sr-neutral-300)] group-hover:border-[var(--sr-navy-900)] bg-[var(--sr-neutral-50)] group-hover:bg-[var(--sr-navy-50)] text-[var(--sr-navy-900)] flex items-center justify-center transition-colors">
+                  <div style={{ borderRadius: '9999px' }} className="w-[68px] h-[68px] border-2 border-dashed border-[var(--sr-neutral-300)] group-hover:border-[var(--sr-navy-900)] bg-[var(--sr-neutral-50)] group-hover:bg-[var(--sr-navy-50)] text-[var(--sr-navy-900)] flex items-center justify-center transition-colors">
                     {showFindAthlete ? <X size={20} /> : <UserPlus size={20} />}
                   </div>
                   <span className="text-xs font-bold text-[var(--sr-navy-900)] text-center leading-tight">
@@ -1100,6 +1106,16 @@ export default function LiftScreen({
             )}
           </div>
         </div>
+      )}
+
+      {isKioskMode && coachUnlocked && rackTab === 'day' && (
+        <CoachDayTab athletes={athletes} programs={todaysPrograms} today={workoutDay} rackAthleteIds={rackAthleteIds} />
+      )}
+      {isKioskMode && coachUnlocked && rackTab === 'weights' && (
+        <CoachWeightsTab athletes={athletes} reportData={reportData} onSave={onCoachWeight} />
+      )}
+      {isKioskMode && coachUnlocked && rackTab === 'adjust' && (
+        <CoachAdjustTab programs={todaysPrograms} today={workoutDay} onSaved={refreshWorkouts} />
       )}
 
       {isKioskMode && rackTab === 'detail' && (
@@ -1770,11 +1786,16 @@ export default function LiftScreen({
           className="shiloh-rack fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[var(--sr-neutral-200)] shadow-[0_-2px_10px_oklch(0.19_0.03_258_/_0.06)]"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="max-w-[1000px] mx-auto grid grid-cols-3">
+          <div className="max-w-[1000px] mx-auto flex">
             {[
               { id: 'home', label: 'Home', Icon: Home },
               { id: 'workout', label: 'Workout', Icon: Dumbbell },
-              { id: 'detail', label: 'Exercise Detail', Icon: BarChart2 },
+              { id: 'detail', label: 'Exercise detail', Icon: BarChart2 },
+              ...(coachUnlocked ? [
+                { id: 'day', label: 'Day', Icon: ClipboardList },
+                { id: 'weights', label: 'Weights', Icon: Scale },
+                { id: 'adjust', label: 'Adjust today', Icon: SlidersHorizontal },
+              ] : []),
             ].map(({ id, label, Icon: TabIcon }) => {
               const active = rackTab === id;
               return (
@@ -1782,16 +1803,16 @@ export default function LiftScreen({
                   key={id}
                   type="button"
                   data-testid={`rack-tab-${id}`}
+                  aria-label={label}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setRackTab(id)}
-                  className={`min-h-[54px] py-2 px-2 flex flex-col items-center justify-center gap-1 border-t-2 transition-colors cursor-pointer bg-transparent border-x-0 border-b-0 ${
+                  className={`flex-1 h-16 flex items-center justify-center border-t-2 transition-colors cursor-pointer bg-transparent border-x-0 border-b-0 ${
                     active
-                      ? 'border-[var(--sr-gold-500)] text-[var(--sr-navy-900)] font-bold'
-                      : 'border-transparent text-[var(--sr-neutral-500)] hover:text-[var(--sr-navy-900)] font-medium'
+                      ? 'border-[var(--sr-gold-500)] text-[var(--sr-navy-900)]'
+                      : 'border-transparent text-[var(--sr-neutral-500)] hover:text-[var(--sr-navy-900)]'
                   }`}
                 >
-                  <TabIcon size={20} />
-                  <span className="text-[11px] uppercase tracking-wider leading-none">{label}</span>
+                  <TabIcon size={24} strokeWidth={1.75} />
                 </button>
               );
             })}

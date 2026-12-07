@@ -3,6 +3,7 @@ import { Check, Smartphone, CheckCircle, Download, Sliders, Minus, Plus, Databas
 import { getAppHost } from '../../settings';
 import CoachAccessCard from './CoachAccessCard';
 import FullBackupRow from './FullBackupRow';
+import { hashPin, isValidPin } from '../lifts/coach/coachPin';
 
 // A comma-separated list field (Lift Types, Session Labels, etc.) needs its own text
 // buffer, separate from the parsed array in settings. Deriving the input's `value`
@@ -14,6 +15,28 @@ import FullBackupRow from './FullBackupRow';
 // started. Typing freely into local state and only committing the cleaned array on
 // blur/Enter fixes it, while everything reading `settings[key]` elsewhere still gets
 // a normal string array.
+function PinField({ id, isSet, onCommit }) {
+  const [v, setV] = useState('');
+  const [note, setNote] = useState('');
+  const save = async () => {
+    if (!isValidPin(v)) { setNote('Enter exactly 4 digits.'); return; }
+    onCommit(await hashPin(v));
+    setV(''); setNote('PIN saved.');
+  };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <div style={{ display: 'flex', gap: '8px' }}>
+        <input id={id} type="password" inputMode="numeric" maxLength={4} autoComplete="off" placeholder={isSet ? 'New 4-digit PIN' : '4 digits'}
+          className="input-glass" value={v} onChange={e => { setV(e.target.value.replace(/\D/g, '')); setNote(''); }}
+          style={{ height: '42px', padding: '0 12px', fontSize: '14px', fontWeight: 600, borderRadius: '10px', flex: 1, minWidth: 0 }} />
+        <button type="button" onClick={save} className="btn-primary" style={{ height: '42px', padding: '0 14px', borderRadius: '10px', cursor: 'pointer' }}>Save</button>
+        {isSet && <button type="button" onClick={() => { onCommit(''); setNote('PIN cleared.'); }} style={{ height: '42px', padding: '0 12px', borderRadius: '10px', cursor: 'pointer' }}>Clear</button>}
+      </div>
+      <div role="status" style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{note || (isSet ? 'A PIN is set.' : 'No PIN set - the coach tabs stay locked.')}</div>
+    </div>
+  );
+}
+
 function ListField({ id, value, onCommit, multiline, ariaLabel, rows }) {
   const [text, setText] = useState((value || []).join(', '));
   useEffect(() => { setText((value || []).join(', ')); }, [value]);
@@ -303,6 +326,7 @@ export default function SettingsScreen({
               fields: [
                 { key: 'enableLiftTracker', label: 'Lift Tracker', type: 'toggle', help: 'Off by default. When on, a Lift Tracker screen is added for logging weight-room lifts.' },
                 { key: 'liftTypes', label: 'Lift Types', type: 'list', help: 'Buttons a coach/athlete picks from when logging a lift, comma separated. One list for every device: a change is sent to the database when you Save All Settings, and each device picks it up when it opens the app.' },
+                { key: 'kioskPin', label: 'Kiosk Coach PIN', type: 'pin', help: 'A 4-digit code that unlocks the coach tabs (Day, Weights, Adjust today) on a rack iPad. It locks again after 10 idle minutes. Stored scrambled, not as the digits.' },
                 { key: 'workoutTimerCapMin', label: 'Workout Timer Stops At', unit: 'min', step: 5, min: 10, max: 240, help: "Rack tablet workouts are timed from when the athlete opens them. The timer stops here if nobody taps Finish, and the minutes can still be changed before saving the RPE. Set on each tablet." },
               ]
             },
@@ -359,6 +383,8 @@ export default function SettingsScreen({
                           <span style={{ position: 'absolute', top: '2px', left: settings[f.key] ? '18px' : '2px', width: '14px', height: '14px', borderRadius: '50%', background: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', transition: 'left 0.15s' }} />
                         </span>
                       </button>
+                    ) : f.type === 'pin' ? (
+                      <PinField id={`setting-${f.key}`} isSet={!!settings[f.key]} onCommit={(h) => (updateSettingNow || updateSetting)(f.key, h)} />
                     ) : f.type === 'list' ? (
                       <ListField
                         id={`setting-${f.key}`}

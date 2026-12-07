@@ -5335,7 +5335,17 @@ Owner, 12/7: asked to redesign the rack iPad view (Lift Kiosk Mode) to match a P
 - **3-Tab Rack Navigation & Exercise Detail (`src/features/lifts/ExerciseDetailTab.jsx`, `LiftScreen.jsx`):** fixed Shiloh bottom bar (`Home` · `Workout` · `Exercise Detail`). `Home` shows the Shiloh Athletics crest and quick-start actions; `Exercise Detail` shows floor-side Est. 1RM PR, Heaviest Set, Today's Sets bar chart, and recent session history from already-loaded `liftLogs` (zero extra egress).
 - **Tests:** added `tests/rest-timer.js` (8/8) and `tests/plate-math.js` (8/8); updated `tests/workout-tablet.js` (54/54); verified `tests/lift-kiosk-multi.js` (13/13), `tests/lift-tracker-redesign.js` (24/24), and `tests/workout-timer.js` (8/8).
 
-## 183. Next up
+## 183. Coach unlock on the rack iPad (v5.25.0)
+
+Owner, 12/7: the rack iPad should also be the coach's floor tool (approved mockup `RackCoach.dc.html`, portrait 820x1180): PIN unlock, whole-team scope, today only.
+
+- **Unlock:** lock icon in the kiosk header (`AppHeader.jsx`; closed = locked, open gold = unlocked). `App.jsx` holds `coachUnlocked` / `coachPinOpen`, re-locks after `IDLE_MS` (10 min, `coach/coachPin.js`) without a touch, and on leaving kiosk. EXIT KIOSK only shows while unlocked. PIN is set in Settings > Lift Tracker (`kioskPin`, salted SHA-256, `PinField`); the PIN is a speed bump for athletes, not a vault. No PIN set = nothing unlocks.
+- **Tabs (`src/features/lifts/coach/`):** Day (`CoachDayTab`, from already-loaded programs + this iPad's saved sessions, no new fetch; a day held back from the tablets is not shown), Weights (`CoachWeightsTab`, whole roster, team chips, number pad, Save and next; saves through `handleCoachWeight` in `App.jsx`, same one-weigh-in-per-day rule, vault copy, optimistic update and offline queue as the kiosk weigh-in), Adjust today (`CoachAdjustTab`: loads the full program for a team's day, edits reps/weight per set, Swap (exercise library, read only when Swap opens), + Set, Link/Unlink, Remove, + Add exercise; "Save to today" upserts the program via `usePrograms().save`, then refreshes the tablets).
+- **Not built:** "Just one athlete" adjust (shown as "soon"); changes are whole-team, today's day only.
+- **Layout:** icons-only 64 px bottom bar with aria-labels, 68 px athlete circles with wider gaps, "Shiloh Athletics · Rack Station" label removed; `App.jsx` content width is now 2000 px on every screen (same as Programs). The 104 px header from the mockup was not done: the app header is shared and stays 64 px.
+- **Tests:** `tests/rack-coach-unlock.js` (15); `workout-tablet`, `lift-kiosk-multi`, `program-builder` still pass.
+
+## 184. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

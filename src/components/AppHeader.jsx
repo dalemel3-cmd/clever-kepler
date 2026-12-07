@@ -35,6 +35,9 @@ export function AppHeader({
   organizationName,
   isKioskMode,
   setIsKioskMode,
+  coachUnlocked = false,
+  onCoachLock,
+  onCoachUnlockRequest,
   isOnline,
   isRefreshing,
   unsyncedQueueCount,
@@ -68,12 +71,21 @@ export function AppHeader({
                 <span>{isRefreshing ? 'REFRESHING...' : (!isOnline ? 'OFFLINE QUEUE' : cloudStatus === 'live' ? 'CLOUD SYNCED' : 'RECONNECTING…')}</span>
               </button>
             )}
-            <button 
-              onClick={() => setIsKioskMode(false)}
-              className="flex items-center gap-1 px-space-sm py-1.5 rounded bg-surface-container-high hover:bg-surface-container-highest border border-[#2a313d] text-on-surface font-label-lg text-label-lg transition-colors"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-base">lock_open</span>
-              <span>EXIT KIOSK</span>
+            {/* Locked = closed lock; a coach taps it and enters the PIN. Unlocked = open gold
+                lock with the coach's name; tapping it locks again, and only then can the kiosk be left. */}
+            {coachUnlocked && (
+              <button type="button" onClick={() => { onCoachLock?.(); setIsKioskMode(false); }} aria-label="Exit kiosk mode" data-testid="kiosk-exit"
+                className="px-space-sm py-1.5 rounded bg-surface-container-high border border-[#2a313d] text-on-surface font-label-lg text-label-lg">EXIT KIOSK</button>
+            )}
+            {coachUnlocked && <span data-testid="coach-name" className="font-label-lg text-label-lg text-[#d3bf8c]">Coach</span>}
+            <button type="button" data-testid="coach-lock" aria-label={coachUnlocked ? 'Lock coach tools' : 'Coach unlock'}
+              onClick={() => (coachUnlocked ? onCoachLock?.() : onCoachUnlockRequest?.())}
+              className="w-11 h-11 rounded-full flex items-center justify-center bg-surface-container-high border border-[#2a313d] cursor-pointer"
+              style={{ color: coachUnlocked ? '#d3bf8c' : '#c9d3e4' }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="9" rx="2" />
+                <path d={coachUnlocked ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'} />
+              </svg>
             </button>
           </div>
         </div>
