@@ -128,6 +128,28 @@ const newPage = async (browser, opts = {}) => {
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
+  console.log('\n[F] All Time shows the whole 10yd Fly progression, without downloading history');
+  {
+    const flys = [400, 200, 90, 2].map((d, i) => ({ id: uuid(100 + i), athlete_id: uuid(1), athlete_name: 'Athlete One', sport: 'Football', test_type: '10yd_fly', test_variant: 'build10_fly10', metric: 1.8 - i * 0.05, unit: 'sec', source: 'manual', created_at: ago(d) }));
+    const page = await newPage(browser, { perfTests: flys });
+    const wiUrls = [];
+    page.on('request', r => { if (r.url().includes('/rest/v1/weigh_ins')) wiUrls.push(decodeURIComponent(r.url())); });
+    await page.goto(`${APP}/#analytics`); await page.waitForTimeout(2200);
+    const card = page.locator('div.card-glass').filter({ hasText: 'AVERAGE 10YD FLY' }).last();
+    const old = ago(400).slice(2, 10);
+    const before = wiUrls.length;
+    const t30 = await card.innerText();
+    check('30 Days leaves out the old tests (no YY-MM-DD axis)', !t30.includes(old) && !/\b\d\d-\d\d-\d\d\b/.test(t30), t30.slice(-80));
+    check('there is an All Time button', await page.getByRole('button', { name: 'All Time' }).count() === 1);
+    await page.getByRole('button', { name: 'All Time' }).click(); await page.waitForTimeout(800);
+    const tAll = await card.innerText();
+    check('All Time reaches back to the oldest test, with the year on the axis', tAll.includes(old) || /\b25-\d\d-\d\d\b/.test(tAll), tAll.slice(-120));
+    const body = await page.locator('body').innerText();
+    check('the heading says what All Time covers', /test trends: all time/i.test(body));
+    check('picking All Time downloads no weigh-in history', wiUrls.length === before, JSON.stringify(wiUrls.slice(before)));
+    check('no page errors', page.errors.length === 0, page.errors.join(' | '));
+  }
+
   console.log(`\n${fail === 0 ? 'ALL PROBES PASSED' : 'PROBES FAILED'}  (${pass} passed, ${fail} failed)`);
   await browser.close();
   process.exit(fail === 0 ? 0 : 1);

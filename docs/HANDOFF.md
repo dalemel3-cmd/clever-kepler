@@ -5206,7 +5206,24 @@ Owner, 12/7: build the Week view from the approved CalWeek mockup, no new mockup
   loads programs once and never the list. No saving or sync logic changed.
 - Tests: new `calendar-week` (30); `calendar-month` 26 and `calendar-year` 61 unchanged.
 
-## 178. Next up
+## 178. Analytics: All Time (v5.20.0)
+
+Owner, 12/7: "add All Time to Performance analytics so I can see the 10 yard flys full progression".
+
+- **AnalyticsScreen.jsx:** a fourth range button, All Time (`rangeDays === 'all'`). The Team
+  Trend panel (JumpTrendsPanel: 10yd Fly, vertical, board jump) then has no cutoff: every test
+  day on record, oldest first, with `YY-MM-DD` labels because it can span years (the speed
+  trend line still slopes down as the team gets faster). `performance_tests` is already
+  loaded in full, so this makes no request.
+- **Usage rule:** the weigh-in / RPE charts on the same screen use `reportDays`, which is the
+  Settings data window (at least 30) under All Time, and `ensureReportWindow` is not called
+  for it, so All Time can't start the multi-month `weigh_ins` history download. The heading
+  says "all loaded data (last N days; test trends: all time)". Per-athlete lines are the
+  Compare view (unchanged, already all tests).
+- Tests: `analytics-jump-trends` [F] (30 Days leaves old tests out, All Time reaches the
+  oldest with the year, no weigh-in request).
+
+## 179. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
