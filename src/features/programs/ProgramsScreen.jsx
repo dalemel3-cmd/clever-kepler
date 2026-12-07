@@ -522,7 +522,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   const [library, saveLibrary] = useSharedValue('exercise_library', cleanExerciseLibrary, EMPTY_LIBRARY);
   // Day templates (v5.21.0): saved days, shared by every coach.
   const [templates, saveTemplates] = useSharedValue('day_templates', cleanDayTemplates, EMPTY_TEMPLATES);
-  const [railOpen, setRailOpen] = React.useState(() => { try { return localStorage.getItem('hpd_pb_rail') !== '0'; } catch { return true; } });
+  const [railOpen, setRailOpen] = React.useState(() => { try { return localStorage.getItem('hpd_pb_rail') === '1'; } catch { return true; } });
   const toggleRail = () => setRailOpen(v => { try { localStorage.setItem('hpd_pb_rail', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
   const isTemplate = !!draft?._tplId;
   const saveDayAsTemplate = async (di) => {
@@ -685,7 +685,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       </div>
 
       {desk ? (
-        <div style={{ display: 'grid', gridTemplateColumns: `${isTemplate ? '' : railOpen ? '190px ' : '44px '}minmax(0, 1fr) 340px`, gap: '14px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `${isTemplate ? '' : railOpen ? '150px ' : '44px '}minmax(0, 1fr) 300px`, gap: '14px', alignItems: 'start' }}>
           {!isTemplate && (
             <nav aria-label="Weeks" data-testid="pb-rail" className="card-glass" style={{ ...card, padding: '10px 6px', gap: '4px', position: 'sticky', top: '12px', alignItems: railOpen ? 'stretch' : 'center' }}>
               <button type="button" data-testid="pb-rail-toggle" aria-expanded={railOpen} aria-label={railOpen ? 'Collapse the week list' : 'Open the week list'} onClick={toggleRail} style={{ ...iconBtn, alignSelf: railOpen ? 'flex-end' : 'center' }}>{railOpen ? '«' : '»'}</button>
@@ -701,11 +701,11 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
             </nav>
           )}
           <div data-testid="pb-days-scroll" className="pb-days-scroll" style={{ overflowX: 'auto', paddingBottom: '10px', minWidth: 0 }}>
-            <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '320px', gap: '14px', alignItems: 'start', width: 'max-content' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(250px, 1fr))${draft.days.length < 4 && !isTemplate ? ' 110px' : ''}`, gap: '14px', alignItems: 'start', minWidth: 'min-content' }}>
               {draft.days.map((d, i) => (
                 <DayColumn key={d.id || i} d={d} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} templates={templates} onSaveTemplate={saveDayAsTemplate} isTemplate={isTemplate} />
               ))}
-              {draft.days.length < 4 && !isTemplate && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), width: '120px', height: 'auto', minHeight: '120px', flexDirection: 'column', justifyContent: 'center', borderStyle: 'dashed' }} onClick={() => set('days', [...draft.days, newDay()])}><Plus size={16} /> Add day<span style={{ fontSize: '11px', fontWeight: 500, textTransform: 'none' }}>{draft.days.length + 1} of 4</span></button>}
+              {draft.days.length < 4 && !isTemplate && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), width: '110px', height: 'auto', minHeight: '120px', flexDirection: 'column', justifyContent: 'center', borderStyle: 'dashed' }} onClick={() => set('days', [...draft.days, newDay()])}><Plus size={16} /> Add day<span style={{ fontSize: '11px', fontWeight: 500, textTransform: 'none' }}>{draft.days.length + 1} of 4</span></button>}
             </div>
           </div>
           <aside aria-label="Edit" className="card-glass" style={{ ...card, position: 'sticky', top: '12px', maxHeight: 'calc(100vh - 24px)', overflowY: 'auto' }}>

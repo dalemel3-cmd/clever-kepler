@@ -97,8 +97,9 @@ check('link to above (1a 2a 3a 3b)', JSON.stringify(c) === JSON.stringify(['1a',
 await page.getByTestId('pb-remove').nth(2).click();
 c = await codes();
 check('removing the head of a superset keeps the next one standing alone (1a 2a 3a)', JSON.stringify(c) === JSON.stringify(['1a', '2a', '3a']), JSON.stringify(c));
+check('rail starts collapsed so the days fit', await page.getByTestId('pb-rail-toggle').getAttribute('aria-expanded') === 'false');
 await page.getByTestId('pb-rail-toggle').click();
-check('rail collapses', await page.getByTestId('pb-rail-toggle').getAttribute('aria-expanded') === 'false');
+check('rail opens', await page.getByTestId('pb-rail-toggle').getAttribute('aria-expanded') === 'true');
 await page.getByTestId('pb-rail-toggle').click();
 
 // --- tablets switch
@@ -114,6 +115,7 @@ check('Save as template stores the day', tpl?.items?.[0]?.name === 'Power day' &
 await page.getByTestId('pb-save').click(); await page.waitForTimeout(500);
 const savedDay = saved.at(-1)?.days?.[0];
 check('program saves with the day held back and renumbered codes', savedDay?.hidden === true && savedDay.blocks.map(b => b.code).join() === '1a,2a,3a', JSON.stringify(savedDay?.blocks?.map(b => b.code)));
+await page.getByTestId('pb-rail-toggle').click();
 await page.getByTestId('pb-rail-week').nth(1).click(); await page.waitForTimeout(700);
 check('rail opens another week', /Back Squat/.test(await page.getByTestId('pb-block').first().innerText()));
 await page.getByTestId('pb-from-template').click();
