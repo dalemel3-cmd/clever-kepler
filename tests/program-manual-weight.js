@@ -74,9 +74,10 @@ const browser = await chromium.launch(LAUNCH_OPTS);
   await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1500);
   await page.getByText('Mbb Max', { exact: true }).first().click(); await page.waitForTimeout(900);
   const w = () => page.getByTestId('wo-weight').evaluateAll(els => els.map(e => e.value));
-  check('clean sets pre-fill 65 lb (squat: no max for 70%, manual 135)', JSON.stringify(await w()) === '["65","65","","135"]', JSON.stringify(await w()));
+  // The rack shows one active set in the dock (v5.24.0): the first set pre-fills 65; the other sets list their weights.
   const panel = await page.getByTestId('workout-panel').innerText();
-  check('set label reads "3 reps · 65 lb" (no %)', /3 reps · 65 lb/.test(panel) && !/% · 65 lb/.test(panel), panel.slice(0, 300));
+  check('clean sets pre-fill 65 lb (squat: no max for 70%, manual 135)', (await w())[0] === '65' && /135 lbs/.test(panel), JSON.stringify(await w()));
+  check('set label reads "3 × 65 lbs" (no %)', /3 × 65 lbs/.test(panel) && !/65 lbs\s*\(\d+%\)/.test(panel), panel.slice(0, 300));
   await page.getByRole('button', { name: 'More Set 1 weight' }).first().click();
   await page.getByRole('button', { name: 'More Set 1 weight' }).first().click();
   check('athlete bumps it up: 65 -> 75', (await w())[0] === '75', JSON.stringify(await w()));

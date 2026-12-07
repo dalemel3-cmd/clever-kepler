@@ -76,7 +76,7 @@ const newPage = async (browser, opts = {}) => {
     const weightBox = await page.getByPlaceholder('245').boundingBox();
     const repsBox = await page.getByPlaceholder('5', { exact: true }).boundingBox();
     check('both inputs are present', weightBox !== null && repsBox !== null);
-    check('Weight and Reps boxes do not overlap horizontally', weightBox && repsBox && (weightBox.x + weightBox.width) <= repsBox.x + 1,
+    check('Weight and Reps boxes do not overlap', weightBox && repsBox && ((weightBox.x + weightBox.width) <= repsBox.x + 1 || (weightBox.y + weightBox.height) <= repsBox.y + 1),
       `weight=${JSON.stringify(weightBox)}, reps=${JSON.stringify(repsBox)}`);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }

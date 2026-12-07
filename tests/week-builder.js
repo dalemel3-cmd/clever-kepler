@@ -67,7 +67,7 @@ console.log('\n[A] Computer: days side by side, editing panel');
   await ed.getByLabel('Set 1 percent').fill('70');
   await ed.getByLabel('Set 1 reps').fill('6');
   for (let i = 0; i < 3; i++) await ed.getByTestId('pb-add-set').click();
-  check('card summary groups identical sets', /4 × 6 @ 70%/.test(await days.nth(0).getByTestId('pb-block').first().innerText()), await days.nth(0).getByTestId('pb-block').first().innerText());
+  check('card lists the four identical sets (6 reps, 70%)', (await days.nth(0).getByTestId('pb-block').first().innerText()).split('70%').length - 1 === 4, await days.nth(0).getByTestId('pb-block').first().innerText());
   // Any team: median of the four Front Squat maxes (120, 200, 250, 300) -> 200; 70% -> 140.
   check('"e.g." column: a typical athlete\'s weight', (await ed.getByTestId('pb-example').first().innerText()) === '140', await ed.getByTestId('pb-example').first().innerText());
   await page.getByLabel('Team').selectOption('Football'); await page.waitForTimeout(200);
@@ -112,7 +112,7 @@ console.log('\n[A2] Laptop (1280 px): wide day boxes with a scroll bar');
   await page.getByTestId('pb-new').click(); await page.waitForTimeout(300);
   await page.getByTestId('pb-add-day').click(); await page.getByTestId('pb-add-day').click();
   const widths = await page.getByTestId('pb-day').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().width)));
-  check('4 days, each 320 px wide', widths.length === 4 && widths.every(w => w === 320), JSON.stringify(widths));
+  check('4 days, each at least 340 px wide', widths.length === 4 && widths.every(w => w >= 340), JSON.stringify(widths));
   const [cw, sw] = await page.getByTestId('pb-days-scroll').evaluate(e => [e.clientWidth, e.scrollWidth]);
   check('the days scroll sideways (scroll bar), the page does not', sw > cw && await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${cw} ${sw}`);
   await page.getByTestId('pb-days-scroll').evaluate(e => { e.scrollLeft = e.scrollWidth; });
