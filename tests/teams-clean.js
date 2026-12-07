@@ -15,7 +15,10 @@ const check = (name, ok, detail = '') => { if (ok) { pass++; console.log(`  PASS
 const teams = [['Football', 20], ['Soccer', 4], ['Baseball', 6], ['Volleyball', 5], ['Softball', 3], ['Tennis', 2]];
 const athletes = []; let n = 0;
 for (const [sport, count] of teams) for (let i = 0; i < count; i++) athletes.push({ id: uuid(++n), name: `${sport} Kid${String(i + 1).padStart(2, '0')}`, sport, team: 'Varsity' });
-const at = (daysAgo, h = 7) => { const t = new Date(Date.now() - daysAgo * 86400000); t.setHours(h, 0, 0, 0); return t.toISOString(); };
+// Timestamps on the program's (Central) calendar day, as the app counts "today" - the
+// runner's own date is a day ahead between 00:00 and 06:00 UTC.
+const centralDay = (daysAgo) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - daysAgo * 86400000));
+const at = (daysAgo, h = 7) => new Date(`${centralDay(daysAgo)}T${String(h).padStart(2, '0')}:00:00-06:00`).toISOString();
 const weigh = []; let id = 5000;
 athletes.forEach((a, i) => weigh.push({ id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 200, created_at: at(10), is_baseline: true, session_type: 'morning' }));
 athletes.filter(a => a.sport === 'Football').slice(0, 6).forEach((a, i) => weigh.push({ id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: i < 5 ? 190 : 200, created_at: at(0, 6), session_type: 'morning' }));
