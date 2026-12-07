@@ -121,6 +121,23 @@ export const newBlock = (code = '1a') => ({ id: uid(), code, name: '', note: '',
 export const newDay = (date = '', focus = '') => ({ id: uid(), date, focus, warmTitle: 'Warm-Up (2 Rounds)', warm: [], blocks: [newBlock('1a')], finTitle: 'Core', fin: [] });
 export const newProgram = (liftTypes = []) => ({ id: uid(), name: 'New program', week_label: 'Week 1', phase: 'Strength + Power', sport: '', days: [newDay('', 'Lower'), newDay('', 'Upper')], max_map: defaultMaxMap(liftTypes) });
 
+// Supersets (v5.21.0): exercises sharing a number are a superset (2a, 2b). Link joins an
+// exercise to the one above it; unlink starts its own number. Codes renumber from 1 after
+// either, and the exercises after a changed one keep their links.
+export const isLinked = (blocks, i) => i > 0 && /^\d+[b-z]$/i.test(String(blocks[i]?.code || ''));
+export function renumberBlocks(blocks) {
+  let g = 0, prevLetter = 0;
+  return blocks.map((b, i) => {
+    const linked = i > 0 && /^\d+[b-z]$/i.test(String(b.code || ''));
+    if (linked) prevLetter += 1; else { g += 1; prevLetter = 0; }
+    return { ...b, code: `${g}${String.fromCharCode(97 + Math.min(prevLetter, 25))}` };
+  });
+}
+export const setLinked = (blocks, i, linked) => {
+  if (i <= 0 || i >= blocks.length) return blocks;
+  return renumberBlocks(blocks.map((b, j) => (j === i ? { ...b, code: linked ? '9b' : '9a' } : b)));
+};
+
 // Next block code after the previous one: 1a -> 1b; a new group (+) -> 2a.
 export const nextCode = (prev, newGroup = false) => {
   const m = String(prev || '').match(/^(\d+)([a-z]?)$/i);
@@ -185,3 +202,6 @@ export function buildCard(program, athlete, liftLogs, { showVelocity = true, sea
   }));
   return { athlete, maxes, days };
 }
+
+// A day a coach held back with the builder's "On the tablets" switch (v5.21.0) never reaches a tablet.
+export const withoutHeldBackDays = (list) => (list || []).map(p => (Array.isArray(p?.days) && p.days.some(d => d?.hidden) ? { ...p, days: p.days.filter(d => !d?.hidden) } : p));

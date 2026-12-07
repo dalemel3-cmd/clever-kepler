@@ -3,6 +3,7 @@ import { supabase } from '../../supabaseClient';
 import { getCentralDateString } from '../../utils/athleteData';
 import { allowFetch } from '../../utils/fetchBrake';
 import { pruneSessions } from './workoutSession';
+import { withoutHeldBackDays } from './programData';
 
 // The programs the Lift Tracker tablets can offer (v5.10.0, docs/HANDOFF.md §134). Only
 // team programs come down, so a tablet downloads a few KB however big the program library
@@ -48,7 +49,8 @@ export function useTodaysWorkouts(enabled) {
           .contains('days', JSON.stringify([{ date: day }])));
       }
       if (error || !mounted.current) return;
-      const list = (data || []).filter(p => p.sport);
+      // A day a coach held back (the builder's "On the tablets" switch, v5.21.0) stays off the tablets.
+      const list = withoutHeldBackDays((data || []).filter(p => p.sport));
       setRows(list);
       writeCache(day, list);
     } catch { /* keep what the device has */ }

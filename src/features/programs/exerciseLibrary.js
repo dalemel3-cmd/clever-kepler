@@ -19,7 +19,18 @@ export const STARTER_EXERCISES = [
 ];
 
 const KEYS = new Set(['clean', 'bench', 'squat', 'dl', 'ohp']);
-// The shared list: { items: [{ name, maxKey }] }, at most 300 names of 60 characters.
+
+// The exercise library tab (v5.21.0, docs/HANDOFF.md §179). Every field after maxKey is
+// optional, so lists saved before it (name + maxKey only) read the same.
+export const MOVEMENTS = ['Squat', 'Hinge', 'Push', 'Pull', 'Jump', 'Core', 'Olympic', 'Carry', 'Sprint', 'Mobility', 'Other'];
+export const EQUIPMENT = ['Barbell', 'Trap bar', 'Dumbbell', 'Kettlebell', 'Med ball', 'Band', 'Cable', 'Machine', 'Sled', 'Box', 'Bodyweight', 'Other'];
+export const SIDEDNESS = ['Bilateral', 'Unilateral', 'Alternating'];
+export const LOADS = ['Barbell (plates)', 'Single weight', 'Per hand', 'Bodyweight', 'None'];
+export const VARIABLES = ['Reps', 'Weight', 'RIR', 'RPE', 'Heart rate', 'Calories', 'Distance', 'Height', 'Time', 'Watts'];
+export const SEGMENTS = ['Lower body', 'Upper body', 'Full body', 'Trunk'];
+export const FORCES = ['Vertical', 'Horizontal', 'Rotational', 'Isometric'];
+const pick = (v, list) => (list.includes(v) ? v : '');
+// The shared list: { items: [{ name, maxKey, ...details }] }, at most 500 names of 48 characters.
 export function cleanExerciseLibrary(v) {
   if (!v || !Array.isArray(v.items)) return null;
   const seen = new Set();
@@ -29,8 +40,14 @@ export function cleanExerciseLibrary(v) {
     const k = name.toLowerCase();
     if (!name || seen.has(k)) continue;
     seen.add(k);
-    items.push({ name, maxKey: KEYS.has(it?.maxKey) ? it.maxKey : '' });
-    if (items.length >= 300) break;
+    const vars = Array.isArray(it?.vars) ? [...new Set(it.vars.filter(x => VARIABLES.includes(x)))].slice(0, 4) : [];
+    items.push({
+      name, maxKey: KEYS.has(it?.maxKey) ? it.maxKey : '',
+      movement: pick(it?.movement, MOVEMENTS), equipment: pick(it?.equipment, EQUIPMENT), sidedness: pick(it?.sidedness, SIDEDNESS),
+      load: pick(it?.load, LOADS), vars, segment: pick(it?.segment, SEGMENTS), force: pick(it?.force, FORCES),
+      ...(it?.archived ? { archived: true } : {}),
+    });
+    if (items.length >= 500) break;
   }
   return { items };
 }
@@ -41,14 +58,15 @@ export const EMPTY_LIBRARY = { items: [] };
 export function mergeExercises(library, programNames = []) {
   const out = [];
   const seen = new Set();
-  const add = (name, maxKey = '', mine = false) => {
+  const archived = new Set((library?.items || []).filter(i => i.archived).map(i => i.name.toLowerCase()));
+  const add = (name, maxKey = '', mine = false, detail = null) => {
     const n = String(name || '').trim();
     const k = n.toLowerCase();
-    if (!n || seen.has(k)) return;
+    if (!n || seen.has(k) || archived.has(k)) return;
     seen.add(k);
-    out.push({ name: n, maxKey: maxKey || '', mine });
+    out.push({ ...(detail || {}), name: n, maxKey: maxKey || '', mine });
   };
-  for (const it of library?.items || []) add(it.name, it.maxKey, true);
+  for (const it of library?.items || []) if (!it.archived) add(it.name, it.maxKey, true, it);
   const starter = new Map(STARTER_EXERCISES.map(([n, k]) => [n.toLowerCase(), k]));
   for (const n of programNames) add(n, starter.get(String(n).trim().toLowerCase()) || '');
   for (const [n, k] of STARTER_EXERCISES) add(n, k);

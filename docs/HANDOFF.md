@@ -5223,7 +5223,52 @@ Owner, 12/7: "add All Time to Performance analytics so I can see the 10 yard fly
 - Tests: `analytics-jump-trends` [F] (30 Days leaves old tests out, All Time reaches the
   oldest with the year, no weigh-in request).
 
-## 179. Next up
+## 179. Programs: Exercise library, Templates, supersets, week rail (v5.21.0)
+
+Owner, 12/7: liked Perch's program view; computer only (iPad later); exercises fully visible;
+supersets added or removed at will; a collapsible week rail; Templates as its own tab that
+opens in the week builder; "we don't need demo clips or links" - the library only stores the
+exercise choices. Mockups: the design canvas boards "BuilderRail", "TemplateLibrary" and
+"ExerciseLibrary". Approved; the Default %1RM field was left out (each block already picks
+its max).
+
+- **Programs now has three tabs:** Programs | Templates | Exercise library (in
+  ProgramsScreen.jsx, `section` state).
+- **Exercise library (ExerciseLibraryPanel.jsx, exerciseLibrary.js):** a table (name,
+  movement, equipment, load, what it collects) with search and movement chips, and a
+  Create / Edit dialog: name (48 chars), movement pattern, equipment, sidedness, load
+  configuration, the max a % uses, up to 4 default variables (Reps, Weight, RIR, RPE, Heart
+  rate, Calories, Distance, Height, Time, Watts), body segment, applied force. No video, no
+  links. Any coach can add, edit or archive. Stored in the existing `shared_settings` key
+  `exercise_library`; items gained optional fields (old `{name, maxKey}` lists read the
+  same), limit now 500. The list starts from what exists: the starter list plus the coaches'
+  additions; editing a starter exercise saves it to the shared list; Archive hides a name
+  from the list and from the week builder's picker (`mergeExercises`).
+  Variables and the other details are stored only - the builder and tablets do not read
+  them yet (the max a % uses already does).
+- **Supersets (ProgramsScreen.jsx, programData.js `setLinked` / `renumberBlocks`):** every
+  exercise card has Link to above / Unlink superset (a superset shares a number: 2a, 2b) and
+  Remove. Codes renumber 1, 2, 3 after each change; removing the head of a superset leaves
+  the next one standing alone.
+- **Templates (DayTemplatesPanel.jsx, dayTemplates.js):** a saved day, in `shared_settings`
+  key `day_templates` (no migration). "Save as template" on a day, "+ From template" in a
+  day (replaces an empty day, otherwise appends and renumbers - a copy, never linked).
+  Open on the Templates tab opens it in the week builder as one day (no week / team / print
+  / rail; `draft._tplId`); Save writes the template (`doSave` branches on `_tplId`), never a
+  program. Archive / Restore.
+- **Left week rail:** the builder lists the other weeks of the same program name (from the
+  program list, no extra download) with « / » collapse (remembered in `hpd_pb_rail`).
+  Choosing one opens it (asks first if there are unsaved changes).
+- **"On the tablets" switch per day:** `day.hidden` (default off = shown). A held-back day
+  is filtered out in `useTodaysWorkouts` (`withoutHeldBackDays`) so the rack tablets never
+  get it; Week calendar and printed cards still show it. This touches what athletes see, so
+  the independent review covers it.
+- Not built: per-day switches inside the rail itself (the rail lists weeks from the program
+  summary, which has no days) - switches sit on each day.
+- Tests: new `program-library-templates` (27) and `program-supersets` (14); `program-builder`
+  (67), `program-manual-weight`, `program-template-periodization`, `calendar-week` unchanged.
+
+## 180. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
