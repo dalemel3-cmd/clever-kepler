@@ -54,7 +54,7 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(2200);
-    const side = await page.locator('aside nav').innerText();
+    const side = (await page.locator('aside nav > div > a').allInnerTexts()).join('\n'); // top-level rows only; the open group also lists its screens
     for (const g of ['Today', 'Log', 'Teams', 'Performance', 'Settings']) check(`sidebar has ${g}`, new RegExp(g, 'i').test(side));
     for (const old of ['Sport Groups', 'Quick Entry', 'Analytics & RPE', 'Reports', 'Lift Tracker', 'Alerts']) check(`sidebar no longer lists ${old}`, !new RegExp(old, 'i').test(side), side);
     check('header "Log Set" button removed', await page.locator('header').getByRole('button', { name: /Log Set/i }).count() === 0);
@@ -66,15 +66,17 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(2200);
-    const tabs = page.getByRole('tablist', { name: 'Today' });
-    check('Today shows Overview / Alerts switcher', await tabs.getByRole('tab').count() === 2);
-    await tabs.getByRole('tab', { name: /Alerts/i }).click(); await page.waitForTimeout(700);
-    check('Alerts tab opens the Alerts screen', /ATHLETE RECOVERY ALERTS/i.test(await page.locator('body').innerText()));
-    check('sidebar still highlights Today on the Alerts screen', /Today/i.test(await page.locator('aside nav [aria-current="page"]').innerText()));
-    await page.locator('aside nav').getByText('Performance', { exact: true }).click(); await page.waitForTimeout(900);
-    const perf = page.getByRole('tablist', { name: 'Performance' });
-    check('Performance opens with Analytics / Readiness Report switcher', await perf.getByRole('tab', { name: /Readiness Report/i }).count() === 1);
-    await perf.getByRole('tab', { name: /Readiness Report/i }).click(); await page.waitForTimeout(900);
+    const side = page.locator('aside nav');
+    // v5.20.0: from tablet width the sidebar lists a group's screens, not an in-page tab row.
+    check('Today lists Overview / Alerts under it', await side.locator('[aria-label="Today screens"] a').count() === 2);
+    check('in-page switcher is hidden on a computer', await page.getByRole('tablist', { name: 'Today' }).count() === 0);
+    await side.locator('[aria-label="Today screens"]').getByRole('link', { name: /Alerts/i }).click(); await page.waitForTimeout(700);
+    check('Alerts opens the Alerts screen', /ATHLETE RECOVERY ALERTS/i.test(await page.locator('body').innerText()));
+    check('sidebar keeps Today open and marks Alerts as the current page', /Alerts/i.test(await side.locator('[aria-current="page"]').innerText())
+      && await side.locator('a[aria-current="true"]').innerText().then(t => /Today/i.test(t)));
+    await side.getByText('Performance', { exact: true }).click(); await page.waitForTimeout(900);
+    check('Performance lists Analytics / Readiness Report under it', await side.getByRole('link', { name: /Readiness Report/i }).count() === 1);
+    await side.getByRole('link', { name: /Readiness Report/i }).click(); await page.waitForTimeout(900);
     check('Readiness Report opens Reports', /READINESS REPORT/i.test(await page.locator('body').innerText()));
     check('Reports raw log table is gone', !/CHRONOLOGICAL|LOG HISTORY/i.test(await page.locator('body').innerText()));
   }
@@ -83,7 +85,7 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
   {
     const page = await newPage(browser, { settings: { enableLiftTracker: false } });
     await page.goto(`${APP}/#entry`); await page.waitForTimeout(2000);
-    check('no Log switcher when Lifts is off', await page.getByRole('tablist', { name: 'Log' }).count() === 0);
+    check('no Log screens list when Lifts is off', await page.locator('aside nav [aria-label="Log screens"]').count() === 0);
   }
 
   console.log('\n[D] Weigh-In Status opens the Weigh-In screen filtered to that sport');
@@ -128,7 +130,7 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
     body = await page.locator('body').innerText();
     check('Weigh-In kiosk still shows every team', /Fb One/i.test(body) && /Vb Two/i.test(body));
     await page.locator('aside nav').getByText('Teams', { exact: true }).click(); await page.waitForTimeout(600);
-    await page.getByRole('tab', { name: /Athletes/i }).click(); await page.waitForTimeout(800);
+    await page.locator('aside nav').getByRole('link', { name: /^Athletes/i }).click(); await page.waitForTimeout(800);
     body = await page.locator('body').innerText();
     check('Athletes keeps its own Volleyball selection', /Vb Two/i.test(body) && !/Fb One/i.test(body));
   }

@@ -62,7 +62,7 @@ await page.route(SUPA, async (route) => {
 await page.goto(`${APP}/#calendar`); await page.waitForTimeout(2500);
 
 console.log('\n[A] Calendar sits under Programs; a team with no plan offers to start one');
-check('Calendar and Programs are sub-tabs of Programs', await page.getByRole('tablist', { name: 'Programs' }).getByRole('tab').allInnerTexts().then(t => t.join('|').toLowerCase() === 'calendar|programs'));
+check('Calendar and Programs are sub-tabs of Programs', await page.locator('aside nav [aria-label="Programs screens"] a').allInnerTexts().then(t => t.join('|').toLowerCase() === 'calendar|programs'));
 check('opens on the calendar', await page.getByTestId('calendar-year').count() === 1);
 check('Football picked by default', await page.getByTestId('cal-team').inputValue() === 'Football');
 check('no plan yet -> Start a plan', await page.getByTestId('cal-start').count() === 1);

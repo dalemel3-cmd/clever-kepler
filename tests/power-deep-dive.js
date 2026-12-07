@@ -53,8 +53,8 @@ const tests = [
 
   console.log('\n[A] Performance has a Jumps & Sprints sub-tab');
   await page.goto(`${APP}/#analytics`); await page.waitForTimeout(2500);
-  const perf = page.getByRole('tablist', { name: 'Performance' });
-  await perf.getByRole('tab', { name: /Jumps & Sprints/ }).click(); await page.waitForTimeout(1200);
+  const perf = page.locator('aside nav');
+  await perf.getByRole('link', { name: /Jumps & Sprints/ }).click(); await page.waitForTimeout(1200);
   check('heading', /PERFORMANCE · JUMPS & SPRINTS/.test(await page.locator('main').innerText()));
   check('page title', /Jumps & Sprints · Performance/.test(await page.title()), await page.title());
 

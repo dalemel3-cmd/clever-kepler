@@ -52,7 +52,7 @@ const browser = await chromium.launch(LAUNCH_OPTS);
 console.log('\n[A] Computer: days side by side, editing panel');
 {
   const page = await open(browser, { viewport: { width: 1440, height: 950 } });
-  check('Log no longer has a Programs sub-tab', await (async () => { await page.goto(`${APP}/#lifts`); await page.waitForTimeout(800); const t = await page.getByRole('tablist', { name: 'Log' }).innerText().catch(() => ''); await page.goto(`${APP}/#programs`); await page.waitForTimeout(900); return !/Programs/i.test(t); })());
+  check('Log no longer has a Programs sub-tab', await (async () => { await page.goto(`${APP}/#lifts`); await page.waitForTimeout(800); const t = await page.locator('aside nav [aria-label="Log screens"]').innerText().catch(() => ''); await page.goto(`${APP}/#programs`); await page.waitForTimeout(900); return !/Programs/i.test(t); })());
   await page.getByTestId('pb-new').click(); await page.waitForTimeout(300);
   const days = page.getByTestId('pb-day');
   check('new program: 2 days side by side', await days.count() === 2 && (await days.nth(0).boundingBox()).y === (await days.nth(1).boundingBox()).y);

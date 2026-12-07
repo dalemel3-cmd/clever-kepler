@@ -95,8 +95,8 @@ const ends = (d) => {
   check('compare note shown', await page.getByTestId('compare-trend-note').count() === 1);
 
   console.log('\n[D] Jumps & Sprints');
-  const perf = page.getByRole('tablist', { name: 'Performance' });
-  await perf.getByRole('tab', { name: /Jumps & Sprints/ }).click(); await page.waitForTimeout(1200);
+  const perf = page.locator('aside nav');
+  await perf.getByRole('link', { name: /Jumps & Sprints/ }).click(); await page.waitForTimeout(1200);
   await page.getByLabel('Test').selectOption('10yd_fly'); await page.waitForTimeout(500);
   const rows = page.locator('tbody tr');
   const fastRow = rows.filter({ hasText: 'Fast Feet' }).first();

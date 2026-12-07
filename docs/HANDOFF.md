@@ -5206,14 +5206,47 @@ Owner, 12/7: build the Week view from the approved CalWeek mockup, no new mockup
   loads programs once and never the list. No saving or sync logic changed.
 - Tests: new `calendar-week` (30); `calendar-month` 26 and `calendar-year` 61 unchanged.
 
-## 178. Next up
+## 178. Clean Navy navigation (v5.20.0)
+
+Owner, 12/7: finish the Clean Navy redesign in three releases (navigation, remaining coach
+screens, Programs home + block grid). The nested-sidebar mock (canvas board
+"sidebar with screens nested") was approved first: "looks good".
+
+- **Sidebar (AppSidebar.jsx):** small text wordmark instead of the logo image; one row per
+  group with its icon; the open group gets a subtle fill, gold text and a 2 px gold left edge
+  and lists its screens underneath (`groupScreens`, honouring the feature flags; only groups
+  with 2+ screens nest). The group row is `aria-current="true"` (it holds the page), the
+  screen is `aria-current="page"`; a single-screen group is "page" itself. Alert count badge
+  on Today (a dot when collapsed). "Kiosk mode" is an outlined button above the coach footer;
+  coach, cloud status, version and date stay. Collapsed (80 px) shows icons only; groups with
+  several screens open a flyout on hover or keyboard focus (CSS `group-hover` /
+  `group-focus-within`, so the aside is `overflow-visible` only while collapsed). `settings`
+  is now passed from App so the flyout and list follow Lift Tracker / RPE / Speed & Power.
+- **In-page tabs (SubTabs.jsx):** now `md:hidden`: they show on phones only, 44 px tall, in
+  the same quiet style. Labels shortened: "Weigh-in" (was "Weigh-In & RPE") and "By sport".
+- **Bottom nav (App.jsx, styles.css):** real `<nav>` with links and `aria-current`. Found
+  while testing: the bar had no `position` and sat below the 100vh page, so it was off
+  screen on phones; it is now `position: fixed` (the page already left room for it). Six
+  items fit at 390 px (sentence-case 10.5 px labels, no overlap or cut-off), every target is
+  at least 44 px, the open group has a gold bar on top. Programs stays hidden with the Lift
+  Tracker off (five items).
+- **No data, route or icon changes.** The icon subset in index.html is unchanged.
+- Tests: new `nav-clean` (39: items and nesting, active state, badge, collapse and flyout,
+  keyboard, bottom nav at 390 px, Lift Tracker off). Updated to use the sidebar instead of
+  the in-page tabs on a computer: `nav-cleanup`, `gps`, `power-deep-dive`, `power-swc`,
+  `rpe-deep-dive`, `speed-trend`, `strength-deep-dive`, `strength-edit`, `calendar-year`,
+  `week-builder`, `tap-targets` (sidebar rows >= 44 px).
+
+## 179. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
 
 
-**New look:** Option 1 Clean Navy, screen by screen (Today, Weigh-in, Teams, Athletes and
-profile done); Option 5's bold athlete kiosk still on the table.
+**New look:** Option 1 Clean Navy: navigation done (v5.20.0). Release 2 (Alerts, Lifts,
+Settings, then the Performance screens' shared look) and Release 3 (Programs home + block
+grid) are next. Option 5's bold athlete kiosk and the rack iPad 6A / TV whiteboard wait for
+the owner (the 11/11 audit says rack tablets have never been used).
 
 
 **Programs redesign, in order (owner, 12/4):** programs home (this week per team, programs

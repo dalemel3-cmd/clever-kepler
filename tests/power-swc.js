@@ -56,7 +56,7 @@ const tests = [
     return route.fulfill({ status: 200, headers: h, body: '[]' });
   });
   await page.goto(`${APP}/#analytics`); await page.waitForTimeout(2500);
-  await page.getByRole('tablist', { name: 'Performance' }).getByRole('tab', { name: /Jumps & Sprints/ }).click(); await page.waitForTimeout(1200);
+  await page.locator('aside nav').getByRole('link', { name: /Jumps & Sprints/ }).click(); await page.waitForTimeout(1200);
   await page.getByLabel('Test').selectOption('vertical_jump'); await page.waitForTimeout(500);
   const chip = async (name) => (await page.getByTestId('power-row').filter({ hasText: name }).getByTestId('power-vs-usual').innerText()).trim();
 
