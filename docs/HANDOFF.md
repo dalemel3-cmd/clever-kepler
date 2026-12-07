@@ -5386,7 +5386,16 @@ Owner, 12/7: the iPad is the floor tool, the web app is the office. Plan agreed:
 - **Next:** step 2 (measure tap-to-response on the rack screen; the main bundle and `App.jsx` re-renders are the suspects) then step 3 (wide / medium / narrow page widths, shared padding), then the light/dark toggle and a PIN stored on the account.
 - **Tests:** `tests/rack-floor.js` (5).
 
-## 188. Next up
+## 188. Rack iPad speed check (v5.28.1)
+
+Step 2 of the floor-tool plan (§187). Measured with `tests/lib/rack-perf.mjs` (Playwright, CPU 4x slower, stubbed database, 120 athletes): boot to rack screen about 1.2 s, tap a name to workout 160-225 ms, tab switches 85-190 ms, one long task of about 80 ms. The rack screen was already fast; there was little to win.
+
+- **Changed:** a `rackActive` iPad skips the background preload of every other screen and the Plyomat sync-state read (reloads when a coach exits the rack). Boot database calls went from 10 to 9.
+- **Left alone on purpose:** the boot reads of `alert_status` and `performance_tests` (with their realtime channels and queued-upload flushing) are shared hooks that also carry pending saves; gating them is riskier than the saving. `weigh_ins` and `lift_logs` are needed by the Weights tab and the lifts.
+- **Not measured:** a real iPad on real Wi-Fi. If it still feels slow there, check the network first (11 database calls at boot), then the 4 MB worth of first-load assets.
+- **Next:** step 3, web page width/spacing rules (wide / medium / narrow), then light/dark toggle and the PIN stored on the account.
+
+## 189. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
