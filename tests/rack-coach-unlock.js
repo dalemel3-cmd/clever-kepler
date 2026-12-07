@@ -86,6 +86,19 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   check('Save to today upserts the program with the edited day', !!day && day.blocks.length === 1 && day.blocks[0].sets.length === 3 && day.blocks[0].sets[0].lb === '225', JSON.stringify(day));
   check('Adjust says it saved', /Saved to today/.test(await page.getByTestId('coach-adjust-msg').innerText()));
 
+  // Just one athlete: saved inside the day as overrides[athleteId]; the team's blocks are not touched.
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); await page.waitForTimeout(400);
+  await page.getByTestId('coach-adjust-day').first().click(); await page.waitForTimeout(600);
+  await page.getByTestId('coach-scope-athlete').click();
+  check('athlete scope waits for a name before showing blocks', await page.getByTestId('coach-adjust-block').count() === 0);
+  await page.getByTestId('coach-athlete-pick').selectOption({ label: 'Ava Able' }); await page.waitForTimeout(200);
+  await page.getByTestId('coach-set-lb').first().fill('155');
+  posts.length = 0;
+  await page.getByTestId('coach-adjust-save').click(); await page.waitForTimeout(700);
+  const d2 = posts.find(p => p.table === 'programs')?.body?.days?.[0];
+  check('one-athlete save writes overrides for Ava and leaves the team blocks alone', !!d2 && d2.overrides?.[uuid(1)]?.[0]?.sets?.[0]?.lb === '155' && d2.blocks.length === 1 && d2.blocks[0].sets[0].lb === '225', JSON.stringify(d2));
+  check('Adjust says it saved for the athlete', /for this athlete/.test(await page.getByTestId('coach-adjust-msg').innerText()));
+
   await page.getByTestId('coach-lock').click(); await page.waitForTimeout(400);
   check('locking hides the coach tabs again', await page.getByTestId('rack-tab-day').count() === 0 && await page.getByTestId('coach-adjust-tab').count() === 0 && await page.getByTestId('kiosk-exit').count() === 0);
 

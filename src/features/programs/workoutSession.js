@@ -2,7 +2,7 @@
 // helpers: which program day an athlete trains today, the day's blocks with their own
 // working weights, and the per-athlete session kept on the rack's tablet (start time for
 // the automatic duration, sets logged, finish + RPE).
-import { isBarbell, manualLb, maxesFor, setWeight } from './programData';
+import { dayForAthlete, isBarbell, manualLb, maxesFor, setWeight } from './programData';
 
 // The athlete's team program(s) with a day dated today. Programs without a team never
 // show on the tablets (no guessing who "Any" was meant for).
@@ -27,9 +27,10 @@ export function workoutChoices(athlete, programs = [], today = '') {
   const out = [];
   for (const p of programs) {
     if (!p.sport || p.sport !== team) continue;
-    (p.days || []).forEach((d, i) => {
+    (p.days || []).forEach((day, i) => {
+      const d = dayForAthlete(day, athlete.id);
       if (!d || !(d.blocks || []).some(b => b && b.name) && !(d.fin || []).length) return;
-      out.push({ key: `${p.id}:${d.id || i}`, program: p, day: d, index: i, label: dayLabelOf(d, i), date: d.date || '', isToday: !!today && d.date === today });
+      out.push({ key: `${p.id}:${d.id || i}`, program: p, day: d, index: i, label: dayLabelOf(d, i), adjusted: !!d.adjusted, date: d.date || '', isToday: !!today && d.date === today });
     });
   }
   return out.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || String(a.program.week_label || '').localeCompare(String(b.program.week_label || ''), undefined, { numeric: true }) || a.index - b.index);

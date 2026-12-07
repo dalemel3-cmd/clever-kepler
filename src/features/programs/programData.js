@@ -204,4 +204,11 @@ export function buildCard(program, athlete, liftLogs, { showVelocity = true, sea
 }
 
 // A day a coach held back with the builder's "On the tablets" switch (v5.21.0) never reaches a tablet.
+// One athlete's own version of a day (v5.26.0): a coach's "Just one athlete" change on the
+// rack iPad is kept inside the day as overrides[athleteId] = blocks, so it needs no new
+// table and travels with the program the tablets already download.
+export const dayForAthlete = (day, athleteId) => {
+  const o = day?.overrides?.[athleteId];
+  return Array.isArray(o) && o.length ? { ...day, blocks: o, adjusted: true } : day;
+};
 export const withoutHeldBackDays = (list) => (list || []).map(p => (Array.isArray(p?.days) && p.days.some(d => d?.hidden) ? { ...p, days: p.days.filter(d => !d?.hidden) } : p));

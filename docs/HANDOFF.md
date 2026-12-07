@@ -5345,7 +5345,16 @@ Owner, 12/7: the rack iPad should also be the coach's floor tool (approved mocku
 - **Layout:** icons-only 64 px bottom bar with aria-labels, 68 px athlete circles with wider gaps, "Shiloh Athletics · Rack Station" label removed; `App.jsx` content width is now 2000 px on every screen (same as Programs). The 104 px header from the mockup was not done: the app header is shared and stays 64 px.
 - **Tests:** `tests/rack-coach-unlock.js` (15); `workout-tablet`, `lift-kiosk-multi`, `program-builder` still pass.
 
-## 184. Next up
+## 184. Adjust today: Just one athlete (v5.26.0)
+
+Owner, 12/7: add the per-athlete change deferred in §183. The owner chose to keep it in the athlete's own record; that would have needed a new column on `workout_sessions` (a migration the owner must run) and a row created before the athlete starts, which fights the newer-wins save rules (§141, db/016-017). So it is stored inside the program day instead: `day.overrides = { [athleteId]: blocks }` (`programData.js` `dayForAthlete`). No migration; it travels with the programs the tablets already download.
+
+- **Tablet:** `workoutChoices` (`workoutSession.js`) swaps in the athlete's blocks (choice carries `adjusted`). Teammates, the Program Builder and printed cards still show the team plan.
+- **Rack iPad:** Adjust today has a Whole team / Just one athlete switch (`CoachAdjustTab.jsx`); one athlete = pick a name, edit, "Save to today"; "Back to team plan" removes their override. A later whole-team save keeps existing overrides.
+- **Limits:** an athlete's version is a full copy of the day, so later team changes to that day do not reach them until "Back to team plan". The Program Builder does not show or edit overrides. Not reviewed independently yet.
+- **Tests:** `tests/athlete-override.js` (5, pure); `tests/rack-coach-unlock.js` now 18.
+
+## 185. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

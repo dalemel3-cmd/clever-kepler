@@ -1115,7 +1115,7 @@ export default function LiftScreen({
         <CoachWeightsTab athletes={athletes} reportData={reportData} onSave={onCoachWeight} />
       )}
       {isKioskMode && coachUnlocked && rackTab === 'adjust' && (
-        <CoachAdjustTab programs={todaysPrograms} today={workoutDay} onSaved={refreshWorkouts} />
+        <CoachAdjustTab athletes={athletes} programs={todaysPrograms} today={workoutDay} onSaved={refreshWorkouts} />
       )}
 
       {isKioskMode && rackTab === 'detail' && (

@@ -23,7 +23,7 @@ function SwapSheet({ onPick, onClose }) {
   );
 }
 
-export default function CoachAdjustTab({ programs, today, onSaved }) {
+export default function CoachAdjustTab({ programs, today, athletes = [], onSaved }) {
   const { load, save } = usePrograms();
   const [open, setOpen] = React.useState(null); // { program (full), dayId }
   const [blocks, setBlocks] = React.useState([]);
@@ -31,6 +31,8 @@ export default function CoachAdjustTab({ programs, today, onSaved }) {
   const [msg, setMsg] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
+  const [scope, setScope] = React.useState('team'); // 'team' | 'athlete'
+  const [athleteId, setAthleteId] = React.useState('');
 
   const todays = [];
   for (const p of programs || []) for (const d of p.days || []) if (d.date === today) todays.push({ p, d });
@@ -42,6 +44,7 @@ export default function CoachAdjustTab({ programs, today, onSaved }) {
     const day = full?.days?.find(x => x.id === d.id);
     if (!day) { setMsg('Could not open that program. Check the connection.'); return; }
     setOpen({ program: full, dayId: day.id, focus: day.focus });
+    setScope('team'); setAthleteId('');
     setBlocks(JSON.parse(JSON.stringify(day.blocks || [])));
     setDirty(false); setSwapIdx(null);
   };
@@ -49,15 +52,40 @@ export default function CoachAdjustTab({ programs, today, onSaved }) {
   const setBlock = (i, patch) => edit(bs => bs.map((b, j) => (j === i ? { ...b, ...patch } : b)));
   const setSetField = (i, k, field, v) => edit(bs => bs.map((b, j) => (j === i ? { ...b, sets: b.sets.map((s, n) => (n === k ? { ...s, [field]: v } : s)) } : b)));
 
+  const dayOf = (prog = open.program) => prog.days.find(d => d.id === open.dayId);
+  const team = athletes.filter(a => a.sport === open?.program?.sport).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const pickScope = (next) => {
+    setScope(next); setAthleteId(''); setSwapIdx(null); setDirty(false); setMsg('');
+    setBlocks(clone(dayOf().blocks || []));
+  };
+  const pickAthlete = (id) => {
+    setAthleteId(id); setSwapIdx(null); setDirty(false); setMsg('');
+    const d = dayOf();
+    setBlocks(clone(d.overrides?.[id] || d.blocks || []));
+  };
+  const hasOverride = scope === 'athlete' && !!athleteId && Array.isArray(dayOf()?.overrides?.[athleteId]);
+  const resetAthlete = async () => {
+    setBusy(true);
+    const program = { ...open.program, days: open.program.days.map(d => { if (d.id !== open.dayId) return d; const { [athleteId]: _gone, ...rest } = d.overrides || {}; return { ...d, overrides: rest }; }) };
+    const res = await save(program);
+    setBusy(false);
+    if (!res?.ok) { setMsg('Could not save. Nothing changed for the athlete.'); return; }
+    setOpen(o => ({ ...o, program })); setBlocks(clone(dayOf(program).blocks || [])); setDirty(false);
+    setMsg('Back on the team plan.'); onSaved?.();
+  };
   const doSave = async () => {
     setBusy(true);
-    const program = { ...open.program, days: open.program.days.map(d => (d.id === open.dayId ? { ...d, blocks } : d)) };
+    const program = { ...open.program, days: open.program.days.map(d => {
+      if (d.id !== open.dayId) return d;
+      return scope === 'athlete' ? { ...d, overrides: { ...(d.overrides || {}), [athleteId]: blocks } } : { ...d, blocks };
+    }) };
     const res = await save(program);
     setBusy(false);
     if (!res?.ok) { setMsg('Could not save. Nothing changed for the athletes.'); return; }
     setOpen(o => ({ ...o, program }));
     setDirty(false);
-    setMsg('Saved to today. Tablets update on their next refresh.');
+    setMsg(scope === 'athlete' ? 'Saved for this athlete. Their tablet updates on its next refresh.' : 'Saved to today. Tablets update on their next refresh.');
     onSaved?.();
   };
 
@@ -82,11 +110,22 @@ export default function CoachAdjustTab({ programs, today, onSaved }) {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span className="sr-display text-xl font-bold uppercase text-[var(--sr-navy-900)]">{open.program.sport} · {open.focus || 'Workout'}</span>
         <div className="flex gap-2 items-center">
-          <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-2 rounded-full bg-[var(--sr-navy-900)] text-white">Whole team</span>
-          <span title="Not built yet" className="text-[11px] font-bold uppercase tracking-wider px-3 py-2 rounded-full border border-[var(--sr-neutral-300)] text-[var(--sr-neutral-500)]">Just one athlete · soon</span>
+          {[['team', 'Whole team'], ['athlete', 'Just one athlete']].map(([id, label]) => (
+            <button key={id} type="button" data-testid={`coach-scope-${id}`} aria-pressed={scope === id} onClick={() => pickScope(id)}
+              className={`min-h-[40px] text-[11px] font-bold uppercase tracking-wider px-3 rounded-full border cursor-pointer ${scope === id ? 'bg-[var(--sr-navy-900)] text-white border-[var(--sr-navy-900)]' : 'bg-white text-[var(--sr-neutral-700)] border-[var(--sr-neutral-300)]'}`}>{label}</button>
+          ))}
         </div>
       </div>
-      {blocks.map((b, i) => (
+      {scope === 'athlete' && (
+        <div className="sr-card p-3 flex items-center gap-2 flex-wrap">
+          <select data-testid="coach-athlete-pick" aria-label="Athlete" value={athleteId} onChange={e => pickAthlete(e.target.value)} className="h-11 px-3 rounded-lg border border-[var(--sr-neutral-300)] bg-white">
+            <option value="">Pick an athlete</option>
+            {team.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          {hasOverride && <><span className="text-xs font-bold text-[var(--sr-gold-700)] uppercase">Has their own version</span><button type="button" data-testid="coach-athlete-reset" disabled={busy} onClick={resetAthlete} className="sr-btn sr-btn-outline min-h-[40px] px-3">Back to team plan</button></>}
+        </div>
+      )}
+      {(scope === 'team' || athleteId) && blocks.map((b, i) => (
         <div key={b.id || i} data-testid="coach-adjust-block" className="sr-card p-4 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="font-bold text-[var(--sr-navy-900)]"><span className="text-[var(--sr-gold-700)] mr-2">{b.code}</span>{b.name || 'Exercise'}</span>
@@ -110,9 +149,9 @@ export default function CoachAdjustTab({ programs, today, onSaved }) {
           ))}
         </div>
       ))}
-      <button type="button" onClick={() => edit(bs => renumberBlocks([...bs, newBlock('1a')]))} className="sr-btn sr-btn-outline min-h-[48px]">+ Add exercise</button>
+      {(scope === 'team' || athleteId) && <button type="button" onClick={() => edit(bs => renumberBlocks([...bs, newBlock('1a')]))} className="sr-btn sr-btn-outline min-h-[48px]">+ Add exercise</button>}
       <div className="flex gap-2 items-center">
-        <button type="button" data-testid="coach-adjust-save" disabled={!dirty || busy} onClick={doSave} className="sr-btn sr-btn-primary min-h-[52px] px-6 sr-display uppercase tracking-wider">{busy ? 'Saving…' : 'Save to today'}</button>
+        <button type="button" data-testid="coach-adjust-save" disabled={!dirty || busy || (scope === 'athlete' && !athleteId)} onClick={doSave} className="sr-btn sr-btn-primary min-h-[52px] px-6 sr-display uppercase tracking-wider">{busy ? 'Saving…' : 'Save to today'}</button>
         <button type="button" onClick={() => { setOpen(null); setMsg(''); }} className="sr-btn sr-btn-outline min-h-[52px] px-5">Back</button>
         <span role="status" data-testid="coach-adjust-msg" className="text-sm text-[var(--sr-neutral-700)]">{msg}</span>
       </div>
