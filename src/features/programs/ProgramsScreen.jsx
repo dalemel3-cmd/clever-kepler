@@ -385,6 +385,12 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     setMsg('');
   }, []);
   const open = async (p) => { setOpening(true); const full = await load(p.id); setOpening(false); if (full) edit(full); else setMsg('Could not open that program - check the connection and try again.'); };
+  // Calendar > Week: "Edit in week builder" leaves the program's id here (v5.19.0).
+  React.useEffect(() => {
+    let id = null;
+    try { id = sessionStorage.getItem('hpd_open_program'); sessionStorage.removeItem('hpd_open_program'); } catch { /* ignore */ }
+    if (id) open({ id });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const doSave = async () => { const res = await save(draft); if (res.ok) setDirty(false); setMsg(res.ok ? (res.local ? 'Saved in this browser.' : 'Saved.') : "Couldn't save - check the connection and try again."); return res.ok; };
   const q = query.trim().toLowerCase();
   const visible = programs.filter(p => (showArchived ? p.archived_at : !p.archived_at) && (!q || [p.name, p.week_label, p.phase, p.sport].some(v => String(v || '').toLowerCase().includes(q))));

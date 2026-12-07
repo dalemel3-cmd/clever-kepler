@@ -460,3 +460,8 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .cal-day, .cal-day span, .cal-chip, .cal-month-wk, .cal-month-wk span { color: #0d1b2e !important; background: #fff !important; }
   .cal-chip-game { background: #e3e7ef !important; }
 }
+
+.cal-week-grid { display: grid; grid-template-columns: 190px repeat(7, minmax(0, 1fr)); }
+.cal-week-cell { min-height: 86px; background: transparent; border-top: 0; border-bottom: 0; border-left: 0; cursor: pointer; }
+.cal-week-cell:hover { background: #111d35; }
+.cal-week-cell:focus-visible { outline: 2px solid #b89c5b; outline-offset: -2px; }

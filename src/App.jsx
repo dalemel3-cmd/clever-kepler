@@ -3193,7 +3193,7 @@ export default function App() {
             )}
 
             {screen === 'calendar' && settings.enableLiftTracker && (
-              <CalendarScreen athletes={athletes} reportData={reportDataWithHistory} settings={settings} sportsList={sportsList} showToast={showToast} />
+              <CalendarScreen athletes={athletes} reportData={reportDataWithHistory} settings={settings} sportsList={sportsList} showToast={showToast} onOpenProgram={(id) => { try { sessionStorage.setItem('hpd_open_program', id); } catch { /* ignore */ } setScreen('programs'); }} />
             )}
 
             {screen === 'programs' && settings.enableLiftTracker && (

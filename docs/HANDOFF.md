@@ -5181,10 +5181,35 @@ print", then "do the calendar speed fixes too".
   when printing, team-only RPE request, one click mutates under 40 nodes), `calendar-month`
   26 (print; Year <-> Month loads programs once and never the list).
 
-## 177. Next up
+## 177. Calendar: Week view (v5.19.0)
 
-**Calendar:** Week view (teams × days, leads into the week builder), from the CalWeek
-mockup.
+Owner, 12/7: build the Week view from the approved CalWeek mockup, no new mockup round.
+
+- **Week (CalendarWeek.jsx):** Year / Month / Week tabs (choice remembered in `hpd_cal_view`).
+  One row per team, one column per day, Monday to Sunday; ‹ › and This week move by whole
+  weeks. A cell holds that team's sessions (the programs' dated days, same archived rule as
+  Month: an archived program shows only for days already past), plus game and testing /
+  screening from the season plan (`planEventsOn`). The left column shows phase, block,
+  readiness and planned vs actual load for that week; actual comes from the RPE the app
+  already holds (`actualLoads` on `reportData`), so it makes no new request, and reads
+  "actual not yet" when nobody has reported; it turns gold when it is more than 8 points off
+  the plan. Teams are the same set as Month (plans, athletes' teams, program teams).
+- **Click a cell:** the panel lists each session's exercises (code, name, sets x reps / %, or
+  the typed prescription) and "Edit in week builder →" opens that program in Programs: the
+  Calendar leaves the id in `sessionStorage` (`hpd_open_program`), App switches to Programs,
+  and `ProgramsScreen` opens it once on mount. The Calendar flushes any pending plan edit
+  first. The mockup's "Print cards" link is not built (not asked for).
+- **Print week:** `WeekPrint` in `CalendarPrint.jsx`, the same portal / `cal-printing` /
+  Letter landscape sheet as Year and Month, one page.
+- **Shared cache:** `calendarPrograms.js` holds the programs cache (5 min, checks
+  `programsVersion()`), the team list and the colours. Month now uses it, so Month <-> Week
+  loads programs once and never the list. No saving or sync logic changed.
+- Tests: new `calendar-week` (30); `calendar-month` 26 and `calendar-year` 61 unchanged.
+
+## 178. Next up
+
+**Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
+cards" from a Week session, actual load beyond what the app already holds.
 
 
 **New look:** Option 1 Clean Navy, screen by screen (Today, Weigh-in, Teams, Athletes and

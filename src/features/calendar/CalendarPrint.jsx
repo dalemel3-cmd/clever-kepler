@@ -166,3 +166,29 @@ export function MonthPrint({ title, teamsLine, weeks, onClose }) {
     </PrintShell>
   );
 }
+
+// The Week grid on one page. `rows`: [{ team, meta, load, days: [[{ text, kind }]] }]
+export function WeekPrint({ title, range, dayLabels, rows, onClose }) {
+  return (
+    <PrintShell label={`${title} calendar`} onClose={onClose}>
+      <section className="cal-page" aria-label={title}>
+        <h1>{title}</h1>
+        <div className="sub">All teams · {range}</div>
+        <table className="cal-mt">
+          <thead><tr><th style={{ width: '1.6in' }}>Team</th>{dayLabels.map(d => <th key={d}>{d}</th>)}</tr></thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.team}>
+                <td className="wk"><span className="it game">{r.team}</span><span className="it">{r.meta}</span>{r.load && <span className="it">{r.load}</span>}</td>
+                {r.days.map((items, i) => (
+                  <td key={i}>{items.slice(0, 6).map((it, k) => <span key={k} className={`it ${it.kind === 'game' ? 'game' : ''}`}>{it.kind === 'game' ? `● ${it.text}` : it.text}</span>)}{items.length > 6 && <span className="it">+{items.length - 6} more</span>}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="cal-pkey"><span>● game · ★ testing / screening</span><span>Left column: each team's phase, block, readiness and planned vs actual load</span></div>
+      </section>
+    </PrintShell>
+  );
+}

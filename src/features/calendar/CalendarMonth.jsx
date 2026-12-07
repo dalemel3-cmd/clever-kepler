@@ -1,6 +1,6 @@
 import React from 'react';
 import { getCentralDateString } from '../../utils/athleteData';
-import { loadAllPrograms, programsVersion } from '../programs/usePrograms';
+import { useCalendarPrograms, useCalendarTeams } from './calendarPrograms';
 import { sessionsFrom } from '../programs/periodization';
 import { planEventsOn, ymd, mondayOf } from './seasonPlan';
 import { MonthPrint } from './CalendarPrint';
@@ -9,17 +9,11 @@ import { MonthPrint } from './CalendarPrint';
 // every team on one month grid. Games and testing come from each team's season plan (on
 // the week's game / testing day); sessions are the dated days of the team's programs.
 // A team can be switched off; clicking a day lists everything on it.
-const TEAM_COLOURS = ['#d9b866', '#5fb3a1', '#9fb7ea', '#e0896a', '#c49ee8', '#7fc77a', '#e07ba0', '#8fd3e8', '#c9a46a', '#a8b3c7'];
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MAX_CHIPS = 4;
 
 const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 const addDays = (dayStr, n) => { const d = new Date(`${dayStr}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
-
-// Programs with their days, kept for a few minutes so switching Year <-> Month doesn't
-// download them again (the fetch brake allows 6 a minute).
-let programCache = { at: 0, rows: null, version: -1 };
-const CACHE_MS = 5 * 60 * 1000;
 
 export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpenWeek }) {
   const today = getCentralDateString();
@@ -31,34 +25,8 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
   const closePrint = React.useCallback(() => setPrinting(false), []);
 
   // Every program (with its days) once; sessions for the month come from the dated days.
-  // A saved program (any screen) makes the cached copy stale straight away.
-  const isFresh = () => programCache.rows && Date.now() - programCache.at < CACHE_MS && programCache.version === programsVersion();
-  const fresh = isFresh();
-  const [rows, setRows] = React.useState(fresh ? programCache.rows : null);
-  const [loadError, setLoadError] = React.useState('');
-  React.useEffect(() => {
-    if (isFresh()) return undefined;
-    let live = true;
-    const v = programsVersion();
-    loadAllPrograms().then(res => {
-      if (!live) return;
-      if (res.ok) { programCache = { at: Date.now(), rows: res.rows, version: v }; setRows(res.rows); setLoadError(''); }
-      else setLoadError("Programs couldn't load, so sessions aren't shown. Games and testing still are.");
-    });
-    return () => { live = false; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // One name per team, whatever its case in a program ("football" vs "Football").
-  const allTeams = React.useMemo(() => {
-    const byKey = new Map();
-    for (const t of [...teams, ...Object.keys(plans), ...(rows || []).map(p => p.sport).filter(Boolean)]) {
-      const k = t.trim().toLowerCase();
-      if (k && !byKey.has(k)) byKey.set(k, t.trim());
-    }
-    return [...byKey.values()].sort((a, b) => a.localeCompare(b));
-  }, [teams, plans, rows]);
-  const teamName = React.useMemo(() => new Map(allTeams.map(t => [t.toLowerCase(), t])), [allTeams]);
-  const colour = React.useMemo(() => Object.fromEntries(allTeams.map((t, i) => [t, TEAM_COLOURS[i % TEAM_COLOURS.length]])), [allTeams]);
+  const { rows, loadError } = useCalendarPrograms();
+  const { allTeams, teamName, colour } = useCalendarTeams(teams, plans, rows);
   const shown = allTeams.filter(t => !off[t]);
 
   // The grid: whole weeks, Monday first, covering the month.

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSharedValue } from '../../utils/sharedValue';
 import CalendarMonth from './CalendarMonth';
+import CalendarWeek from './CalendarWeek';
 import { YearPrint } from './CalendarPrint';
 import { loadTeamRpe } from './calendarData';
 import { getCentralDateString } from '../../utils/athleteData';
@@ -18,9 +19,9 @@ const SAVE_DELAY = 700;
 const Row = React.memo(function Row({ render }) { return render(); }, (a, b) => a.sig === b.sig);
 const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 
-export default function CalendarScreen({ athletes = [], reportData = [], settings = {}, sportsList = [], showToast }) {
+export default function CalendarScreen({ athletes = [], reportData = [], settings = {}, sportsList = [], showToast, onOpenProgram }) {
   const [shared, save] = useSharedValue('season_plans', cleanSeasonPlans, EMPTY_PLANS);
-  const [view, setView] = React.useState(() => { try { return localStorage.getItem('hpd_cal_view') === 'month' ? 'month' : 'year'; } catch { return 'year'; } });
+  const [view, setView] = React.useState(() => { try { const v = localStorage.getItem('hpd_cal_view'); return v === 'month' || v === 'week' ? v : 'year'; } catch { return 'year'; } });
   const pickView = (v) => { setView(v); try { localStorage.setItem('hpd_cal_view', v); } catch { /* ignore */ } };
   const teams = React.useMemo(() => {
     const withAthletes = sportsList.filter(sp => athletes.some(a => (a.sport || '').toLowerCase() === sp.toLowerCase()));
@@ -223,12 +224,14 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   const label = 'text-sm text-on-surface-variant';
   const viewTabs = (
     <div role="tablist" aria-label="Calendar view" className="flex p-1 rounded-xl bg-surface-container">
-      {[['year', 'Year'], ['month', 'Month']].map(([k, l]) => (
+      {[['year', 'Year'], ['month', 'Month'], ['week', 'Week']].map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => pickView(k)} className={`h-9 px-4 rounded-lg font-semibold ${view === k ? 'bg-[#1e2b47] text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{l}</button>
       ))}
-      <button type="button" role="tab" aria-selected="false" disabled title="Coming next" className="h-9 px-4 rounded-lg text-[#6c778b] font-semibold cursor-not-allowed">Week</button>
     </div>
   );
+  if (view === 'week') {
+    return <CalendarWeek viewTabs={viewTabs} plans={allPlans} teams={teams} athletes={athletes} reportData={reportData} settings={settings} onOpenProgram={(id) => { flushRef.current(); onOpenProgram?.(id); }} />;
+  }
   if (view === 'month') {
     return <CalendarMonth viewTabs={viewTabs} plans={allPlans} teams={teams} onOpenWeek={(t, i) => { flushRef.current(); jumpTo.current = i; setTeam(t); setSel(i); pickView('year'); }} />;
   }
