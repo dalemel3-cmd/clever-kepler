@@ -31,7 +31,7 @@ function PinField({ id, isSet, onCommit }) {
           className="input-glass" value={v} onChange={e => { setV(e.target.value.replace(/\D/g, '')); setNote(''); }}
           style={{ height: '42px', padding: '0 12px', fontSize: '14px', fontWeight: 600, borderRadius: '10px', flex: 1, minWidth: 0 }} />
         <button type="button" onClick={save} className="btn-primary" style={{ height: '42px', padding: '0 14px', borderRadius: '10px', cursor: 'pointer' }}>Save</button>
-        {isSet && <button type="button" onClick={() => { onCommit(''); setNote('PIN cleared.'); }} style={{ height: '42px', padding: '0 12px', borderRadius: '10px', cursor: 'pointer' }}>Clear</button>}
+        {isSet && <button type="button" onClick={() => { setRackDevice(false); onCommit(''); setNote('PIN cleared. This device is no longer a rack iPad.'); }} style={{ height: '42px', padding: '0 12px', borderRadius: '10px', cursor: 'pointer' }}>Clear</button>}
       </div>
       <div role="status" style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{note || (isSet ? 'A PIN is set.' : 'No PIN set - the coach tabs stay locked.')}</div>
     </div>
@@ -39,12 +39,13 @@ function PinField({ id, isSet, onCommit }) {
 }
 
 function RackDeviceField({ id, hasPin }) {
-  const [on, setOn] = useState(isRackDevice);
+  const [, bump] = useState(0);
+  const on = isRackDevice() && hasPin;
   const blocked = !on && !hasPin;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
       <button id={id} type="button" role="switch" aria-checked={on} disabled={blocked}
-        onClick={() => { setRackDevice(!on); setOn(!on); }}
+        onClick={() => { setRackDevice(!on); bump(n => n + 1); }}
         style={{ height: '42px', borderRadius: '10px', cursor: blocked ? 'not-allowed' : 'pointer', fontWeight: 800, opacity: blocked ? 0.5 : 1 }}>
         {on ? 'ON - this device opens on the rack screen' : 'OFF'}
       </button>

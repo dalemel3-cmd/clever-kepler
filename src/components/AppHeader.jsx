@@ -36,6 +36,7 @@ export function AppHeader({
   isKioskMode,
   setIsKioskMode,
   coachUnlocked = false,
+  canExitKiosk = true,
   onCoachLock,
   onCoachUnlockRequest,
   isOnline,
@@ -73,7 +74,7 @@ export function AppHeader({
             )}
             {/* Locked = closed lock; a coach taps it and enters the PIN. Unlocked = open gold
                 lock with the coach's name; tapping it locks again, and only then can the kiosk be left. */}
-            {coachUnlocked && (
+            {canExitKiosk && (
               <button type="button" onClick={() => { onCoachLock?.(); setIsKioskMode(false); }} aria-label="Exit kiosk mode" data-testid="kiosk-exit"
                 className="px-space-sm py-1.5 rounded bg-surface-container-high border border-[#2a313d] text-on-surface font-label-lg text-label-lg">EXIT KIOSK</button>
             )}

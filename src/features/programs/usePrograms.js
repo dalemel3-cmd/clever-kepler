@@ -39,6 +39,26 @@ export async function loadAllPrograms() {
   return { ok: true, rows: data || [] };
 }
 
+// Fresh read and write of one program without mounting the hook (v5.27.1), for the rack
+// iPad's Adjust tab: it must not re-download the programs list, and must never edit a
+// stale cached copy (a builder edit made elsewhere since). Always reads the database.
+export async function fetchProgram(id) {
+  if (memMode === 'local') return readFallback().find(p => p.id === id) || null;
+  const { data, error } = await supabase.from('programs').select('*').eq('id', id).maybeSingle();
+  if (!error && data) memFull.set(id, data);
+  return error ? null : data;
+}
+export async function upsertProgram(program) {
+  const row = toRow(program);
+  const local = () => { writeFallback([row, ...readFallback().filter(p => p.id !== row.id)]); return { ok: true, local: true, row }; };
+  if (memMode === 'local') return local();
+  const { error } = await supabase.from('programs').upsert(row);
+  if (error) return isMissingTable(error) ? local() : { ok: false, error };
+  memFull.set(row.id, row);
+  if (memList) { memList = [summary(row), ...memList.filter(p => p.id !== row.id)].sort(byUpdated); version++; }
+  return { ok: true, row };
+}
+
 export function usePrograms() {
   const [list, setList] = useState(() => memList || []);
   const [mode, setMode] = useState(() => memMode); // 'cloud' | 'local' | 'error' | 'loading'

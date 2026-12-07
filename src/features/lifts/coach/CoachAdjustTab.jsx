@@ -1,5 +1,6 @@
 import React from 'react';
-import { usePrograms } from '../../programs/usePrograms';
+import { fetchProgram, upsertProgram } from '../../programs/usePrograms';
+import { readSession } from '../../programs/workoutSession';
 import { useSharedValue } from '../../../utils/sharedValue';
 import { EMPTY_LIBRARY, cleanExerciseLibrary, mergeExercises, matchExercises } from '../../programs/exerciseLibrary';
 import { isLinked, newBlock, newSet, renumberBlocks, setLinked } from '../../programs/programData';
@@ -23,8 +24,11 @@ function SwapSheet({ onPick, onClose }) {
   );
 }
 
+// A swapped-in exercise is a new block, so sets an athlete already ticked on the old one do not carry over.
+const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `b_${Date.now()}_${Math.random().toString(36).slice(2)}`);
+
 export default function CoachAdjustTab({ programs, today, athletes = [], onSaved }) {
-  const { load, save } = usePrograms();
+  const save = upsertProgram;
   const [open, setOpen] = React.useState(null); // { program (full), dayId }
   const [blocks, setBlocks] = React.useState([]);
   const [swapIdx, setSwapIdx] = React.useState(null);
@@ -39,7 +43,7 @@ export default function CoachAdjustTab({ programs, today, athletes = [], onSaved
 
   const openDay = async (p, d) => {
     setMsg(''); setBusy(true);
-    const full = await load(p.id);
+    const full = await fetchProgram(p.id);
     setBusy(false);
     const day = full?.days?.find(x => x.id === d.id);
     if (!day) { setMsg('Could not open that program. Check the connection.'); return; }
@@ -64,10 +68,13 @@ export default function CoachAdjustTab({ programs, today, athletes = [], onSaved
     const d = dayOf();
     setBlocks(clone(d.overrides?.[id] || d.blocks || []));
   };
+  const started = team.filter(a => { const s = readSession(a.id, today); return !!s && !s.finishedAt && (s.dayId || null) === (open?.dayId || null); }).length;
   const hasOverride = scope === 'athlete' && !!athleteId && Array.isArray(dayOf()?.overrides?.[athleteId]);
   const resetAthlete = async () => {
     setBusy(true);
-    const program = { ...open.program, days: open.program.days.map(d => { if (d.id !== open.dayId) return d; const { [athleteId]: _gone, ...rest } = d.overrides || {}; return { ...d, overrides: rest }; }) };
+    const fresh = await fetchProgram(open.program.id);
+    if (!fresh) { setBusy(false); setMsg('Could not re-read the program. Nothing changed.'); return; }
+    const program = { ...fresh, days: fresh.days.map(d => { if (d.id !== open.dayId) return d; const { [athleteId]: _gone, ...rest } = d.overrides || {}; return { ...d, overrides: rest }; }) };
     const res = await save(program);
     setBusy(false);
     if (!res?.ok) { setMsg('Could not save. Nothing changed for the athlete.'); return; }
@@ -75,8 +82,13 @@ export default function CoachAdjustTab({ programs, today, athletes = [], onSaved
     setMsg('Back on the team plan.'); onSaved?.();
   };
   const doSave = async () => {
+    if (scope === 'athlete' && blocks.length === 0) { setMsg('Add at least one exercise, or use Back to team plan.'); return; }
     setBusy(true);
-    const program = { ...open.program, days: open.program.days.map(d => {
+    // Re-read just before saving and change only this day, so a builder edit made elsewhere
+    // since this tab opened (another day, a new week) is kept.
+    const fresh = await fetchProgram(open.program.id);
+    if (!fresh || !fresh.days?.some(d => d.id === open.dayId)) { setBusy(false); setMsg('Could not re-read the program. Nothing was saved.'); return; }
+    const program = { ...fresh, days: fresh.days.map(d => {
       if (d.id !== open.dayId) return d;
       return scope === 'athlete' ? { ...d, overrides: { ...(d.overrides || {}), [athleteId]: blocks } } : { ...d, blocks };
     }) };
@@ -116,6 +128,11 @@ export default function CoachAdjustTab({ programs, today, athletes = [], onSaved
           ))}
         </div>
       </div>
+      {started > 0 && (
+        <div role="alert" data-testid="coach-adjust-warn" className="p-3 rounded-lg bg-[var(--sr-gold-50)] border border-[var(--sr-gold-300)] text-sm text-[var(--sr-navy-900)]">
+          {started} {started === 1 ? 'athlete has' : 'athletes have'} already started this workout on this iPad. Removing a set or swapping an exercise can shift what they have ticked off.
+        </div>
+      )}
       {scope === 'athlete' && (
         <div className="sr-card p-3 flex items-center gap-2 flex-wrap">
           <select data-testid="coach-athlete-pick" aria-label="Athlete" value={athleteId} onChange={e => pickAthlete(e.target.value)} className="h-11 px-3 rounded-lg border border-[var(--sr-neutral-300)] bg-white">
@@ -136,7 +153,7 @@ export default function CoachAdjustTab({ programs, today, athletes = [], onSaved
               <button type="button" onClick={() => edit(bs => renumberBlocks(bs.filter((_, j) => j !== i)))} className="sr-btn sr-btn-outline min-h-[40px] px-3">Remove</button>
             </div>
           </div>
-          {swapIdx === i && <SwapSheet onClose={() => setSwapIdx(null)} onPick={(m) => { setBlock(i, { name: m.name, ...(m.maxKey ? { maxKey: m.maxKey } : {}) }); setSwapIdx(null); }} />}
+          {swapIdx === i && <SwapSheet onClose={() => setSwapIdx(null)} onPick={(m) => { setBlock(i, { id: newId(), name: m.name, ...(m.maxKey ? { maxKey: m.maxKey } : {}) }); setSwapIdx(null); }} />}
           {(b.sets || []).map((s, k) => (
             <div key={k} className="flex items-center gap-2 text-sm">
               <span className="w-12 text-[var(--sr-neutral-500)]">Set {k + 1}</span>

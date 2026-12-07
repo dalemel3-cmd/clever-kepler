@@ -115,7 +115,7 @@ export const newSet = (reps = '5', pct = '', tempo = '', lb = '') => ({ reps, pc
 // a session on the copy from one on the original.
 export const copyProgram = (p, name) => {
   const c = JSON.parse(JSON.stringify(p));
-  return { ...c, id: uid(), name, days: (c.days || []).map(d => ({ ...d, id: uid(), blocks: (d.blocks || []).map(b => ({ ...b, id: uid() })) })) };
+  return { ...c, id: uid(), name, days: (c.days || []).map(({ overrides: _o, adjusted: _a, ...d }) => ({ ...d, id: uid(), blocks: (d.blocks || []).map(b => ({ ...b, id: uid() })) })) };
 };
 export const newBlock = (code = '1a') => ({ id: uid(), code, name: '', note: '', maxKey: '', rx: '', sets: [], velocity: '' });
 export const newDay = (date = '', focus = '') => ({ id: uid(), date, focus, warmTitle: 'Warm-Up (2 Rounds)', warm: [], blocks: [newBlock('1a')], finTitle: 'Core', fin: [] });

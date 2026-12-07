@@ -5363,7 +5363,19 @@ Owner, 12/7: the rack iPad should be the main screen unless you have a master lo
 - **Not done:** the device does not go back to the rack screen by itself after a coach exits kiosk and walks away (only on reload); sign-in is unchanged (rack iPads stay signed in under a coach account).
 - **Tests:** `tests/rack-coach-unlock.js` now 20.
 
-## 186. Next up
+## 186. Review fixes for v5.25-5.27 (v5.27.1)
+
+Independent review (12/7) of §183-185 found no critical issues; fixed here.
+
+- **Stale overwrite / egress:** `CoachAdjustTab` no longer mounts `usePrograms()`. It uses `fetchProgram` / `upsertProgram` (`usePrograms.js`, no hook, no list download) and re-reads the program just before saving, changing only the open day, so a builder edit made elsewhere is kept.
+- **Lock-in:** `rackActive(settings)` (`coach/rackDevice.js`) needs the flag, a PIN and Lift Tracker; clearing the PIN clears the flag. Exit Kiosk is PIN-gated only when `rackActive`; a coach's own device keeps the old ungated exit.
+- **Overrides:** `copyProgram` drops `overrides`; one-athlete save refuses an empty day; a swapped exercise gets a new block id.
+- **Mid-session edits:** Adjust warns when athletes on this iPad already started the day (the warning counts this iPad's sessions only; removing a set can still shift ticks).
+- **PIN pad:** 30-second pause after 5 wrong tries (per open pad, in memory).
+- **Left as is:** the 10-minute idle lock still discards unsaved Adjust edits (any tap resets the timer); 2000 px width on every screen is the owner's request.
+- **Tests:** `rack-coach-unlock.js` 23, `athlete-override.js` 6.
+
+## 187. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

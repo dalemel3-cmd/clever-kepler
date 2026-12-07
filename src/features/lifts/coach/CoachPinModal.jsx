@@ -7,15 +7,25 @@ import { Delete, X } from 'lucide-react';
 export default function CoachPinModal({ hasPin, onVerify, onClose }) {
   const [pin, setPin] = React.useState('');
   const [bad, setBad] = React.useState(false);
+  const [misses, setMisses] = React.useState(0);
+  const [until, setUntil] = React.useState(0);
+  const [now, setNow] = React.useState(Date.now());
+  React.useEffect(() => { if (!until) return undefined; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [until]);
+  const waiting = until > now;
 
   const press = async (d) => {
-    if (!hasPin || pin.length >= 4) return;
+    if (!hasPin || pin.length >= 4 || waiting) return;
     const next = pin + d;
     setBad(false);
     setPin(next);
     if (next.length === 4) {
       const ok = await onVerify(next);
-      if (!ok) { setBad(true); setTimeout(() => setPin(''), 350); }
+      if (!ok) {
+        setBad(true); setTimeout(() => setPin(''), 350);
+        // Five wrong tries in a row pause the pad for 30 seconds.
+        const n = misses + 1;
+        if (n >= 5) { setMisses(0); setUntil(Date.now() + 30000); setNow(Date.now()); } else setMisses(n);
+      }
     }
   };
 
@@ -31,7 +41,7 @@ export default function CoachPinModal({ hasPin, onVerify, onClose }) {
                 <span key={i} className={`w-4 h-4 rounded-full border-2 ${i < pin.length ? (bad ? 'bg-[var(--sr-danger)] border-[var(--sr-danger)]' : 'bg-[var(--sr-navy-900)] border-[var(--sr-navy-900)]') : 'border-[var(--sr-neutral-300)]'}`} />
               ))}
             </div>
-            <div className="text-sm h-5 text-[var(--sr-danger)]" role="status">{bad ? 'Wrong PIN' : ''}</div>
+            <div className="text-sm h-5 text-[var(--sr-danger)]" role="status">{waiting ? 'Too many tries. Wait 30 seconds.' : bad ? 'Wrong PIN' : ''}</div>
             <div className="grid grid-cols-3 gap-3 w-full">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => (
                 <button key={d} type="button" data-testid={`coach-pin-${d}`} onClick={() => press(d)} className="sr-btn sr-btn-outline h-16 text-2xl sr-display">{d}</button>

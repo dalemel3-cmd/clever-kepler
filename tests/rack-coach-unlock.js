@@ -47,7 +47,7 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1000);
   check('locked: no coach tabs', await page.getByTestId('rack-tab-day').count() === 0 && await page.getByTestId('rack-tab-adjust').count() === 0);
   check('locked: athlete tabs are icon-only with labels', await page.getByRole('button', { name: 'Workout' }).count() >= 1 && (await page.getByTestId('rack-tab-workout').innerText()).trim() === '');
-  check('locked: no EXIT KIOSK button', await page.getByTestId('kiosk-exit').count() === 0);
+  check('not a rack iPad: Exit Kiosk stays available without the PIN', await page.getByTestId('kiosk-exit').count() === 1);
 
   await page.getByTestId('coach-lock').click(); await page.waitForTimeout(300);
   for (const d of '0000') await page.getByTestId(`coach-pin-${d}`).click();
@@ -96,16 +96,26 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   posts.length = 0;
   await page.getByTestId('coach-adjust-save').click(); await page.waitForTimeout(700);
   const d2 = posts.find(p => p.table === 'programs')?.body?.days?.[0];
-  check('one-athlete save writes overrides for Ava and leaves the team blocks alone', !!d2 && d2.overrides?.[uuid(1)]?.[0]?.sets?.[0]?.lb === '155' && d2.blocks.length === 1 && d2.blocks[0].sets[0].lb === '225', JSON.stringify(d2));
+  check('one-athlete save writes overrides for Ava and leaves the team blocks alone', !!d2 && d2.overrides?.[uuid(1)]?.[0]?.sets?.[0]?.lb === '155' && d2.blocks.length === 2 && d2.blocks[0].sets[0].lb === '', JSON.stringify(d2));
   check('Adjust says it saved for the athlete', /for this athlete/.test(await page.getByTestId('coach-adjust-msg').innerText()));
 
   await page.getByTestId('coach-lock').click(); await page.waitForTimeout(400);
-  check('locking hides the coach tabs again', await page.getByTestId('rack-tab-day').count() === 0 && await page.getByTestId('coach-adjust-tab').count() === 0 && await page.getByTestId('kiosk-exit').count() === 0);
+  check('locking hides the coach tabs again', await page.getByTestId('rack-tab-day').count() === 0 && await page.getByTestId('coach-adjust-tab').count() === 0);
+
+  // Five wrong tries pause the pad.
+  await page.getByTestId('coach-lock').click(); await page.waitForTimeout(300);
+  for (let n = 0; n < 5; n++) { for (const d of '0000') await page.getByTestId(`coach-pin-${d}`).click(); await page.waitForTimeout(450); }
+  check('PIN pad pauses after five wrong tries', /Too many tries/.test(await page.getByTestId('coach-pin-modal').innerText()));
+  await page.getByRole('button', { name: 'Close' }).click();
 
   // A device flagged as a rack iPad boots straight into the rack screen (no tap on "Activate Lift Kiosk Mode").
   await page.evaluate(() => localStorage.setItem('hpd_rack_device', '1'));
   await page.goto(`${APP}/#dashboard`); await page.reload(); await page.waitForTimeout(2500);
   check('rack iPad opens on the rack screen, locked', await page.getByTestId('rack-bottom-nav').count() === 1 && await page.getByTestId('coach-lock').count() === 1 && await page.getByTestId('rack-tab-day').count() === 0);
+  check('rack iPad: no Exit Kiosk until unlocked', await page.getByTestId('kiosk-exit').count() === 0);
+  await page.evaluate(() => { localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true, kioskPin: '' })); });
+  await page.reload(); await page.waitForTimeout(2000);
+  check('rack flag is ignored when no PIN is set (no lock-in)', await page.getByTestId('rack-bottom-nav').count() === 0);
   await page.evaluate(() => localStorage.removeItem('hpd_rack_device'));
   await page.goto(`${APP}/#dashboard`); await page.reload(); await page.waitForTimeout(2000);
   check('without the flag the full app opens', await page.getByTestId('rack-bottom-nav').count() === 0);
