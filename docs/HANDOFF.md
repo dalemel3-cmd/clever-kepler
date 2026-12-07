@@ -5206,7 +5206,24 @@ Owner, 12/7: build the Week view from the approved CalWeek mockup, no new mockup
   loads programs once and never the list. No saving or sync logic changed.
 - Tests: new `calendar-week` (30); `calendar-month` 26 and `calendar-year` 61 unchanged.
 
-## 178. Clean Navy navigation (v5.20.0)
+## 178. Analytics: All Time (v5.20.0)
+
+Owner, 12/7: "add All Time to Performance analytics so I can see the 10 yard flys full progression".
+
+- **AnalyticsScreen.jsx:** a fourth range button, All Time (`rangeDays === 'all'`). The Team
+  Trend panel (JumpTrendsPanel: 10yd Fly, vertical, board jump) then has no cutoff: every test
+  day on record, oldest first, with `YY-MM-DD` labels because it can span years (the speed
+  trend line still slopes down as the team gets faster). `performance_tests` is already
+  loaded in full, so this makes no request.
+- **Usage rule:** the weigh-in / RPE charts on the same screen use `reportDays`, which is the
+  Settings data window (at least 30) under All Time, and `ensureReportWindow` is not called
+  for it, so All Time can't start the multi-month `weigh_ins` history download. The heading
+  says "all loaded data (last N days; test trends: all time)". Per-athlete lines are the
+  Compare view (unchanged, already all tests).
+- Tests: `analytics-jump-trends` [F] (30 Days leaves old tests out, All Time reaches the
+  oldest with the year, no weigh-in request).
+
+## 179. Clean Navy navigation (v5.21.0)
 
 Owner, 12/7: finish the Clean Navy redesign in three releases (navigation, remaining coach
 screens, Programs home + block grid). The nested-sidebar mock (canvas board
@@ -5237,13 +5254,13 @@ screens, Programs home + block grid). The nested-sidebar mock (canvas board
   `rpe-deep-dive`, `speed-trend`, `strength-deep-dive`, `strength-edit`, `calendar-year`,
   `week-builder`, `tap-targets` (sidebar rows >= 44 px).
 
-## 179. Next up
+## 180. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
 
 
-**New look:** Option 1 Clean Navy: navigation done (v5.20.0). Release 2 (Alerts, Lifts,
+**New look:** Option 1 Clean Navy: navigation done (v5.21.0). Release 2 (Alerts, Lifts,
 Settings, then the Performance screens' shared look) and Release 3 (Programs home + block
 grid) are next. Option 5's bold athlete kiosk and the rack iPad 6A / TV whiteboard wait for
 the owner (the 11/11 audit says rack tablets have never been used).

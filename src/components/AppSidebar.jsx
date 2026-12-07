@@ -2,7 +2,7 @@ import React from 'react';
 import { APP_VERSION } from '../utils/athleteData';
 import { groupForScreen, groupScreens, visibleGroups } from '../navigation';
 
-// Clean Navy sidebar (v5.20.0). Each group is one row; the open group lists its own
+// Clean Navy sidebar (v5.21.0). Each group is one row; the open group lists its own
 // screens underneath, so the in-page switcher is only needed on phones (SubTabs).
 // Collapsed mode shows icons only; a group's screens open in a flyout on hover or focus.
 export function AppSidebar({ cloudStatus, organizationName, screen, setScreen, getDailyAlerts, coachName, coachInitials, collapsed, onToggleCollapsed, enableLiftTracker, onActivateKioskMode, settings }) {

@@ -1,7 +1,7 @@
 // Run with:  node tests/nav-clean.js
 // Requires a preview server on http://127.0.0.1:4173 and Playwright. Supabase is fully stubbed.
 //
-// v5.20.0 Clean Navy navigation: the sidebar lists each group's screens under the open group
+// v5.21.0 Clean Navy navigation: the sidebar lists each group's screens under the open group
 // (so the in-page tab row only shows on phones), a quiet active state, an alert badge on Today,
 // collapse-to-icons with a flyout, keyboard use, and a bottom nav that fits six items at 390 px.
 import { chromium } from 'playwright';

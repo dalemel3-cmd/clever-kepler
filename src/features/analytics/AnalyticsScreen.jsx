@@ -19,6 +19,7 @@ const RANGES = [
   { key: 30, label: '30 Days' },
   { key: 60, label: '60 Days' },
   { key: 90, label: '90 Days' },
+  { key: 'all', label: 'All Time' },
 ];
 
 // Every consumer of reportData has to say what kind of row it wants. An RPE row carries
@@ -46,6 +47,10 @@ export default function AnalyticsScreen({
   ensureReportWindow,
 }) {
   const [rangeDays, setRangeDays] = React.useState(30);
+  // "All Time" is for the test trends (performance_tests is already loaded in full). The
+  // weigh-in / RPE charts keep to what the app already holds (the Settings data window, at
+  // least 30 days), so picking it never starts a history download (AGENTS.md usage rules).
+  const reportDays = rangeDays === 'all' ? Math.max(30, Number(settings.dataWindowDays) || 30) : rangeDays;
   const [sportFilter, setSportFilter] = React.useState('ALL');
   const [view, setView] = React.useState('overview');
 
@@ -54,7 +59,7 @@ export default function AnalyticsScreen({
   // never actually loaded - they showed as gaps, which read as every athlete's history
   // sliding forward with nothing behind it. Ask App.jsx to widen the fetch instead.
   React.useEffect(() => {
-    if (ensureReportWindow) ensureReportWindow(rangeDays);
+    if (ensureReportWindow && rangeDays !== 'all') ensureReportWindow(rangeDays);
   }, [rangeDays, ensureReportWindow]);
 
   // The sleep chart defaults collapsed - it's a detail view a coach opens on demand,
@@ -77,11 +82,11 @@ export default function AnalyticsScreen({
   // largest array the app holds, so it is walked once here rather than once per chart.
   const model = React.useMemo(() => {
     const rosterIds = new Set(roster.map(a => a.id));
-    const cutoff = Date.now() - rangeDays * 864e5;
+    const cutoff = Date.now() - reportDays * 864e5;
 
     const days = [];
     const byDay = new Map();
-    for (let i = rangeDays - 1; i >= 0; i--) {
+    for (let i = reportDays - 1; i >= 0; i--) {
       const key = getCentralDateString(new Date(Date.now() - i * 864e5));
       const bucket = { key, label: key.slice(5), weights: [], sleeps: [], load: 0, rpeCount: 0, loggedIds: new Set() };
       byDay.set(key, bucket);
@@ -194,7 +199,7 @@ export default function AnalyticsScreen({
         totalLoad: Math.round(loads.reduce((s, l) => s + l.load, 0)),
       },
     };
-  }, [reportData, roster, rangeDays, settings.rpeTrackDuration]);
+  }, [reportData, roster, reportDays, settings.rpeTrackDuration]);
 
   const openProfile = (id) => {
     setSelectedProfileId(id);
@@ -246,7 +251,7 @@ export default function AnalyticsScreen({
             PERFORMANCE ANALYTICS
           </h1>
           <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            {model.totals.athletes} athlete{model.totals.athletes !== 1 ? 's' : ''} &middot; last {rangeDays} days
+            {model.totals.athletes} athlete{model.totals.athletes !== 1 ? 's' : ''} &middot; {rangeDays === 'all' ? `all loaded data (last ${reportDays} days; test trends: all time)` : `last ${rangeDays} days`}
             {sportFilter !== 'ALL' ? ` · ${sportFilter}` : ''}
           </div>
         </div>
@@ -656,7 +661,7 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
   const rosterIds = React.useMemo(() => new Set(roster.map(a => a.id)), [roster]);
 
   const trend = React.useMemo(() => {
-    const cutoff = Date.now() - rangeDays * 864e5;
+    const cutoff = rangeDays === 'all' ? 0 : Date.now() - rangeDays * 864e5;
     const byDay = new Map(); // date label -> [metric values]
     for (const t of performanceTests) {
       if (!t.athlete_id || !rosterIds.has(t.athlete_id)) continue;
@@ -672,7 +677,7 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
     const rows = [...byDay.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([dayKey, values]) => ({
-        date: dayKey.slice(5),
+        date: rangeDays === 'all' ? dayKey.slice(2) : dayKey.slice(5), // all time can span years: YY-MM-DD
         Avg: Number((values.reduce((s, v) => s + v, 0) / values.length).toFixed(decimals)),
         Athletes: values.length,
       }));

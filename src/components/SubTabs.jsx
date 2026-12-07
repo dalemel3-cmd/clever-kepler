@@ -4,7 +4,7 @@ import { groupForScreen, groupScreens } from '../navigation';
 // Switcher between the screens of one merged tab (see navigation.js). Styled like
 // the sport filter pills on the Weigh-In screen so it reads as part of the existing
 // UI rather than a new pattern. Renders nothing for single-screen groups.
-// v5.20.0: only on phones; from tablet width up the sidebar lists the screens.
+// v5.21.0: only on phones; from tablet width up the sidebar lists the screens.
 export function SubTabs({ screen, setScreen, settings }) {
   const group = groupForScreen(screen);
   if (!group) return null;

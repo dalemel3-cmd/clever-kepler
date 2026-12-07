@@ -166,7 +166,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
 .bottom-nav {
   display: flex;
   flex: none;
-  /* v5.20.0: pinned to the bottom of the screen. It sat below the 100vh page, out of sight. */
+  /* v5.21.0: pinned to the bottom of the screen. It sat below the 100vh page, out of sight. */
   position: fixed;
   left: 0;
   right: 0;
@@ -179,7 +179,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 100;
 }
-/* v5.20.0: six items fit at 390 px; 44 px+ targets; the open group has a gold bar on top. */
+/* v5.21.0: six items fit at 390 px; 44 px+ targets; the open group has a gold bar on top. */
 .bottom-nav .bn-item {
   position: relative;
   flex: 1 1 0;
