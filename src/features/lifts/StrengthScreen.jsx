@@ -204,10 +204,10 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px', borderBottom: '1px solid var(--color-border)', paddingBottom: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.1em', marginBottom: '4px' }}>PERFORMANCE &middot; STRENGTH</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em' }}>STRENGTH</h1>
+          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
+          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>STRENGTH</h1>
           <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
             {lift} progress per athlete · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}
           </div>

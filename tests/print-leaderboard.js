@@ -55,7 +55,7 @@ const tests = [
 
   console.log('\n[A] Opens from the Lift Tracker leaderboard');
   await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2500);
-  await page.getByRole('button', { name: /LEADERBOARD/ }).first().click(); await page.waitForTimeout(600);
+  await page.getByRole('button', { name: /Leaderboard/ }).first().click(); await page.waitForTimeout(600);
   await page.getByRole('button', { name: /Printable leaderboard/i }).click(); await page.waitForTimeout(1500);
   const dlg = page.getByRole('dialog', { name: 'Printable leaderboard' });
   check('print view opens', await dlg.count() === 1);

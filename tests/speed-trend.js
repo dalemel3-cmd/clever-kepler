@@ -139,7 +139,7 @@ const ends = (d) => {
 
   console.log('\n[F] Printable leaderboard');
   await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2500);
-  await page.getByRole('button', { name: /LEADERBOARD/ }).first().click(); await page.waitForTimeout(600);
+  await page.getByRole('button', { name: /Leaderboard/ }).first().click(); await page.waitForTimeout(600);
   await page.getByRole('button', { name: /Printable leaderboard/i }).click(); await page.waitForTimeout(1500);
   const dlg = page.getByRole('dialog', { name: 'Printable leaderboard' });
   await page.locator('#lb-metric').selectOption({ label: '10yd Fly' }); await page.waitForTimeout(500);

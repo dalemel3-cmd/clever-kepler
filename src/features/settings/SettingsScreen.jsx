@@ -91,30 +91,30 @@ export default function SettingsScreen({
       {/* Settings Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-2xl)', fontWeight: 700, margin: 0 }}>
-            SETTINGS
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1, margin: 0 }}>
+            Settings
           </h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
-            Thresholds, roster import, data export, and installing the app.
+          <div style={{ fontSize: '15px', color: 'var(--color-text-muted)', marginTop: '6px' }}>
+            Thresholds, roster and data, backups, and installing the app.
           </div>
         </div>
         {settingsSavedToast && (
           <div style={{ background: 'rgba(52, 211, 153, 0.15)', color: 'var(--status-success)', border: '1px solid rgba(52, 211, 153, 0.3)', padding: '8px 16px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Check size={16} /> SETTINGS SAVED!
+            <Check size={16} /> Settings saved
           </div>
         )}
       </div>
 
       {/* Card 1: How To Download / Install App */}
-      <div className="card-glass glow-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(184, 156, 91, 0.3)' }}>
+      <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: 'none' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(184, 156, 91, 0.15)', border: '1px solid rgba(184, 156, 91, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent)' }}>
               <Smartphone size={22} />
             </div>
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0, color: 'var(--color-accent)' }}>
-                INSTALL THE APP
+              <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+                Install the app
               </h2>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                 Installs {settings.programName} as a standalone native application (not a bookmark) with its own home screen icon, fullscreen view, and offline fail-safe cache.
@@ -124,15 +124,15 @@ export default function SettingsScreen({
 
           {isAppInstalled ? (
             <div style={{ background: 'rgba(52, 211, 153, 0.15)', color: 'var(--status-success)', border: '1px solid rgba(52, 211, 153, 0.3)', padding: '10px 18px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <CheckCircle size={18} /> APP INSTALLED
+              <CheckCircle size={18} /> App installed
             </div>
           ) : (
             <button
               onClick={handleInstallApp}
-              className="btn-primary"
+              className="btn-quiet"
               style={{ height: '44px', padding: '0 20px', fontSize: '13px' }}
             >
-              <Download size={18} /> INSTALL APP NOW
+              <Download size={18} /> Install app
             </button>
           )}
         </div>
@@ -212,8 +212,8 @@ export default function SettingsScreen({
               <Sliders size={22} />
             </div>
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0 }}>
-                PROGRAM CONFIGURATION
+              <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+                Program configuration
               </h2>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                 Every threshold, window, and label the app uses. Changes apply live across all screens once saved.
@@ -436,21 +436,21 @@ export default function SettingsScreen({
         <button
           onClick={handleSaveSettings}
           className="btn-primary"
-          style={{ width: 'fit-content', padding: '12px 28px', fontSize: '14px', marginTop: '8px' }}
+          style={{ width: 'fit-content', padding: '12px 28px', fontSize: '14px', marginTop: '8px', textTransform: 'none', letterSpacing: 0 }}
         >
-          <CheckCircle size={18} /> SAVE ALL SETTINGS
+          <CheckCircle size={18} /> Save all settings
         </button>
       </div>
 
       {/* Card 3: Cloud Data Management & Synchronization Hub */}
-      <div className="card-glass glow-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(59, 130, 246, 0.35)', background: 'rgba(59, 130, 246, 0.04)' }}>
+      <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(59, 130, 246, 0.35)', background: 'rgba(59, 130, 246, 0.04)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa', boxShadow: '0 0 15px rgba(59, 130, 246, 0.25)' }}>
             <Database size={24} />
           </div>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0, color: '#fff' }}>
-              ROSTER &amp; DATA
+            <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+              Roster and data
             </h2>
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
               Import a roster, export every record, or test live sync between devices.
@@ -473,13 +473,13 @@ export default function SettingsScreen({
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: 'auto' }}>
               <button
                 onClick={handleDownloadTemplate}
-                className="btn-primary no-print"
+                className="btn-quiet no-print"
                 style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 700, background: 'rgba(255,255,255,0.05)', color: 'var(--white)', border: '1px solid var(--color-border)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
               >
                 <Download size={15} /> Template
               </button>
               <label
-                className="btn-primary no-print glow-card"
+                className="btn-quiet no-print"
                 style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 800, background: 'rgba(59, 130, 246, 0.25)', color: '#60a5fa', border: '1px solid #60a5fa', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
               >
                 <Upload size={15} /> Upload CSV
@@ -506,7 +506,7 @@ export default function SettingsScreen({
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: 'auto' }}>
               <button
                 onClick={exportToCSV}
-                className="btn-primary no-print"
+                className="btn-quiet no-print"
                 title="Full unfiltered dump of every weigh-in record ever logged. For a filtered/scoped export, use Export CSV on the Reports screen instead."
                 style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 700, background: 'rgba(255,255,255,0.05)', color: 'var(--white)', border: '1px solid var(--color-border)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
               >
@@ -536,8 +536,8 @@ export default function SettingsScreen({
             <Zap size={22} />
           </div>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0 }}>
-              TROUBLESHOOTING
+            <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+              Troubleshooting
             </h2>
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
               Connection status and fixes for sync problems.
@@ -589,7 +589,7 @@ export default function SettingsScreen({
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '4px' }}>
           <button
             onClick={handleForceSync}
-            className="btn-primary"
+            className="btn-quiet"
             style={{ padding: '12px 20px', fontSize: '13px', background: 'var(--navy-800)', border: '1px solid var(--navy-600)', color: 'var(--white)' }}
           >
             <RefreshCw size={16} /> FORCE SYNC DATABASE
@@ -597,7 +597,7 @@ export default function SettingsScreen({
 
           <button
             onClick={handleExportDiagnostics}
-            className="btn-primary"
+            className="btn-quiet"
             style={{ padding: '12px 20px', fontSize: '13px', background: 'var(--navy-800)', border: '1px solid var(--navy-600)', color: 'var(--white)' }}
           >
             <Download size={16} /> EXPORT DIAGNOSTICS (JSON)
@@ -620,8 +620,8 @@ export default function SettingsScreen({
             <Shield size={24} />
           </div>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0, color: 'var(--color-accent)' }}>
-              OFFLINE DATA RECOVERY
+            <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+              Offline data recovery
             </h2>
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
               Review weigh-ins saved on this device, re-upload any that didn't sync, or restore from a backup file.
@@ -641,7 +641,7 @@ export default function SettingsScreen({
 
           <button
             onClick={() => setShowRecoveryModal(true)}
-            className="btn-primary glow-card"
+            className="btn-quiet"
             style={{ padding: '12px 24px', fontSize: '13px', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--color-accent)', border: '1px solid var(--color-accent)', fontWeight: 800, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 0 15px rgba(184, 156, 91, 0.3)', display: 'flex', alignItems: 'center', gap: '8px', height: '44px', whiteSpace: 'nowrap' }}
           >
             <Database size={16} /> OPEN DATA RECOVERY
@@ -652,15 +652,15 @@ export default function SettingsScreen({
       </div>
 
       {/* Card 5: Athlete Record Merge Studio */}
-      <div className="card-glass glow-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(139, 92, 246, 0.4)', background: 'rgba(139, 92, 246, 0.05)' }}>
+      <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(139, 92, 246, 0.4)', background: 'rgba(139, 92, 246, 0.05)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(139, 92, 246, 0.2)', border: '1px solid rgba(139, 92, 246, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#c084fc', boxShadow: '0 0 15px rgba(139, 92, 246, 0.3)' }}>
               <Users size={22} />
             </div>
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0, color: '#c084fc' }}>
-                MERGE DUPLICATE ATHLETES
+              <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+                Merge duplicate athletes
               </h2>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                 Combine two profiles for the same athlete. All logs move to the one you keep.
@@ -733,7 +733,7 @@ export default function SettingsScreen({
                   });
                 }}
                 disabled={!mergeSourceId || !mergeTargetId || mergeSourceId === mergeTargetId}
-                className="btn-primary"
+                className="btn-quiet"
                 style={{ padding: '12px 28px', fontSize: '14px', background: 'linear-gradient(135deg, #a855f7, #6366f1)', border: 'none', fontWeight: 800, cursor: (!mergeSourceId || !mergeTargetId) ? 'not-allowed' : 'pointer', borderRadius: '10px' }}
               >
                 MERGE AND DELETE DUPLICATE
@@ -744,15 +744,15 @@ export default function SettingsScreen({
       </div>
 
       {/* Card 6: Danger Zone & Database Reset Vault */}
-      <div className="card-glass glow-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(239, 68, 68, 0.4)', background: 'rgba(239, 68, 68, 0.04)' }}>
+      <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(239, 68, 68, 0.4)', background: 'rgba(239, 68, 68, 0.04)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--status-error)' }}>
               <AlertTriangle size={24} />
             </div>
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0, color: 'var(--status-error)' }}>
-                DANGER ZONE
+              <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0, color: 'var(--status-error)' }}>
+                Danger zone
               </h2>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                 Permanent deletions. These can't be undone.

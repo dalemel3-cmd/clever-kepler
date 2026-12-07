@@ -724,53 +724,40 @@ export default function LiftScreen({
         </div>
       ) : (
         <>
-          {/* Top Breadcrumb & Control Anchor */}
-          <div className="flex flex-wrap items-center justify-between gap-space-sm pt-space-md pb-space-sm">
-            <div className="flex items-center gap-space-xs font-label-md text-label-md tracking-widest text-outline uppercase">
-              <span>LOG</span>
-              <span aria-hidden="true">&middot;</span>
-              <span className="text-primary font-bold">LIFTS</span>
-            </div>
-          </div>
-
           {/* Hero Header & Action Toolbar */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md py-space-sm">
             <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-space-sm">
-                <div className="w-10 h-10 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary">
-                  <span aria-hidden="true" className="material-symbols-outlined text-2xl">fitness_center</span>
-                </div>
-                <h1 className="font-headline-xl text-headline-xl tracking-tight text-on-surface uppercase">
-                  LIFT TRACKER
-                </h1>
-              </div>
+              <div className="font-body-sm text-body-sm text-on-surface-variant">Log</div>
+              <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>
+                LIFT TRACKER
+              </h1>
             </div>
 
             {/* Action Toolbar & Segmented View */}
             <div className="flex flex-wrap items-center gap-space-xs">
               <button
                 onClick={() => setView('log')}
-                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-lg font-headline-md text-headline-md uppercase transition-all shadow-md active:scale-95 ${view === 'log' ? 'bg-primary-container hover:bg-primary text-on-primary-container' : 'bg-surface-container hover:bg-surface-container-high text-on-surface'}`}
+                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'log' ? 'bg-primary text-[#0b1220] hover:bg-primary-hover' : 'bg-transparent border border-[#2c3b5c] text-on-surface hover:bg-surface-container-high'}`}
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">add</span>
-                <span>LOG A LIFT / SET</span>
+                <span>Log a lift</span>
               </button>
               <button
                 onClick={() => setView('leaderboard')}
-                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-lg font-headline-md text-headline-md uppercase transition-colors ${view === 'leaderboard' ? 'bg-primary-container hover:bg-primary text-on-primary-container' : 'bg-surface-container hover:bg-surface-container-high text-on-surface'}`}
+                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'leaderboard' ? 'bg-primary text-[#0b1220] hover:bg-primary-hover' : 'bg-transparent border border-[#2c3b5c] text-on-surface hover:bg-surface-container-high'}`}
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-lg text-primary">military_tech</span>
-                <span>LEADERBOARD</span>
+                <span>Leaderboard</span>
               </button>
-              <button onClick={() => setTeamLogOpen(true)} className="flex items-center justify-center w-10 h-10 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Team Log: enter one lift for a whole team at once" aria-label="Team log: mass-enter a lift">
+              <button onClick={() => setTeamLogOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Team Log: enter one lift for a whole team at once" aria-label="Team log: mass-enter a lift">
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">group_add</span>
               </button>
-              <button onClick={() => setExportOpen(true)} className="flex items-center justify-center w-10 h-10 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Export CSV Data" aria-label="Export lifts to CSV">
+              <button onClick={() => setExportOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Export CSV Data" aria-label="Export lifts to CSV">
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">download</span>
               </button>
               <button
                 onClick={openBulkEdit}
-                className="flex items-center justify-center w-10 h-10 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+                className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
                 title="Bulk Edit: reassign a day's mislabeled lift type across every matching set at once"
                 aria-label="Bulk edit lift type"
               >
@@ -779,7 +766,7 @@ export default function LiftScreen({
               {onActivateLiftKioskMode && (
                 <button
                   onClick={onActivateLiftKioskMode}
-                  className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary hover:bg-primary-fixed text-on-primary shadow-md transition-all active:scale-95"
+                  className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent text-on-surface hover:bg-surface-container-high transition-colors"
                   title="Lift Kiosk Mode: hand the device to athletes to log their own sets"
                   aria-label="Activate Lift Kiosk Mode"
                 >
@@ -867,13 +854,13 @@ export default function LiftScreen({
                     {search ? (
                       <button onClick={() => setSearch('')} className="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm uppercase">Clear</button>
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">ESC TO CLEAR</span>
+                      <span className="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">Esc to clear</span>
                     )}
                   </div>
                 </div>
 
                 <div ref={rosterSportDrag.ref} {...rosterSportDrag.dragHandlers} className="flex items-center gap-space-xs overflow-x-auto pb-1 scrollbar-none cursor-grab active:cursor-grabbing select-none">
-                  <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider whitespace-nowrap mr-1">GROUPS:</span>
+                  <span className="text-[14px] text-on-surface-variant whitespace-nowrap mr-1">Teams:</span>
                   {['ALL', ...sports].map(sport => (
                     <button
                       key={sport}
@@ -925,10 +912,10 @@ export default function LiftScreen({
             {!isKioskMode && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-headline-lg text-headline-lg uppercase text-on-surface tracking-wide">
-                    ROSTER
+                  <h2 className="text-[20px] font-semibold text-on-surface">
+                    Roster
                   </h2>
-                  <span className="font-label-sm text-label-sm text-outline uppercase">{filteredAthletes.length} ATHLETES • A–Z</span>
+                  <span className="text-[14px] text-on-surface-variant">{filteredAthletes.length} athletes · A to Z</span>
                 </div>
               </div>
             )}
@@ -1000,14 +987,14 @@ export default function LiftScreen({
             )}
 
             {!isKioskMode && filteredAthletes.length > 0 && (
-              <div className="bg-surface-container-low rounded-xl overflow-hidden shadow-lg">
+              <div className="bg-[#0d172b] rounded-2xl overflow-hidden">
                 {/* Table Header Bar */}
-                <div className="grid grid-cols-12 px-space-md py-space-sm bg-surface-container-high text-on-surface-variant font-label-md text-label-md uppercase tracking-wider">
-                  <div className="col-span-6 sm:col-span-3">ATHLETE &amp; SPORT</div>
-                  <div className="col-span-2 hidden md:block">BODYWEIGHT</div>
-                  <div className="col-span-3 hidden sm:block">STATUS</div>
-                  <div className="col-span-3 sm:col-span-2">LAST LOGGED SET</div>
-                  <div className="col-span-3 sm:col-span-2 text-right">ACTION</div>
+                <div className="grid grid-cols-12 px-space-md py-3 border-b border-[#1e2b47] text-on-surface-variant text-[14px]">
+                  <div className="col-span-6 sm:col-span-3">Athlete</div>
+                  <div className="col-span-2 hidden md:block">Body weight</div>
+                  <div className="col-span-3 hidden sm:block">Status</div>
+                  <div className="col-span-3 sm:col-span-2">Last logged set</div>
+                  <div className="col-span-3 sm:col-span-2 text-right"><span className="sr-only">Action</span></div>
                 </div>
 
                 {/* Rows Container */}
@@ -1044,9 +1031,9 @@ export default function LiftScreen({
                         </div>
 
                         <div className="col-span-3 hidden sm:flex flex-col">
-                          {status === 'stale' && <span className="px-2 py-0.5 rounded bg-error-container/30 text-error font-label-sm text-label-sm w-fit font-bold uppercase">STALE</span>}
-                          {status === 'never' && <span className="px-2 py-0.5 rounded bg-surface-container-highest text-outline font-label-sm text-label-sm w-fit uppercase">NEVER LOGGED</span>}
-                          {status === 'current' && <span className="px-2 py-0.5 rounded bg-secondary-container/20 text-secondary font-label-sm text-label-sm w-fit uppercase">CURRENT</span>}
+                          {status === 'stale' && <span className="px-2 py-0.5 rounded bg-error-container/30 text-error text-[13px] font-semibold w-fit">Stale</span>}
+                          {status === 'never' && <span className="px-2 py-0.5 rounded bg-surface-container-highest text-outline text-[13px] w-fit">Never logged</span>}
+                          {status === 'current' && <span className="px-2 py-0.5 rounded bg-secondary-container/20 text-secondary text-[13px] w-fit">Current</span>}
                         </div>
 
                         <div className="col-span-3 sm:col-span-2 flex flex-col">
@@ -1065,9 +1052,9 @@ export default function LiftScreen({
                         <div className="col-span-3 sm:col-span-2 flex items-center justify-end gap-1.5">
                           <button 
                             onClick={(e) => { e.stopPropagation(); openEntry(a.id); }}
-                            className={`px-space-sm py-1.5 rounded bg-primary-container hover:bg-primary text-on-primary-container font-headline-md text-headline-md uppercase transition-colors shadow-sm`}
+                            className="min-h-[40px] px-4 rounded-[10px] border border-[#2c3b5c] bg-transparent text-primary hover:bg-surface-container-high font-semibold text-[14px] transition-colors"
                           >
-                            LOG SET
+                            Log set
                           </button>
                           <button 
                             onClick={(e) => { e.stopPropagation(); openProfile(a.id); }}

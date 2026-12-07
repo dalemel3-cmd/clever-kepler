@@ -4,16 +4,21 @@ import { CheckCircle, Flame, Check, RotateCcw, Eye } from 'lucide-react';
 // It answers "who needs my attention right now", not "what happened this month"
 // (that's Reports' job now — trend charts, date ranges, and rollups live there).
 const STATUS_META = {
-  open: { label: 'UNACTIONED', color: 'var(--status-error)' },
-  acknowledged: { label: 'ACKNOWLEDGED', color: '#f59e0b' },
-  resolved: { label: 'RESOLVED', color: 'var(--status-success)' }
+  open: { label: 'Not yet seen', color: '#ffb4ac' },
+  acknowledged: { label: 'Seen, being handled', color: '#f0d28a' },
+  resolved: { label: 'Resolved', color: 'var(--status-success)' }
 };
 
 function severityBadge(streak) {
-  if (streak >= 3) return { label: `${streak}-DAY STREAK`, bg: 'rgba(239, 68, 68, 0.25)', color: '#ef4444' };
-  if (streak === 2) return { label: '2ND DAY RUNNING', bg: 'rgba(245, 158, 11, 0.25)', color: '#f59e0b' };
+  if (streak >= 3) return { label: `${streak} days in a row`, bg: '#3a1d22', color: '#ffb4ac' };
+  if (streak === 2) return { label: '2nd day running', bg: '#3a3016', color: '#f0d28a' };
   return null;
 }
+
+// "DEHYDRATION RISK" -> "Dehydration risk": capitals are for page titles only.
+const sentence = (t = '') => { const l = String(t).toLowerCase(); return l.charAt(0).toUpperCase() + l.slice(1); };
+const initials = (n = '') => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const quiet = { height: '40px', padding: '0 16px', borderRadius: '10px', border: '1px solid #2c3b5c', background: 'transparent', color: '#e8ecf4', fontWeight: 600, fontSize: '14px', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' };
 
 export default function AlertsScreen({
   dehydrationThreshold,
@@ -28,36 +33,38 @@ export default function AlertsScreen({
   const allAlerts = getDailyAlerts();
   const openCount = allAlerts.filter(a => alertStatusFor(a.alert_key) !== 'resolved').length;
   const resolvedCount = allAlerts.length - openCount;
+  const stat = { fontFamily: "'Oswald', sans-serif", fontSize: '34px', fontWeight: 500, lineHeight: 1.15 };
 
   return (
-    <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
         <div style={{ flex: '1 1 280px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--status-error)', letterSpacing: '0.1em', marginBottom: '4px' }}>TODAY &middot; ALERTS</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(24px, 5vw, var(--text-3xl))', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', lineHeight: 1.1 }}>ATHLETE RECOVERY ALERTS</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginTop: '6px' }}>Automated flags for mass loss (&gt;{dehydrationThreshold} lbs) and low sleep (&lt;{sleepThreshold}h) &middot; sorted most urgent first</div>
+          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Today</div>
+          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>Alerts</h1>
+          <div style={{ fontSize: '15px', color: 'var(--color-text-muted)', marginTop: '6px' }}>Athletes who lost more than {dehydrationThreshold} lb or slept under {sleepThreshold} hours. Most urgent first.</div>
         </div>
+      </header>
 
-        {allAlerts.length > 0 && (
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <div style={{ padding: '8px 16px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', textAlign: 'center' }}>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--status-error)' }}>{openCount}</div>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-text-muted)' }}>UNRESOLVED</div>
-            </div>
-            <div style={{ padding: '8px 16px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', textAlign: 'center' }}>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--status-success)' }}>{resolvedCount}</div>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-text-muted)' }}>RESOLVED</div>
-            </div>
+      {allAlerts.length > 0 && (
+        <section aria-label="Alerts at a glance" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', background: '#0d172b', borderRadius: '16px', padding: '22px 0' }}>
+          <div style={{ padding: '0 24px', borderRight: '1px solid #1e2b47' }}>
+            <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>Still open</div>
+            <div style={{ ...stat, color: openCount ? '#ff8a80' : undefined }}>{openCount}</div>
           </div>
-        )}
-      </div>
+          <div style={{ padding: '0 24px' }}>
+            <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>Resolved today</div>
+            <div style={{ ...stat }}>{resolvedCount}</div>
+          </div>
+        </section>
+      )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {renderNegativeSweatDropCards()}
         {allAlerts.length === 0 ? (
-          <div className="card-glass" style={{ padding: '32px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', color: 'var(--color-text-muted)' }}>
+          <div style={{ padding: '32px', borderRadius: '16px', background: '#0d172b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', color: 'var(--color-text-muted)', textAlign: 'center' }}>
             <CheckCircle size={32} style={{ color: 'var(--status-success)' }} />
-            <span style={{ fontSize: '14px', fontWeight: 600 }}>No alerts today.</span>
+            <span style={{ fontSize: '16px', fontWeight: 600, color: '#e8ecf4' }}>No alerts today.</span>
+            <span style={{ fontSize: '14px' }}>Nobody has lost too much weight or slept too little. New flags show up here as athletes check in.</span>
           </div>
         ) : (
           allAlerts.map(alert => {
@@ -68,59 +75,43 @@ export default function AlertsScreen({
             return (
               <div
                 key={alert.id}
-                className="card-glass animate-slide-up"
-                style={{
-                  padding: '20px', borderLeft: `4px solid ${alert.color}`, display: 'flex', alignItems: 'center',
-                  justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', opacity: isResolved ? 0.6 : 1
-                }}
+                className="animate-slide-up"
+                style={{ padding: '14px 20px', borderRadius: '14px', background: '#0d172b', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', opacity: isResolved ? 0.6 : 1 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1 1 320px' }}>
-                  <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: `${alert.color}22`, color: alert.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {alert.icon}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1 1 320px', minWidth: 0 }}>
+                  <div aria-hidden="true" style={{ width: '40px', height: '40px', borderRadius: '50%', background: `${alert.color}22`, color: alert.color, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    {initials(alert.athlete_name) || alert.icon}
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700 }}>{alert.athlete_name}</span>
-                      <span style={{ fontSize: '10px', background: `${alert.color}33`, color: alert.color, padding: '2px 6px', borderRadius: '6px', fontWeight: 700 }}>{alert.type}</span>
+                      <span style={{ fontSize: '16px', fontWeight: 600 }}>{alert.athlete_name}</span>
+                      <span style={{ fontSize: '13px', background: `${alert.color}33`, color: alert.color, padding: '3px 10px', borderRadius: '999px', fontWeight: 600 }}>{sentence(alert.type)}</span>
                       {badge && (
-                        <span style={{ fontSize: '10px', background: badge.bg, color: badge.color, padding: '2px 6px', borderRadius: '6px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '3px' }}>
-                          <Flame size={11} /> {badge.label}
+                        <span style={{ fontSize: '13px', background: badge.bg, color: badge.color, padding: '3px 10px', borderRadius: '999px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <Flame size={12} /> {badge.label}
                         </span>
                       )}
-                      <span style={{ fontSize: '10px', color: meta.color, fontWeight: 800, letterSpacing: '0.04em' }}>{meta.label}</span>
+                      <span style={{ fontSize: '13px', color: meta.color, fontWeight: 600 }}>{meta.label}</span>
                     </div>
-                    <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{alert.message}</span>
+                    <span style={{ fontSize: '14px', color: '#c7cfdd' }}>{alert.message}</span>
+                    {alert.action && <span style={{ fontSize: '13px', color: alert.type === 'DEHYDRATION RISK' ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 600 }}>{sentence(alert.action)}</span>}
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '11px', color: alert.type === 'DEHYDRATION RISK' ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>{alert.action}</span>
-
                   {status === 'open' && (
-                    <button
-                      onClick={() => acknowledgeAlert(alert.alert_key, alert)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.4)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
-                      title="Mark that you've seen and are handling this"
-                    >
-                      <Eye size={13} /> ACKNOWLEDGE
+                    <button type="button" onClick={() => acknowledgeAlert(alert.alert_key, alert)} style={quiet} title="Mark that you've seen and are handling this">
+                      <Eye size={15} /> Acknowledge
                     </button>
                   )}
                   {status !== 'resolved' && (
-                    <button
-                      onClick={() => resolveAlert(alert.alert_key, alert)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--status-success)', border: '1px solid rgba(16, 185, 129, 0.4)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
-                      title="Mark as handled — athlete has been talked to / cleared"
-                    >
-                      <Check size={13} /> RESOLVE
+                    <button type="button" onClick={() => resolveAlert(alert.alert_key, alert)} style={{ ...quiet, color: '#d9b866' }} title="Mark as handled: the athlete has been talked to or cleared">
+                      <Check size={15} /> Resolve
                     </button>
                   )}
                   {status !== 'open' && (
-                    <button
-                      onClick={() => reopenAlert(alert.alert_key, alert)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '6px', background: 'rgba(255,255,255,0.05)', color: 'var(--color-text-muted)', border: '1px solid rgba(255,255,255,0.15)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
-                      title="Reopen this alert"
-                    >
-                      <RotateCcw size={13} /> REOPEN
+                    <button type="button" onClick={() => reopenAlert(alert.alert_key, alert)} style={{ ...quiet, color: 'var(--color-text-muted)' }} title="Reopen this alert">
+                      <RotateCcw size={15} /> Reopen
                     </button>
                   )}
                 </div>

@@ -68,7 +68,7 @@ const FILE = [HEAD,
   const perf = page.locator('aside nav');
   await perf.getByRole('link', { name: /^GPS$/ }).click(); await page.waitForTimeout(1200);
   check('the download asks only for the columns it shows (no id)', firstGets.length >= 1 && !/select=[^&]*\bid\b/.test(firstGets[0].replace('athlete_id', '')), firstGets[0]);
-  check('heading, and the page title', /PERFORMANCE · GPS/.test(await page.locator('main').innerText()) && /GPS · Performance/.test(await page.title()), await page.title());
+  check('heading, and the page title', /Performance\s+GPS/.test(await page.locator('main').innerText()) && /GPS · Performance/.test(await page.title()), await page.title());
   const rows = page.getByTestId('gps-row');
   check('the latest day is shown with football athletes only, biggest distance first', await rows.count() === 2 && /ANN ALPHA/.test(await rows.nth(0).innerText()) && /6,?000/.test(await rows.nth(0).innerText()), await rows.first().innerText());
   await rows.nth(0).click(); await page.waitForTimeout(700);

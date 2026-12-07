@@ -71,7 +71,7 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
     check('Today lists Overview / Alerts under it', await side.locator('[aria-label="Today screens"] a').count() === 2);
     check('in-page switcher is hidden on a computer', await page.getByRole('tablist', { name: 'Today' }).count() === 0);
     await side.locator('[aria-label="Today screens"]').getByRole('link', { name: /Alerts/i }).click(); await page.waitForTimeout(700);
-    check('Alerts opens the Alerts screen', /ATHLETE RECOVERY ALERTS/i.test(await page.locator('body').innerText()));
+    check('Alerts opens the Alerts screen', await page.getByRole('heading', { name: 'Alerts', exact: true }).count() === 1);
     check('sidebar keeps Today open and marks Alerts as the current page', /Alerts/i.test(await side.locator('[aria-current="page"]').innerText())
       && await side.locator('a[aria-current="true"]').innerText().then(t => /Today/i.test(t)));
     await side.getByText('Performance', { exact: true }).click(); await page.waitForTimeout(900);
