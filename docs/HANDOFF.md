@@ -5405,7 +5405,16 @@ Step 3 of the floor-tool plan (§187). Owner: some pages looked good wide, other
 - **Not done:** only checked at 1600 px with empty data; check a laptop (1280) and a large monitor (1920+) with real data. Padding and gaps still differ a little between screens (gap-5 / gap-6 / gap-7).
 - **Next:** light/dark toggle in Settings; PIN stored on the account.
 
-## 190. Next up
+## 190. Log from the set you tap (v5.30.0)
+
+Owner, 12/8: on the rack iPad the hovering box for the active set looked good but athletes should tap the set they are on and log from that pairing; plus a way to add an exercise that is not on the iPad; plus the Plates button centred.
+
+- **Workout (`WorkoutPanel.jsx`):** the sticky dock is gone. The active set's row now holds the controls (`activeControls`: weight stepper, Plates, reps stepper, Log Set, skip-to-next, gear badge, target) under `data-testid="wo-active-controls"`; test ids `wo-weight`, `wo-reps`, `wo-log`, `wo-next`, `wo-plate-btn` are unchanged. One set is open at a time and any set can be tapped (owner asked for flexibility). After a log the first unlogged set opens. `wo-dock` is now a slim footer with the stand-alone lift button and, when every set is done, Finish Workout.
+- **Stand-alone lift panel (`LiftScreen.jsx`):** "+ Add exercise" (`add-exercise`, rack iPad only) adds a typed name to the lift buttons and selects it; kept in this iPad's storage (`hpd_rack_extra_lifts`, max 30), never added to Settings > Lift Types, so leaderboards and the web app are unchanged. A logged set carries that name as its `lift_type`. Plates button is 44 px and both label rows share a height so Weight and Reps line up.
+- **Not done:** a custom exercise is not shared with the other iPads; a coach cannot remove one from the list yet (clear it by clearing site data or tell me to add a remove control).
+- **Tests:** `workout-tablet` 55 (tapping Set 2 opens its controls), `rack-floor` 7 (+ Add exercise).
+
+## 191. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

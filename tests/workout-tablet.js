@@ -145,6 +145,10 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   const ritaSets = await page.getByTestId('wo-block').first().getByTestId('wo-set').allInnerTexts();
   check('second athlete: her own weights (175 / 200)', /175 lbs/.test(ritaSets[0] || '') && /200 lbs/.test(ritaSets[1] || '') && (await page.getByTestId('wo-weight').inputValue()) === '175', JSON.stringify(ritaSets));
   check('second athlete has her own independent rest timer (idle at 2:00 while Ray rests)', /Start/i.test(await page.getByTestId('rest-toggle').innerText()) && (await page.getByTestId('rest-timer-value').innerText()).trim() === '2:00');
+  // v5.30.0: tapping a set opens the weight / log controls inside that set's own row (no floating dock).
+  await page.getByTestId('wo-block').first().getByTestId('wo-set').nth(1).click(); await page.waitForTimeout(200);
+  check('tapping Set 2 opens the weight and log controls inside that set', await page.getByTestId('wo-block').first().getByTestId('wo-active-controls').count() === 1 && (await page.getByTestId('wo-weight').inputValue()) === '200');
+  await page.getByTestId('wo-block').first().getByTestId('wo-set').nth(0).click(); await page.waitForTimeout(150);
   // Select Set 2 via Next button in bottom dock, fill 260, and log.
   await page.getByTestId('wo-next').click(); await page.waitForTimeout(150);
   await page.getByTestId('wo-weight').fill('260');

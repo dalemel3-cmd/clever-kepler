@@ -516,6 +516,92 @@ export default function WorkoutPanel({
   const activeBusy = activeEntry ? !!busy[activeEntry.key] : false;
   const activeCanLog = activeVal && parseFloat(activeVal.w) > 0 && parseInt(activeVal.r, 10) > 0;
 
+  const activeControls = activeEntry ? (
+    <div data-testid="wo-active-controls" className="flex flex-col gap-3 pt-3 mt-2 border-t border-[var(--sr-neutral-200)]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <Stepper
+                  value={activeVal.w}
+                  onChange={w => setVal(activeEntry.block, activeEntry.set, { w })}
+                  step={5}
+                  label={`Set ${activeEntry.set.k + 1} weight`}
+                  unit="lbs"
+                  testid="wo-weight"
+                />
+                {onOpenPlates && (
+                  <button
+                    type="button"
+                    data-testid="wo-plate-btn"
+                    aria-label="Open plate loader"
+                    onClick={() => onOpenPlates({
+                      exerciseName: activeEntry.block.name,
+                      liftType: activeEntry.block.lift,
+                      weight: parseFloat(activeVal.w) || 45,
+                      max1RM: activeEntry.block.max || null,
+                      chains: !!gearBySet[activeEntry.key]?.chains,
+                      bands: !!gearBySet[activeEntry.key]?.bands,
+                      onApply: ({ weight: nw, chains, bands }) => {
+                        setVal(activeEntry.block, activeEntry.set, { w: String(nw) });
+                        setGearBySet(g => ({ ...g, [activeEntry.key]: { chains, bands } }));
+                      },
+                    })}
+                    className="sr-btn sr-btn-outline min-h-[44px] px-3 text-xs uppercase tracking-wider font-bold"
+                  >
+                    <Disc3 size={16} /> Plates
+                  </button>
+                )}
+                <Stepper
+                  value={activeVal.r}
+                  onChange={r => setVal(activeEntry.block, activeEntry.set, { r: r.replace(/\..*/, '') })}
+                  step={1}
+                  label={`Set ${activeEntry.set.k + 1} reps`}
+                  unit="reps"
+                  testid="wo-reps"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  data-testid="wo-log"
+                  onClick={() => logSet(activeEntry.block, activeEntry.set)}
+                  disabled={activeBusy || !activeCanLog}
+                  className="sr-btn sr-btn-primary min-h-[48px] min-w-[132px] px-6 sr-display text-lg uppercase tracking-wider"
+                >
+                  <Check size={18} /> {activeBusy ? 'Saving...' : 'Log Set'}
+                </button>
+                {openLoggableSets.length > 1 && (
+                  <button
+                    type="button"
+                    data-testid="wo-next"
+                    aria-label="Next set"
+                    title="Skip to next set"
+                    onClick={advanceActiveSet}
+                    className="sr-btn sr-btn-subtle w-12 h-12 rounded-full shrink-0"
+                  >
+                    <FastForward size={18} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--sr-neutral-100)]">
+              <div className="flex items-center gap-2 ml-auto">
+                {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands) && (
+                  <span data-testid="wo-gear-badge" className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold uppercase">
+                    {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands)}
+                  </span>
+                )}
+                {activeEntry.set.pct && (
+                  <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">
+                    Target: {activeEntry.set.pct}%{activeEntry.block.max ? ` of ${activeEntry.block.max} lb` : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+    </div>
+  ) : null;
+
   return (
     <div data-testid="workout-panel" className="flex flex-col gap-3.5">
       {/* Sticky-style Workout Header Bar (Day Dropdown + Finish Workout) */}
@@ -767,8 +853,8 @@ export default function WorkoutPanel({
                         }
 
                         return (
+                          <div key={key} className={isActive ? 'rounded-lg border-2 border-[var(--sr-navy-900)] bg-[var(--sr-navy-50)] p-1' : ''}>
                           <button
-                            key={key}
                             type="button"
                             data-testid="wo-set"
                             data-active={isActive ? '1' : undefined}
@@ -776,7 +862,7 @@ export default function WorkoutPanel({
                             onClick={() => setSelectedSetKey(key)}
                             className={`w-full min-h-[48px] px-3 py-2 rounded-lg flex items-center justify-between gap-3 text-left transition-colors ${
                               isActive
-                                ? 'bg-[var(--sr-navy-50)] border-2 border-[var(--sr-navy-900)] shadow-[var(--sr-shadow-xs)]'
+                                ? 'bg-transparent border-0'
                                 : 'bg-white border border-[var(--sr-neutral-200)] hover:bg-[var(--sr-navy-50)]/60'
                             }`}
                           >
@@ -800,6 +886,8 @@ export default function WorkoutPanel({
                               </span>
                             )}
                           </button>
+                          {isActive && activeControls}
+                          </div>
                         );
                       })}
                     </div>
@@ -813,123 +901,21 @@ export default function WorkoutPanel({
 
       {renderCollapsibleList(cur.day.finTitle || 'Finisher', cur.day.fin, 'wo-fin', showFin, () => setShowFin(v => !v))}
 
-      {/* Sticky Bottom Active-Set Dock */}
+      {/* Slim footer (v5.30.0): logging happens inside the tapped set's row, so this only holds the
+          stand-alone lift button and, once every set is done, Finish Workout. */}
       <div
         data-testid="wo-dock"
-        className="sticky bottom-[58px] z-20 -mx-1 px-4 py-3.5 rounded-xl bg-white border border-[var(--sr-neutral-300)] shadow-[var(--sr-shadow-md)] flex flex-col gap-3"
+        className="sticky bottom-[72px] z-20 -mx-1 px-4 py-2.5 rounded-xl bg-white border border-[var(--sr-neutral-300)] shadow-[var(--sr-shadow-md)] flex flex-wrap items-center justify-between gap-2.5"
       >
-        {activeEntry ? (
-          <>
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--sr-neutral-100)]">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="sr-display px-2 py-0.5 rounded bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)] text-sm font-bold uppercase shrink-0">
-                  {activeEntry.block.code || '·'}
-                </span>
-                <span className="sr-display text-xl font-bold uppercase text-[var(--sr-navy-900)] truncate">
-                  {activeEntry.block.name}
-                </span>
-              </div>
-              <span className="px-3 py-1 rounded-full bg-[var(--sr-navy-900)] text-white text-xs font-bold uppercase tracking-wider shrink-0">
-                Set {activeEntry.set.k + 1}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <Stepper
-                  value={activeVal.w}
-                  onChange={w => setVal(activeEntry.block, activeEntry.set, { w })}
-                  step={5}
-                  label={`Set ${activeEntry.set.k + 1} weight`}
-                  unit="lbs"
-                  testid="wo-weight"
-                />
-                {onOpenPlates && (
-                  <button
-                    type="button"
-                    data-testid="wo-plate-btn"
-                    aria-label="Open plate loader"
-                    onClick={() => onOpenPlates({
-                      exerciseName: activeEntry.block.name,
-                      liftType: activeEntry.block.lift,
-                      weight: parseFloat(activeVal.w) || 45,
-                      max1RM: activeEntry.block.max || null,
-                      chains: !!gearBySet[activeEntry.key]?.chains,
-                      bands: !!gearBySet[activeEntry.key]?.bands,
-                      onApply: ({ weight: nw, chains, bands }) => {
-                        setVal(activeEntry.block, activeEntry.set, { w: String(nw) });
-                        setGearBySet(g => ({ ...g, [activeEntry.key]: { chains, bands } }));
-                      },
-                    })}
-                    className="sr-btn sr-btn-outline min-h-[44px] px-3 text-xs uppercase tracking-wider font-bold"
-                  >
-                    <Disc3 size={16} /> Plates
-                  </button>
-                )}
-                <Stepper
-                  value={activeVal.r}
-                  onChange={r => setVal(activeEntry.block, activeEntry.set, { r: r.replace(/\..*/, '') })}
-                  step={1}
-                  label={`Set ${activeEntry.set.k + 1} reps`}
-                  unit="reps"
-                  testid="wo-reps"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 ml-auto">
-                <button
-                  type="button"
-                  data-testid="wo-log"
-                  onClick={() => logSet(activeEntry.block, activeEntry.set)}
-                  disabled={activeBusy || !activeCanLog}
-                  className="sr-btn sr-btn-primary min-h-[48px] min-w-[132px] px-6 sr-display text-lg uppercase tracking-wider"
-                >
-                  <Check size={18} /> {activeBusy ? 'Saving...' : 'Log Set'}
-                </button>
-                {openLoggableSets.length > 1 && (
-                  <button
-                    type="button"
-                    data-testid="wo-next"
-                    aria-label="Next set"
-                    title="Skip to next set"
-                    onClick={advanceActiveSet}
-                    className="sr-btn sr-btn-subtle w-12 h-12 rounded-full shrink-0"
-                  >
-                    <FastForward size={18} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--sr-neutral-100)]">
-              {freeLogBtn}
-              <div className="flex items-center gap-2">
-                {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands) && (
-                  <span data-testid="wo-gear-badge" className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold uppercase">
-                    {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands)}
-                  </span>
-                )}
-                {activeEntry.set.pct && (
-                  <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">
-                    Target: {activeEntry.set.pct}%{activeEntry.block.max ? ` of ${activeEntry.block.max} lb` : ''}
-                  </span>
-                )}
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            {freeLogBtn}
-            {!finished && (
-              <button
-                type="button"
-                onClick={openFinish}
-                className="sr-btn sr-btn-primary min-h-[48px] px-6 sr-display text-lg uppercase tracking-wider"
-              >
-                <Check size={18} /> Finish Workout
-              </button>
-            )}
-          </div>
+        {freeLogBtn}
+        {!activeEntry && !finished && (
+          <button
+            type="button"
+            onClick={openFinish}
+            className="sr-btn sr-btn-primary min-h-[48px] px-6 sr-display text-lg uppercase tracking-wider"
+          >
+            <Check size={18} /> Finish Workout
+          </button>
         )}
       </div>
     </div>

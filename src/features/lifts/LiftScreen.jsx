@@ -250,6 +250,23 @@ export default function LiftScreen({
   // adding". Remembered on the tablet, so a rack iPad stays in that mode.
   const [multiSelect, setMultiSelect] = React.useState(() => { try { return localStorage.getItem('hpd_lift_multi_select') === '1'; } catch { return false; } });
   const toggleMultiSelect = () => setMultiSelect(v => { try { localStorage.setItem('hpd_lift_multi_select', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
+  // "+ Add exercise" on the stand-alone lift panel (v5.30.0): an exercise that is not in the Lift
+  // Types list (or no workout on this iPad) can be typed in and logged. Kept on this iPad only;
+  // the shared Lift Types list in Settings is unchanged.
+  const [extraLifts, setExtraLifts] = React.useState(() => { try { const v = JSON.parse(localStorage.getItem('hpd_rack_extra_lifts') || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 30) : []; } catch { return []; } });
+  const [addingLift, setAddingLift] = React.useState(false);
+  const [newLiftName, setNewLiftName] = React.useState('');
+  const addExtraLift = () => {
+    const name = newLiftName.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!name) return;
+    const known = [...liftTypes, ...extraLifts].find(x => x.toLowerCase() === name.toLowerCase());
+    if (!known) {
+      const next = [...extraLifts, name].slice(-30);
+      setExtraLifts(next);
+      try { localStorage.setItem('hpd_rack_extra_lifts', JSON.stringify(next)); } catch { /* ignore */ }
+    }
+    setLiftType(known || name); setNewLiftName(''); setAddingLift(false);
+  };
   const [rackTab, setRackTab] = React.useState('workout'); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'adjust'
   // A rack iPad goes back to "find your name" after 5 idle minutes, so the next athlete starts
   // clean and nobody lifts under the last athlete's name (v5.28.0). Saved sets are untouched
@@ -625,7 +642,7 @@ export default function LiftScreen({
       <div>
         <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Lift</label>
         <div className="flex gap-2 flex-wrap">
-          {liftTypes.map(lt => (
+          {[...liftTypes, ...(isKioskMode ? extraLifts.filter(x => !liftTypes.some(l => l.toLowerCase() === x.toLowerCase())) : [])].map(lt => (
             <button
               key={lt}
               type="button"
@@ -635,12 +652,22 @@ export default function LiftScreen({
               {lt}
             </button>
           ))}
+          {isKioskMode && !addingLift && (
+            <button type="button" data-testid="add-exercise" onClick={() => setAddingLift(true)} className="min-h-[44px] px-4 rounded-xl border-2 border-dashed border-[var(--sr-neutral-300)] text-[var(--sr-navy-900)] font-bold text-sm cursor-pointer bg-transparent">+ Add exercise</button>
+          )}
+          {isKioskMode && addingLift && (
+            <div className="flex items-center gap-2" data-testid="add-exercise-form">
+              <input autoFocus value={newLiftName} onChange={e => setNewLiftName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addExtraLift(); }} placeholder="Exercise name" aria-label="Exercise name" maxLength={40} className="h-11 px-3 rounded-xl border border-[var(--sr-neutral-300)] bg-white text-base" />
+              <button type="button" data-testid="add-exercise-save" onClick={addExtraLift} disabled={!newLiftName.trim()} className="sr-btn sr-btn-primary min-h-[44px] px-4">Add</button>
+              <button type="button" onClick={() => { setAddingLift(false); setNewLiftName(''); }} className="sr-btn sr-btn-outline min-h-[44px] px-4">Cancel</button>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="min-w-0">
-          <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center justify-between gap-2 mb-2 min-h-[44px]">
             <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Weight (lbs)</label>
             {isKioskMode && (() => {
               const best = bestLiftFor(liftLogs || [], selectedAthlete.id, liftType);
@@ -667,9 +694,9 @@ export default function LiftScreen({
                         setFreeGear({ chains, bands });
                       },
                     })}
-                    className="sr-btn sr-btn-outline min-h-[34px] px-2.5 text-[11px] uppercase tracking-wider font-bold"
+                    className="sr-btn sr-btn-outline min-h-[44px] px-3 text-[11px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5"
                   >
-                    <Disc3 size={14} /> Plates
+                    <Disc3 size={16} /> Plates
                   </button>
                 </div>
               );
@@ -711,7 +738,7 @@ export default function LiftScreen({
         </div>
 
         <div className="min-w-0">
-          <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Reps</label>
+          <div className="flex items-center mb-2 min-h-[44px]"><label className="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Reps</label></div>
           <div className="flex gap-2">
             <button
               type="button"

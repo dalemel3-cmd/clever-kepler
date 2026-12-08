@@ -42,6 +42,12 @@ const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
   // Idle: pick a name, wait 5 minutes, the rack is back to "find your name".
   await page.getByTestId('lk-tile').filter({ hasText: 'Ava Able' }).click(); await page.waitForTimeout(500);
   check('a name on the rack', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 1);
+  // + Add exercise: a lift that is not in the list can be typed in and picked (v5.30.0).
+  await page.getByTestId('add-exercise').click();
+  await page.getByLabel('Exercise name').fill('Landmine Press');
+  await page.getByTestId('add-exercise-save').click(); await page.waitForTimeout(300);
+  check('+ Add exercise adds a chip and selects it', await page.getByRole('button', { name: 'Landmine Press', exact: true }).count() === 1 && await page.getByTestId('add-exercise').count() === 1);
+  check('the new exercise is kept on this iPad', (await page.evaluate(() => localStorage.getItem('hpd_rack_extra_lifts'))) === '["Landmine Press"]');
   await page.clock.fastForward(5 * 60 * 1000 + 2000); await page.waitForTimeout(600);
   check('after 5 idle minutes the rack is empty again', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 0 && await page.getByTestId('lk-tile').count() >= 1);
 
