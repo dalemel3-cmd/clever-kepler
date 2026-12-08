@@ -82,10 +82,9 @@ const localList = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(
   console.log('\n[C] Save All Settings sends a changed list to the database');
   const d = await newPage(browser, { local: CLOUD, seen: CLOUD });
   await d.goto(`${APP}/#settings`); await d.waitForTimeout(2000);
-  await d.getByLabel('Configuration section').selectOption({ label: 'Lift tracker' }); await d.waitForTimeout(300);
+  await d.getByRole('tab', { name: 'Sports and exercises' }).click(); await d.waitForTimeout(300);
   const field = d.locator('#setting-liftTypes');
-  await field.click(); await field.press('End'); await field.pressSequentially(', Trap Bar Deadlift', { delay: 10 });
-  await field.blur(); await d.waitForTimeout(200);
+  await field.fill('Trap Bar Deadlift'); await field.press('Enter'); await d.waitForTimeout(200);
   await d.getByRole('button', { name: /Save All Settings/i }).first().click(); await d.waitForTimeout(900);
   check('one upsert with the cleaned list under key lift_types', d.upserts.length === 1 && d.upserts[0].key === 'lift_types' && d.upserts[0].value.join() === [...CLOUD, 'Trap Bar Deadlift'].join(), JSON.stringify(d.upserts));
   const e = await newPage(browser, { cloud: 'down', local: CLOUD });
@@ -96,8 +95,8 @@ const localList = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(
   console.log('\n[C2] Restore Defaults and an emptied field never replace the shared list');
   const g = await newPage(browser, { local: CLOUD, seen: CLOUD });
   await g.goto(`${APP}/#settings`); await g.waitForTimeout(2000);
-  await g.getByLabel('Configuration section').selectOption({ label: 'Lift tracker' }); await g.waitForTimeout(300);
-  await g.locator('#setting-liftTypes').fill(''); await g.locator('#setting-liftTypes').blur();
+  await g.getByRole('tab', { name: 'Sports and exercises' }).click(); await g.waitForTimeout(300);
+  while (await g.getByRole('button', { name: /^Remove / }).count() > 0) { await g.getByRole('button', { name: /^Remove / }).first().click(); }
   await g.getByRole('button', { name: /Save All Settings/i }).first().click(); await g.waitForTimeout(800);
   check('an emptied list is not sent to the database', g.upserts.length === 0);
   const g2 = await newPage(browser, { local: CLOUD, seen: CLOUD });

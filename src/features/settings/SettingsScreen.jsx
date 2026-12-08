@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Check, Smartphone, CheckCircle, Download, Sliders, Minus, Plus, Database, Upload, Wifi, Zap, Users, Activity, RefreshCw, Trash2, Shield, Lock, AlertTriangle, RotateCcw, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Smartphone, CheckCircle, Download, Sliders, Minus, Plus, Database, Upload, Wifi, Zap, Users, Activity, RefreshCw, Trash2, Shield, Lock, AlertTriangle, RotateCcw, X } from 'lucide-react';
 import { getAppHost } from '../../settings';
 import CoachAccessCard from './CoachAccessCard';
 import FullBackupRow from './FullBackupRow';
@@ -67,43 +67,72 @@ function ThemeField({ id }) {
   );
 }
 
-function ListField({ id, value, onCommit, multiline, ariaLabel, rows }) {
-  const [text, setText] = useState((value || []).join(', '));
-  useEffect(() => { setText((value || []).join(', ')); }, [value]);
-  const commit = () => onCommit(text.split(',').map(s => s.trim()).filter(Boolean));
-  if (multiline) {
-    return (
-      <textarea
-        id={id}
-        aria-label={ariaLabel}
-        className="input-glass"
-        rows={rows || 2}
-        value={text}
-        onChange={e => setText(e.target.value)}
-        onBlur={commit}
-        style={{ width: '100%', padding: '12px', fontSize: '14px', fontWeight: 600, borderRadius: '10px', resize: 'vertical', lineHeight: 1.6 }}
-      />
-    );
-  }
+// Chip editor for lists of names (sports, lift types, session labels, duration tiles).
+// Replaces the comma-separated text box: add one item at a time, tap x to remove, tap a
+// chip to rename it. Pasting "A, B, C" adds three. Changes go through onCommit exactly
+// like ListField did (still sent to the database by Save all settings).
+function ChipListField({ id, value, onCommit, ariaLabel, placeholder, addLabel = 'Add' }) {
+  const items = Array.isArray(value) ? value : [];
+  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(-1);
+  const [editText, setEditText] = useState('');
+  const has = (name, skip = -1) => items.some((x, i) => i !== skip && String(x).toLowerCase() === name.toLowerCase());
+  const add = () => {
+    const parts = draft.split(',').map(x => x.trim()).filter(Boolean);
+    if (!parts.length) return;
+    const next = [...items];
+    parts.forEach(n => { if (!next.some(x => String(x).toLowerCase() === n.toLowerCase())) next.push(n); });
+    if (next.length !== items.length) onCommit(next);
+    setDraft('');
+  };
+  const rename = () => {
+    const name = editText.trim();
+    if (editing >= 0 && name && !has(name, editing) && name !== items[editing]) onCommit(items.map((x, i) => (i === editing ? name : x)));
+    setEditing(-1);
+  };
+  const chip = { display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: '38px', padding: '0 6px 0 14px', borderRadius: '19px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 600 };
   return (
-    <input
-      id={id}
-      aria-label={ariaLabel}
-      type="text"
-      className="input-glass"
-      value={text}
-      onChange={e => setText(e.target.value)}
-      onBlur={commit}
-      onKeyDown={e => { if (e.key === 'Enter') { commit(); e.currentTarget.blur(); } }}
-      style={{ height: '42px', padding: '0 12px', fontSize: '14px', fontWeight: 600, borderRadius: '10px' }}
-    />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div style={{ display: 'flex', gap: '8px' }}>
+        <input id={id} aria-label={ariaLabel} type="text" className="input-glass" value={draft} placeholder={placeholder}
+          onChange={e => setDraft(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+          style={{ flex: 1, minWidth: 0, height: '44px', padding: '0 14px', fontSize: '14px', fontWeight: 600, borderRadius: '10px' }} />
+        <button type="button" onClick={add} disabled={!draft.trim()} className="btn-quiet"
+          style={{ height: '44px', padding: '0 18px', fontSize: '13px', fontWeight: 700, borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <Plus size={16} /> {addLabel}
+        </button>
+      </div>
+      {items.length === 0 ? (
+        <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Nothing here yet. Type a name above and press Enter.</div>
+      ) : (
+        <ul aria-label={ariaLabel ? `${ariaLabel} list` : undefined} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', listStyle: 'none', margin: 0, padding: 0 }}>
+          {items.map((it, i) => (
+            <li key={`${it}-${i}`} style={chip}>
+              {editing === i ? (
+                <input autoFocus aria-label={`Rename ${it}`} className="input-glass" value={editText} onChange={e => setEditText(e.target.value)}
+                  onBlur={rename} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setEditing(-1); } }}
+                  style={{ height: '30px', width: `${Math.max(8, editText.length + 2)}ch`, padding: '0 8px', fontSize: '14px', fontWeight: 600, borderRadius: '8px' }} />
+              ) : (
+                <button type="button" title="Tap to rename" onClick={() => { setEditing(i); setEditText(String(it)); }}
+                  style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'text', padding: '8px 0' }}>{it}</button>
+              )}
+              <button type="button" aria-label={`Remove ${it}`} onClick={() => onCommit(items.filter((_, j) => j !== i))}
+                style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'none', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <X size={15} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
 const CONFIG_NAMES = {
   'PROGRAM IDENTITY': 'Program identity', 'HYDRATION & MASS LOSS': 'Hydration and mass loss', 'SLEEP & RECOVERY': 'Sleep and recovery',
   'BASELINES & DATA WINDOWS': 'Baselines and data windows', 'SESSION RPE (INTERNAL LOAD)': 'Session RPE (internal load)',
-  'SPEED & POWER': 'Speed and power', 'LIFT TRACKER': 'Lift tracker', 'ENTRY VALIDATION': 'Entry validation',
+  'SPEED & POWER': 'Speed and power', 'SPORTS & EXERCISES': 'Sports and exercises', 'LIFT TRACKER': 'Lift tracker', 'ENTRY VALIDATION': 'Entry validation',
 };
 
 export default function SettingsScreen({
@@ -162,6 +191,242 @@ export default function SettingsScreen({
             <Check size={16} /> Settings saved
           </div>
         )}
+      </div>
+
+      {/* Card 2: Program Identity, Thresholds & Windows - every tunable in one place.
+          Nothing in the app is a magic number anymore; each field below is read live
+          by the dashboards, alerts, reports, and kiosk entry screens. */}
+      <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--navy-500)' }}>
+              <Sliders size={22} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+                Program configuration
+              </h2>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                Every threshold, window, and label the app uses. Changes apply live across all screens once saved.
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={handleResetSettings}
+            style={{ padding: '10px 18px', fontSize: '12px', fontWeight: 700, background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+          >
+            <RotateCcw size={15} /> Restore defaults
+          </button>
+        </div>
+
+        {(() => {
+          const GROUPS = [
+            {
+              title: 'PROGRAM IDENTITY',
+              hint: 'Shown on the sign-in screen and in the install and share prompts.',
+              fields: [
+                { key: 'organizationName', label: 'Organization Name', type: 'text' },
+                { key: 'programName', label: 'Program Name', type: 'text' },
+                { key: 'coachName', label: 'Coach / Owner Name', type: 'text' },
+                { key: 'programTimezone', label: 'Program Timezone (IANA)', type: 'text', help: 'Anchors "today" so every device agrees on the calendar day.' },
+                { key: 'seasonStartDate', label: 'Season Start Date', type: 'date', help: 'Baseline reference when an athlete has no explicit marker. Moves forward a year on its own each year on this date.' },
+              ]
+            },
+            {
+              title: 'HYDRATION & MASS LOSS',
+              hint: 'Drives dehydration alerts, the dashboard attention list, and sweat-loss cards.',
+              fields: [
+                { key: 'dehydrationThreshold', label: 'Dehydration Risk Threshold', unit: 'lbs', step: 0.5, min: 0.1, max: 50, help: 'Flags an athlete the moment they’re down more than this many lbs vs baseline.' },
+                { key: 'acuteDropLbs', label: 'Significant Acute Drop', unit: 'lbs', step: 0.5, min: 0.1, max: 100 },
+                { key: 'calorieAdviceLbs', label: 'Escalate to Calories + Fluids At', unit: 'lbs', step: 0.5, min: 0.1, max: 100 },
+                { key: 'severeSweatLbs', label: 'Severe Sweat Loss', unit: 'lbs', step: 0.5, min: 0.1, max: 100 },
+                { key: 'severeSweatPct', label: 'Severe Sweat Loss', unit: '%', step: 0.1, min: 0.1, max: 50 },
+                { key: 'fluidOzPerLb', label: 'Fluid Replacement', unit: 'oz/lb', step: 1, min: 1, max: 200 },
+                { key: 'minFluidOz', label: 'Minimum Fluid Advice', unit: 'oz', step: 1, min: 0, max: 500 },
+              ]
+            },
+            {
+              title: 'SLEEP & RECOVERY',
+              hint: 'Deficit flags, the recovery index, and the sleep chart target line.',
+              fields: [
+                { key: 'sleepThreshold', label: 'Sleep Deficit Below', unit: 'hrs', step: 0.5, min: 0, max: 24 },
+                { key: 'sleepRecoveryHours', label: 'Counts as Recovered At', unit: 'hrs', step: 0.5, min: 0, max: 24 },
+                { key: 'sleepTargetHours', label: 'Optimal Rest At', unit: 'hrs', step: 0.5, min: 0, max: 24 },
+                { key: 'sleepChartTargetHours', label: 'Sleep Chart Target Line', unit: 'hrs', step: 0.5, min: 0, max: 24 },
+              ]
+            },
+            {
+              title: 'BASELINES & DATA WINDOWS',
+              hint: 'How far back the app looks and how long a baseline stays valid.',
+              fields: [
+                { key: 'baselineExpiryDays', label: 'Baseline Expires After', unit: 'days', step: 1, min: 1, max: 365 },
+                { key: 'dataWindowDays', label: 'Dashboard Data Window', unit: 'days', step: 1, min: 1, max: 3650 },
+                { key: 'profileHistoryLimit', label: 'Profile History Limit', unit: 'logs', step: 10, min: 10, max: 10000 },
+                { key: 'postPracticeLookbackDays', label: 'Sweat Card Lookback (Reports)', unit: 'days', step: 1, min: 1, max: 365 },
+                { key: 'alertsAcuteWindowHours', label: 'Sweat Card Window (Alerts)', unit: 'hrs', step: 1, min: 1, max: 168 },
+              ]
+            },
+            {
+              title: 'SESSION RPE (INTERNAL LOAD)',
+              hint: 'Post-session rating of perceived exertion. Turn this on to add a Session RPE mode to the kiosk, an internal-load panel on the dashboard, and acute:chronic load alerts.',
+              fields: [
+                { key: 'enableRpe', label: 'Session RPE Tracking', type: 'toggle', help: 'Off by default. When on, athletes get a third entry mode after a lift or run.' },
+                { key: 'rpeTrackDuration', label: 'Also Ask For Duration', type: 'toggle', help: 'Session load = RPE x minutes. Off means load is scored on RPE alone.' },
+                { key: 'rpeScaleMax', label: 'RPE Scale Maximum', unit: 'pts', step: 1, min: 1, max: 100, help: '10 = the standard Borg CR10 scale.' },
+                { key: 'rpeHighThreshold', label: 'Flag Hard Session At', unit: 'pts', step: 1, min: 1, max: 100, help: 'At or above this, the session counts as an outlier.' },
+                { key: 'rpeLoadSpikeRatio', label: 'Load Spike Alert At', unit: 'A:C', step: 0.1, min: 0.1, max: 10, help: 'Acute:chronic workload ratio that fires a spike alert. 1.3 is the common injury-risk cutoff.' },
+                { key: 'rpeChronicWeeks', label: 'Chronic Load Window', unit: 'weeks', step: 1, min: 1, max: 52, help: 'How far back the "normal" training load is averaged.' },
+                { key: 'rpeSessionLabels', label: 'Session Labels', type: 'chips', placeholder: 'Add a label', addLabel: 'Add', help: 'Buttons the athlete picks from.' },
+                { key: 'rpeDurationQuickPicks', label: 'Duration Tiles (Minutes)', type: 'chips', placeholder: 'Add minutes, e.g. 75', addLabel: 'Add', help: 'Only shown when "Also Ask For Duration" is on. Tap-to-select tiles.' },
+                { key: 'rpeMaxMinutes', label: 'Longest Session', unit: 'min', step: 15, min: 10, max: 600, help: 'A session longer than this is refused as a typo (e.g. 455 instead of 45).' },
+              ]
+            },
+            {
+              title: 'SPEED & POWER',
+              hint: 'Sprint and jump test results, tracked separately from daily weigh-ins. Turn this on to add a Speed & Power tab to Analytics with manual entry for 10yd fly and laser times.',
+              fields: [
+                { key: 'enableSpeedPower', label: 'Speed & Power Testing', type: 'toggle', help: 'Off by default. Plyomat CSV import is planned but not built yet - see docs/HANDOFF.md.' },
+              ]
+            },
+            {
+              title: 'SPORTS & EXERCISES',
+              hint: 'The names coaches pick from. Sports already on the roster always show up in the pickers too.',
+              fields: [
+                { key: 'sportsList', label: 'Sports', type: 'chips', placeholder: 'Add a sport, e.g. Volleyball', addLabel: 'Add sport', help: 'Suggested in every sport picker.' },
+                { key: 'liftTypes', label: 'Lift types', type: 'chips', placeholder: 'Add a lift, e.g. Front Squat', addLabel: 'Add lift', help: 'Buttons a coach or athlete picks from when logging a lift. One list for every device: a change is sent to the database when you Save all settings, and each device picks it up when it opens the app.' },
+              ]
+            },
+            {
+              title: 'LIFT TRACKER',
+              hint: 'Weight-room strength logging (Bench, Squat, Deadlift, etc.), tracked separately from daily weigh-ins. Turn this on to add a Lift Tracker to the sidebar.',
+              fields: [
+                { key: 'enableLiftTracker', label: 'Lift Tracker', type: 'toggle', help: 'Off by default. When on, a Lift Tracker screen is added for logging weight-room lifts.' },
+                { key: 'kioskPin', label: 'Kiosk Coach PIN', type: 'pin', help: 'A 4-digit code that unlocks the coach tabs (Day, Weights, Adjust today) on a rack iPad. It locks again after 10 idle minutes. Stored scrambled, not as the digits.' },
+                { key: 'rackDevice', label: 'This is a Rack iPad', type: 'rack', help: 'Only this device: it opens straight to the rack screen. Coaches unlock with the PIN to reach the full app. Other devices are not affected.' },
+                { key: 'workoutTimerCapMin', label: 'Workout Timer Stops At', unit: 'min', step: 5, min: 10, max: 240, help: "Rack tablet workouts are timed from when the athlete opens them. The timer stops here if nobody taps Finish, and the minutes can still be changed before saving the RPE. Set on each tablet." },
+              ]
+            },
+            {
+              title: 'ENTRY VALIDATION',
+              hint: 'Bounds the kiosk and manual entry accept before saving a record.',
+              fields: [
+                { key: 'minWeightLbs', label: 'Minimum Weight', unit: 'lbs', step: 1, min: 0, max: 1000 },
+                { key: 'maxWeightLbs', label: 'Maximum Weight', unit: 'lbs', step: 10, min: 1, max: 5000 },
+                { key: 'maxSleepHours', label: 'Maximum Sleep', unit: 'hrs', step: 1, min: 1, max: 24 },
+              ]
+            },
+          ];
+
+          const group = GROUPS.find(g => g.title === activeConfigGroup) || GROUPS[0];
+
+          return (
+            <div className="cfg-layout" style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '20px' }}>
+              <div role="tablist" aria-label="Configuration section" className="cfg-nav">
+                {GROUPS.map(g => {
+                  const on = g.title === group.title;
+                  return (
+                    <button key={g.title} type="button" role="tab" aria-selected={on} onClick={() => setActiveConfigGroup(g.title)}
+                      style={{ minHeight: '44px', padding: '0 14px', textAlign: 'left', borderRadius: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: on ? 800 : 600,
+                        background: on ? 'rgba(184, 156, 91, 0.15)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-text-muted)',
+                        border: on ? '1px solid rgba(184, 156, 91, 0.45)' : '1px solid transparent' }}>
+                      {CONFIG_NAMES[g.title] || g.title}
+                    </button>
+                  );
+                })}
+              </div>
+              <div role="tabpanel" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 600 }}>{CONFIG_NAMES[group.title] || group.title}</h3>
+              <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginTop: '4px' }}>{group.hint}</div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '22px 28px' }}>
+                {group.fields.map(f => (
+                  <div key={f.key} style={{ padding: '16px 0 4px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid #1e2b47', gridColumn: f.type === 'chips' ? '1 / -1' : undefined }}>
+                    <label htmlFor={`setting-${f.key}`} style={{ fontSize: '14px', fontWeight: 600, color: '#e8ecf4' }}>
+                      {f.label}{f.unit ? ` (${f.unit})` : ''}
+                    </label>
+                    {f.type === 'toggle' ? (
+                      <button
+                        id={`setting-${f.key}`}
+                        type="button"
+                        role="switch"
+                        aria-checked={!!settings[f.key]}
+                        onClick={() => (updateSettingNow || updateSetting)(f.key, !settings[f.key])}
+                        style={{ height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '0 14px', borderRadius: '10px', cursor: 'pointer', fontWeight: 800, fontSize: '13px', letterSpacing: '0.04em', background: settings[f.key] ? 'var(--color-accent)' : 'rgba(255,255,255,0.05)', color: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', border: settings[f.key] ? '1px solid var(--color-accent)' : '1px solid var(--color-border)' }}
+                      >
+                        <span>{settings[f.key] ? 'ON' : 'OFF'}</span>
+                        <span style={{ width: '34px', height: '18px', borderRadius: '9px', background: settings[f.key] ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.12)', position: 'relative', flexShrink: 0 }}>
+                          <span style={{ position: 'absolute', top: '2px', left: settings[f.key] ? '18px' : '2px', width: '14px', height: '14px', borderRadius: '50%', background: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', transition: 'left 0.15s' }} />
+                        </span>
+                      </button>
+                    ) : f.type === 'theme' ? (
+                      <ThemeField id={`setting-${f.key}`} />
+                    ) : f.type === 'rack' ? (
+                      <RackDeviceField id={`setting-${f.key}`} hasPin={!!settings.kioskPin} />
+                    ) : f.type === 'pin' ? (
+                      <PinField id={`setting-${f.key}`} isSet={!!settings[f.key]} onCommit={(h) => (updateSettingNow || updateSetting)(f.key, h)} />
+                    ) : f.type === 'chips' ? (
+                      <ChipListField id={`setting-${f.key}`} ariaLabel={f.label} placeholder={f.placeholder} addLabel={f.addLabel}
+                        value={settings[f.key]} onCommit={next => updateSetting(f.key, next)} />
+                    ) : f.type === 'text' || f.type === 'date' ? (
+                      <input
+                        id={`setting-${f.key}`}
+                        type={f.type === 'date' ? 'date' : 'text'}
+                        className="input-glass"
+                        value={settings[f.key] ?? ''}
+                        onChange={e => updateSetting(f.key, e.target.value)}
+                        style={{ height: '42px', padding: '0 12px', fontSize: '14px', fontWeight: 600, borderRadius: '10px' }}
+                      />
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button
+                          type="button"
+                          aria-label={`Decrease ${f.label}`}
+                          onClick={() => updateSetting(f.key, prev => Math.max(f.min, Number((Number(prev) - f.step).toFixed(2))))}
+                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid #2c3b5c', borderRadius: '10px', color: '#e8ecf4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                        >
+                          <Minus size={16} />
+                        </button>
+                        <input
+                          id={`setting-${f.key}`}
+                          type="number"
+                          step={f.step}
+                          min={f.min}
+                          max={f.max}
+                          value={settings[f.key]}
+                          onChange={e => updateSetting(f.key, e.target.value === '' ? '' : Number(e.target.value))}
+                          onBlur={e => {
+                            const v = Number(e.target.value);
+                            updateSetting(f.key, !isFinite(v) ? f.min : Math.min(Math.max(v, f.min), f.max));
+                          }}
+                          style={{ flex: 1, minWidth: 0, height: '42px', background: '#111c33', border: '1px solid #2c3b5c', borderRadius: '10px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 600, color: '#e8ecf4', outline: 'none' }}
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Increase ${f.label}`}
+                          onClick={() => updateSetting(f.key, prev => Math.min(f.max, Number((Number(prev) + f.step).toFixed(2))))}
+                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid #2c3b5c', borderRadius: '10px', color: '#e8ecf4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                        >
+                          <Plus size={16} />
+                        </button>
+                      </div>
+                    )}
+                    {f.help && <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: 1.4 }}>{f.help}</span>}
+                  </div>
+                ))}
+              </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        <button
+          onClick={handleSaveSettings}
+          className="btn-primary"
+          style={{ width: 'fit-content', padding: '12px 28px', fontSize: '14px', marginTop: '8px', textTransform: 'none', letterSpacing: 0 }}
+        >
+          <CheckCircle size={18} /> Save all settings
+        </button>
       </div>
 
       {/* Card 1: How To Download / Install App */}
@@ -269,254 +534,6 @@ export default function SettingsScreen({
       </div>
 
       <CoachAccessCard showToast={showToast} setConfirmModal={setConfirmModal} currentEmail={authEmail} />
-
-      {/* Card 2: Program Identity, Thresholds & Windows - every tunable in one place.
-          Nothing in the app is a magic number anymore; each field below is read live
-          by the dashboards, alerts, reports, and kiosk entry screens. */}
-      <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--navy-500)' }}>
-              <Sliders size={22} />
-            </div>
-            <div>
-              <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
-                Program configuration
-              </h2>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                Every threshold, window, and label the app uses. Changes apply live across all screens once saved.
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={handleResetSettings}
-            style={{ padding: '10px 18px', fontSize: '12px', fontWeight: 700, background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-          >
-            <RotateCcw size={15} /> Restore defaults
-          </button>
-        </div>
-
-        {(() => {
-          const GROUPS = [
-            {
-              title: 'PROGRAM IDENTITY',
-              hint: 'Shown on the sign-in screen and in the install and share prompts.',
-              fields: [
-                { key: 'organizationName', label: 'Organization Name', type: 'text' },
-                { key: 'programName', label: 'Program Name', type: 'text' },
-                { key: 'coachName', label: 'Coach / Owner Name', type: 'text' },
-                { key: 'programTimezone', label: 'Program Timezone (IANA)', type: 'text', help: 'Anchors "today" so every device agrees on the calendar day.' },
-                { key: 'seasonStartDate', label: 'Season Start Date', type: 'date', help: 'Baseline reference when an athlete has no explicit marker. Moves forward a year on its own each year on this date.' },
-              ]
-            },
-            {
-              title: 'HYDRATION & MASS LOSS',
-              hint: 'Drives dehydration alerts, the dashboard attention list, and sweat-loss cards.',
-              fields: [
-                { key: 'dehydrationThreshold', label: 'Dehydration Risk Threshold', unit: 'lbs', step: 0.5, min: 0.1, max: 50, help: 'Flags an athlete the moment they’re down more than this many lbs vs baseline.' },
-                { key: 'acuteDropLbs', label: 'Significant Acute Drop', unit: 'lbs', step: 0.5, min: 0.1, max: 100 },
-                { key: 'calorieAdviceLbs', label: 'Escalate to Calories + Fluids At', unit: 'lbs', step: 0.5, min: 0.1, max: 100 },
-                { key: 'severeSweatLbs', label: 'Severe Sweat Loss', unit: 'lbs', step: 0.5, min: 0.1, max: 100 },
-                { key: 'severeSweatPct', label: 'Severe Sweat Loss', unit: '%', step: 0.1, min: 0.1, max: 50 },
-                { key: 'fluidOzPerLb', label: 'Fluid Replacement', unit: 'oz/lb', step: 1, min: 1, max: 200 },
-                { key: 'minFluidOz', label: 'Minimum Fluid Advice', unit: 'oz', step: 1, min: 0, max: 500 },
-              ]
-            },
-            {
-              title: 'SLEEP & RECOVERY',
-              hint: 'Deficit flags, the recovery index, and the sleep chart target line.',
-              fields: [
-                { key: 'sleepThreshold', label: 'Sleep Deficit Below', unit: 'hrs', step: 0.5, min: 0, max: 24 },
-                { key: 'sleepRecoveryHours', label: 'Counts as Recovered At', unit: 'hrs', step: 0.5, min: 0, max: 24 },
-                { key: 'sleepTargetHours', label: 'Optimal Rest At', unit: 'hrs', step: 0.5, min: 0, max: 24 },
-                { key: 'sleepChartTargetHours', label: 'Sleep Chart Target Line', unit: 'hrs', step: 0.5, min: 0, max: 24 },
-              ]
-            },
-            {
-              title: 'BASELINES & DATA WINDOWS',
-              hint: 'How far back the app looks and how long a baseline stays valid.',
-              fields: [
-                { key: 'baselineExpiryDays', label: 'Baseline Expires After', unit: 'days', step: 1, min: 1, max: 365 },
-                { key: 'dataWindowDays', label: 'Dashboard Data Window', unit: 'days', step: 1, min: 1, max: 3650 },
-                { key: 'profileHistoryLimit', label: 'Profile History Limit', unit: 'logs', step: 10, min: 10, max: 10000 },
-                { key: 'postPracticeLookbackDays', label: 'Sweat Card Lookback (Reports)', unit: 'days', step: 1, min: 1, max: 365 },
-                { key: 'alertsAcuteWindowHours', label: 'Sweat Card Window (Alerts)', unit: 'hrs', step: 1, min: 1, max: 168 },
-              ]
-            },
-            {
-              title: 'SESSION RPE (INTERNAL LOAD)',
-              hint: 'Post-session rating of perceived exertion. Turn this on to add a Session RPE mode to the kiosk, an internal-load panel on the dashboard, and acute:chronic load alerts.',
-              fields: [
-                { key: 'enableRpe', label: 'Session RPE Tracking', type: 'toggle', help: 'Off by default. When on, athletes get a third entry mode after a lift or run.' },
-                { key: 'rpeTrackDuration', label: 'Also Ask For Duration', type: 'toggle', help: 'Session load = RPE x minutes. Off means load is scored on RPE alone.' },
-                { key: 'rpeScaleMax', label: 'RPE Scale Maximum', unit: 'pts', step: 1, min: 1, max: 100, help: '10 = the standard Borg CR10 scale.' },
-                { key: 'rpeHighThreshold', label: 'Flag Hard Session At', unit: 'pts', step: 1, min: 1, max: 100, help: 'At or above this, the session counts as an outlier.' },
-                { key: 'rpeLoadSpikeRatio', label: 'Load Spike Alert At', unit: 'A:C', step: 0.1, min: 0.1, max: 10, help: 'Acute:chronic workload ratio that fires a spike alert. 1.3 is the common injury-risk cutoff.' },
-                { key: 'rpeChronicWeeks', label: 'Chronic Load Window', unit: 'weeks', step: 1, min: 1, max: 52, help: 'How far back the "normal" training load is averaged.' },
-                { key: 'rpeSessionLabels', label: 'Session Labels', type: 'list', help: 'Buttons the athlete picks from, comma separated.' },
-                { key: 'rpeDurationQuickPicks', label: 'Duration Tiles (Minutes)', type: 'list', help: 'Only shown when "Also Ask For Duration" is on. Tap-to-select tiles, comma separated.' },
-                { key: 'rpeMaxMinutes', label: 'Longest Session', unit: 'min', step: 15, min: 10, max: 600, help: 'A session longer than this is refused as a typo (e.g. 455 instead of 45).' },
-              ]
-            },
-            {
-              title: 'SPEED & POWER',
-              hint: 'Sprint and jump test results, tracked separately from daily weigh-ins. Turn this on to add a Speed & Power tab to Analytics with manual entry for 10yd fly and laser times.',
-              fields: [
-                { key: 'enableSpeedPower', label: 'Speed & Power Testing', type: 'toggle', help: 'Off by default. Plyomat CSV import is planned but not built yet - see docs/HANDOFF.md.' },
-              ]
-            },
-            {
-              title: 'LIFT TRACKER',
-              hint: 'Weight-room strength logging (Bench, Squat, Deadlift, etc.), tracked separately from daily weigh-ins. Turn this on to add a Lift Tracker to the sidebar.',
-              fields: [
-                { key: 'enableLiftTracker', label: 'Lift Tracker', type: 'toggle', help: 'Off by default. When on, a Lift Tracker screen is added for logging weight-room lifts.' },
-                { key: 'liftTypes', label: 'Lift Types', type: 'list', help: 'Buttons a coach/athlete picks from when logging a lift, comma separated. One list for every device: a change is sent to the database when you Save All Settings, and each device picks it up when it opens the app.' },
-                { key: 'kioskPin', label: 'Kiosk Coach PIN', type: 'pin', help: 'A 4-digit code that unlocks the coach tabs (Day, Weights, Adjust today) on a rack iPad. It locks again after 10 idle minutes. Stored scrambled, not as the digits.' },
-                { key: 'rackDevice', label: 'This is a Rack iPad', type: 'rack', help: 'Only this device: it opens straight to the rack screen. Coaches unlock with the PIN to reach the full app. Other devices are not affected.' },
-                { key: 'workoutTimerCapMin', label: 'Workout Timer Stops At', unit: 'min', step: 5, min: 10, max: 240, help: "Rack tablet workouts are timed from when the athlete opens them. The timer stops here if nobody taps Finish, and the minutes can still be changed before saving the RPE. Set on each tablet." },
-              ]
-            },
-            {
-              title: 'ENTRY VALIDATION',
-              hint: 'Bounds the kiosk and manual entry accept before saving a record.',
-              fields: [
-                { key: 'minWeightLbs', label: 'Minimum Weight', unit: 'lbs', step: 1, min: 0, max: 1000 },
-                { key: 'maxWeightLbs', label: 'Maximum Weight', unit: 'lbs', step: 10, min: 1, max: 5000 },
-                { key: 'maxSleepHours', label: 'Maximum Sleep', unit: 'hrs', step: 1, min: 1, max: 24 },
-              ]
-            },
-          ];
-
-          const group = GROUPS.find(g => g.title === activeConfigGroup) || GROUPS[0];
-
-          return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '16px' }}>
-              <div style={{ position: 'relative', width: 'fit-content', maxWidth: '100%' }}>
-                <select
-                  aria-label="Configuration section"
-                  value={group.title}
-                  onChange={e => setActiveConfigGroup(e.target.value)}
-                  style={{
-                    appearance: 'none', WebkitAppearance: 'none',
-                    background: '#111c33', color: '#e8ecf4',
-                    border: '1px solid #2c3b5c', borderRadius: '12px',
-                    minHeight: '44px', padding: '10px 40px 10px 16px', fontSize: '15px', fontWeight: 600,
-                    cursor: 'pointer', outline: 'none'
-                  }}
-                >
-                  {GROUPS.map(g => <option key={g.title} value={g.title}>{CONFIG_NAMES[g.title] || g.title}</option>)}
-                </select>
-                <ChevronDown size={16} style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: '#aab4c6', pointerEvents: 'none' }} />
-              </div>
-              <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{group.hint}</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(230px, 100%), 1fr))', gap: '14px' }}>
-                {group.fields.map(f => (
-                  <div key={f.key} style={{ padding: '14px 0 4px', display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid #1e2b47' }}>
-                    <label htmlFor={`setting-${f.key}`} style={{ fontSize: '14px', fontWeight: 600, color: '#e8ecf4' }}>
-                      {f.label}{f.unit ? ` (${f.unit})` : ''}
-                    </label>
-                    {f.type === 'toggle' ? (
-                      <button
-                        id={`setting-${f.key}`}
-                        type="button"
-                        role="switch"
-                        aria-checked={!!settings[f.key]}
-                        onClick={() => (updateSettingNow || updateSetting)(f.key, !settings[f.key])}
-                        style={{ height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '0 14px', borderRadius: '10px', cursor: 'pointer', fontWeight: 800, fontSize: '13px', letterSpacing: '0.04em', background: settings[f.key] ? 'var(--color-accent)' : 'rgba(255,255,255,0.05)', color: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', border: settings[f.key] ? '1px solid var(--color-accent)' : '1px solid var(--color-border)' }}
-                      >
-                        <span>{settings[f.key] ? 'ON' : 'OFF'}</span>
-                        <span style={{ width: '34px', height: '18px', borderRadius: '9px', background: settings[f.key] ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.12)', position: 'relative', flexShrink: 0 }}>
-                          <span style={{ position: 'absolute', top: '2px', left: settings[f.key] ? '18px' : '2px', width: '14px', height: '14px', borderRadius: '50%', background: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', transition: 'left 0.15s' }} />
-                        </span>
-                      </button>
-                    ) : f.type === 'theme' ? (
-                      <ThemeField id={`setting-${f.key}`} />
-                    ) : f.type === 'rack' ? (
-                      <RackDeviceField id={`setting-${f.key}`} hasPin={!!settings.kioskPin} />
-                    ) : f.type === 'pin' ? (
-                      <PinField id={`setting-${f.key}`} isSet={!!settings[f.key]} onCommit={(h) => (updateSettingNow || updateSetting)(f.key, h)} />
-                    ) : f.type === 'list' ? (
-                      <ListField
-                        id={`setting-${f.key}`}
-                        value={settings[f.key]}
-                        onCommit={next => updateSetting(f.key, next)}
-                      />
-                    ) : f.type === 'text' || f.type === 'date' ? (
-                      <input
-                        id={`setting-${f.key}`}
-                        type={f.type === 'date' ? 'date' : 'text'}
-                        className="input-glass"
-                        value={settings[f.key] ?? ''}
-                        onChange={e => updateSetting(f.key, e.target.value)}
-                        style={{ height: '42px', padding: '0 12px', fontSize: '14px', fontWeight: 600, borderRadius: '10px' }}
-                      />
-                    ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <button
-                          type="button"
-                          aria-label={`Decrease ${f.label}`}
-                          onClick={() => updateSetting(f.key, prev => Math.max(f.min, Number((Number(prev) - f.step).toFixed(2))))}
-                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid #2c3b5c', borderRadius: '10px', color: '#e8ecf4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                        >
-                          <Minus size={16} />
-                        </button>
-                        <input
-                          id={`setting-${f.key}`}
-                          type="number"
-                          step={f.step}
-                          min={f.min}
-                          max={f.max}
-                          value={settings[f.key]}
-                          onChange={e => updateSetting(f.key, e.target.value === '' ? '' : Number(e.target.value))}
-                          onBlur={e => {
-                            const v = Number(e.target.value);
-                            updateSetting(f.key, !isFinite(v) ? f.min : Math.min(Math.max(v, f.min), f.max));
-                          }}
-                          style={{ flex: 1, minWidth: 0, height: '42px', background: '#111c33', border: '1px solid #2c3b5c', borderRadius: '10px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 600, color: '#e8ecf4', outline: 'none' }}
-                        />
-                        <button
-                          type="button"
-                          aria-label={`Increase ${f.label}`}
-                          onClick={() => updateSetting(f.key, prev => Math.min(f.max, Number((Number(prev) + f.step).toFixed(2))))}
-                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid #2c3b5c', borderRadius: '10px', color: '#e8ecf4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
-                    )}
-                    {f.help && <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', lineHeight: 1.4 }}>{f.help}</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* Sports offered in pickers */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '16px' }}>
-          <div>
-            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent)', letterSpacing: '0.08em' }}>SPORTS OFFERED</span>
-            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-              Suggestions shown in sport pickers, comma separated. Sports already on the roster are always included automatically.
-            </div>
-          </div>
-          <ListField
-            id="setting-sportsList"
-            ariaLabel="Sports offered, comma separated"
-            multiline
-            value={settings.sportsList}
-            onCommit={next => updateSetting('sportsList', next)}
-          />
-        </div>
-
-        <button
-          onClick={handleSaveSettings}
-          className="btn-primary"
-          style={{ width: 'fit-content', padding: '12px 28px', fontSize: '14px', marginTop: '8px', textTransform: 'none', letterSpacing: 0 }}
-        >
-          <CheckCircle size={18} /> Save all settings
-        </button>
-      </div>
 
       {/* Card 3: Cloud Data Management & Synchronization Hub */}
       <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(59, 130, 246, 0.35)', background: 'rgba(59, 130, 246, 0.04)' }}>

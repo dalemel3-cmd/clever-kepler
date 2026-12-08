@@ -2,6 +2,7 @@
 // Requires a preview server on http://127.0.0.1:4173 and Playwright.
 // All Supabase traffic is intercepted - never touches the real database.
 //
+// (Rewritten v5.33.0 for the chip editor; the history below is why it exists.)
 // v4.31.0: a comma-separated Settings list field (Lift Types, Session Labels, Duration
 // Tiles) couldn't actually have a new item typed into it. The input's value was derived
 // straight from the parsed-and-filtered array on every keystroke - typing a comma to
@@ -42,54 +43,41 @@ const newPage = async (browser) => {
   return page;
 };
 
-const openLiftSection = async (page) => {
-  await page.getByLabel('Configuration section').selectOption({ label: 'Lift tracker' });
-  await page.waitForTimeout(400);
-};
-
 (async () => {
   const browser = await chromium.launch(LAUNCH_OPTS);
 
-  console.log('\n[A] Typing a comma to start a new list item is not stripped mid-typing');
+  console.log('\n[A] Adding exercises one at a time (Enter and the Add button) shows chips; pasted commas split')
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#settings`); await page.waitForTimeout(1600);
-    await openLiftSection(page);
+    await page.getByRole('tab', { name: 'Sports and exercises' }).click();
     const field = page.locator('#setting-liftTypes');
-    await field.click();
-    await field.press('End'); // clicking a pre-filled input can land the cursor mid-text
-    // Type character by character (not .fill()) so we actually exercise onChange the
-    // way a coach typing on a keyboard would, including the comma keystroke itself.
-    await field.pressSequentially(', Front Squat', { delay: 20 });
-    const beforeComma = await field.inputValue();
-    check('typed text is intact before the next comma', beforeComma.endsWith('Front Squat'), beforeComma);
-    await field.pressSequentially(', ', { delay: 20 });
-    const afterComma = await field.inputValue();
-    check('the comma is NOT stripped out immediately after typing it', afterComma.includes(', Front Squat,'), afterComma);
-    check('the field still ends with what was just typed, not truncated', afterComma === 'Bench, Squat, Deadlift, Hang Clean, Power Clean, Front Squat, ', afterComma);
-    await field.pressSequentially('Trap Bar Deadlift', { delay: 10 });
-    const finalText = await field.inputValue();
-    check('a second new item can actually be typed after the comma', finalText.endsWith('Trap Bar Deadlift'), finalText);
+    await field.fill('Trap Bar Deadlift'); await field.press('Enter');
+    check('Enter adds a chip and clears the box', await page.getByRole('button', { name: 'Remove Trap Bar Deadlift', exact: true }).count() === 1 && await field.inputValue() === '');
+    await field.fill('Zercher Squat, Zercher Squat Two');
+    await page.getByRole('button', { name: 'Add lift' }).click();
+    check('a pasted comma list becomes separate chips', await page.getByRole('button', { name: 'Remove Zercher Squat', exact: true }).count() === 1 && await page.getByRole('button', { name: 'Remove Zercher Squat Two', exact: true }).count() === 1);
+    await field.fill('TRAP BAR DEADLIFT'); await field.press('Enter');
+    check('duplicates (any capitalization) are ignored', await page.getByRole('button', { name: /^Remove Trap Bar Deadlift$/i }).count() === 1);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[B] Blurring the field commits the parsed list, which then shows up as real buttons');
+  console.log('\n[B] Remove works, and the list persists after Save All Settings');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#settings`); await page.waitForTimeout(1600);
-    await openLiftSection(page);
+    await page.getByRole('tab', { name: 'Sports and exercises' }).click();
     const field = page.locator('#setting-liftTypes');
-    await field.click();
-    await field.press('End');
-    await field.pressSequentially(', Trap Bar Deadlift', { delay: 10 });
-    await field.blur();
+    await field.fill('Trap Bar Deadlift'); await field.press('Enter');
+    await field.fill('Zercher Squat'); await field.press('Enter');
+    await page.getByRole('button', { name: 'Remove Zercher Squat', exact: true }).click();
     await page.waitForTimeout(300);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hpd_settings') || '{}').liftTypes);
     check('committed list is not yet saved to storage (still needs Save All Settings)', stored === undefined || !stored?.includes?.('Trap Bar Deadlift'));
     await page.getByRole('button', { name: /SAVE ALL SETTINGS/i }).click();
     await page.waitForTimeout(600);
-    const storedAfterSave = await page.evaluate(() => JSON.parse(localStorage.getItem('hpd_settings') || '{}').liftTypes);
-    check('the new exercise persists after Save All Settings', Array.isArray(storedAfterSave) && storedAfterSave.includes('Trap Bar Deadlift'), JSON.stringify(storedAfterSave));
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('hpd_settings') || '{}').liftTypes);
+    check('the added exercise persists and the removed one is gone', Array.isArray(after) && after.includes('Trap Bar Deadlift') && !after.includes('Zercher Squat'), JSON.stringify(after));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

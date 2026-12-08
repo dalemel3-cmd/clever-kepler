@@ -45,43 +45,38 @@ const newPage = async (browser) => {
 (async () => {
   const browser = await chromium.launch(LAUNCH_OPTS);
 
-  console.log('\n[A] Typing a comma to add a new sport is not stripped mid-typing');
+  console.log('\n[A] Adding sports one at a time (Enter and the Add button) shows chips; pasted commas split')
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#settings`); await page.waitForTimeout(1600);
+    await page.getByRole('tab', { name: 'Sports and exercises' }).click();
     const field = page.locator('#setting-sportsList');
-    await field.click();
-    await field.press('End'); // clicking a pre-filled field can land the cursor mid-text
-    // Type character by character (not .fill()) so onChange actually fires per keystroke,
-    // the way a coach typing on a keyboard would - including the comma itself.
-    await field.pressSequentially(', Lacrosse', { delay: 20 });
-    const beforeComma = await field.inputValue();
-    check('typed text is intact before the next comma', beforeComma.endsWith('Lacrosse'), beforeComma);
-    await field.pressSequentially(', ', { delay: 20 });
-    const afterComma = await field.inputValue();
-    check('the comma is NOT stripped out immediately after typing it', afterComma.includes(', Lacrosse,'), afterComma);
-    await field.pressSequentially('Water Polo', { delay: 10 });
-    const finalText = await field.inputValue();
-    check('a second new sport can actually be typed after the comma', finalText.endsWith('Water Polo'), finalText);
+    await field.fill('Lacrosse'); await field.press('Enter');
+    check('Enter adds a chip and clears the box', await page.getByRole('button', { name: 'Remove Lacrosse', exact: true }).count() === 1 && await field.inputValue() === '');
+    await field.fill('Water Polo, Water Polo Two');
+    await page.getByRole('button', { name: 'Add sport' }).click();
+    check('a pasted comma list becomes separate chips', await page.getByRole('button', { name: 'Remove Water Polo', exact: true }).count() === 1 && await page.getByRole('button', { name: 'Remove Water Polo Two', exact: true }).count() === 1);
+    await field.fill('LACROSSE'); await field.press('Enter');
+    check('duplicates (any capitalization) are ignored', await page.getByRole('button', { name: /^Remove Lacrosse$/i }).count() === 1);
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[B] Blurring the field commits the parsed list');
+  console.log('\n[B] Remove works, and the list persists after Save All Settings');
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#settings`); await page.waitForTimeout(1600);
+    await page.getByRole('tab', { name: 'Sports and exercises' }).click();
     const field = page.locator('#setting-sportsList');
-    await field.click();
-    await field.press('End');
-    await field.pressSequentially(', Lacrosse', { delay: 10 });
-    await field.blur();
+    await field.fill('Lacrosse'); await field.press('Enter');
+    await field.fill('Water Polo'); await field.press('Enter');
+    await page.getByRole('button', { name: 'Remove Water Polo', exact: true }).click();
     await page.waitForTimeout(300);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hpd_settings') || '{}').sportsList);
     check('committed list is not yet saved to storage (still needs Save All Settings)', stored === undefined || !stored?.includes?.('Lacrosse'));
     await page.getByRole('button', { name: /SAVE ALL SETTINGS/i }).click();
     await page.waitForTimeout(600);
-    const storedAfterSave = await page.evaluate(() => JSON.parse(localStorage.getItem('hpd_settings') || '{}').sportsList);
-    check('the new sport persists after Save All Settings', Array.isArray(storedAfterSave) && storedAfterSave.includes('Lacrosse'), JSON.stringify(storedAfterSave));
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('hpd_settings') || '{}').sportsList);
+    check('the added sport persists and the removed one is gone', Array.isArray(after) && after.includes('Lacrosse') && !after.includes('Water Polo'), JSON.stringify(after));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

@@ -539,3 +539,13 @@ html.theme-light canvas,
 html.theme-light .pr-sheet,
 html.theme-light .bw-sheet,
 html.theme-light .keep-colors { filter: invert(1) hue-rotate(180deg); }
+
+/* Settings > Program configuration: section list on the left, fields on the right;
+   a compact wrapping pill row when the screen is narrower (iPad portrait, phones). */
+.cfg-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.cfg-nav { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 1100px) {
+  .cfg-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cfg-nav { flex-direction: row; flex-wrap: wrap; }
+  .cfg-nav button { flex: 0 0 auto !important; }
+}

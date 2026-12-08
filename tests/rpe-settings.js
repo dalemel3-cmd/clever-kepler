@@ -19,10 +19,10 @@ const SUPA = '**/cwfpjlomlvkburugolky.supabase.co/**';
 const uuid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 
-// Program Configuration renders one field group at a time behind a dropdown (v4.12.0),
+// Program Configuration renders one field group at a time behind a section list (v4.12.0, tabs since v5.33.0),
 // so the RPE fields are not in the DOM until that section is selected.
 const openRpeSection = async (page) => {
-  await page.getByLabel('Configuration section').selectOption({ label: 'Session RPE (internal load)' });
+  await page.getByRole('tab', { name: 'Session RPE (internal load)' }).click();
   await page.waitForTimeout(400);
 };
 
