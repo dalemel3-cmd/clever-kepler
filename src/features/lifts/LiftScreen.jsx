@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ClipboardList, Scale, SlidersHorizontal, ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Play, Pause, RotateCcw, UserPlus, Timer, Home, Dumbbell, BarChart2, Disc3 } from 'lucide-react';
+import { ClipboardList, Scale, SlidersHorizontal, ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Timer, Home, Dumbbell, BarChart2, Disc3 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import { getCentralDateString, hasWeight, isPostPracticeLog, isRpeLog, initialsFor } from '../../utils/athleteData';
 import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
@@ -10,6 +10,8 @@ import { renderLeaderboardPng, shareOrDownload } from './leaderboardImage';
 import LiftExportPanel from './LiftExportPanel';
 import LiftTeamEntryPanel from './LiftTeamEntryPanel';
 import WorkoutPanel from './WorkoutPanel';
+import AddAthleteDialog from './AddAthleteDialog';
+import { RackHomeTab, RackPlanPreview, RackDock, RackWatermark, planKey } from './RackWorkoutHome';
 import PlateLoaderSheet from './PlateLoaderSheet';
 import ExerciseDetailTab from './ExerciseDetailTab';
 import CoachDayTab from './coach/CoachDayTab';
@@ -17,7 +19,7 @@ import CoachWeightsTab from './coach/CoachWeightsTab';
 import CoachAdjustTab from './coach/CoachAdjustTab';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
 import { workoutChoices, readSession } from '../programs/workoutSession';
-import { DEFAULT_REST_SEC, REST_PRESETS, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
+import { DEFAULT_REST_SEC, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
 import { formatGearNote, pctOf1RM } from './plateMath';
 import './shilohRack.css';
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
@@ -245,7 +247,18 @@ export default function LiftScreen({
   // selected yet); once the rack has at least one person, it collapses behind an
   // explicit "+ Add Another Athlete" toggle so the screen isn't just displaying
   // the whole roster's names once a session is already underway.
-  const [showFindAthlete, setShowFindAthlete] = React.useState(true);
+  const [showFindAthlete, setShowFindAthlete] = React.useState(false); // coach-view roster toggle; the rack uses the Add athlete box instead (v5.38.0)
+  const [addOpen, setAddOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (!isKioskMode) return undefined;
+    const open = () => setAddOpen(true);
+    window.addEventListener('hpd:rack-add-athlete', open);
+    return () => window.removeEventListener('hpd:rack-add-athlete', open);
+  }, [isKioskMode]);
+  // The plan (program day) picked on Home, and the Home team filter, which this iPad remembers.
+  const [planKeyPicked, setPlanKeyPicked] = React.useState(null);
+  const [homeTeam, setHomeTeam] = React.useState(() => { try { return localStorage.getItem('hpd_rack_home_team') || 'ALL'; } catch { return 'ALL'; } });
+  const chooseHomeTeam = (t) => { setHomeTeam(t); try { localStorage.setItem('hpd_rack_home_team', t); } catch { /* ignore */ } };
   // "Select multiple" (v5.10.2): a rack tablet can add its whole group from the roster in
   // one pass - each tap adds (or removes) a name and the roster stays open until "Done
   // adding". Remembered on the tablet, so a rack iPad stays in that mode.
@@ -271,7 +284,25 @@ export default function LiftScreen({
     }
     setLiftType(known || name); setNewLiftName(''); setAddingLift(false);
   };
-  const [rackTab, setRackTab] = React.useState('workout'); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'adjust'
+  // A rack iPad (idleReset) lands on Home, the "Rack station ready" screen, and returns there after
+  // the idle reset (v5.37.0). A kiosk handed over by a coach still opens on the workout view.
+  const [rackTab, setRackTabRaw] = React.useState(() => (isKioskMode && idleReset ? 'home' : 'workout')); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'adjust'
+  // Each rack tab keeps its own scroll position (v5.37.0): the page scroller is shared by every
+  // tab, so scrolling Workout and then tapping Home used to carry the offset over. The position
+  // is saved when leaving a tab and put back when returning (a tab never visited starts at top).
+  const rackTabRef = React.useRef(rackTab);
+  const rackScroll = React.useRef({});
+  const setRackTab = React.useCallback((next) => {
+    const el = document.querySelector('main[data-scroll-root]');
+    if (el) rackScroll.current[rackTabRef.current] = el.scrollTop;
+    setRackTabRaw(next);
+  }, []);
+  React.useLayoutEffect(() => {
+    rackTabRef.current = rackTab;
+    if (!isKioskMode) return;
+    const el = document.querySelector('main[data-scroll-root]');
+    if (el) el.scrollTop = rackScroll.current[rackTab] || 0;
+  }, [rackTab, isKioskMode]);
   // A rack iPad goes back to "find your name" after 5 idle minutes, so the next athlete starts
   // clean and nobody lifts under the last athlete's name (v5.28.0). Saved sets are untouched
   // (the workout lives on the device), a running rest timer postpones it, and a coach who is
@@ -285,7 +316,7 @@ export default function LiftScreen({
       t = setTimeout(function fire() {
         const { timers, unlocked } = idleRef.current;
         if (unlocked || Object.values(timers).some(x => x?.running)) { t = setTimeout(fire, 60000); return; }
-        setRackAthleteIds([]); setRestTimers({}); setEntryAthleteId(null); setShowFindAthlete(true); setRackTab('workout');
+        setRackAthleteIds([]); setRestTimers({}); setEntryAthleteId(null); setShowFindAthlete(false); setAddOpen(false); setPlanKeyPicked(null); rackScroll.current = {}; setRackTab('home');
       }, IDLE_RESET_MS);
     };
     arm();
@@ -302,7 +333,7 @@ export default function LiftScreen({
   const [restTimers, setRestTimers] = React.useState({});
   idleRef.current = { timers: restTimers, unlocked: coachUnlocked };
   const [restNow, setRestNow] = React.useState(Date.now());
-  const hasRunningRest = Object.values(restTimers).some(t => t?.running && t.endsAt > restNow);
+  const hasRunningRest = Object.values(restTimers).some(t => t?.running);
   React.useEffect(() => {
     if (!hasRunningRest) return undefined;
     const id = setInterval(() => setRestNow(Date.now()), 500);
@@ -318,26 +349,6 @@ export default function LiftScreen({
       return { ...prev, [athleteId]: startRestTimer(dur, now) };
     });
   }, []);
-  const toggleRestFor = (athleteId) => {
-    if (!athleteId) return;
-    const now = Date.now();
-    setRestNow(now);
-    setRestTimers(prev => {
-      const cur = prev[athleteId] || makeRestTimer(DEFAULT_REST_SEC);
-      const rem = remainingRestSec(cur, now);
-      return { ...prev, [athleteId]: cur.running && rem > 0 ? pauseRestTimer(cur, now) : resumeRestTimer(cur, now) };
-    });
-  };
-  const resetRestFor = (athleteId) => {
-    if (!athleteId) return;
-    setRestTimers(prev => ({ ...prev, [athleteId]: resetRestTimer(prev[athleteId]) }));
-  };
-  const presetRestFor = (athleteId, sec) => {
-    if (!athleteId) return;
-    const now = Date.now();
-    setRestNow(now);
-    setRestTimers(prev => ({ ...prev, [athleteId]: setRestPreset(prev[athleteId], sec, now, false) }));
-  };
 
   const removeFromRack = (id) => {
     setRackAthleteIds(prev => prev.filter(x => x !== id));
@@ -348,7 +359,7 @@ export default function LiftScreen({
   // to tap and no way back short of leaving Lift Tracker entirely. Falls back to
   // showing the grid whenever there's no one left in the rack to show boxes for,
   // regardless of how it emptied out (removed the last one, or never added anyone).
-  const gridVisible = !isKioskMode || showFindAthlete || rackAthleteIds.length === 0;
+  const gridVisible = !isKioskMode; // the rack adds athletes through the Add athlete box (v5.38.0)
 
   const filteredAthletes = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -374,7 +385,47 @@ export default function LiftScreen({
   const selectedAthlete = athletes.find(a => a.id === entryAthleteId) || null;
   // The days this athlete can pick (v5.13.0): their team's days this week and next, today's first choice.
   const athleteWorkouts = isKioskMode && selectedAthlete ? workoutChoices(selectedAthlete, todaysPrograms, workoutDay) : [];
-  const teamHasWorkoutToday = isKioskMode && todaysPrograms.some(p => (p.days || []).some(d => d.date === workoutDay));
+
+  // The plan picked on Home, found again in the tablet's programs (it can disappear if a coach
+  // switches the program off). Used for the read-only preview while nobody is logged in.
+  const plan = React.useMemo(() => {
+    if (!planKeyPicked) return null;
+    for (const p of todaysPrograms) {
+      const days = p.days || [];
+      for (let i = 0; i < days.length; i++) if (planKey(p, days[i], i) === planKeyPicked) return { key: planKeyPicked, program: p, day: days[i], index: i };
+    }
+    return null;
+  }, [planKeyPicked, todaysPrograms]);
+
+  // Stand-alone logger on the Workout tab (v5.38.0): exercise + weight + reps, then Log. The set
+  // goes to the one athlete on the rack, to whoever is picked when there are several, and an
+  // empty rack asks for an athlete first.
+  const dockLifts = React.useMemo(() => [...new Set([...liftTypes, ...extraLifts])], [liftTypes, extraLifts]);
+  const [dockLift, setDockLift] = React.useState('');
+  const [dockWeight, setDockWeight] = React.useState('45');
+  const [dockReps, setDockReps] = React.useState('5');
+  const [dockBusy, setDockBusy] = React.useState(false);
+  const [dockMsg, setDockMsg] = React.useState('');
+  const [whoOpen, setWhoOpen] = React.useState(false);
+  const dockLiftNow = dockLifts.includes(dockLift) ? dockLift : (dockLifts[0] || '');
+  const logDock = async (athleteId) => {
+    const a = athletes.find(x => x.id === athleteId);
+    const w = parseFloat(dockWeight); const r = parseInt(dockReps, 10);
+    setWhoOpen(false);
+    if (!a || !dockLiftNow || !(w > 0) || !(r > 0)) { setDockMsg('Pick an exercise, a weight and reps first.'); return; }
+    setDockBusy(true);
+    const res = await addLift({ athlete_id: a.id, athlete_name: a.name, sport: a.sport || '', lift_type: dockLiftNow, weight_lbs: w, reps: r, source: 'kiosk', notes: 'Stand-alone' });
+    setDockBusy(false);
+    if (res.ok) triggerRestFor(a.id);
+    setDockMsg(!res.ok ? "That set wasn't saved (the server refused it). Check the numbers and try again."
+      : res.queued ? `Logged ${w} × ${r} ${dockLiftNow} for ${a.name}. No signal: saved on this device, uploads automatically.`
+      : `Logged ${w} × ${r} ${dockLiftNow} for ${a.name}.`);
+  };
+  const onDockLog = () => {
+    if (!rackAthleteIds.length) { setDockMsg('Add the athlete first, then tap Log.'); setAddOpen(true); return; }
+    if (rackAthleteIds.length === 1) logDock(rackAthleteIds[0]); else setWhoOpen(true);
+  };
+  const showDock = isKioskMode && rackTab === 'workout' && !selectedAthlete;
 
   const openEntry = (athleteId) => {
     setEntryAthleteId(athleteId);
@@ -597,6 +648,7 @@ export default function LiftScreen({
           onOpenPlates={(cfg) => setPlateModal(cfg)}
           onActiveLiftChange={setActiveDetailLift}
           sharedBarWeight={sharedBarWeight}
+          preferKey={planKeyPicked}
         />
       ) : (
         <div className={isKioskMode ? 'sr-freelog flex flex-col gap-4' : 'contents'}>
@@ -873,24 +925,13 @@ export default function LiftScreen({
 
   const activeRestTimer = selectedAthlete ? (restTimers[selectedAthlete.id] || makeRestTimer(DEFAULT_REST_SEC)) : null;
   const activeRestRem = activeRestTimer ? remainingRestSec(activeRestTimer, restNow) : 0;
-  const activeRestPct = activeRestTimer && activeRestTimer.durationSec > 0 ? Math.min(100, Math.max(0, (activeRestRem / activeRestTimer.durationSec) * 100)) : 0;
-  const activeRestDone = !!activeRestTimer && activeRestTimer.running && activeRestRem === 0;
 
   return (
-    <div className={isKioskMode ? 'shiloh-rack flex flex-col w-full min-h-full pb-24' : 'flex flex-col w-full h-full overflow-y-auto pb-space-xl'}>
+    <div className={isKioskMode ? `shiloh-rack flex flex-col w-full min-h-full ${showDock ? 'pb-80' : 'pb-24'}` : 'flex flex-col w-full h-full overflow-y-auto pb-space-xl'}>
       {isKioskMode ? (
         /* Shiloh Athletics Rack Kiosk Top Bar: Athlete Circles + Per-Athlete Rest Timer */
         <div className="flex flex-col gap-3 pt-3 pb-2">
-          {rackAthleteIds.length === 0 ? (
-            <div className="flex flex-col gap-1 py-1">
-                            <h1 className="sr-display text-3xl font-bold tracking-wide text-[var(--sr-navy-900)] uppercase m-0 leading-tight">
-                LIFT TRACKER
-              </h1>
-              <p className="text-sm text-[var(--sr-neutral-700)] m-0">
-                {teamHasWorkoutToday ? "Find your name below to open today's workout and log your sets." : 'Find your name below, then tap it to log your set.'}
-              </p>
-            </div>
-          ) : (
+          {rackAthleteIds.length === 0 ? null : (
             <div className="sr-card px-4 py-3 flex flex-col gap-3">
               {/* Top Circle Athlete Switcher */}
               <div className="flex items-start justify-between gap-3">
@@ -901,9 +942,9 @@ export default function LiftScreen({
                     const isSel = entryAthleteId === id;
                     const p = readSession(id, workoutDay)?.progress;
                     const t = restTimers[id];
-                    const rem = t ? remainingRestSec(t, restNow) : null;
-                    const resting = !!t?.running && rem > 0;
-                    const restReady = !!t?.running && rem === 0;
+                    const up = t?.running ? Math.max(0, Math.floor((restNow - (t.endsAt - t.durationSec * 1000)) / 1000)) : 0;
+                    const resting = !!t?.running;
+                    const restReady = false;
                     return (
                       <div key={id} className="relative flex flex-col items-center shrink-0 w-[86px]">
                         <button
@@ -935,7 +976,7 @@ export default function LiftScreen({
                           )}
                           {resting && (
                             <span data-testid="rack-rest-badge" className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[10px] font-bold leading-none">
-                              {formatRestSec(rem)}
+                              {formatRestSec(up)}
                             </span>
                           )}
                           {restReady && (
@@ -957,20 +998,6 @@ export default function LiftScreen({
                   })}
                 </div>
 
-                {/* + Add Athlete Circle Button */}
-                <button
-                  type="button"
-                  onClick={() => setShowFindAthlete(v => !v)}
-                  aria-label={showFindAthlete ? 'Hide Roster' : 'Add Another Athlete'}
-                  className="flex flex-col items-center gap-1.5 shrink-0 w-[76px] pt-1.5 bg-transparent border-0 p-0 cursor-pointer group"
-                >
-                  <div style={{ borderRadius: '9999px' }} className="w-[68px] h-[68px] border-2 border-dashed border-[var(--sr-neutral-300)] group-hover:border-[var(--sr-navy-900)] bg-[var(--sr-neutral-50)] group-hover:bg-[var(--sr-navy-50)] text-[var(--sr-navy-900)] flex items-center justify-center transition-colors">
-                    {showFindAthlete ? <X size={20} /> : <UserPlus size={20} />}
-                  </div>
-                  <span className="text-xs font-bold text-[var(--sr-navy-900)] text-center leading-tight">
-                    {showFindAthlete ? 'Hide Roster' : 'Add Athlete'}
-                  </span>
-                </button>
               </div>
 
               {!entryAthleteId && (
@@ -980,90 +1007,12 @@ export default function LiftScreen({
               )}
 
               {/* Per-Athlete Rest Timer Strip (right under the circles) */}
-              {selectedAthlete && activeRestTimer && (
-                <div
-                  data-testid="rest-timer-bar"
-                  className="pt-2.5 border-t border-[var(--sr-neutral-200)] flex flex-col gap-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                        activeRestDone
-                          ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)]'
-                          : activeRestTimer.running
-                            ? 'bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)]'
-                            : 'bg-[var(--sr-navy-50)] text-[var(--sr-navy-900)]'
-                      }`}>
-                        <Timer size={18} />
-                      </span>
-                      <div className="flex flex-col">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] leading-none">
-                          {selectedAthlete.name} · Rest Timer
-                        </span>
-                        <div className="flex items-baseline gap-2 mt-0.5">
-                          <span
-                            data-testid="rest-timer-value"
-                            className={`sr-display text-2xl font-bold leading-none ${
-                              activeRestDone ? 'text-[var(--sr-success)]' : 'text-[var(--sr-navy-900)]'
-                            }`}
-                          >
-                            {formatRestSec(activeRestRem)}
-                          </span>
-                          {activeRestDone && (
-                            <span className="text-xs font-bold uppercase tracking-wider text-[var(--sr-success)]">Ready for next set</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {REST_PRESETS.map(sec => (
-                        <button
-                          key={sec}
-                          type="button"
-                          data-testid={`rest-preset-${sec}`}
-                          aria-pressed={activeRestTimer.durationSec === sec}
-                          onClick={() => presetRestFor(selectedAthlete.id, sec)}
-                          className={`sr-btn min-h-[44px] min-w-[48px] px-2.5 text-xs font-bold ${
-                            activeRestTimer.durationSec === sec
-                              ? 'bg-[var(--sr-navy-900)] text-white border border-[var(--sr-navy-900)]'
-                              : 'sr-btn-outline'
-                          }`}
-                        >
-                          {formatRestSec(sec)}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        data-testid="rest-toggle"
-                        aria-label={activeRestTimer.running && activeRestRem > 0 ? 'Pause rest timer' : 'Start rest timer'}
-                        onClick={() => toggleRestFor(selectedAthlete.id)}
-                        className="sr-btn sr-btn-accent min-h-[44px] min-w-[44px] px-3 text-xs uppercase font-bold"
-                      >
-                        {activeRestTimer.running && activeRestRem > 0 ? <Pause size={15} /> : <Play size={15} />}
-                        <span>{activeRestTimer.running && activeRestRem > 0 ? 'Pause' : 'Start'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="rest-reset"
-                        aria-label="Reset rest timer"
-                        onClick={() => resetRestFor(selectedAthlete.id)}
-                        className="sr-btn sr-btn-subtle w-11 h-11 shrink-0"
-                      >
-                        <RotateCcw size={16} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Subtle Shiloh progress rail */}
-                  <div className="w-full h-1.5 rounded-full bg-[var(--sr-neutral-100)] overflow-hidden">
-                    <div
-                      className="h-full transition-[width] duration-300"
-                      style={{
-                        width: `${activeRestPct}%`,
-                        background: activeRestDone ? 'var(--sr-success)' : activeRestTimer.running ? 'var(--sr-gold-500)' : 'var(--sr-navy-900)',
-                      }}
-                    />
+              {selectedAthlete && activeRestTimer && activeRestTimer.running && (
+                <div data-testid="rest-timer-bar" className="pt-2.5 border-t border-[var(--sr-neutral-200)] flex items-center gap-2.5">
+                  <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)]"><Timer size={18} /></span>
+                  <div className="flex flex-col">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] leading-none">{selectedAthlete.name} · Since last set</span>
+                    <span data-testid="rest-timer-value" className="sr-display text-2xl font-bold leading-none mt-0.5 text-[var(--sr-navy-900)]">{formatRestSec(Math.max(0, Math.floor((restNow - (activeRestTimer.endsAt - activeRestTimer.durationSec * 1000)) / 1000)))}</span>
                   </div>
                 </div>
               )}
@@ -1128,39 +1077,31 @@ export default function LiftScreen({
       )}
 
       {isKioskMode && rackTab === 'home' && (
-        <div data-testid="rack-home-tab" className="sr-card mt-3 p-6 sm:p-8 flex flex-col items-center text-center gap-5">
-          <div className="w-24 h-24 rounded-2xl bg-[var(--sr-navy-900)] flex items-center justify-center shadow-[var(--sr-shadow-md)] p-3 border-2 border-[var(--sr-gold-500)]">
-            <img src="/logo1.png" alt="Shiloh Christian Athletics" className="w-full h-full object-contain" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-bold uppercase tracking-widest text-[var(--sr-gold-700)]">Shiloh Christian Athletics</span>
-            <h2 className="sr-display text-3xl font-bold uppercase text-[var(--sr-navy-900)] m-0">Rack Station Ready</h2>
-            <p className="text-sm text-[var(--sr-neutral-700)] max-w-md m-0">
-              {rackAthleteIds.length > 0
-                ? `${rackAthleteIds.length} ${rackAthleteIds.length === 1 ? 'athlete' : 'athletes'} on this rack. Tap your circle above to lift, or add another athlete below.`
-                : 'Add athletes to this rack to open today\'s programmed workout or run a stand-alone lift.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 w-full max-w-md">
-            <button
-              type="button"
-              onClick={() => { setShowFindAthlete(true); setRackTab('workout'); }}
-              className="sr-btn sr-btn-primary flex-1 min-h-[48px] px-5 sr-display text-base uppercase tracking-wider"
-            >
-              <UserPlus size={18} /> {rackAthleteIds.length > 0 ? 'Add / Switch Athletes' : 'Find Your Name'}
-            </button>
-            {selectedAthlete && (
-              <button
-                type="button"
-                onClick={() => { setShowFreeLog(true); setRackTab('workout'); }}
-                className="sr-btn sr-btn-outline flex-1 min-h-[48px] px-5 sr-display text-base uppercase tracking-wider"
-              >
-                <Dumbbell size={18} /> Stand-Alone Lift
-              </button>
-            )}
-          </div>
-        </div>
+        <RackHomeTab programs={todaysPrograms} today={workoutDay} team={homeTeam} onTeam={chooseHomeTeam}
+          activeKey={planKeyPicked} rackCount={rackAthleteIds.length}
+          onPick={(key) => { setPlanKeyPicked(key); setRackTab('workout'); }} />
       )}
+
+      {isKioskMode && addOpen && createPortal(
+        <AddAthleteDialog athletes={athletes} rackIds={rackAthleteIds} multi={multiSelect} onToggleMulti={toggleMultiSelect}
+          onClose={() => setAddOpen(false)}
+          onAdd={(id, { multi }) => { if (multi) setRackAthleteIds(prev => (prev.includes(id) ? prev : [...prev, id])); else openEntry(id); }} />,
+        document.body)}
+      {showDock && createPortal(
+        <RackDock lifts={dockLifts} lift={dockLiftNow} onLift={setDockLift} weight={dockWeight} onWeight={setDockWeight}
+          reps={dockReps} onReps={setDockReps} onLog={onDockLog} busy={dockBusy} message={dockMsg} />,
+        document.body)}
+      {whoOpen && createPortal(
+        <div className="shiloh-rack fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Who is logging?" data-testid="rack-who">
+          <button type="button" aria-label="Close" onClick={() => setWhoOpen(false)} className="absolute inset-0 bg-black/40 border-0 cursor-default" />
+          <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl p-6 flex flex-col gap-3 text-[var(--sr-navy-900)]">
+            <h2 className="sr-display text-2xl font-bold uppercase m-0">Who is logging?</h2>
+            {rackAthleteIds.map(id => { const a = athletes.find(x => x.id === id); return a ? (
+              <button key={id} type="button" data-testid="rack-who-athlete" onClick={() => logDock(id)} className="sr-btn sr-btn-outline min-h-[52px] text-base font-bold text-left px-4">{a.name}</button>
+            ) : null; })}
+          </div>
+        </div>,
+        document.body)}
 
       {isKioskMode && coachUnlocked && rackTab === 'day' && (
         <CoachDayTab athletes={athletes} programs={todaysPrograms} today={workoutDay} rackAthleteIds={rackAthleteIds} />
@@ -1192,6 +1133,14 @@ export default function LiftScreen({
             </div>
           )}
 
+          {isKioskMode && !selectedAthlete && (plan ? (
+            <RackPlanPreview plan={plan} onAddAthlete={() => setAddOpen(true)} onClear={() => setPlanKeyPicked(null)} />
+          ) : (
+            <div data-testid="rack-workout-hero" className="relative overflow-hidden mt-3 min-h-[min(48vh,460px)]">
+              <RackWatermark testId="rack-workout-watermark" />
+            </div>
+          ))}
+
           {gridVisible && (
             <>
               {/* Search and Live Sport Chips */}
@@ -1215,14 +1164,14 @@ export default function LiftScreen({
                 </div>
 
                 <div ref={rosterSportDrag.ref} {...rosterSportDrag.dragHandlers} className="flex items-center gap-space-xs overflow-x-auto pb-1 scrollbar-none cursor-grab active:cursor-grabbing select-none">
-                  <span className={isKioskMode ? 'text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] whitespace-nowrap mr-1' : 'text-[14px] text-on-surface-variant whitespace-nowrap mr-1'}>Teams:</span>
+                  <span className={isKioskMode ? 'text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] whitespace-nowrap mr-1 shrink-0' : 'text-[14px] text-on-surface-variant whitespace-nowrap mr-1 shrink-0'}>Teams:</span>
                   {['ALL', ...sports].map(sport => (
                     <button
                       key={sport}
                       onClick={() => setSportFilter(sport)}
                       className={isKioskMode
-                        ? `sport-pill min-h-[44px] min-w-[44px] px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
-                        : `sport-pill min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[#16213a] text-[#f0d28a] border-[#d9b866]' : 'bg-transparent text-on-surface-variant border-[#2c3b5c] hover:bg-surface-container-high hover:text-on-surface'}`}
+                        ? `sport-pill shrink-0 min-h-[44px] min-w-[44px] px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
+                        : `sport-pill shrink-0 min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[#16213a] text-[#f0d28a] border-[#d9b866]' : 'bg-transparent text-on-surface-variant border-[#2c3b5c] hover:bg-surface-container-high hover:text-on-surface'}`}
                     >
                       {sport === 'ALL' ? 'All' : sport}
                     </button>

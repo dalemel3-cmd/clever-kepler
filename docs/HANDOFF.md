@@ -5527,7 +5527,65 @@ Owner, 12/8: make "Download template" more intuitive (no specifics).
 - **Not done:** a weekly-grid Excel version; a template per team; the in-app Builder is unchanged.
 - **Tests:** `tests/program-template-xlsx.js` (4: downloads as .xlsx, uploads back unchanged with one 2-day program, no warnings, no tab picker). Existing `program-template-periodization` still passes (CSV items kept).
 
-## 197. Next up
+## 197. Quieter rack tablet + iPad spacing (v5.36.0)
+
+Owner (12/8): minimal visual clutter on the Lift Tracker in kiosk. The kiosk header
+(`AppHeader.jsx`) is no longer a bar: no title, ACTIVE or CLOUD SYNCED pill, and no "Coach"
+label. The lock (`coach-lock`) and Exit float top right on their own. "Live" is now a dot on
+the lock (`kiosk-live-dot`): green = live, pulsing amber = reconnecting, red = offline; the
+tooltip says which. "N waiting to upload" and "N unsynced" chips still appear, only while
+there is something waiting. The tap-to-refresh on the old pill is gone. Kiosk page top
+padding is `pt-14`. Exit still appears only when `canExitKiosk`.
+
+iPad spacing, same release: in portrait (768-1023 wide) page side padding is 16 and Settings
+cards 18; landscape touch screens (1024-1400) use 28 and 22; side padding honours safe-area
+insets (`styles.css`, `.settings-screen`, `main[data-scroll-root]`).
+
+## 198. Team chips no longer overlap (v5.36.1)
+
+Owner (12/8): the Lift Tracker team chips overlapped on the iPad. The chips were flex items in
+a scrolling row and shrank until their text ran together. They are now `shrink-0`, so the
+row scrolls instead (`LiftScreen.jsx`, coach view and Lift Kiosk). New test
+`team-chips-no-overlap` (10 long team names at iPad width; fails on the old code).
+
+## 199. Rack iPad opens on Home, faded logo, separate scroll (v5.37.0)
+
+Owner (12/8): a rack iPad should open on the "Rack station ready" screen; fade the logo behind
+it; each tab should scroll on its own. `LiftScreen.jsx`: `rackTab` starts at `home` when the
+kiosk is a rack iPad (`idleReset`), and the 5-minute idle reset returns to Home (it used to
+return to Workout). A kiosk a coach starts on a normal device still opens on Workout. The
+logo is `/logo1.png` at 6% opacity (`rack-home-watermark`) and the Home card is taller so it
+is not cropped. The page scroller (`main[data-scroll-root]`) is shared by every tab, so
+`setRackTab` saves the scroll position of the tab being left and a layout effect restores the
+new tab's (never visited = top; idle reset clears them). Tests: new `rack-home-scroll`;
+`rack-floor` updated (Home first, then "Find your name").
+
+## 200. Rack iPad redesign: Home plans, stand-alone Workout, Add athlete box (v5.38.0)
+
+Owner (12/8, from a reference screenshot). Rack iPad = gear top-left (Exit / Lock / live dot
+inside it), "Add athlete" top-right, bottom tabs Home / Workout / Exercise detail (detail
+unchanged).
+- **Home** (`RackHomeTab`, new `RackWorkoutHome.jsx`) lists every program that is on in the
+  back end (not archived, even if old), tagged by team, with a team dropdown. Older programs
+  come from `fetchStillOn` in `useTodaysWorkouts.js`: a tiny `id,updated_at` probe, then full
+  rows only for ids that are new or changed (egress). Picking a plan day opens it in Workout
+  (`preferKey` on `WorkoutPanel`); with nobody on the rack it is a preview with no weights.
+- **Workout** with no athlete is a stand-alone logger (`RackDock`): exercise dropdown, weight
+  (45 default), reps, **Log**. Log saves for the athlete on the rack; with an empty rack it
+  opens Add athlete. No Start / bar speed / goal.
+- **Add athlete** (`AddAthleteDialog.jsx`): centred box, team + name dropdowns, a small
+  "Select multiple" check box (keeps the box open) or add one at a time. Adding does not open
+  a workout; the athlete taps their own circle.
+- **Timer**: the rest-timer strip with presets / Start / reset is gone. A "since last set"
+  count-up appears after an athlete's first logged set and counts upward (rack circles show the
+  same count-up).
+- Logo on Workout has no box and is a little brighter (opacity 9%).
+- Tests: `lift-kiosk-multi` rewritten, `rack-coach-unlock`, `workout-tablet`, `rack-floor`,
+  `rack-home-scroll`, `program-manual-weight`, `team-chips-no-overlap` updated. The old
+  roster-grid code in `LiftScreen.jsx` is dead now (`gridVisible` is false in kiosk) and can be
+  removed.
+
+## 201. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

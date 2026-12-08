@@ -1,5 +1,5 @@
 import { groupForScreen } from '../navigation';
-import React from 'react';
+import React, { useState } from 'react';
 
 // Honest connection label (v4.3.0 intent, lost in the Tailwind redesign): only claim
 // "live" when the cloud actually answered recently - see the heartbeat in App.jsx.
@@ -40,54 +40,69 @@ export function AppHeader({
   onCoachLock,
   onCoachUnlockRequest,
   isOnline,
-  isRefreshing,
   unsyncedQueueCount,
   syncOfflineCache,
-  handleManualCloudRefresh,
   coachInitials,
   sidebarCollapsed
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <header className={`fixed top-0 left-0 ${isKioskMode ? '' : (sidebarCollapsed ? 'md:left-20' : 'md:left-64')} right-0 h-16 ${isKioskMode && screen === 'lifts' ? 'bg-[#111c33] border-b border-[#d9b866]/40' : 'bg-[#060d1a]/85 backdrop-blur-xl border-b border-[#2c3b5c]/60'} z-40 flex items-center justify-between px-space-lg transition-[left] duration-200`}>
+    <header className={`fixed top-0 left-0 ${isKioskMode ? 'pointer-events-none' : (sidebarCollapsed ? 'md:left-20' : 'md:left-64')} right-0 h-16 ${isKioskMode ? '' : 'bg-[#060d1a]/85 backdrop-blur-xl border-b border-[#2c3b5c]/60'} z-40 flex items-center justify-between px-space-lg transition-[left] duration-200`}>
       {isKioskMode ? (
-        <div className="flex flex-1 items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-space-md">
-            <span className="font-headline-md text-headline-md text-primary tracking-wider uppercase">HPD · KIOSK MODE</span>
-            <div className="flex items-center gap-1.5 px-space-sm py-0.5 rounded-full bg-secondary-container border border-secondary/30 font-label-sm text-label-sm text-secondary">
-              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-              <span>ACTIVE</span>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-space-md">
-            <PendingUploads count={pendingUploads} onRetry={onRetryUploads} />
-            {unsyncedQueueCount > 0 ? (
-              <button onClick={() => syncOfflineCache(true)} className="flex items-center gap-2 px-space-sm py-1 rounded-full bg-error-container text-error border border-error/40 font-label-md text-label-md hover:bg-error/20 transition-colors">
-                <span aria-hidden="true" className="material-symbols-outlined text-sm animate-spin">sync</span>
-                <span>{unsyncedQueueCount} UNSYNCED LOGS</span>
-              </button>
-            ) : (
-              <button onClick={handleManualCloudRefresh} className={`flex items-center gap-2 px-space-sm min-h-[44px] rounded-full ${isOnline ? 'bg-secondary-container text-secondary border border-secondary/40' : 'bg-error-container text-error border border-error/40'} font-label-md text-label-md`}>
-                <span aria-hidden="true" className="material-symbols-outlined text-sm">{isOnline ? 'cloud_done' : 'cloud_off'}</span>
-                <span>{isRefreshing ? 'REFRESHING...' : (!isOnline ? 'OFFLINE QUEUE' : cloudStatus === 'live' ? 'CLOUD SYNCED' : 'RECONNECTING…')}</span>
-              </button>
-            )}
-            {/* Locked = closed lock; a coach taps it and enters the PIN. Unlocked = open gold
-                lock with the coach's name; tapping it locks again, and only then can the kiosk be left. */}
-            {canExitKiosk && (
-              <button type="button" onClick={() => { onCoachLock?.(); setIsKioskMode(false); }} aria-label="Exit kiosk mode" data-testid="kiosk-exit"
-                className="px-space-sm py-1.5 rounded bg-surface-container-high border border-[#2c3b5c] text-on-surface font-label-lg text-label-lg">EXIT KIOSK</button>
-            )}
-            {coachUnlocked && <span data-testid="coach-name" className="font-label-lg text-label-lg text-[#d3bf8c]">Coach</span>}
-            <button type="button" data-testid="coach-lock" aria-label={coachUnlocked ? 'Lock coach tools' : 'Coach unlock'}
-              onClick={() => (coachUnlocked ? onCoachLock?.() : onCoachUnlockRequest?.())}
-              className="w-11 h-11 rounded-full flex items-center justify-center bg-surface-container-high border border-[#2c3b5c] cursor-pointer"
-              style={{ color: coachUnlocked ? '#d3bf8c' : '#c9d3e4' }}>
+        /* Kiosk (v5.38.0): gear top left (Exit, coach lock and connection live in its popup),
+           "Add athlete" top right on the Lift Tracker. No bar, no title. A small dot on the
+           gear shows the connection: green live, pulsing amber reconnecting, red offline. */
+        <div className="relative flex flex-1 items-center justify-between gap-space-sm pt-2">
+          <div className="pointer-events-auto relative">
+            <button type="button" data-testid="kiosk-settings" aria-label="Settings" aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(v => !v)}
+              className="relative w-11 h-11 rounded-full flex items-center justify-center bg-white/80 border border-[#d5dbe6] cursor-pointer text-[#111c33]">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="5" y="11" width="14" height="9" rx="2" />
-                <path d={coachUnlocked ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'} />
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
               </svg>
+              <span data-testid="kiosk-live-dot" aria-hidden="true"
+                className={`absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full border border-white ${!isOnline ? 'bg-error' : cloudStatus === 'live' ? 'bg-secondary' : 'bg-[#f59e0b] animate-pulse'}`} />
             </button>
+            {menuOpen && (
+              <>
+                <button type="button" aria-label="Close settings" onClick={() => setMenuOpen(false)} className="fixed inset-0 cursor-default bg-transparent border-0" style={{ zIndex: -1 }} />
+                <div role="menu" data-testid="kiosk-menu" className="absolute left-0 top-12 w-64 rounded-2xl bg-white border border-[#d5dbe6] shadow-xl p-2 flex flex-col gap-1 text-[#111c33]">
+                  <div className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#5b6578] flex items-center gap-2">
+                    <span className={`w-2.5 h-2.5 rounded-full ${!isOnline ? 'bg-error' : cloudStatus === 'live' ? 'bg-secondary' : 'bg-[#f59e0b]'}`} />
+                    {!isOnline ? 'Offline: saving on this device' : cloudStatus === 'live' ? 'Live' : 'Reconnecting'}
+                  </div>
+                  <button type="button" role="menuitem" data-testid="coach-lock"
+                    onClick={() => { setMenuOpen(false); if (coachUnlocked) onCoachLock?.(); else onCoachUnlockRequest?.(); }}
+                    className="min-h-[48px] px-3 rounded-xl text-left font-semibold bg-transparent border-0 cursor-pointer hover:bg-[#eef1f6]">
+                    {coachUnlocked ? 'Lock coach tools' : 'Coach unlock'}
+                  </button>
+                  {canExitKiosk && (
+                    <button type="button" role="menuitem" data-testid="kiosk-exit" aria-label="Exit kiosk mode"
+                      onClick={() => { setMenuOpen(false); onCoachLock?.(); setIsKioskMode(false); }}
+                      className="min-h-[48px] px-3 rounded-xl text-left font-semibold bg-transparent border-0 cursor-pointer hover:bg-[#eef1f6]">
+                      Exit kiosk
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+          <div className="pointer-events-auto flex items-center gap-space-sm">
+            <PendingUploads count={pendingUploads} onRetry={onRetryUploads} />
+            {unsyncedQueueCount > 0 && (
+              <button onClick={() => syncOfflineCache(true)} className="flex items-center gap-2 px-space-sm py-1 rounded-full bg-error-container text-error border border-error/40 font-label-md text-label-md">
+                <span aria-hidden="true" className="material-symbols-outlined text-sm animate-spin">sync</span>
+                <span>{unsyncedQueueCount} unsynced</span>
+              </button>
+            )}
+            {screen === 'lifts' && (
+              <button type="button" data-testid="rack-add-athlete" onClick={() => window.dispatchEvent(new CustomEvent('hpd:rack-add-athlete'))}
+                className="min-h-[44px] px-4 rounded-full bg-white/80 border border-[#d5dbe6] text-[#111c33] font-label-md text-label-md flex items-center gap-2 cursor-pointer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M2 21a8 8 0 0 1 16 0" /><path d="M19 8v6M16 11h6" /></svg>
+                Add athlete
+              </button>
+            )}
           </div>
         </div>
       ) : (

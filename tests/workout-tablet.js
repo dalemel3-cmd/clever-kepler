@@ -100,10 +100,19 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('coach view: no program download', programGets.length === 0, JSON.stringify(programGets));
   await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1500);
   check('kiosk: one download of this week\'s and next week\'s team programs', programGets.length === 1 && programGets[0].body.d_from === MONDAY && programGets[0].body.d_to === plusDays(MONDAY, 13) && /select=id,name,week_label/.test(programGets[0].url), JSON.stringify(programGets));
-  check('kiosk header points to today\'s workout', /today's workout/i.test(await page.locator('body').innerText()));
+  await page.getByTestId('rack-tab-home').click(); await page.waitForTimeout(500);
+  check('Home lists the plan', await page.getByTestId('rack-home-tab').count() === 1 && await page.getByTestId('rack-plan').count() >= 1);
+  await page.getByTestId('rack-tab-workout').click(); await page.waitForTimeout(300);
   check('old workout sessions cleared from the tablet', await page.evaluate(() => localStorage.getItem('hpd_workout_x_2020-01-01')) === null);
 
-  await page.getByText('Rack Ray', { exact: true }).first().click(); await page.waitForTimeout(800);
+  const addAthlete = async (name) => {
+    await page.getByTestId('rack-add-athlete').click(); await page.waitForTimeout(300);
+    const o = page.getByTestId('add-athlete-name').locator('option', { hasText: name });
+    await page.getByTestId('add-athlete-name').selectOption({ value: await o.getAttribute('value') });
+    await page.getByTestId('add-athlete-add').click(); await page.waitForTimeout(400);
+  };
+  const tapName = async (name) => { const c = page.getByRole('button', { name: new RegExp(name) }).first(); if (await c.count()) await c.click(); };
+  await addAthlete('Rack Ray'); await tapName('Rack Ray'); await page.waitForTimeout(800);
   const panel = page.getByTestId('workout-panel');
   check('athlete opens today\'s workout', await panel.count() === 1 && (await page.getByTestId('wo-title').innerText()).toUpperCase().includes('LOWER + POWER'));
   check('warm-up and finisher show', /Band Pull Apart x 12/.test(await page.getByTestId('wo-warm').innerText()) && /Plank x 30s/.test(await page.getByTestId('wo-fin').innerText()));
@@ -122,7 +131,7 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   const p1 = liftPosts[0] || {};
   check('Log saves the set to Lift Tracker: Squat 210 × 5, kiosk, note names the block', p1.lift_type === 'Squat' && Number(p1.weight_lbs) === 210 && Number(p1.reps) === 5 && p1.source === 'kiosk' && /Workout: Football Strength · 1a set 1/.test(p1.notes || ''), JSON.stringify(p1));
   check('set shows logged, progress 1/4, dock advances to Set 2 (240)', /210 × 5/.test(await panel.innerText()) && (await page.getByTestId('wo-progress').innerText()) === '1/4' && (await page.getByTestId('wo-weight').inputValue()) === '240');
-  check('logging a set auto-starts Ray\'s personal rest timer', await page.getByTestId('rest-timer-bar').count() === 1 && /Pause/i.test(await page.getByTestId('rest-toggle').innerText()));
+  check('logging a set starts Ray\'s since-last-set timer', await page.getByTestId('rest-timer-bar').count() === 1);
   await page.getByRole('button', { name: 'More Set 2 weight' }).click();
   await page.getByRole('button', { name: 'Less Set 2 reps' }).click();
   await page.getByTestId('wo-log').click(); await page.waitForTimeout(800);
@@ -144,11 +153,10 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('saves are batched (not one request per tap)', sessionPosts.filter(r => r.athlete_id === uuid(1)).length <= 2, String(sessionPosts.length));
 
   // Another athlete on the same rack: own weights, own session, own independent rest timer; PR message.
-  await page.getByRole('button', { name: 'Add Another Athlete' }).click(); await page.waitForTimeout(400);
-  await page.getByText('Rack Rita', { exact: true }).first().click(); await page.waitForTimeout(800);
+  await addAthlete('Rack Rita'); await tapName('Rack Rita'); await page.waitForTimeout(800);
   const ritaSets = await page.getByTestId('wo-block').first().getByTestId('wo-set').allInnerTexts();
   check('second athlete: her own weights (175 / 200)', /175 lbs/.test(ritaSets[0] || '') && /200 lbs/.test(ritaSets[1] || '') && (await page.getByTestId('wo-weight').inputValue()) === '175', JSON.stringify(ritaSets));
-  check('second athlete has her own independent rest timer (idle at 2:00 while Ray rests)', /Start/i.test(await page.getByTestId('rest-toggle').innerText()) && (await page.getByTestId('rest-timer-value').innerText()).trim() === '2:00');
+  check('second athlete has no timer until her first set', await page.getByTestId('rest-timer-bar').count() === 0);
   // v5.30.0: tapping a set opens the weight / log controls inside that set's own row (no floating dock).
   await page.getByTestId('wo-block').first().getByTestId('wo-set').nth(1).click(); await page.waitForTimeout(200);
   check('tapping Set 2 opens the weight and log controls inside that set', await page.getByTestId('wo-block').first().getByTestId('wo-active-controls').count() === 1 && (await page.getByTestId('wo-weight').inputValue()) === '200');
@@ -207,14 +215,12 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('changed time saved past the cap (75 min)', Number((rpePosts[1] || {}).session_minutes) === 75 && (rpePosts[1] || {}).athlete_id === uuid(2), JSON.stringify(rpePosts[1]));
   check('complete banner shows 75 min', /Workout complete · RPE 6 · 75 min/.test(await page.getByTestId('wo-complete').innerText().catch(() => '')));
 
-  await page.getByRole('button', { name: 'Add Another Athlete' }).click(); await page.waitForTimeout(400);
-  await page.getByText('Vb Vic', { exact: true }).first().click(); await page.waitForTimeout(600);
+  await addAthlete('Vb Vic'); await tapName('Vb Vic'); await page.waitForTimeout(600);
   check('athlete with no program today gets the normal log form', await page.getByTestId('workout-panel').count() === 0 && await page.getByRole('button', { name: /Log Lift/ }).count() === 1);
 
   // v5.13.0: athletes pick the day. Rob opens today's day, sees Day 2 marked done (yesterday).
   check('rack hint: tap your name', await page.getByTestId('rack-hint').count() === 0 || /Tap your name/.test(await page.getByTestId('rack-hint').innerText()));
-  await page.getByRole('button', { name: 'Add Another Athlete' }).click(); await page.waitForTimeout(400);
-  await page.getByText('Rack Rob', { exact: true }).first().click(); await page.waitForTimeout(900);
+  await addAthlete('Rack Rob'); await tapName('Rack Rob'); await page.waitForTimeout(900);
   check('today\'s dated day opens by default', (await page.getByTestId('wo-title').innerText()).toUpperCase().includes('LOWER + POWER') && /Day 1/i.test(await page.getByTestId('wo-subtitle').innerText()));
   await page.getByTestId('wo-change').click(); await page.waitForTimeout(300);
   const picks = await page.getByTestId('wo-pick').allInnerTexts();
@@ -232,8 +238,7 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('Rob\'s Day 2 saved for today', rob.day_id === 'd2' && rob.session_date === TODAY && rob.items_done === 1, JSON.stringify(rob));
 
   // Rae started on another rack: this tablet picks up where she left off.
-  await page.getByRole('button', { name: 'Add Another Athlete' }).click(); await page.waitForTimeout(400);
-  await page.getByText('Rack Rae', { exact: true }).first().click(); await page.waitForTimeout(900);
+  await addAthlete('Rack Rae'); await tapName('Rack Rae'); await page.waitForTimeout(900);
   check('another rack\'s session carries on here: 1/4 done, her logged set shown', (await page.getByTestId('wo-progress').innerText()) === '1/4' && /200 × 5/.test(await page.getByTestId('workout-panel').innerText()), await page.getByTestId('workout-panel').innerText().catch(() => ''));
   check('one small sessions query per athlete opened', sessionGets.every(u => /athlete_id=eq\./.test(u) && /session_date=gte\./.test(u)), JSON.stringify(sessionGets.slice(0, 2)));
 
@@ -241,7 +246,7 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   programsDown = true;
   await page.reload(); await page.waitForTimeout(2000);
   await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1200);
-  await page.getByText('Rack Rita', { exact: true }).first().click(); await page.waitForTimeout(800);
+  await addAthlete('Rack Rita'); await tapName('Rack Rita'); await page.waitForTimeout(800);
   check('no signal: workout opens from the tablet\'s copy, logged set kept', await page.getByTestId('workout-panel').count() === 1 && (await page.getByTestId('wo-progress').innerText()) === '1/4');
 
   await page.setViewportSize({ width: 768, height: 1024 }); await page.waitForTimeout(300);

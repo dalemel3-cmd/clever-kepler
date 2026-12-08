@@ -174,7 +174,7 @@ export default function SettingsScreen({
   // per coach feedback (8/10/26) - pick a section, see just those fields.
   const [activeConfigGroup, setActiveConfigGroup] = useState('HYDRATION & MASS LOSS');
   return (
-    <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="animate-slide-up settings-screen" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
       {/* Settings Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>

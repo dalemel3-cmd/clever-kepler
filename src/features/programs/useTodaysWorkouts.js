@@ -26,11 +26,40 @@ export const weekWindow = (ymd) => { const d = new Date(`${ymd}T12:00:00Z`); con
 
 const nightCT = () => { const h = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hour12: false })); return h >= 22 || h < 5; };
 
+// Team programs that are not archived but fall outside the date window (see above).
+// Returns what the device should keep of them; on any failure, what it already had.
+async function fetchStillOn(windowed, current) {
+  const have = new Map((current || []).map(p => [p.id, p]));
+  const inWindow = new Set(windowed.map(p => p.id));
+  const keepOld = () => (current || []).filter(p => p.sport && !inWindow.has(p.id));
+  if (!allowFetch('programs:still-on', { max: 4, windowMs: 60000 })) return keepOld();
+  try {
+    const probe = await supabase.from('programs').select('id,updated_at').is('archived_at', null).not('sport', 'is', null).limit(300);
+    if (probe.error || !Array.isArray(probe.data)) return keepOld();
+    const out = [];
+    const need = [];
+    for (const r of probe.data) {
+      if (inWindow.has(r.id)) continue;
+      const mine = have.get(r.id);
+      if (mine && mine.updated_at === r.updated_at) out.push(mine); else need.push(r.id);
+    }
+    for (let i = 0; i < need.length; i += 20) {
+      if (!allowFetch('programs:still-on-rows', { max: 12, windowMs: 60000 })) break;
+      const got = await supabase.from('programs').select(COLS).in('id', need.slice(i, i + 20));
+      if (got.error) return keepOld();
+      out.push(...(got.data || []).filter(p => p.sport));
+    }
+    return out;
+  } catch { return keepOld(); }
+}
+
 export function useTodaysWorkouts(enabled) {
   const [today, setToday] = useState(() => getCentralDateString());
   const [rows, setRows] = useState(() => readCache(getCentralDateString()) || []);
   const mounted = useRef(true);
   const lastLoad = useRef(0);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
 
   const load = useCallback(async () => {
     const day = getCentralDateString();
@@ -50,7 +79,12 @@ export function useTodaysWorkouts(enabled) {
       }
       if (error || !mounted.current) return;
       // A day a coach held back (the builder's "On the tablets" switch, v5.21.0) stays off the tablets.
-      const list = withoutHeldBackDays((data || []).filter(p => p.sport));
+      const windowed = (data || []).filter(p => p.sport);
+      // Older programs a coach still has switched on (not archived) show on the tablets too
+      // (v5.38.0). A tiny id + updated_at list says which exist; the full program is only
+      // downloaded for one this tablet does not have yet or that changed since.
+      const extras = await fetchStillOn(windowed, rowsRef.current);
+      const list = withoutHeldBackDays([...windowed, ...extras]);
       setRows(list);
       writeCache(day, list);
     } catch { /* keep what the device has */ }

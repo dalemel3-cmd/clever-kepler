@@ -72,7 +72,11 @@ const browser = await chromium.launch(LAUNCH_OPTS);
   });
   await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2500);
   await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1500);
-  await page.getByText('Mbb Max', { exact: true }).first().click(); await page.waitForTimeout(900);
+  await page.getByTestId('rack-add-athlete').click(); await page.waitForTimeout(300);
+  const mo = page.getByTestId('add-athlete-name').locator('option', { hasText: 'Mbb Max' });
+  await page.getByTestId('add-athlete-name').selectOption({ value: await mo.getAttribute('value') });
+  await page.getByTestId('add-athlete-add').click(); await page.waitForTimeout(500);
+  { const c = page.getByRole('button', { name: /Mbb Max/ }).first(); if (await c.count()) await c.click(); } await page.waitForTimeout(900);
   const w = () => page.getByTestId('wo-weight').evaluateAll(els => els.map(e => e.value));
   // The rack shows one active set in the dock (v5.24.0): the first set pre-fills 65; the other sets list their weights.
   const panel = await page.getByTestId('workout-panel').innerText();

@@ -44,8 +44,13 @@ const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
   // Touch targets: every visible button on the rack screen is at least 44 px.
   const small = await page.locator('button:visible, [role=button]:visible').evaluateAll(bs => bs.filter(b => { const r = b.getBoundingClientRect(); return (r.width < 44 || r.height < 44) && r.width > 0; }).map(b => `${(b.getAttribute('aria-label') || b.innerText || b.className).toString().slice(0, 30)} ${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`));
   check('rack screen buttons are at least 44 x 44', small.length === 0, JSON.stringify(small));
-  // Idle: pick a name, wait 5 minutes, the rack is back to "find your name".
-  await page.getByTestId('lk-tile').filter({ hasText: 'Ava Able' }).click(); await page.waitForTimeout(500);
+  // The rack iPad lands on Home (v5.37.0); Find your name opens the name list.
+  check('rack iPad lands on the Home screen', await page.getByTestId('rack-home-tab').count() === 1);
+  await page.getByTestId('rack-add-athlete').click(); await page.waitForTimeout(300);
+  check('Add athlete opens a box in the middle of the screen', await page.getByTestId('add-athlete-dialog').count() === 1);
+  { const o = page.getByTestId('add-athlete-name').locator('option', { hasText: 'Ava Able' }); await page.getByTestId('add-athlete-name').selectOption({ value: await o.getAttribute('value') }); }
+  await page.getByTestId('add-athlete-add').click(); await page.waitForTimeout(500);
+  { const c = page.getByRole('button', { name: /^Ava Able/ }).first(); if (await c.count()) await c.click(); } await page.waitForTimeout(500);
   check('a name on the rack', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 1);
   // + Add exercise: a lift that is not in the list can be typed in and picked (v5.30.0).
   await page.getByTestId('add-exercise').click();
@@ -55,7 +60,7 @@ const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
   check('+ Add exercise also adds it to the shared Lift types list (cloud list + the new name)', JSON.stringify(sharedPosts.at(-1)?.value) === '["Bench","Squat","Landmine Press"]', JSON.stringify(sharedPosts));
   check('the new exercise is kept on this iPad', (await page.evaluate(() => localStorage.getItem('hpd_rack_extra_lifts'))) === '["Landmine Press"]');
   await page.clock.fastForward(5 * 60 * 1000 + 2000); await page.waitForTimeout(600);
-  check('after 5 idle minutes the rack is empty again', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 0 && await page.getByTestId('lk-tile').count() >= 1);
+  check('after 5 idle minutes the rack is empty again', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 0 && await page.getByTestId('rack-home-tab').count() === 1);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   await browser.close(); process.exit(fail ? 1 : 0);
