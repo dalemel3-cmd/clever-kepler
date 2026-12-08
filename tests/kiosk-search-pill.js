@@ -94,7 +94,7 @@ const openSearch = async (page) => {
     await page.locator('[data-testid="athlete-card"]').first().click();
     await page.waitForTimeout(700);
     const body = await page.locator('body').innerText();
-    check('the entry modal opened for the right athlete', /Pill Athlete/.test(body) && /LIVE METRIC CAPTURE/i.test(body), body.slice(0, 200));
+    check('the entry modal opened for the right athlete', /Pill Athlete/.test(body) && /Body weight \(lbs\)/i.test(body), body.slice(0, 200));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

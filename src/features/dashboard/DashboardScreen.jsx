@@ -184,7 +184,7 @@ export default function DashboardScreen({
           {athletes.length > 0 && (
             isComplete
               ? <span className="h-12 px-5 rounded-xl inline-flex items-center gap-2 bg-surface-container text-status-success font-semibold"><CheckCircle size={18} /> Everyone has weighed in</span>
-              : <button type="button" onClick={startWeighIns} className="h-12 px-6 rounded-xl bg-primary hover:bg-primary-hover text-[#030a14] font-bold text-base transition-colors">Start weigh-ins · {unrecordedAthletes.length} left</button>
+              : <button type="button" onClick={startWeighIns} className="h-12 px-6 rounded-xl bg-primary hover:bg-primary-hover text-[#060d1a] font-bold text-base transition-colors">Start weigh-ins · {unrecordedAthletes.length} left</button>
           )}
         </div>
       </header>
@@ -233,7 +233,7 @@ export default function DashboardScreen({
           {weighTeams.length === 0 ? <span className="text-on-surface-variant">No sports active on roster.</span> : shownWeigh.map(({ sport, total, doneCount, pct, neverTracked, left }) => (
             <button type="button" key={sport} data-testid="weighin-team" onClick={() => { setSelectedSportFilter(sport); setScreen('athletes'); }} className="text-left flex flex-col gap-1.5 rounded-lg hover:opacity-85">
               <span className="flex justify-between text-sm w-full"><span className="font-semibold text-on-surface">{sport}</span><span className={pct === 100 ? 'text-status-success font-semibold' : 'text-on-surface-variant'}>{neverTracked ? 'Not tracking weigh-ins' : `${doneCount} of ${total}`}</span></span>
-              {!neverTracked && <span className="block w-full h-2 rounded bg-[#1b2740]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? '#34d399' : '#b89c5b' }} /></span>}
+              {!neverTracked && <span className="block w-full h-2 rounded bg-[#1b2740]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? '#34d399' : '#d9b866' }} /></span>}
               {!neverTracked && pct < 100 && <span data-testid="weighin-left" className="text-[13px] text-on-surface-variant">{left.length <= 3 ? `Still to weigh in: ${left.join(', ')}` : `${left.length} remaining`}</span>}
             </button>
           ))}
@@ -248,7 +248,7 @@ export default function DashboardScreen({
             const max = settings.rpeScaleMax || 10;
             const high = settings.rpeHighThreshold || 8;
             const week = weekBySport.get(s.sport) || [];
-            const tone = (v) => v >= high ? '#f87171' : v >= Math.max(0, high - 2) ? '#b89c5b' : '#60a5fa';
+            const tone = (v) => v >= high ? '#f87171' : v >= Math.max(0, high - 2) ? '#d9b866' : '#60a5fa';
             return (
               <div key={s.sport} data-testid="rpe-sport-card" data-sport={s.sport} className="flex flex-wrap items-center gap-3 py-2.5 border-b border-[#1b2740] last:border-b-0 min-h-[52px]">
                 <button type="button" onClick={() => { setSelectedSportFilter(s.sport); setScreen('athletes'); }} aria-label={`${s.sport} roster`} className="flex flex-1 min-w-[200px] items-center gap-3 text-left hover:opacity-85">
@@ -261,7 +261,7 @@ export default function DashboardScreen({
                 {week.some(d => d.avg != null) && (
                   <span data-testid="rpe-week-chart" className="hidden sm:flex relative items-end gap-0.5 h-6 w-16 shrink-0" title={`Last 7 days (dashed line: hard, RPE ${high}+)`}>
                     <span aria-hidden="true" className="absolute left-0 right-0 border-t border-dashed border-[#f87171]/60 pointer-events-none" style={{ bottom: `${(high / max) * 100}%` }} />
-                    {week.map(d => <span key={d.date} className="flex-1 rounded-sm" title={d.avg == null ? `${d.label}: no sessions` : `${d.label}: avg RPE ${d.avg.toFixed(1)}`} style={{ height: d.avg == null ? '2px' : `${Math.max(12, (d.avg / max) * 100)}%`, background: d.avg == null ? '#2a313d' : tone(d.avg), opacity: d.isToday ? 1 : 0.6 }} />)}
+                    {week.map(d => <span key={d.date} className="flex-1 rounded-sm" title={d.avg == null ? `${d.label}: no sessions` : `${d.label}: avg RPE ${d.avg.toFixed(1)}`} style={{ height: d.avg == null ? '2px' : `${Math.max(12, (d.avg / max) * 100)}%`, background: d.avg == null ? '#2c3b5c' : tone(d.avg), opacity: d.isToday ? 1 : 0.6 }} />)}
                   </span>
                 )}
                 </button>

@@ -22,7 +22,7 @@ const uuid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).pa
 // Program Configuration renders one field group at a time behind a dropdown (v4.12.0),
 // so the RPE fields are not in the DOM until that section is selected.
 const openRpeSection = async (page) => {
-  await page.getByLabel('Configuration section').selectOption({ label: 'SESSION RPE (INTERNAL LOAD)' });
+  await page.getByLabel('Configuration section').selectOption({ label: 'Session RPE (internal load)' });
   await page.waitForTimeout(400);
 };
 

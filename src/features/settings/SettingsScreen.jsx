@@ -87,6 +87,12 @@ function ListField({ id, value, onCommit, multiline, ariaLabel, rows }) {
   );
 }
 
+const CONFIG_NAMES = {
+  'PROGRAM IDENTITY': 'Program identity', 'HYDRATION & MASS LOSS': 'Hydration and mass loss', 'SLEEP & RECOVERY': 'Sleep and recovery',
+  'BASELINES & DATA WINDOWS': 'Baselines and data windows', 'SESSION RPE (INTERNAL LOAD)': 'Session RPE (internal load)',
+  'SPEED & POWER': 'Speed and power', 'LIFT TRACKER': 'Lift tracker', 'ENTRY VALIDATION': 'Entry validation',
+};
+
 export default function SettingsScreen({
   settings,
   updateSetting,
@@ -131,7 +137,7 @@ export default function SettingsScreen({
       {/* Settings Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1, margin: 0 }}>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, letterSpacing: '0.01em', lineHeight: 1.1, margin: 0 }}>
             Settings
           </h1>
           <div style={{ fontSize: '15px', color: 'var(--color-text-muted)', marginTop: '6px' }}>
@@ -225,7 +231,7 @@ export default function SettingsScreen({
             <Lock size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Signed in as</div>
+            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.06em' }}>Signed in as</div>
             <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)' }}>{authEmail || 'This device'}</div>
             <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
               Kiosk devices stay signed in. Sign out only if this device is leaving the program.
@@ -264,7 +270,7 @@ export default function SettingsScreen({
             onClick={handleResetSettings}
             style={{ padding: '10px 18px', fontSize: '12px', fontWeight: 700, background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
-            <RotateCcw size={15} /> RESTORE DEFAULTS
+            <RotateCcw size={15} /> Restore defaults
           </button>
         </div>
 
@@ -370,21 +376,21 @@ export default function SettingsScreen({
                   onChange={e => setActiveConfigGroup(e.target.value)}
                   style={{
                     appearance: 'none', WebkitAppearance: 'none',
-                    background: 'var(--navy-900)', color: 'var(--color-accent)',
-                    border: '1px solid var(--color-accent)', borderRadius: '10px',
-                    padding: '10px 40px 10px 14px', fontSize: '13px', fontWeight: 800,
-                    letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', outline: 'none'
+                    background: '#111c33', color: '#e8ecf4',
+                    border: '1px solid #2c3b5c', borderRadius: '12px',
+                    minHeight: '44px', padding: '10px 40px 10px 16px', fontSize: '15px', fontWeight: 600,
+                    cursor: 'pointer', outline: 'none'
                   }}
                 >
-                  {GROUPS.map(g => <option key={g.title} value={g.title}>{g.title}</option>)}
+                  {GROUPS.map(g => <option key={g.title} value={g.title}>{CONFIG_NAMES[g.title] || g.title}</option>)}
                 </select>
-                <ChevronDown size={16} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-accent)', pointerEvents: 'none' }} />
+                <ChevronDown size={16} style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: '#aab4c6', pointerEvents: 'none' }} />
               </div>
-              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{group.hint}</div>
+              <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{group.hint}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(230px, 100%), 1fr))', gap: '14px' }}>
                 {group.fields.map(f => (
-                  <div key={f.key} className="card-glass" style={{ padding: '14px', background: 'rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', gap: '8px', borderRadius: '10px' }}>
-                    <label htmlFor={`setting-${f.key}`} style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <div key={f.key} style={{ padding: '14px 0 4px', display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid #1e2b47' }}>
+                    <label htmlFor={`setting-${f.key}`} style={{ fontSize: '14px', fontWeight: 600, color: '#e8ecf4' }}>
                       {f.label}{f.unit ? ` (${f.unit})` : ''}
                     </label>
                     {f.type === 'toggle' ? (
@@ -426,7 +432,7 @@ export default function SettingsScreen({
                           type="button"
                           aria-label={`Decrease ${f.label}`}
                           onClick={() => updateSetting(f.key, prev => Math.max(f.min, Number((Number(prev) - f.step).toFixed(2))))}
-                          style={{ width: '40px', height: '42px', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--color-border)', borderRadius: '10px', color: 'var(--white)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid #2c3b5c', borderRadius: '10px', color: '#e8ecf4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                         >
                           <Minus size={16} />
                         </button>
@@ -442,13 +448,13 @@ export default function SettingsScreen({
                             const v = Number(e.target.value);
                             updateSetting(f.key, !isFinite(v) ? f.min : Math.min(Math.max(v, f.min), f.max));
                           }}
-                          style={{ flex: 1, minWidth: 0, height: '42px', background: 'var(--navy-900)', border: '1px solid var(--color-accent)', borderRadius: '10px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: 'var(--color-accent)', outline: 'none' }}
+                          style={{ flex: 1, minWidth: 0, height: '42px', background: '#111c33', border: '1px solid #2c3b5c', borderRadius: '10px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 600, color: '#e8ecf4', outline: 'none' }}
                         />
                         <button
                           type="button"
                           aria-label={`Increase ${f.label}`}
                           onClick={() => updateSetting(f.key, prev => Math.min(f.max, Number((Number(prev) + f.step).toFixed(2))))}
-                          style={{ width: '40px', height: '42px', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--color-border)', borderRadius: '10px', color: 'var(--white)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid #2c3b5c', borderRadius: '10px', color: '#e8ecf4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                         >
                           <Plus size={16} />
                         </button>
@@ -509,7 +515,7 @@ export default function SettingsScreen({
           {/* Roster Import & Template */}
           <div className="card-glass" style={{ padding: '18px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: '#60a5fa', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Upload size={16} /> Roster import
               </div>
               <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
@@ -542,7 +548,7 @@ export default function SettingsScreen({
           {/* Report Export & Live Signal Test */}
           <div className="card-glass" style={{ padding: '18px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-accent)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-accent)', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Wifi size={16} /> Export &amp; sync test
               </div>
               <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
@@ -726,7 +732,7 @@ export default function SettingsScreen({
           <div style={{ padding: '20px', background: 'rgba(0,0,0,0.3)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '20px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: '#ef4444', letterSpacing: '0.05em' }}>
                   1. Select Source (Duplicate To Delete):
                 </label>
                 <select
@@ -743,7 +749,7 @@ export default function SettingsScreen({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--status-success)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--status-success)', letterSpacing: '0.05em' }}>
                   2. Select Target (Master Profile To Keep):
                 </label>
                 <select

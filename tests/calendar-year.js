@@ -228,7 +228,7 @@ const selChanged = await page.evaluate(async () => {
   return n;
 });
 check('selecting another week doesn\'t redraw the chart', selChanged < 40, String(selChanged));
-check('the selected week is still highlighted', await page.locator('[aria-label^="Week 31 Speed:"]').evaluate(el => getComputedStyle(el).boxShadow.includes('184, 156, 91')));
+check('the selected week is still highlighted', await page.locator('[aria-label^="Week 31 Speed:"]').evaluate(el => getComputedStyle(el).boxShadow.includes('217, 184, 102')));
 
 console.log('\n[F] Reload reads the shared plan; fits an iPad and a phone');
 await page.reload(); await page.waitForTimeout(2500);

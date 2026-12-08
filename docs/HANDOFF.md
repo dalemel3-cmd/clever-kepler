@@ -5405,7 +5405,31 @@ Step 3 of the floor-tool plan (§187). Owner: some pages looked good wide, other
 - **Not done:** only checked at 1600 px with empty data; check a laptop (1280) and a large monitor (1920+) with real data. Padding and gaps still differ a little between screens (gap-5 / gap-6 / gap-7).
 - **Next:** light/dark toggle in Settings; PIN stored on the account.
 
-## 190. Log from the set you tap (v5.30.0)
+## 190. Clean Navy colours app-wide (v5.29.1)
+
+Owner, 12/8: sent three screenshots (Lift Tracker search / team chips, Settings > Program
+configuration, the kiosk RPE window) still in royal blue and old gold: "clean this up and match
+it to the new look."
+
+- **Palette (tailwind.config.js, styles.css):** the old values are remapped, so every screen
+  follows: `#061c41` royal blue -> `#0d172b` panel (`surface-container-low`) / `#111c33`
+  (`--navy-900`), old gold `#b89c5b` -> `#d9b866` (hover `#f0d28a`), border `#2a313d` ->
+  `#2c3b5c`, page `#030a14` -> `#060d1a`. Literal hexes in the coach screens and the athlete
+  kiosk were replaced the same way. Printables, reports and the rack-kiosk theme
+  (`shilohRack.css`) keep their own palettes.
+- **Settings > Program configuration:** dropdown shows sentence-case names (`CONFIG_NAMES`; the
+  internal group titles are unchanged), flat fields with a thin divider instead of boxes in
+  boxes, calm number boxes and +/- buttons, 14 px labels.
+- **Lift Tracker:** team chips are rounded outlined pills (selected = gold outline).
+- **Athlete kiosk window (EntryScreen.jsx, KioskNumpad.jsx):** calm panel, round initials,
+  outlined choices, 44 px tiles, "15 min" tiles, "Body weight (lbs)", "Confirm & sync athlete"
+  as the one gold button; number pad in navy (still `btn-primary no-print`, which tests click).
+- Tests: wording and colours updated in `rpe-settings`, `settings-list-field`,
+  `shared-lift-types`, `sleep-not-prefilled`, `kiosk-pad-focus`, `kiosk-search-pill`,
+  `data-integrity`, `offline-recovery`, `rpe`, `rpe-fixes`, `rpe-sessions`, `settings-live`,
+  `calendar-year`.
+
+## 191. Log from the set you tap (v5.30.0)
 
 Owner, 12/8: on the rack iPad the hovering box for the active set looked good but athletes should tap the set they are on and log from that pairing; plus a way to add an exercise that is not on the iPad; plus the Plates button centred.
 
@@ -5414,7 +5438,7 @@ Owner, 12/8: on the rack iPad the hovering box for the active set looked good bu
 - **Not done:** a custom exercise is not shared with the other iPads; a coach cannot remove one from the list yet (clear it by clearing site data or tell me to add a remove control).
 - **Tests:** `workout-tablet` 55 (tapping Set 2 opens its controls), `rack-floor` 7 (+ Add exercise).
 
-## 191. Next up
+## 192. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

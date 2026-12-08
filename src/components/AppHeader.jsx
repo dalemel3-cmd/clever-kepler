@@ -48,7 +48,7 @@ export function AppHeader({
   sidebarCollapsed
 }) {
   return (
-    <header className={`fixed top-0 left-0 ${isKioskMode ? '' : (sidebarCollapsed ? 'md:left-20' : 'md:left-64')} right-0 h-16 ${isKioskMode && screen === 'lifts' ? 'bg-[#061c41] border-b border-[#b89c5b]/40' : 'bg-[#030a14]/85 backdrop-blur-xl border-b border-[#2a313d]/60'} z-40 flex items-center justify-between px-space-lg transition-[left] duration-200`}>
+    <header className={`fixed top-0 left-0 ${isKioskMode ? '' : (sidebarCollapsed ? 'md:left-20' : 'md:left-64')} right-0 h-16 ${isKioskMode && screen === 'lifts' ? 'bg-[#111c33] border-b border-[#d9b866]/40' : 'bg-[#060d1a]/85 backdrop-blur-xl border-b border-[#2c3b5c]/60'} z-40 flex items-center justify-between px-space-lg transition-[left] duration-200`}>
       {isKioskMode ? (
         <div className="flex flex-1 items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-space-md">
@@ -76,12 +76,12 @@ export function AppHeader({
                 lock with the coach's name; tapping it locks again, and only then can the kiosk be left. */}
             {canExitKiosk && (
               <button type="button" onClick={() => { onCoachLock?.(); setIsKioskMode(false); }} aria-label="Exit kiosk mode" data-testid="kiosk-exit"
-                className="px-space-sm py-1.5 rounded bg-surface-container-high border border-[#2a313d] text-on-surface font-label-lg text-label-lg">EXIT KIOSK</button>
+                className="px-space-sm py-1.5 rounded bg-surface-container-high border border-[#2c3b5c] text-on-surface font-label-lg text-label-lg">EXIT KIOSK</button>
             )}
             {coachUnlocked && <span data-testid="coach-name" className="font-label-lg text-label-lg text-[#d3bf8c]">Coach</span>}
             <button type="button" data-testid="coach-lock" aria-label={coachUnlocked ? 'Lock coach tools' : 'Coach unlock'}
               onClick={() => (coachUnlocked ? onCoachLock?.() : onCoachUnlockRequest?.())}
-              className="w-11 h-11 rounded-full flex items-center justify-center bg-surface-container-high border border-[#2a313d] cursor-pointer"
+              className="w-11 h-11 rounded-full flex items-center justify-center bg-surface-container-high border border-[#2c3b5c] cursor-pointer"
               style={{ color: coachUnlocked ? '#d3bf8c' : '#c9d3e4' }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="5" y="11" width="14" height="9" rx="2" />
@@ -114,7 +114,7 @@ export function AppHeader({
             {/* The header's own "Log Set" (which actually opened weigh-ins, not lifts)
                 and "Kiosk Mode" buttons duplicated the sidebar's Kiosk button and the
                 Log tab - removed in the v5.3.0 cleanup. */}
-            <div className="w-8 h-8 rounded-full bg-primary text-[#030a14] flex items-center justify-center font-bold text-xs border border-[#2a313d]">
+            <div className="w-8 h-8 rounded-full bg-primary text-[#060d1a] flex items-center justify-center font-bold text-xs border border-[#2c3b5c]">
               {coachInitials || 'HP'}
             </div>
           </div>

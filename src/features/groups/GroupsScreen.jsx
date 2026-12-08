@@ -192,7 +192,7 @@ export default function GroupsScreen({
                   if (!selectedDateObj || selectedDateObj.logs.length === 0) { showToast(`No weigh-ins found for ${activeSport} on that day.`, 'error'); return; }
                   handleBulkTeamBaseline(activeSport, selectedDateObj.date, selectedDateObj.display, selectedDateObj.logs);
                 }}
-                className={`h-11 px-5 rounded-xl font-bold transition-colors ${selectedDateObj ? 'bg-primary hover:bg-primary-hover text-[#030a14]' : 'bg-[#1b2740] text-on-surface-variant cursor-not-allowed'}`}>
+                className={`h-11 px-5 rounded-xl font-bold transition-colors ${selectedDateObj ? 'bg-primary hover:bg-primary-hover text-[#060d1a]' : 'bg-[#1b2740] text-on-surface-variant cursor-not-allowed'}`}>
                 Set {activeSport} baseline to {selectedDateObj ? selectedDateObj.display : 'a day'}
               </button>
             </div>
@@ -247,7 +247,7 @@ export default function GroupsScreen({
                     <span className="text-on-surface">{r.total}</span>
                     <span className="flex items-center gap-2.5 min-w-0">
                       {r.done > 0 ? <>
-                        <span className="flex-1 h-2 rounded bg-[#1b2740] min-w-[40px]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? '#34d399' : '#b89c5b' }} /></span>
+                        <span className="flex-1 h-2 rounded bg-[#1b2740] min-w-[40px]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? '#34d399' : '#d9b866' }} /></span>
                         <span className={`text-sm whitespace-nowrap ${pct === 100 ? 'text-status-success font-semibold' : 'text-[#c7cfdd]'}`}>{r.done} of {r.total}</span>
                       </> : <span className={muted}>None yet today</span>}
                     </span>

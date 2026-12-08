@@ -262,7 +262,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
       <label className="flex flex-col gap-1.5"><span className={label}>Number of weeks (1–{MAX_WEEKS})</span>
         <input type="number" min="1" max={MAX_WEEKS} value={setup.weeks} onChange={e => setSetup({ ...setup, weeks: e.target.value })} className="h-11 w-28 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
       </label>
-      <button type="button" data-testid="cal-create" onClick={createOrResize} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#030a14] font-bold">{plan ? 'Update plan' : `Start ${current} plan`}</button>
+      <button type="button" data-testid="cal-create" onClick={createOrResize} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#060d1a] font-bold">{plan ? 'Update plan' : `Start ${current} plan`}</button>
       <button type="button" onClick={() => setSetup(null)} className="h-11 px-3 rounded-xl font-semibold text-on-surface-variant">Cancel</button>
       {plan && setup.weeks < n && <span className="text-sm text-primary">Weeks after week {setup.weeks} and what's in them will be removed.</span>}
       {plan && setup.start && mondayOf(setup.start) !== plan.start && <span className="text-sm text-primary">Every week's games, phases and marks move with the new start date.</span>}
@@ -280,7 +280,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
           <section className="rounded-2xl bg-surface-container p-8 flex flex-col items-start gap-3">
             <h2 className="m-0 text-lg font-semibold text-on-surface">No season plan for {current} yet</h2>
             <p className="m-0 text-on-surface-variant max-w-xl">Lay out the season week by week: games, phases and blocks, readiness, testing and recovery weeks, training focus and planned load. Everything can be changed later.</p>
-            <button type="button" data-testid="cal-start" onClick={() => setSetup({ start: defaultStart, weeks: 26 })} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#030a14] font-bold">Start a plan</button>
+            <button type="button" data-testid="cal-start" onClick={() => setSetup({ start: defaultStart, weeks: 26 })} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#060d1a] font-bold">Start a plan</button>
           </section>
         )}
       </div>
@@ -375,7 +375,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
       )}
       <section ref={sheetRef} data-testid="cal-sheet" aria-label={`${current} season plan. Arrow keys move between cells; Enter changes a cell.`} className="cal-sheet cal-scroll rounded-2xl bg-surface-container py-3 overflow-x-auto">
         <div className="cal-grid px-4" onKeyDown={onGridKey} style={{ gridTemplateColumns: cols, minWidth: `${150 + n * 34}px`, '--cal-weeks': n }}>
-          <style>{`@media screen { .cal-grid .cal-cell[data-c="${s}"] { background: #1e2b47; box-shadow: inset 0 0 0 1px #b89c5b; } }`}</style>
+          <style>{`@media screen { .cal-grid .cal-cell[data-c="${s}"] { background: #1e2b47; box-shadow: inset 0 0 0 1px #d9b866; } }`}</style>
           <Row sig={`${base}|months`} render={() => (<>
           {rowLabel('Month')}
           {months.map(m => <div key={m.from} className="cal-month" style={{ gridColumn: `${m.from + 2} / ${m.to + 3}` }}>{m.m}</div>)}

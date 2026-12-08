@@ -36,16 +36,16 @@ const athletes = [{ id: uuid(1), name: 'Pad Tester', sport: 'Football', team: 'V
     return route.fulfill({ status: 200, headers: h, body: '[]' });
   });
   const pad = (k) => page.locator('button.btn-primary.no-print').filter({ hasText: new RegExp(`^${k.replace('.', '\\.')}$`) }).first().click();
-  const save = page.getByRole('button', { name: /CONFIRM & SYNC ATHLETE/i }).first();
+  const save = page.getByRole('button', { name: /confirm & sync athlete/i }).first();
 
   console.log('\n[A] Session RPE: tile then pad');
   await page.goto(`${APP}/#entry`); await page.waitForTimeout(1800);
   await page.getByRole('button', { name: /Session RPE/i }).first().click(); await page.waitForTimeout(500);
   await page.getByText('Pad Tester', { exact: true }).first().click(); await page.waitForTimeout(800);
-  await page.getByRole('button', { name: '45 MIN', exact: true }).click();
+  await page.getByRole('button', { name: '45 min', exact: true }).click();
   await pad('5');
   check('pad digit went into RPE', await page.getByLabel('Session RPE').inputValue() === '5', await page.getByLabel('Session RPE').inputValue());
-  check('45 MIN tile still selected (minutes not changed to 455)', await page.getByRole('button', { name: '45 MIN', exact: true }).evaluate(b => b.className.includes('bg-[#b89c5b]')));
+  check('45 MIN tile still selected (minutes not changed to 455)', await page.getByRole('button', { name: '45 min', exact: true }).evaluate(b => b.className.includes('border-[#d9b866]')));
   await page.getByRole('button', { name: 'Lift', exact: true }).first().click();
   await save.click(); await page.waitForTimeout(3200);
   const a = posts[0] || {};
@@ -57,7 +57,7 @@ const athletes = [{ id: uuid(1), name: 'Pad Tester', sport: 'Football', team: 'V
   await page.getByRole('button', { name: /Session RPE/i }).first().click(); await page.waitForTimeout(500);
   await page.getByText('Pad Tester', { exact: true }).first().click(); await page.waitForTimeout(800);
   await page.getByLabel('Session RPE').fill('6');
-  await page.getByRole('button', { name: '455 MIN', exact: true }).click();
+  await page.getByRole('button', { name: '455 min', exact: true }).click();
   await page.getByRole('button', { name: 'Run', exact: true }).first().click();
   check('save disabled for 455 minutes (limit 240)', await save.isDisabled());
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);

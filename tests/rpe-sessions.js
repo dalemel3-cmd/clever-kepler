@@ -50,7 +50,7 @@ async function newPage(browser, { offline = false, logs = [] } = {}) {
 const logRpe = async (page, rpe, label) => {
   await page.getByText('Two Session').first().click(); await page.waitForTimeout(800);
   await page.getByLabel('Session RPE').fill(String(rpe));
-  await page.getByRole('button', { name: '45 MIN', exact: true }).click();
+  await page.getByRole('button', { name: '45 min', exact: true }).click();
   await page.getByRole('button', { name: label, exact: true }).first().click();
   await page.getByRole('button', { name: /CONFIRM & SYNC ATHLETE/i }).first().click();
   await page.waitForTimeout(3000); // let the 2.5s "LOG RECORDED" celebration clear
