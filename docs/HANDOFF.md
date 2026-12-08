@@ -5585,7 +5585,16 @@ unchanged).
   roster-grid code in `LiftScreen.jsx` is dead now (`gridVisible` is false in kiosk) and can be
   removed.
 
-## 201. Next up
+## 201. Weight popup on every set; Add exercise goes to the shared list (v5.39.0)
+
+Owner, 12/8 (with a screenshot of a DB Bench Press with eight "Mark done" sets): add new exercises to the shared list, and let the iPad edit the weight for each set of a movement; "Log set" opens a popup to enter the weight, then Mark done.
+
+- **Weight popup:** a set of an exercise that is not a tracked lift (the "Mark done" rows) now shows **Log set**. It opens a popup (`wo-pop`, portal, `shiloh-rack`): weight stepper, Plates, reps stepper, **Mark done** (and **Undo set** when already done). Weight starts from the plan, else the last done set of the same exercise; reps from the plan. Stored in the session's `done` map as `{ w, r }` (or `true` if both are blank), so every place that counts done sets is unchanged and no database change is needed. The done row shows "60 lbs × 8 reps"; tapping it reopens the popup to edit. Rx-only exercises ("3x 3") keep their single Mark done. Tracked barbell lifts are unchanged (tap a set, log in the row).
+- **Add exercise -> shared list:** `handleAddLiftType` in `App.jsx` reads the cloud's `lift_types` list, adds the name (never replacing someone's edit), saves it to this device's settings and writes it to `shared_settings`; if the cloud cannot be read the name stays on this iPad only (`hpd_rack_extra_lifts` still keeps it either way). A name already on the list (any capitals) is reused, so history stays together. The list is capped at 30.
+- **Not done:** the popup weights are not written to Lift Tracker history (`lift_logs`) or charts, only to the workout session; making them lift logs is a follow-up if wanted.
+- **Tests:** `workout-tablet` (+2: popup opens with reps prefilled, Mark done saves 60 × 8), `rack-floor` (+1: the shared list gets the new name), `program-manual-weight` updated for the Log set button.
+
+## 202. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
