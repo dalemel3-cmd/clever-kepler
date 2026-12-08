@@ -5493,15 +5493,41 @@ unchanged. `ListField` was removed. Tests: `settings-list-field`, `settings-spor
 Not done (offered): the Programs exercise library (`exercise_library`) is still edited from the
 exercise picker in Programs, not Settings.
 
-## 195. iPad spacing (v5.33.1)
+## 195. Edit an exercise inside its own card (v5.34.0)
 
-Owner (12/8): check padding on iPad in portrait and landscape. In portrait the 260px sidebar
-leaves about 560px, so page side padding drops from 24 to 16 and Settings cards from 24 to 18
-(`.settings-screen`, styles.css). Landscape touch screens (1024-1400 wide) use 28 (page) and 22 (cards). Side
-padding respects the safe-area insets. Only Settings cards were tuned; other screens get the
-new page padding.
+Owner, 12/8, from screenshots of another program designer: edit everything in the block
+you are on, no right-hand rail; extra columns saved in the program for now.
 
-## 196. Next up
+- **ExerciseInline.jsx** replaces ExerciseEditor and the right panel (`aside`) and the
+  tablet bottom sheet. A pencil on each card (or tapping the card) opens the exercise in
+  place; DONE, the arrow, or Escape closes it. Name picker, Description (the old coaching
+  cue, `block.note`), Set by set / Type it, a set table, "% of" lift, Velocity target.
+- **Set table:** Reps with an "ea." toggle (`set.each`, shown on the card as "5 ea"),
+  Weight with a lbs / % choice on every set (`set.unit`; lbs writes `lb`, % writes `pct`,
+  switching clears the number; "≈ N lb" shows a typical athlete's weight when a lift is
+  picked), optional columns, a ⋮ menu per set (Remove) and Copy set (inserts below).
+- **Columns:** "+" in the header picks up to four columns in all (Reps and Weight count):
+  Tempo, Comment, RIR, RPE, Heart rate, Calories, Distance, Height, Time, Watts. Stored as
+  `block.cols` and `set.tempo/comment/rir/rpe/hr/cal/dist/height/time/watts`. **Nothing
+  else reads them yet** (cards, tablets, Periodization, printing).
+- **Exercise ⋮ menu:** Move up, Move down, Link to above / Unlink superset, Delete.
+- Day columns are a little wider (400 px) for the table.
+- Not built: the "2 Superset" header with collapse and Duplicate / Copy / Paste / Convert
+  to section; a per-exercise "EXERCISE" settings button; reading the extra columns.
+- Tests: new `exercise-inline` (13); `week-builder`, `program-builder`,
+  `program-manual-weight` updated for in-card editing.
+
+## 196. Easier program template (v5.35.0)
+
+Owner, 12/8: make "Download template" more intuitive (no specifics).
+
+- **What:** the menu's first item is now **Excel template (start here)**, `hpd-program-template.xlsx`: tab **Start here** (3 steps, a column-by-column table, tips) and tab **Program** (band row "1 which program and day / 2 the exercise / 3 the sets", colour-matched headings, a grey hint line, dropdowns, a filled-in example week for the first team). The old "One row per set" and "Weekly grid" CSVs are still there, relabelled "(CSV)".
+- **How:** `src/utils/xlsxWrite.js` is a small library-free .xlsx writer (stored zip, inline strings, a few styles, merges, frozen rows, dropdown lists; pure, no DOM). `programTemplateXlsx.js` lays out the workbook, reusing `TEMPLATE_HEADERS` and `programsToRows`, so the Program tab is exactly the layout the uploader reads. The band and hint rows start with `#`, which the uploader already skips; the Start here tab is not a program tab, so the uploader ignores it. Loaded on click (dynamic import), so the main bundle does not grow.
+- **Dropdowns allow other text** (a coach can still type a team or section that is not listed). Team names containing a comma are left out of the list.
+- **Not done:** a weekly-grid Excel version; a template per team; the in-app Builder is unchanged.
+- **Tests:** `tests/program-template-xlsx.js` (4: downloads as .xlsx, uploads back unchanged with one 2-day program, no warnings, no tab picker). Existing `program-template-periodization` still passes (CSV items kept).
+
+## 197. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
