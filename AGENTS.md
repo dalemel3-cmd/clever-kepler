@@ -109,7 +109,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 - **Load timing:** `tests/perf/load-timing.mjs` (iPad profile, throttled, Supabase stubbed)
   for the weekly performance review; see `.claude/agents/hpd-performance.md`.
 - `tests/lib/make-xlsx.js` builds real .xlsx files for upload tests.
-- **Known failures: none** (v5.39.0: the full suite, 113 files, passes). `tooltip-units`
+- **Known failures: none** (v5.39.0: the full suite, 111 files, passes). `tooltip-units`
   can miss a chart-bar hover while the chart animates; rerun once before treating it as real.
 - Run the area's tests after a change:
   - **Programs:** `week-builder`, `program-builder`, `program-manual-weight`, `program-template-periodization`, `program-grid`,
