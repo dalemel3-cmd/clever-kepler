@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
-import { blockParts, cardsForTv, layoutFor, pagesOf } from './whiteboardData';
+import { blockParts, cardsForTv, layoutFor, pagesOf, viewOf } from './whiteboardData';
 import { useWhiteboardLive } from './useWhiteboardLive';
 
 // The weight-room TV (v5.40.0; redesigned v5.41.0 from the owner's picks F and G). Full screen
@@ -33,23 +33,25 @@ const NoteBox = ({ text, big }) => (text ? (
 
 const groupOf = (code) => parseInt(String(code || '').replace(/\D/g, ''), 10) || 0;
 
-function SingleLayout({ card, note }) {
+function SingleLayout({ card, note, view }) {
   const { team, program, day } = card;
   const blocks = (day.blocks || []).filter(b => b.name);
   const heads = { color: C.mute, fontWeight: 800, fontSize: e(13), letterSpacing: '0.1em' };
   const cols = `${e(70)} minmax(0, 1fr) ${e(250)} ${e(190)}`;
+  const showWarm = view.warm && ((day.warm || []).length > 0 || (day.fin || []).length > 0);
+  const showNote = view.notes && !!note;
   const list = (items) => (items || []).filter(Boolean).map((t, i) => <div key={i}>{t}</div>);
   return (
     <div style={{ display: 'flex', flex: '1 1 auto', minHeight: 0 }}>
-      <aside style={{ width: e(330), flex: 'none', borderRight: `1px solid ${C.line}`, padding: `${e(16)} ${e(22)}`, display: 'flex', flexDirection: 'column', gap: e(14), background: C.deep }}>
-        <NoteBox text={note} big />
-        {(day.warm || []).length > 0 && (
+      {(showWarm || showNote) && <aside style={{ width: e(330), flex: 'none', borderRight: `1px solid ${C.line}`, padding: `${e(16)} ${e(22)}`, display: 'flex', flexDirection: 'column', gap: e(14), background: C.deep }}>
+        {showNote && <NoteBox text={note} big />}
+        {view.warm && (day.warm || []).length > 0 && (
           <div data-testid="wb-warm"><div style={{ color: C.gold, fontWeight: 800, fontSize: e(13), letterSpacing: '0.1em', marginBottom: e(6) }}>{String(day.warmTitle || 'Warm-up').toUpperCase()}</div><div style={{ fontWeight: 700, fontSize: e(21), lineHeight: 1.5 }}>{list(day.warm)}</div></div>
         )}
-        {(day.fin || []).length > 0 && (
+        {view.warm && (day.fin || []).length > 0 && (
           <div data-testid="wb-fin"><div style={{ color: C.gold, fontWeight: 800, fontSize: e(13), letterSpacing: '0.1em', marginBottom: e(6) }}>{String(day.finTitle || 'Finisher').toUpperCase()}</div><div style={{ fontWeight: 700, fontSize: e(21), lineHeight: 1.5 }}>{list(day.fin)}</div></div>
         )}
-      </aside>
+      </aside>}
       <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: e(18), padding: `${e(12)} ${e(28)} ${e(6)}` }}>
           <div data-testid="wb-title" style={{ fontFamily: DISPLAY, fontSize: e(50), fontWeight: 700, textTransform: 'uppercase', lineHeight: 1 }}>{team}</div>
@@ -80,7 +82,7 @@ function SingleLayout({ card, note }) {
   );
 }
 
-function TeamCard({ card, note, size, span }) {
+function TeamCard({ card, note, size, span, view }) {
   const { team, day } = card;
   const blocks = (day.blocks || []).filter(b => b.name);
   const tail = (title, arr) => ((arr || []).length ? <div><b style={{ color: C.text }}>{String(title).toUpperCase()}</b> {(arr || []).join(' · ')}</div> : null);
@@ -90,7 +92,7 @@ function TeamCard({ card, note, size, span }) {
         <div data-testid="wb-title" style={{ fontFamily: DISPLAY, fontSize: '1.8em', fontWeight: 700, textTransform: 'uppercase', lineHeight: 1 }}>{team}</div>
         <div style={{ color: C.gold, fontWeight: 800, fontSize: '0.95em', textAlign: 'right' }}>{[day.focus, card.program.week_label].filter(Boolean).join(' · ')}</div>
       </div>
-      <NoteBox text={note} />
+      {view.notes && <NoteBox text={note} />}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.05em', flex: '1 1 auto', justifyContent: 'center', minHeight: 0 }}>
         {blocks.map(b => {
           const p = blockParts(b);
@@ -104,10 +106,10 @@ function TeamCard({ card, note, size, span }) {
           );
         })}
       </div>
-      <div style={{ color: C.mute, fontWeight: 700, fontSize: '0.72em', borderTop: `1px solid ${C.line}`, paddingTop: '0.4em', lineHeight: 1.35 }}>
+      {view.warm && ((day.warm || []).length > 0 || (day.fin || []).length > 0) && <div style={{ color: C.mute, fontWeight: 700, fontSize: '0.72em', borderTop: `1px solid ${C.line}`, paddingTop: '0.4em', lineHeight: 1.35 }}>
         {tail(day.warmTitle || 'Warm-up', day.warm)}
         {tail(day.finTitle || 'Finisher', day.fin)}
-      </div>
+      </div>}
     </section>
   );
 }
@@ -117,6 +119,7 @@ export default function WhiteboardScreen({ onExit }) {
   const { today, board } = useWhiteboardLive(true);
   const now = useClock();
   const cards = React.useMemo(() => cardsForTv(programs, today, board), [programs, today, board]);
+  const view = viewOf(board);
   const pages = React.useMemo(() => pagesOf(cards), [cards]);
   const [pageIdx, setPageIdx] = React.useState(0);
   React.useEffect(() => {
@@ -127,7 +130,7 @@ export default function WhiteboardScreen({ onExit }) {
   const page = pages[Math.min(pageIdx, Math.max(0, pages.length - 1))] || [];
   const layout = layoutFor(page.length);
   // A busy day shrinks step by step until nothing needs scrolling (a TV cannot scroll).
-  const sig = `${layout}|${page.map(c => `${c.key}:${(c.day.blocks || []).length}:${(c.day.warm || []).length}:${(c.day.fin || []).length}:${(c.note || '').length}`).join('|')}`;
+  const sig = `${layout}|${view.warm}${view.notes}|${page.map(c => `${c.key}:${(c.day.blocks || []).length}:${(c.day.warm || []).length}:${(c.day.fin || []).length}:${(c.note || '').length}`).join('|')}`;
   const [fit, setFit] = React.useState(1);
   const bodyRef = React.useRef(null);
   const sigRef = React.useRef(sig);
@@ -155,10 +158,10 @@ export default function WhiteboardScreen({ onExit }) {
         {cards.length === 0 ? (
           <div data-testid="wb-empty" style={{ flex: 1, display: 'grid', placeItems: 'center', color: C.mute, fontSize: e(32), fontWeight: 700, textAlign: 'center' }}>Nothing to show on the board today.</div>
         ) : layout === 'single' ? (
-          <SingleLayout card={page[0]} note={page[0].note} />
+          <SingleLayout card={page[0]} note={page[0].note} view={view} />
         ) : (
           <div style={{ flex: '1 1 auto', minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: layout === 'halves' ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: e(10), padding: `${e(10)} ${e(12)}` }}>
-            {page.map((c, i) => <TeamCard key={c.key} card={c} note={c.note} size={quadSize} span={page.length === 3 && i === 2} />)}
+            {page.map((c, i) => <TeamCard key={c.key} card={c} note={c.note} size={quadSize} view={view} span={page.length === 3 && i === 2} />)}
           </div>
         )}
       </div>

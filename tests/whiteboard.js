@@ -98,6 +98,24 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   await page.reload(); await page.waitForTimeout(2500);
   check('nothing picked: empty board message, not every team', await page.getByTestId('wb-empty').count() === 1);
   st.board = null;
+  // Panels off: the lift list takes the whole width and the note and warm-up are gone.
+  st.board = { teams: { Football: { racks: [], note: 'Hidden note' } }, view: { warm: false, notes: false } };
+  await setPrograms([program]); await page.reload(); await page.waitForTimeout(2500);
+  const offText = await page.getByTestId('whiteboard').innerText();
+  check('warm-up and coach note toggled off: not on the TV, lifts still shown', !/Foam roll|Hidden note|COACH NOTE|WARM-UP/i.test(offText) && /Back Squat/.test(offText) && await page.getByTestId('wb-warm').count() === 0 && await page.getByTestId('wb-note').count() === 0);
+  st.board = { teams: { Football: { racks: [], note: 'Shown note' } }, view: { warm: true, notes: false } };
+  await page.reload(); await page.waitForTimeout(2500);
+  const warmOnly = await page.getByTestId('whiteboard').innerText();
+  check('warm-up on, note off', /Foam roll/.test(warmOnly) && !/Shown note/.test(warmOnly));
+  st.board = null;
+  // Two Football programs today: the coach picks which one is on the TV.
+  const fbA = { ...mk('Football', 5), name: 'Football Strength', days: [{ ...program.days[0], id: 'dA', focus: 'Strength day' }] };
+  const fbB = { ...mk('Football', 6), name: 'Football Speed', days: [{ ...program.days[0], id: 'dB', focus: 'Speed day' }] };
+  st.board = { teams: {}, show: [`p:${fbB.id}`], groups: [] };
+  await setPrograms([fbA, fbB]); await page.reload(); await page.waitForTimeout(2500);
+  const pickText = await page.getByTestId('whiteboard').innerText();
+  check('two programs for one team: only the picked program shows', /Speed day/.test(pickText) && !/Strength day/.test(pickText) && await layoutOf() === 'single', pickText.slice(0, 200));
+  st.board = null; st.progsForSetup = [fbA, fbB];
   await setPrograms([...four, mk('Baseball', 4)]); await page.reload(); await page.waitForTimeout(2500);
   check('five teams: first page has four and page dots show', await page.getByTestId('wb-card').count() === 4 && await page.getByTestId('wb-dots').count() === 1);
   await page.clock.fastForward(21 * 1000); await page.waitForTimeout(500);
@@ -105,8 +123,16 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   await setPrograms([]); await page.reload(); await page.waitForTimeout(2500);
   check('no workouts today: friendly empty message', await page.getByTestId('wb-empty').count() === 1);
   await page.getByTestId('wb-exit').click(); await page.waitForTimeout(500);
-  check('the small close button returns to Programs', await page.getByTestId('whiteboard').count() === 0 && /#programs/.test(page.url()));
+  check('the small close button returns to TV setup', await page.getByTestId('whiteboard').count() === 0 && /#tvsetup/.test(page.url()));
 
+  // Programs > TV setup: the same controls on a laptop.
+  await setPrograms([fbA, fbB]); await page.goto(`${APP}/#tvsetup`); await page.reload(); await page.waitForTimeout(2500);
+  const labels = await page.getByTestId('board-show-chip').allInnerTexts();
+  check('TV setup page lists a chip per program when a team has two today', await page.getByTestId('tv-setup').count() === 1 && labels.some(l => /Football · Football Strength/.test(l)) && labels.some(l => /Football · Football Speed/.test(l)), JSON.stringify(labels));
+  await page.getByTestId('board-show-chip').filter({ hasText: 'Football Speed' }).click(); await page.waitForTimeout(500);
+  check('tapping a program chip saves an explicit pick', st.posts.at(-1)?.show?.length === 1 && /^p:/.test(st.posts.at(-1).show[0]), JSON.stringify(st.posts.at(-1)?.show));
+  await page.getByTestId('tv-open').click(); await page.waitForTimeout(1500);
+  check('Open the TV board goes to the whiteboard', await page.getByTestId('whiteboard').count() === 1);
   athletes.length = 4; program.days[0].blocks.length = 2; // back to the small roster for the iPad part
   // ---- B. The rack iPad's Board tab ---------------------------------------------
   const st2 = { board: null, sessions: [], boardGets: 0, sessionGets: 0, posts: [] };
@@ -147,6 +173,8 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   const chips = ipad.getByTestId('board-show-chip');
   await chips.filter({ hasText: 'Junior High' }).click(); await ipad.waitForTimeout(500);
   check('tap the group chip: the TV list is now an explicit pick that includes it', Array.isArray(st2.posts.at(-1)?.show) && st2.posts.at(-1).show.some(k => k.startsWith('g:')), JSON.stringify(st2.posts.at(-1)?.show));
+  await ipad.getByTestId('board-toggle-notes').click(); await ipad.waitForTimeout(500);
+  check('toggle the coach note off on the iPad: saved', st2.posts.at(-1)?.view?.notes === false && st2.posts.at(-1)?.view?.warm === true, JSON.stringify(st2.posts.at(-1)?.view));
   const small = await ipad.locator('[data-testid=coach-board-tab] button:visible').evaluateAll(bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map(b => b.getAttribute('aria-label') || b.textContent.slice(0, 20)));
   check('Board tab buttons are at least 44 px', small.length === 0, JSON.stringify(small));
 

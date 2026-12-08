@@ -1,7 +1,7 @@
 import React from 'react';
 import { Plus, Trash2, Tv } from 'lucide-react';
 import { useSharedValue } from '../../../utils/sharedValue';
-import { EMPTY_BOARD, addGroup, addRack, assignAthlete, cleanBoard, groupKey, removeGroup, removeRack, renameRack, setNote, showAll, teamBoard, todaysCards, toggleShow, updateGroup } from '../../whiteboard/whiteboardData';
+import { EMPTY_BOARD, addGroup, addRack, assignAthlete, cleanBoard, groupKey, removeGroup, removeRack, renameRack, setNote, showAll, setView, showOptions, teamBoard, viewOf, todaysCards, toggleShow, updateGroup } from '../../whiteboard/whiteboardData';
 
 // Board tab (v5.40.0): set the racks and the day's note for the weight-room TV. Pick a team,
 // tap an athlete, then tap the rack to put them there (or "Take off the racks"). Every change
@@ -26,8 +26,9 @@ export default function CoachBoardTab({ athletes, programs = [], today = '' }) {
   const note = noteText ?? tb.note;
   // Which cards the TV shows: every team with a session today (default) or the coaches' picks.
   const todayCards = React.useMemo(() => todaysCards(programs, today), [programs, today]);
-  const options = React.useMemo(() => [...new Set(todayCards.map(c => c.team))].map(t => ({ key: t, label: t })).concat((board.groups || []).map(g => ({ key: groupKey(g), label: g.name, group: true }))), [todayCards, board.groups]);
+  const options = React.useMemo(() => showOptions(todayCards).concat((board.groups || []).map(g => ({ key: groupKey(g), label: g.name, group: true }))), [todayCards, board.groups]);
   const allKeys = options.map(o => o.key);
+  const view = viewOf(board);
   const picked = Array.isArray(board.show) ? new Set(board.show) : null;
   const [gSel, setGSel] = React.useState(null);
   const [newName, setNewName] = React.useState('');
@@ -48,6 +49,14 @@ export default function CoachBoardTab({ athletes, programs = [], today = '' }) {
               className={`sr-btn min-h-[44px] px-4 font-bold ${(picked ? picked.has(o.key) : !o.group) ? 'sr-btn-primary' : 'sr-btn-outline'}`}>{o.label}{o.group ? ' (TV only)' : ''}</button>
           ))}
           {!options.length && <span className="text-sm text-[var(--sr-neutral-500)] self-center">No team has a session today. Add a TV-only group below.</span>}
+        </div>
+      </div>
+
+      <div className="sr-card p-4 flex flex-col gap-2" data-testid="board-panels">
+        <div className="text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)]">Show on the TV</div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" data-testid="board-toggle-warm" aria-pressed={view.warm} onClick={() => change(b => setView(b, 'warm', !view.warm))} className={`sr-btn min-h-[44px] px-4 font-bold ${view.warm ? 'sr-btn-primary' : 'sr-btn-outline'}`}>Warm-up &amp; core: {view.warm ? 'on' : 'off'}</button>
+          <button type="button" data-testid="board-toggle-notes" aria-pressed={view.notes} onClick={() => change(b => setView(b, 'notes', !view.notes))} className={`sr-btn min-h-[44px] px-4 font-bold ${view.notes ? 'sr-btn-primary' : 'sr-btn-outline'}`}>Coach note: {view.notes ? 'on' : 'off'}</button>
         </div>
       </div>
 
