@@ -348,14 +348,28 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   const [importing, setImporting] = React.useState(null); // { fileName, result }
   const [showPeriod, setShowPeriod] = React.useState(false);
   const fileRef = React.useRef(null);
-  const downloadTemplate = () => {
+  const sampleWeek = () => {
     const ex = sampleProgram(liftTypes);
     ex.name = 'Sample Program'; ex.week_label = 'Week 1';
     const monday = new Date(); monday.setDate(monday.getDate() + ((8 - monday.getDay()) % 7 || 7));
     const ymd = (d) => d.toLocaleDateString('en-CA');
     ex.days[0].date = ymd(monday);
     const wed = new Date(monday); wed.setDate(wed.getDate() + 2); ex.days[1].date = ymd(wed);
-    downloadCsv('hpd-program-template.csv', templateCsv(ex));
+    return ex;
+  };
+  const downloadTemplate = () => downloadCsv('hpd-program-template.csv', templateCsv(sampleWeek()));
+  // The Excel workbook (v5.32.0): a "Start here" tab, colour-coded columns, dropdowns, an example week.
+  const downloadWorkbook = async () => {
+    try {
+      const { templateWorkbook } = await import('./programTemplateXlsx');
+      const ex = sampleWeek();
+      ex.sport = sports[0] || '';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([templateWorkbook(ex, { teams: sports })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = 'hpd-program-template.xlsx';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch { setMsg("Couldn't build the Excel template. Try one of the CSV options."); }
   };
   // A program file from the Upload button or dropped anywhere on this screen: .csv, or
   // .xlsx straight from Excel / Google Sheets - every tab that looks like a program.
@@ -601,11 +615,12 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
         <button type="button" data-testid="pb-new" style={btn(true)} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}><Plus size={16} /> New program</button>
         <button type="button" data-testid="pb-sample" style={btn(false)} onClick={() => { edit(sampleProgram(liftTypes)); setDirty(true); }}>Start from sample</button>
         <div style={{ position: 'relative' }}>
-          <button type="button" data-testid="pb-template-menu" aria-expanded={tplMenu} style={btn(false)} onClick={() => setTplMenu(v => !v)} title="A spreadsheet (CSV) to plan in Excel or Google Sheets and upload"><FileDown size={16} /> Download template</button>
+          <button type="button" data-testid="pb-template-menu" aria-expanded={tplMenu} style={btn(false)} onClick={() => setTplMenu(v => !v)} title="A spreadsheet to plan in Excel or Google Sheets and upload"><FileDown size={16} /> Download template</button>
           {tplMenu && (
             <div role="menu" style={{ position: 'absolute', top: '46px', right: 0, zIndex: 30, minWidth: '260px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <button type="button" role="menuitem" data-testid="pb-template-grid" onClick={() => { setTplMenu(false); downloadCsv('hpd-program-weekly-grid.csv', gridTemplateCsv()); }} style={menuItem}><span style={{ fontWeight: 800 }}>Weekly grid</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Days down, weeks across - like a printed sheet</span></button>
-              <button type="button" role="menuitem" data-testid="pb-template" onClick={() => { setTplMenu(false); downloadTemplate(); }} style={menuItem}><span style={{ fontWeight: 800 }}>One row per set</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Every detail, easy to sort and filter</span></button>
+              <button type="button" role="menuitem" data-testid="pb-template-xlsx" onClick={() => { setTplMenu(false); downloadWorkbook(); }} style={menuItem}><span style={{ fontWeight: 800 }}>Excel template (start here)</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Step-by-step guide, dropdowns and an example week</span></button>
+              <button type="button" role="menuitem" data-testid="pb-template-grid" onClick={() => { setTplMenu(false); downloadCsv('hpd-program-weekly-grid.csv', gridTemplateCsv()); }} style={menuItem}><span style={{ fontWeight: 800 }}>Weekly grid (CSV)</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Days down, weeks across - like a printed sheet</span></button>
+              <button type="button" role="menuitem" data-testid="pb-template" onClick={() => { setTplMenu(false); downloadTemplate(); }} style={menuItem}><span style={{ fontWeight: 800 }}>One row per set (CSV)</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Plain file with every detail, no guide</span></button>
             </div>
           )}
         </div>

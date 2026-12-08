@@ -5448,7 +5448,17 @@ Owner, 12/8: a light and dark toggle in Settings.
 - **Not done:** only the main screens were checked in light mode (Today, Athletes, Settings); look at Programs, Analytics, the calendars and the print previews. If a screen looks wrong in light, tell me which and I will give it its own colours or `keep-colors`.
 - **Tests:** `tests/theme-toggle.js` (5).
 
-## 193. Next up
+## 193. Easier program template (v5.32.0)
+
+Owner, 12/8: make "Download template" more intuitive (no specifics).
+
+- **What:** the menu's first item is now **Excel template (start here)**, `hpd-program-template.xlsx`: tab **Start here** (3 steps, a column-by-column table, tips) and tab **Program** (band row "1 which program and day / 2 the exercise / 3 the sets", colour-matched headings, a grey hint line, dropdowns, a filled-in example week for the first team). The old "One row per set" and "Weekly grid" CSVs are still there, relabelled "(CSV)".
+- **How:** `src/utils/xlsxWrite.js` is a small library-free .xlsx writer (stored zip, inline strings, a few styles, merges, frozen rows, dropdown lists; pure, no DOM). `programTemplateXlsx.js` lays out the workbook, reusing `TEMPLATE_HEADERS` and `programsToRows`, so the Program tab is exactly the layout the uploader reads. The band and hint rows start with `#`, which the uploader already skips; the Start here tab is not a program tab, so the uploader ignores it. Loaded on click (dynamic import), so the main bundle does not grow.
+- **Dropdowns allow other text** (a coach can still type a team or section that is not listed). Team names containing a comma are left out of the list.
+- **Not done:** a weekly-grid Excel version; a template per team; the in-app Builder is unchanged.
+- **Tests:** `tests/program-template-xlsx.js` (4: downloads as .xlsx, uploads back unchanged with one 2-day program, no warnings, no tab picker). Existing `program-template-periodization` still passes (CSV items kept).
+
+## 194. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
