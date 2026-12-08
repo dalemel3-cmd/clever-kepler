@@ -5438,7 +5438,17 @@ Owner, 12/8: on the rack iPad the hovering box for the active set looked good bu
 - **Not done:** a custom exercise is not shared with the other iPads; a coach cannot remove one from the list yet (clear it by clearing site data or tell me to add a remove control).
 - **Tests:** `workout-tablet` 55 (tapping Set 2 opens its controls), `rack-floor` 7 (+ Add exercise).
 
-## 192. Next up
+## 192. Light / dark appearance (v5.31.0)
+
+Owner, 12/8: a light and dark toggle in Settings.
+
+- **How:** `src/theme.js` (`getTheme`, `setTheme`, `applyTheme(kiosk)`) keeps `hpd_theme` ('light' | 'dark') in this browser only. Light adds `theme-light` to `<html>`; `styles.css` flips the page with `filter: invert(1) hue-rotate(180deg)` and flips `img`, `video`, `canvas`, `.pr-sheet`, `.bw-sheet`, `.keep-colors` back. An inline script in `index.html` applies it before first paint (no flash) except on a rack iPad. `App.jsx` re-applies when kiosk mode changes, so the rack kiosk (its own light theme) is never flipped.
+- **Why a filter, not new colour tokens:** about 65 files carry hard-coded colours; one flip covers all of them. Cost: the light palette is the dark one mirrored (gold becomes a dark amber), not hand-picked, and a colour that must stay fixed needs the `keep-colors` class.
+- **UI:** an Appearance card at the top of Settings (`ThemeField`, test ids `theme-dark` / `theme-light`).
+- **Not done:** only the main screens were checked in light mode (Today, Athletes, Settings); look at Programs, Analytics, the calendars and the print previews. If a screen looks wrong in light, tell me which and I will give it its own colours or `keep-colors`.
+- **Tests:** `tests/theme-toggle.js` (5).
+
+## 193. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

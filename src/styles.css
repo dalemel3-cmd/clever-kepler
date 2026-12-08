@@ -529,3 +529,13 @@ h1, h2, h3 { overflow-wrap: break-word; }
 .cal-week-cell { min-height: 86px; background: transparent; border-top: 0; border-bottom: 0; border-left: 0; cursor: pointer; }
 .cal-week-cell:hover { background: #111d35; }
 .cal-week-cell:focus-visible { outline: 2px solid #b89c5b; outline-offset: -2px; }
+
+/* Light appearance (v5.31.0, src/theme.js): the dark theme flipped. Anything that must keep its own
+   colours is flipped back (a second flip is the original). */
+html.theme-light { filter: invert(1) hue-rotate(180deg); background: #fff; }
+html.theme-light img,
+html.theme-light video,
+html.theme-light canvas,
+html.theme-light .pr-sheet,
+html.theme-light .bw-sheet,
+html.theme-light .keep-colors { filter: invert(1) hue-rotate(180deg); }
