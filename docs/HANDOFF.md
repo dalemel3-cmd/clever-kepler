@@ -5541,7 +5541,14 @@ iPad spacing, same release: in portrait (768-1023 wide) page side padding is 16 
 cards 18; landscape touch screens (1024-1400) use 28 and 22; side padding honours safe-area
 insets (`styles.css`, `.settings-screen`, `main[data-scroll-root]`).
 
-## 198. Next up
+## 198. Team chips no longer overlap (v5.36.1)
+
+Owner (12/8): the Lift Tracker team chips overlapped on the iPad. The chips were flex items in
+a scrolling row and shrank until their text ran together. They are now `shrink-0`, so the
+row scrolls instead (`LiftScreen.jsx`, coach view and Lift Kiosk). New test
+`team-chips-no-overlap` (10 long team names at iPad width; fails on the old code).
+
+## 199. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

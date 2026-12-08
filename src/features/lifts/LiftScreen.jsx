@@ -1211,14 +1211,14 @@ export default function LiftScreen({
                 </div>
 
                 <div ref={rosterSportDrag.ref} {...rosterSportDrag.dragHandlers} className="flex items-center gap-space-xs overflow-x-auto pb-1 scrollbar-none cursor-grab active:cursor-grabbing select-none">
-                  <span className={isKioskMode ? 'text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] whitespace-nowrap mr-1' : 'text-[14px] text-on-surface-variant whitespace-nowrap mr-1'}>Teams:</span>
+                  <span className={isKioskMode ? 'text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] whitespace-nowrap mr-1 shrink-0' : 'text-[14px] text-on-surface-variant whitespace-nowrap mr-1 shrink-0'}>Teams:</span>
                   {['ALL', ...sports].map(sport => (
                     <button
                       key={sport}
                       onClick={() => setSportFilter(sport)}
                       className={isKioskMode
-                        ? `sport-pill min-h-[44px] min-w-[44px] px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
-                        : `sport-pill min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[#16213a] text-[#f0d28a] border-[#d9b866]' : 'bg-transparent text-on-surface-variant border-[#2c3b5c] hover:bg-surface-container-high hover:text-on-surface'}`}
+                        ? `sport-pill shrink-0 min-h-[44px] min-w-[44px] px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
+                        : `sport-pill shrink-0 min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[#16213a] text-[#f0d28a] border-[#d9b866]' : 'bg-transparent text-on-surface-variant border-[#2c3b5c] hover:bg-surface-container-high hover:text-on-surface'}`}
                     >
                       {sport === 'ALL' ? 'All' : sport}
                     </button>
