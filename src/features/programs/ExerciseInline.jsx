@@ -16,7 +16,7 @@ const field = { height: '36px', padding: '0 8px', fontSize: '14px', borderRadius
 const ghost = { width: '32px', height: '32px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', border: 'none', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer', flex: '0 0 auto' };
 const lblS = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };
 const menuBox = { position: 'absolute', top: '34px', right: 0, zIndex: 50, minWidth: '210px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid #2c3b5c', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '2px' };
-const menuRow = { height: '38px', padding: '0 10px', textAlign: 'left', border: 'none', borderRadius: '8px', background: 'transparent', color: 'var(--color-text)', fontSize: '14px', cursor: 'pointer' };
+const menuRow = { textTransform: 'none', letterSpacing: 'normal', fontWeight: 500, height: '38px', padding: '0 10px', textAlign: 'left', border: 'none', borderRadius: '8px', background: 'transparent', color: 'var(--color-text)', fontSize: '14px', cursor: 'pointer' };
 
 function useMenu() {
   const [open, setOpen] = React.useState(false);
@@ -137,7 +137,7 @@ export default function ExerciseInline({ b, fresh, idx, count, linked, canLink, 
             );
           })}
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <button type="button" data-testid="pb-add-set" onClick={addSet} style={{ height: '36px', padding: '0 14px', borderRadius: '8px', border: '1px solid #2c3b5c', background: 'transparent', color: 'var(--color-accent)', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}><Plus size={14} style={{ verticalAlign: '-2px' }} /> SET</button>
+            <button type="button" data-testid="pb-add-set" onClick={addSet} style={{ height: '36px', padding: '0 14px', borderRadius: '8px', border: '1px solid #2c3b5c', background: 'transparent', color: 'var(--color-accent)', fontWeight: 700, fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap' }}><Plus size={14} style={{ verticalAlign: '-2px' }} /> SET</button>
             <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--color-text-muted)' }}>% of
               <select className="input-glass" style={{ ...field, width: 'auto', height: '34px' }} value={b.maxKey} onChange={e => set('maxKey', e.target.value)} aria-label="Percent of which max">
                 <option value="" style={{ background: '#0d172b', color: '#e8ecf4' }}>No % lift</option>

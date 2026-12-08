@@ -5493,7 +5493,31 @@ unchanged. `ListField` was removed. Tests: `settings-list-field`, `settings-spor
 Not done (offered): the Programs exercise library (`exercise_library`) is still edited from the
 exercise picker in Programs, not Settings.
 
-## 195. Next up
+## 195. Edit an exercise inside its own card (v5.34.0)
+
+Owner, 12/8, from screenshots of another program designer: edit everything in the block
+you are on, no right-hand rail; extra columns saved in the program for now.
+
+- **ExerciseInline.jsx** replaces ExerciseEditor and the right panel (`aside`) and the
+  tablet bottom sheet. A pencil on each card (or tapping the card) opens the exercise in
+  place; DONE, the arrow, or Escape closes it. Name picker, Description (the old coaching
+  cue, `block.note`), Set by set / Type it, a set table, "% of" lift, Velocity target.
+- **Set table:** Reps with an "ea." toggle (`set.each`, shown on the card as "5 ea"),
+  Weight with a lbs / % choice on every set (`set.unit`; lbs writes `lb`, % writes `pct`,
+  switching clears the number; "≈ N lb" shows a typical athlete's weight when a lift is
+  picked), optional columns, a ⋮ menu per set (Remove) and Copy set (inserts below).
+- **Columns:** "+" in the header picks up to four columns in all (Reps and Weight count):
+  Tempo, Comment, RIR, RPE, Heart rate, Calories, Distance, Height, Time, Watts. Stored as
+  `block.cols` and `set.tempo/comment/rir/rpe/hr/cal/dist/height/time/watts`. **Nothing
+  else reads them yet** (cards, tablets, Periodization, printing).
+- **Exercise ⋮ menu:** Move up, Move down, Link to above / Unlink superset, Delete.
+- Day columns are a little wider (400 px) for the table.
+- Not built: the "2 Superset" header with collapse and Duplicate / Copy / Paste / Convert
+  to section; a per-exercise "EXERCISE" settings button; reading the extra columns.
+- Tests: new `exercise-inline` (13); `week-builder`, `program-builder`,
+  `program-manual-weight` updated for in-card editing.
+
+## 196. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

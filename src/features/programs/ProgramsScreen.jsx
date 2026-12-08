@@ -620,7 +620,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
             </nav>
           )}
           <div data-testid="pb-days-scroll" className="pb-days-scroll" style={{ overflowX: 'auto', paddingBottom: '10px', minWidth: 0 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(340px, 1fr))${draft.days.length < 4 && !isTemplate ? ' 110px' : ''}`, gap: '14px', alignItems: 'start', minWidth: 'min-content' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(400px, 1fr))${draft.days.length < 4 && !isTemplate ? ' 110px' : ''}`, gap: '14px', alignItems: 'start', minWidth: 'min-content' }}>
               {draft.days.map((d, i) => (
                 <DayColumn key={d.id || i} d={d} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} templates={templates} onSaveTemplate={saveDayAsTemplate} isTemplate={isTemplate} exampleMax={exampleMax} options={exerciseOptions} onAddExercise={addExercise} />
               ))}
