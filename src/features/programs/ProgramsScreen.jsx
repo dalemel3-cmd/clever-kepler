@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Trash2, Copy, Printer, ChevronUp, ChevronDown, Save, Archive, Search, FileDown, FileUp, ChartColumn, Download, ArrowLeft, MoreHorizontal } from 'lucide-react';
+import { Plus, Trash2, Copy, Printer, ChevronUp, ChevronDown, Save, Archive, FileUp, ChartColumn, Download, ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { usePrograms } from './usePrograms';
 import { MAX_KEYS, MAX_WINDOWS, copyProgram, isBarbell, isLinked, maxesFor, newBlock, newDay, newProgram, newSet, nextCode, renumberBlocks, sampleProgram, setLinked, setWeight } from './programData';
 import { parseCsv, rowsToPrograms, programsToRows, templateCsv, toCsv } from './programCsv';
@@ -11,10 +11,13 @@ import { EMPTY_LIBRARY, cleanExerciseLibrary, mergeExercises } from './exerciseL
 import ExercisePicker from './ExercisePicker';
 import { EMPTY_TEMPLATES, cleanDayTemplates, dayFromTemplate, makeTemplate } from './dayTemplates';
 import { getCentralDateString } from '../../utils/athleteData';
+import { datesOf, shiftWeek, weekNo } from './programHome';
 const ExerciseLibraryPanel = React.lazy(() => import('./ExerciseLibraryPanel'));
 const DayTemplatesPanel = React.lazy(() => import('./DayTemplatesPanel'));
 const ProgramImportPanel = React.lazy(() => import('./ProgramImportPanel'));
 const WeekCardImportPanel = React.lazy(() => import('./WeekCardImportPanel'));
+const ProgramsHome = React.lazy(() => import('./ProgramsHome'));
+const BlockGrid = React.lazy(() => import('./BlockGrid'));
 const PeriodizationPanel = React.lazy(() => import('./PeriodizationPanel'));
 const loadWeightRoomCard = () => import('./WeightRoomCard');
 const WeightRoomCard = React.lazy(loadWeightRoomCard);
@@ -24,6 +27,7 @@ const WeightRoomCard = React.lazy(loadWeightRoomCard);
 const card = { padding: '18px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '12px' };
 const lbl = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };
 const inp = { height: '40px', padding: '0 10px', fontSize: '14px', borderRadius: '10px', minWidth: 0 };
+const textLink = { background: 'none', border: 'none', padding: '6px 0', color: '#d9b866', fontWeight: 600, fontSize: '13px', cursor: 'pointer' };
 const small = { ...inp, height: '34px', fontSize: '13px', padding: '0 8px' };
 const opt = { background: 'var(--navy-900)', color: 'var(--color-text)' };
 const btn = (primary) => ({ height: '40px', padding: '0 14px', borderRadius: '10px', fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', border: primary ? 'none' : '1px solid rgba(255,255,255,0.18)', background: primary ? 'var(--color-accent)' : 'transparent', color: primary ? '#030a14' : 'var(--color-text)' });
@@ -337,7 +341,6 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   }, [settings.liftTypes, liftLogs]);
   const sports = React.useMemo(() => Array.from(new Set(athletes.map(a => a.sport || 'General'))).sort(), [athletes]);
   const { programs, mode, load, prefetch, save, setArchived, remove, loadAll, saveMany } = usePrograms();
-  const [query, setQuery] = React.useState('');
   const [showArchived, setShowArchived] = React.useState(false);
   const [opening, setOpening] = React.useState(false);
   const [draft, setDraft] = React.useState(null);
@@ -466,8 +469,6 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       return res.ok;
     }
     const res = await save(draft); if (res.ok) setDirty(false); setMsg(res.ok ? (res.local ? 'Saved in this browser.' : 'Saved.') : "Couldn't save - check the connection and try again."); return res.ok; };
-  const q = query.trim().toLowerCase();
-  const visible = programs.filter(p => (showArchived ? p.archived_at : !p.archived_at) && (!q || [p.name, p.week_label, p.phase, p.sport].some(v => String(v || '').toLowerCase().includes(q))));
   const archivedCount = programs.filter(p => p.archived_at).length;
   // The weeks of the open program (same name), for the builder's left rail (v5.21.0).
   const railWeeks = React.useMemo(() => {
@@ -557,6 +558,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     const res = await saveTemplates(cur => cleanDayTemplates({ items: (cur.items || []).map(x => (x.id === t.id ? { ...x, archived: !t.archived } : x)) }) || EMPTY_TEMPLATES);
     setMsg(res.ok ? (t.archived ? `Restored "${t.name}".` : `Archived "${t.name}".`) : "Couldn't save - check the connection and try again.");
   };
+  const [grid, setGrid] = React.useState(null); // a block open in the Block grid (v5.31.0)
   const [section, setSection] = React.useState('programs'); // programs | templates | library
   // Names already in this program, leaving out the exercise being typed (so a half-typed
   // name doesn't list itself).
@@ -590,27 +592,42 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('touchstart', down); window.removeEventListener('keydown', key); };
   }, [moreOpen]);
 
+  const copyLastWeek = async () => {
+    const dated = programs.filter(p => !p.archived_at).sort((x, y) => (y.updated_at || '').localeCompare(x.updated_at || ''));
+    const latest = dated[0];
+    if (!latest) { setMsg('Nothing to copy yet - start a new program first.'); return; }
+    setOpening(true); const full = await load(latest.id); setOpening(false);
+    if (!full) { setMsg('Could not open that program - check the connection and try again.'); return; }
+    const wk = Math.max(...programs.filter(p => p.name === full.name && p.sport === full.sport).map(weekNo), weekNo(full));
+    const c = copyProgram(full, full.name);
+    edit({ ...c, week_label: `Week ${wk + 1}`, days: shiftWeek(c.days, datesOf(full).length ? 7 : 0) });
+    setDirty(true);
+  };
   const header = (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px', borderBottom: '1px solid var(--color-border)', paddingBottom: '14px' }}>
-      <div>
-        <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.1em', marginBottom: '4px' }}>PROGRAMS</div>
-        <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>Program Builder</h1>
-        <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>Build a training week, then print a Weight Room Card per athlete with weights from their maxes.</div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.12em', marginBottom: '4px' }}>PROGRAMS</div>
+          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>All programs</h1>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" data-testid="pb-upload" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page">Upload spreadsheet</button>
+          <button type="button" data-testid="pb-copy-last" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} disabled={opening} onClick={copyLastWeek} title="Start the next week from the most recently changed program">Copy last week</button>
+          <button type="button" data-testid="pb-new" className="btn-primary" style={{ height: '44px', padding: '0 18px', textTransform: 'none', fontWeight: 700 }} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}>+ New program</button>
+        </div>
       </div>
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <button type="button" data-testid="pb-new" style={btn(true)} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}><Plus size={16} /> New program</button>
-        <button type="button" data-testid="pb-sample" style={btn(false)} onClick={() => { edit(sampleProgram(liftTypes)); setDirty(true); }}>Start from sample</button>
+      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', fontSize: '13px' }}>
+        <button type="button" data-testid="pb-sample" style={textLink} onClick={() => { edit(sampleProgram(liftTypes)); setDirty(true); }}>Start from sample</button>
         <div style={{ position: 'relative' }}>
-          <button type="button" data-testid="pb-template-menu" aria-expanded={tplMenu} style={btn(false)} onClick={() => setTplMenu(v => !v)} title="A spreadsheet (CSV) to plan in Excel or Google Sheets and upload"><FileDown size={16} /> Download template</button>
+          <button type="button" data-testid="pb-template-menu" aria-expanded={tplMenu} style={textLink} onClick={() => setTplMenu(v => !v)} title="A spreadsheet (CSV) to plan in Excel or Google Sheets and upload">Download template</button>
           {tplMenu && (
-            <div role="menu" style={{ position: 'absolute', top: '46px', right: 0, zIndex: 30, minWidth: '260px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div role="menu" style={{ position: 'absolute', top: '30px', left: 0, zIndex: 30, minWidth: '260px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid #2c3b5c', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <button type="button" role="menuitem" data-testid="pb-template-grid" onClick={() => { setTplMenu(false); downloadCsv('hpd-program-weekly-grid.csv', gridTemplateCsv()); }} style={menuItem}><span style={{ fontWeight: 800 }}>Weekly grid</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Days down, weeks across - like a printed sheet</span></button>
               <button type="button" role="menuitem" data-testid="pb-template" onClick={() => { setTplMenu(false); downloadTemplate(); }} style={menuItem}><span style={{ fontWeight: 800 }}>One row per set</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Every detail, easy to sort and filter</span></button>
             </div>
           )}
         </div>
-        <button type="button" data-testid="pb-upload" style={btn(false)} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page"><FileUp size={16} /> Upload programs</button>
-        <button type="button" data-testid="pb-periodization" aria-pressed={showPeriod} style={btn(showPeriod)} onClick={() => setShowPeriod(v => !v)}><ChartColumn size={16} /> Periodization</button>
+        <button type="button" data-testid="pb-periodization" aria-pressed={showPeriod} style={{ ...textLink, color: showPeriod ? '#f0d28a' : '#d9b866' }} onClick={() => setShowPeriod(v => !v)}>Periodization</button>
       </div>
     </div>
   );
@@ -626,27 +643,14 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     </>
   );
 
-  const list = (
-    <div className="card-glass" style={card}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        <span style={lbl}>{showArchived ? 'Archived' : 'Programs'}</span>
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: '1 1 240px', maxWidth: '420px' }}>
-          <Search size={15} style={{ position: 'absolute', left: '10px', color: 'var(--color-text-muted)', pointerEvents: 'none' }} />
-          <input type="search" data-testid="pb-search" className="input-glass" placeholder="Search programs" value={query} onChange={e => setQuery(e.target.value)} style={{ ...inp, width: '100%', paddingLeft: '32px' }} aria-label="Search programs" />
-        </div>
-        {(archivedCount > 0 || showArchived) && <button type="button" data-testid="pb-show-archived" onClick={() => setShowArchived(!showArchived)} style={{ background: 'none', border: 'none', color: 'var(--color-accent)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>{showArchived ? 'Back to current' : `Archived (${archivedCount})`}</button>}
-      </div>
-      {visible.length === 0 && <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>{q ? `No programs match "${query}".` : showArchived ? 'Nothing archived.' : 'None yet. Start a new one or from the sample.'}</span>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: '10px' }}>
-        {visible.map(p => (
-          <button key={p.id} type="button" data-testid="pb-item" disabled={opening} onMouseEnter={() => prefetch?.(p.id)} onFocus={() => prefetch?.(p.id)} onClick={() => open(p)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '12px', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.03)', color: 'var(--color-text)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{p.sport || 'Any team'}</span>
-            <span style={{ fontWeight: 800 }}>{p.name}</span>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{[p.week_label, p.phase, p.dayCount ? `${p.dayCount}-day` : ''].filter(Boolean).join(' · ')}</span>
-          </button>
-        ))}
-      </div>
-    </div>
+  const list = grid ? (
+    <React.Suspense fallback={null}>
+      <BlockGrid key={grid.key} block={grid} load={load} save={save} onBack={() => setGrid(null)} onOpenWeek={open} />
+    </React.Suspense>
+  ) : (
+    <React.Suspense fallback={null}>
+      <ProgramsHome loadAll={loadAll} programs={programs} opening={opening} onOpen={open} onGrid={setGrid} prefetch={prefetch} archivedToggle={{ on: showArchived, count: archivedCount, flip: () => setShowArchived(!showArchived) }} />
+    </React.Suspense>
   );
 
   const editorBody = selBlock
@@ -755,7 +759,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
           ))}
         </div>
       )}
-      {!draft && section === 'programs' && header}
+      {!draft && section === 'programs' && !grid && header}
       {!draft && section !== 'programs' && (
         <div>
           <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{section === 'templates' ? 'A saved day you can drop into any week' : 'Every exercise your coaches can pick in a program'}</div>

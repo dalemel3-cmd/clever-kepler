@@ -84,7 +84,7 @@ const upload = [
   await page.getByRole('checkbox', { name: /Import Spring Block Week 2/ }).check();
   await page.getByTestId('pb-import-go').click(); await page.waitForTimeout(800);
   check('Import saves 2 new programs in one request, with team, phase, dated days and sets', inserts.length === 2 && inserts[0].sport === 'Football' && inserts[0].phase === 'Hypertrophy' && inserts[0].days[0].date === '2027-03-02' && inserts[0].days[0].blocks[0].sets.length === 2 && inserts[0].days[0].warm[0] === 'Pogos x 10' && inserts[0].max_map.squat === 'Squat', JSON.stringify(inserts[0]).slice(0, 300));
-  check('import closes with a confirmation; new programs in the list', await page.getByTestId('pb-import').count() === 0 && /Imported 2 programs/.test(await page.getByTestId('pb-msg').innerText()) && (await page.getByTestId('pb-item').allInnerTexts()).filter(t => /Spring Block/.test(t)).length === 2);
+  check('import closes with a confirmation; new programs in the list', await page.getByTestId('pb-import').count() === 0 && /Imported 2 programs/.test(await page.getByTestId('pb-msg').innerText()) && (await page.getByTestId('ph-block').allInnerTexts()).filter(t => /Spring Block/.test(t) && /Week 1/.test(t) && /Week 2/.test(t)).length === 1);
   await page.getByTestId('pb-upload-input').setInputFiles({ name: 'plan.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('PK') });
   await page.waitForTimeout(300);
   check('a broken Excel file gets plain help instead of an error', /Couldn't read that Excel file/.test(await page.getByTestId('pb-msg').innerText()));
