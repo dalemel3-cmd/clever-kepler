@@ -88,6 +88,16 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   check('busy day: all 48 exercises shown and it still fits 1080p', await page.getByTestId('wb-block').count() === 48 && await fits());
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-busy.png') });
   // Five teams: pages of four that turn every 20 seconds.
+  // Coaches pick what is on the board: only picked teams, plus a TV-only group with its own program.
+  st.board = { teams: {}, show: ['Soccer', 'g:jh1'], groups: [{ id: 'jh1', name: 'Junior High', focus: 'Full body', note: 'Learn the form', warm: ['Jog'], fin: ['Plank'], blocks: [{ id: 'q', code: '1a', name: 'Goblet Squat', rx: '3 × 10', load: '25 lb' }] }] };
+  await setPrograms(four); await page.reload(); await page.waitForTimeout(2500);
+  const tvText = await page.getByTestId('whiteboard').innerText();
+  check('picked teams only (Soccer) plus the TV-only group; not Football/Track', await layoutOf() === 'halves' && /SOCCER/i.test(tvText) && /JUNIOR HIGH/i.test(tvText) && !/FOOTBALL|TRACK|VOLLEYBALL/i.test(tvText), tvText.slice(0, 200));
+  check('TV-only group shows its own lifts, note and footer', /Goblet Squat/.test(tvText) && /3 × 10/.test(tvText) && /25 lb/.test(tvText) && /Learn the form/.test(tvText) && /Plank/.test(tvText));
+  st.board = { teams: {}, show: [], groups: [] };
+  await page.reload(); await page.waitForTimeout(2500);
+  check('nothing picked: empty board message, not every team', await page.getByTestId('wb-empty').count() === 1);
+  st.board = null;
   await setPrograms([...four, mk('Baseball', 4)]); await page.reload(); await page.waitForTimeout(2500);
   check('five teams: first page has four and page dots show', await page.getByTestId('wb-card').count() === 4 && await page.getByTestId('wb-dots').count() === 1);
   await page.clock.fastForward(21 * 1000); await page.waitForTimeout(500);
@@ -126,6 +136,17 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
   await ipad.getByTestId('board-rack-name').fill('Platform A'); await ipad.getByTestId('board-rack-name').blur(); await ipad.waitForTimeout(500);
   await ipad.getByTestId('board-note').fill('Light day'); await ipad.getByTestId('board-note-save').click(); await ipad.waitForTimeout(500);
   check('rename the rack and set the note', st2.posts.at(-1)?.teams?.Football?.racks?.[0]?.name === 'Platform A' && st2.posts.at(-1)?.teams?.Football?.note === 'Light day', JSON.stringify(st2.posts.at(-1)));
+  await ipad.getByTestId('board-show-all').scrollIntoViewIfNeeded();
+  check('"On the TV" chips: every team today is on by default', await ipad.getByTestId('board-show-all').getAttribute('aria-pressed') === 'true');
+  await ipad.getByTestId('board-group-name').fill('Junior High'); await ipad.getByTestId('board-group-add').click(); await ipad.waitForTimeout(500);
+  check('add a TV-only group: saved and shown on the TV list', st2.posts.at(-1)?.groups?.[0]?.name === 'Junior High' && await ipad.getByTestId('board-group').count() === 1, JSON.stringify(st2.posts.at(-1)));
+  await ipad.getByTestId('board-group').click(); await ipad.getByTestId('bg-add-block').click(); await ipad.waitForTimeout(500);
+  await ipad.getByTestId('bg-block-name').fill('Goblet Squat'); await ipad.getByTestId('bg-block-name').blur(); await ipad.waitForTimeout(500);
+  await ipad.getByTestId('bg-block-rx').fill('3 × 10'); await ipad.getByTestId('bg-block-rx').blur(); await ipad.waitForTimeout(500);
+  check('edit the group lifts: saved', st2.posts.at(-1)?.groups?.[0]?.blocks?.[0]?.name === 'Goblet Squat' && st2.posts.at(-1)?.groups?.[0]?.blocks?.[0]?.rx === '3 × 10', JSON.stringify(st2.posts.at(-1)?.groups));
+  const chips = ipad.getByTestId('board-show-chip');
+  await chips.filter({ hasText: 'Junior High' }).click(); await ipad.waitForTimeout(500);
+  check('tap the group chip: the TV list is now an explicit pick that includes it', Array.isArray(st2.posts.at(-1)?.show) && st2.posts.at(-1).show.some(k => k.startsWith('g:')), JSON.stringify(st2.posts.at(-1)?.show));
   const small = await ipad.locator('[data-testid=coach-board-tab] button:visible').evaluateAll(bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map(b => b.getAttribute('aria-label') || b.textContent.slice(0, 20)));
   check('Board tab buttons are at least 44 px', small.length === 0, JSON.stringify(small));
 

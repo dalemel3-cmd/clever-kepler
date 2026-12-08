@@ -45,4 +45,13 @@ const pr2 = [{ id: 'p', sport: 'Football', week_label: 'W1', days: [{ id: 'd1', 
 const cards = W.todaysCards(pr2, '2026-12-08');
 check('todaysCards: one per team session, empty days skipped, sorted by team', cards.length === 2 && cards[0].team === 'Baseball' && cards[1].team === 'Football');
 check('layoutFor and pagesOf', W.layoutFor(1) === 'single' && W.layoutFor(2) === 'halves' && W.layoutFor(3) === 'quad' && W.layoutFor(4) === 'quad' && W.pagesOf([1, 2, 3, 4, 5]).length === 2 && W.pagesOf([1, 2, 3, 4, 5])[1].length === 1 && W.pagesOf([]).length === 0);
+let sb = W.addGroup(W.EMPTY_BOARD, 'Junior High', cards[1]);
+check('addGroup copies a team day as its own program and shows it only when picked', sb.groups.length === 1 && sb.groups[0].blocks[0].name === 'Bench' && W.cardsForTv(pr2, '2026-12-08', sb).length === 2 && W.cardsForTv(pr2, '2026-12-08', sb).every(c => c.team !== 'Junior High'));
+sb = W.toggleShow(sb, 'Football', ['Baseball', 'Football']);
+check('toggleShow from "all" starts from every option minus the one tapped; groups can be added to the picks', JSON.stringify(sb.show) === '["Baseball"]');
+sb = W.toggleShow(sb, W.groupKey(sb.groups[0]), ['Baseball', 'Football']);
+check('picked list drives the TV: Baseball + the TV-only group', W.cardsForTv(pr2, '2026-12-08', sb).map(c => c.team).join() === 'Baseball,Junior High');
+sb = W.updateGroup(sb, sb.groups[0].id, { name: 'JH', blocks: [{ id: 'a', code: '1a', name: 'Squat', rx: '3 × 8', load: '95 lb' }] });
+check('group edit keeps the TV card in step and load shows', W.cardsForTv(pr2, '2026-12-08', sb).find(c => c.key.startsWith('g:')).day.blocks[0].name === 'Squat' && W.blockParts(sb.groups[0].blocks[0]).load === '95 lb');
+check('rack edits keep show and groups; showAll clears the picks; removeGroup drops it', W.setNote(sb, 'Football', 'x').groups.length === 1 && W.showAll(sb).show === null && W.removeGroup(sb, sb.groups[0].id).groups.length === 0);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

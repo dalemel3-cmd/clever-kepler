@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
-import { blockParts, layoutFor, pagesOf, teamBoard, todaysCards } from './whiteboardData';
+import { blockParts, cardsForTv, layoutFor, pagesOf } from './whiteboardData';
 import { useWhiteboardLive } from './useWhiteboardLive';
 
 // The weight-room TV (v5.40.0; redesigned v5.41.0 from the owner's picks F and G). Full screen
@@ -116,7 +116,7 @@ export default function WhiteboardScreen({ onExit }) {
   const { programs } = useTodaysWorkouts(true);
   const { today, board } = useWhiteboardLive(true);
   const now = useClock();
-  const cards = React.useMemo(() => todaysCards(programs, today), [programs, today]);
+  const cards = React.useMemo(() => cardsForTv(programs, today, board), [programs, today, board]);
   const pages = React.useMemo(() => pagesOf(cards), [cards]);
   const [pageIdx, setPageIdx] = React.useState(0);
   React.useEffect(() => {
@@ -127,7 +127,7 @@ export default function WhiteboardScreen({ onExit }) {
   const page = pages[Math.min(pageIdx, Math.max(0, pages.length - 1))] || [];
   const layout = layoutFor(page.length);
   // A busy day shrinks step by step until nothing needs scrolling (a TV cannot scroll).
-  const sig = `${layout}|${page.map(c => `${c.key}:${(c.day.blocks || []).length}:${(c.day.warm || []).length}:${(c.day.fin || []).length}:${teamBoard(board, c.team).note.length}`).join('|')}`;
+  const sig = `${layout}|${page.map(c => `${c.key}:${(c.day.blocks || []).length}:${(c.day.warm || []).length}:${(c.day.fin || []).length}:${(c.note || '').length}`).join('|')}`;
   const [fit, setFit] = React.useState(1);
   const bodyRef = React.useRef(null);
   const sigRef = React.useRef(sig);
@@ -153,12 +153,12 @@ export default function WhiteboardScreen({ onExit }) {
       </header>
       <div ref={bodyRef} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         {cards.length === 0 ? (
-          <div data-testid="wb-empty" style={{ flex: 1, display: 'grid', placeItems: 'center', color: C.mute, fontSize: e(32), fontWeight: 700, textAlign: 'center' }}>No workouts on the tablets for today.</div>
+          <div data-testid="wb-empty" style={{ flex: 1, display: 'grid', placeItems: 'center', color: C.mute, fontSize: e(32), fontWeight: 700, textAlign: 'center' }}>Nothing to show on the board today.</div>
         ) : layout === 'single' ? (
-          <SingleLayout card={page[0]} note={teamBoard(board, page[0].team).note} />
+          <SingleLayout card={page[0]} note={page[0].note} />
         ) : (
           <div style={{ flex: '1 1 auto', minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: layout === 'halves' ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: e(10), padding: `${e(10)} ${e(12)}` }}>
-            {page.map((c, i) => <TeamCard key={c.key} card={c} note={teamBoard(board, c.team).note} size={quadSize} span={page.length === 3 && i === 2} />)}
+            {page.map((c, i) => <TeamCard key={c.key} card={c} note={c.note} size={quadSize} span={page.length === 3 && i === 2} />)}
           </div>
         )}
       </div>

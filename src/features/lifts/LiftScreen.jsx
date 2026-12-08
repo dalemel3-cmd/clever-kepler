@@ -1115,7 +1115,7 @@ export default function LiftScreen({
       )}
 
       {isKioskMode && coachUnlocked && rackTab === 'board' && (
-        <CoachBoardTab athletes={athletes} />
+        <CoachBoardTab athletes={athletes} programs={todaysPrograms} today={workoutDay} />
       )}
 
       {isKioskMode && rackTab === 'detail' && (

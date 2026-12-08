@@ -2,8 +2,8 @@
 // (key 'whiteboard', no database change): for each team, its racks (a name and the athletes
 // standing at it) and a short note for the day. Racks are set once and stay until a coach
 // changes them. Progress is not stored here: it comes from today's workout_sessions rows.
-export const EMPTY_BOARD = { teams: {} };
-const MAX_TEAMS = 30, MAX_RACKS = 12, MAX_ATHLETES = 40;
+export const EMPTY_BOARD = { teams: {}, show: null, groups: [] };
+const MAX_TEAMS = 30, MAX_RACKS = 12, MAX_ATHLETES = 40, MAX_GROUPS = 12, MAX_LINES = 20, MAX_SMALL = 8;
 const str = (v, n) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, n);
 const rid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
 
@@ -21,13 +21,31 @@ export function cleanBoard(v) {
     }));
     teams[name] = { racks, note: str(t.note, 200) };
   }
-  return { teams };
+  const show = Array.isArray(v.show) ? [...new Set(v.show.map(x => str(x, 60)).filter(Boolean))].slice(0, 60) : null;
+  const groups = cleanGroups(v.groups);
+  return { teams, show, groups };
+}
+
+// TV-only groups (v5.42.0): a program a coach types for a group that is not a team in the app
+// (junior high, 7th grade, middle school ...). Standalone: never linked to a calendar or program.
+const lines = (a) => (Array.isArray(a) ? a : []).map(x => str(x, 80)).filter(Boolean).slice(0, MAX_SMALL);
+export function cleanGroups(g) {
+  return (Array.isArray(g) ? g : []).slice(0, MAX_GROUPS).map(x => ({
+    id: str(x?.id, 24) || rid(),
+    name: str(x?.name, 40) || 'Group',
+    focus: str(x?.focus, 40), note: str(x?.note, 200),
+    warmTitle: str(x?.warmTitle, 24) || 'Warm-up', warm: lines(x?.warm),
+    finTitle: str(x?.finTitle, 24) || 'Core', fin: lines(x?.fin),
+    blocks: (Array.isArray(x?.blocks) ? x.blocks : []).slice(0, MAX_LINES).map((b, i) => ({
+      id: str(b?.id, 24) || rid(), code: str(b?.code, 6), name: str(b?.name, 60), note: str(b?.note, 80), rx: str(b?.rx, 24), load: str(b?.load, 24),
+    })),
+  }));
 }
 
 export const teamBoard = (board, team) => board?.teams?.[team] || { racks: [], note: '' };
 const withTeam = (board, team, fn) => {
   const cur = teamBoard(board, team);
-  return cleanBoard({ teams: { ...(board?.teams || {}), [team]: fn({ racks: cur.racks.map(r => ({ ...r, athleteIds: [...r.athleteIds] })), note: cur.note }) } }) || EMPTY_BOARD;
+  return cleanBoard({ ...board, teams: { ...(board?.teams || {}), [team]: fn({ racks: cur.racks.map(r => ({ ...r, athleteIds: [...r.athleteIds] })), note: cur.note }) } }) || EMPTY_BOARD;
 };
 export const addRack = (board, team) => withTeam(board, team, t => ({ ...t, racks: [...t.racks, { id: rid(), name: `Rack ${t.racks.length + 1}`, athleteIds: [] }] }));
 export const renameRack = (board, team, rackId, name) => withTeam(board, team, t => ({ ...t, racks: t.racks.map(r => (r.id === rackId ? { ...r, name } : r)) }));
@@ -106,7 +124,7 @@ export function todaysDays(programs, team, today) {
 // (no sets) shows that text as its sets x reps.
 export function blockParts(b) {
   const sets = Array.isArray(b?.sets) ? b.sets : [];
-  if (!sets.length) return { setsReps: String(b?.rx || '').trim(), load: '', tempo: '' };
+  if (!sets.length) return { setsReps: String(b?.rx || '').trim(), load: String(b?.load || '').trim(), tempo: '' };
   const reps = [...new Set(sets.map(s => String(s.reps ?? '').trim()).filter(Boolean))];
   const setsReps = reps.length === 1 ? `${sets.length} × ${reps[0]}` : reps.length ? `${sets.length} sets · ${reps.join('/')}` : `${sets.length} sets`;
   const range = (nums, unit) => (nums.length ? (Math.min(...nums) === Math.max(...nums) ? `${nums[0]}${unit}` : `${Math.min(...nums)}–${Math.max(...nums)}${unit}`) : '');
@@ -130,3 +148,33 @@ export function todaysCards(programs, today) {
 export const CARDS_PER_PAGE = 4;
 export const layoutFor = (n) => (n <= 1 ? 'single' : n === 2 ? 'halves' : 'quad');
 export function pagesOf(cards) { const out = []; for (let i = 0; i < cards.length; i += CARDS_PER_PAGE) out.push(cards.slice(i, i + CARDS_PER_PAGE)); return out; }
+
+// Which cards the TV shows (v5.42.0). `board.show` is null (every team with a session today) or the
+// list the coaches picked: team names and 'g:<id>' for a TV-only group. A picked group always shows.
+export const groupKey = (g) => `g:${g.id}`;
+export function cardsForTv(programs, today, board) {
+  const show = Array.isArray(board?.show) ? new Set(board.show) : null;
+  const teamCards = todaysCards(programs, today).filter(c => !show || show.has(c.team))
+    .map(c => ({ ...c, note: teamBoard(board, c.team).note }));
+  const groupCards = (board?.groups || []).filter(g => show && show.has(groupKey(g))).map(g => ({
+    team: g.name, key: groupKey(g), note: g.note, program: { week_label: '' },
+    day: { focus: g.focus, blocks: g.blocks.filter(b => b.name), warm: g.warm, warmTitle: g.warmTitle, fin: g.fin, finTitle: g.finTitle },
+  })).filter(c => c.day.blocks.length);
+  return [...teamCards, ...groupCards].sort((a, b) => a.team.localeCompare(b.team) || String(a.day.focus || '').localeCompare(String(b.day.focus || '')));
+}
+// Turn one chip on/off. From "all teams" (null) the first tap starts from every option minus that one.
+export function toggleShow(board, key, allKeys) {
+  const cur = Array.isArray(board?.show) ? board.show : allKeys;
+  const next = cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key];
+  return cleanBoard({ ...board, show: next }) || EMPTY_BOARD;
+}
+export const showAll = (board) => cleanBoard({ ...board, show: null }) || EMPTY_BOARD;
+export function addGroup(board, name, from) {
+  const g = { id: rid(), name: name || 'Group', focus: from?.day?.focus || '', note: '', warm: from?.day?.warm || [], fin: from?.day?.fin || [],
+    blocks: (from?.day?.blocks || []).filter(b => b.name).map(b => { const p = blockParts(b); return { id: rid(), code: b.code, name: b.name, note: b.note, rx: p.setsReps, load: [p.load, p.tempo].filter(Boolean).join(' · ') }; }) };
+  const next = cleanBoard({ ...board, groups: [...(board?.groups || []), g] }) || EMPTY_BOARD;
+  const added = next.groups[next.groups.length - 1];
+  return cleanBoard({ ...next, show: Array.isArray(next.show) ? [...next.show, groupKey(added)] : next.show }) || next;
+}
+export const updateGroup = (board, id, patch) => cleanBoard({ ...board, groups: (board?.groups || []).map(g => (g.id === id ? { ...g, ...patch } : g)) }) || EMPTY_BOARD;
+export const removeGroup = (board, id) => cleanBoard({ ...board, groups: (board?.groups || []).filter(g => g.id !== id), show: Array.isArray(board?.show) ? board.show.filter(k => k !== `g:${id}`) : board?.show }) || EMPTY_BOARD;
