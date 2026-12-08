@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ClipboardList, Scale, SlidersHorizontal, ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Timer, Home, Dumbbell, BarChart2, Disc3 } from 'lucide-react';
+import { ClipboardList, Scale, SlidersHorizontal, ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Timer, Home, Dumbbell, BarChart2, Disc3, Tv } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import { getCentralDateString, hasWeight, isPostPracticeLog, isRpeLog, initialsFor } from '../../utils/athleteData';
 import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
@@ -17,6 +17,7 @@ import ExerciseDetailTab from './ExerciseDetailTab';
 import CoachDayTab from './coach/CoachDayTab';
 import CoachWeightsTab from './coach/CoachWeightsTab';
 import CoachAdjustTab from './coach/CoachAdjustTab';
+import CoachBoardTab from './coach/CoachBoardTab';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
 import { workoutChoices, readSession } from '../programs/workoutSession';
 import { DEFAULT_REST_SEC, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
@@ -324,7 +325,7 @@ export default function LiftScreen({
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', arm, true); };
   }, [isKioskMode, idleReset]);
   // Locking the coach tools while on a coach tab drops back to the athlete workout view.
-  React.useEffect(() => { if (!coachUnlocked) setRackTab(t => (['day', 'weights', 'adjust'].includes(t) ? 'workout' : t)); }, [coachUnlocked]);
+  React.useEffect(() => { if (!coachUnlocked) setRackTab(t => (['day', 'weights', 'adjust', 'board'].includes(t) ? 'workout' : t)); }, [coachUnlocked]);
   const [activeDetailLift, setActiveDetailLift] = React.useState('');
   const [plateModal, setPlateModal] = React.useState(null);
   const [sharedBarWeight, setSharedBarWeight] = React.useState(null);
@@ -1113,6 +1114,10 @@ export default function LiftScreen({
         <CoachAdjustTab athletes={athletes} programs={todaysPrograms} today={workoutDay} onSaved={refreshWorkouts} />
       )}
 
+      {isKioskMode && coachUnlocked && rackTab === 'board' && (
+        <CoachBoardTab athletes={athletes} />
+      )}
+
       {isKioskMode && rackTab === 'detail' && (
         <div className="mt-3">
           <ExerciseDetailTab
@@ -1798,6 +1803,7 @@ export default function LiftScreen({
                 { id: 'day', label: 'Day', Icon: ClipboardList },
                 { id: 'weights', label: 'Weights', Icon: Scale },
                 { id: 'adjust', label: 'Adjust today', Icon: SlidersHorizontal },
+                { id: 'board', label: 'TV board', Icon: Tv },
               ] : []),
             ].map(({ id, label, Icon: TabIcon }) => {
               const active = rackTab === id;

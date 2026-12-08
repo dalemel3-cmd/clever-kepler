@@ -36,6 +36,7 @@ import { useAlertStatus } from './features/alerts/useAlertStatus';
 import { usePerformanceTests } from './features/analytics/usePerformanceTests';
 import { useLiftLogs } from './features/lifts/useLiftLogs';
 const LiftScreen = lazy(SCREEN_LOADERS.LiftScreen = () => import('./features/lifts/LiftScreen'));
+const WhiteboardScreen = lazy(SCREEN_LOADERS.WhiteboardScreen = () => import('./features/whiteboard/WhiteboardScreen'));
 const ProgramsScreen = lazy(SCREEN_LOADERS.ProgramsScreen = () => import('./features/programs/ProgramsScreen'));
 const GroupsScreen = lazy(SCREEN_LOADERS.GroupsScreen = () => import('./features/groups/GroupsScreen'));
 const AthletesScreen = lazy(SCREEN_LOADERS.AthletesScreen = () => import('./features/athletes/AthletesScreen'));
@@ -3304,6 +3305,10 @@ export default function App() {
 
             {screen === 'calendar' && settings.enableLiftTracker && (
               <CalendarScreen athletes={athletes} reportData={reportDataWithHistory} settings={settings} sportsList={sportsList} showToast={showToast} onOpenProgram={(id) => { try { sessionStorage.setItem('hpd_open_program', id); } catch { /* ignore */ } setScreen('programs'); }} />
+            )}
+
+            {screen === 'whiteboard' && settings.enableLiftTracker && (
+              <WhiteboardScreen athletes={athletes} onExit={() => setScreen('programs')} />
             )}
 
             {screen === 'programs' && settings.enableLiftTracker && (

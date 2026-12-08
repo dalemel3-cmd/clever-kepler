@@ -5594,7 +5594,18 @@ Owner, 12/8 (with a screenshot of a DB Bench Press with eight "Mark done" sets):
 - **Not done:** the popup weights are not written to Lift Tracker history (`lift_logs`) or charts, only to the workout session; making them lift logs is a follow-up if wanted.
 - **Tests:** `workout-tablet` (+2: popup opens with reps prefilled, Mark done saves 60 × 8), `rack-floor` (+1: the shared list gets the new name), `program-manual-weight` updated for the Log set button.
 
-## 202. Next up
+## 202. TV whiteboard (v5.40.0)
+
+Owner, 12/8: the "TV whiteboard" from the Programs redesign list. Answers: it shows on a TV; coaches change it from the weight-room iPad (not on the TV); show today's workout, rack groups and live progress; progress refreshed every 60 seconds in training hours.
+
+- **TV screen:** `Programs > Whiteboard` (`#whiteboard`, `WhiteboardScreen.jsx`). A full-viewport portal over the app, read-only, with a faint close button. Per team that has a workout today, or someone started, or racks set: the day's focus and week, each exercise with a short "3 × 5 @ 70-80%" line, the racks with their athletes, athletes not on a rack, a note banner, a started/finished count and a progress bar. Athlete chips are grey (not started), gold with `done/total` (going) or green (Done). Type size follows the team count (bigger for one team) and a layout effect shrinks it step by step until nothing needs scrolling.
+- **Data:** the workout comes from `useTodaysWorkouts(true)` (the tablets' own download, 10-minute refresh). Progress and the board come from `useWhiteboardLive`: one `workout_sessions` read (today only, 8 small columns, 500 rows max) plus one `shared_settings` read every 60 s, through `allowFetch`, paused when the screen is hidden or outside 5am-10pm Central, and it catches up when it returns. No new polling beyond that one throttled minute tick, no realtime subscription.
+- **Board value:** one `shared_settings` row, key `whiteboard`: `teams[team] = { racks: [{ id, name, athleteIds }], note }`. No database change. Racks are set once per team and stay; the note is a plain line a coach changes when needed. Limits: 12 racks per team, 200-character note, an athlete on one rack per team. Pure rules in `whiteboardData.js`.
+- **Editing (rack iPad):** coach unlock > new **TV board** tab (`CoachBoardTab.jsx`): pick a team, add or remove racks, rename a rack, tap an athlete then "Put here" (or "Take off the racks"), edit the note. Each change saves at once through `useSharedValue('whiteboard')` (re-reads the row first, so two coaches do not overwrite each other's rack). The TV shows it within a minute.
+- **To use it:** open the app on the TV's browser, sign in as a coach, Programs > Whiteboard (or the address ending `#whiteboard`), then full-screen the browser (F11, or AirPlay/cast a tab from an iPad). Not done: a "TV device" setting that opens straight to the board after sign-in; per-day (not per-team) racks; showing weights or RPE on the TV; a sound or flash when an athlete finishes.
+- **Tests:** `tests/whiteboard-data.js` (13, pure), `tests/whiteboard.js` (23: TV content, colours, totals, note, 1080p fit, one fetch per minute, a busy day with 2 teams / 24 exercises / 30 athletes, and the iPad Board tab: add rack, put athlete, take off, rename, note, 44 px targets).
+
+## 203. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
