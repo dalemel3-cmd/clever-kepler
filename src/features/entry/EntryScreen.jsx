@@ -131,18 +131,18 @@ export default function EntryScreen({
         {/* Top Command & Kiosk HUD Bar */}
         <div className="flex flex-col 2xl:flex-row 2xl:items-end justify-between gap-6 mb-6 mt-6">
           <div className="flex flex-col gap-1">
-            <div className="text-sm text-[#bcc1ca]">Log · {new Date(`${getCentralDateString()}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+            <div className="text-sm text-[#aab4c6]">Log · {new Date(`${getCentralDateString()}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
             <h1 className="font-display uppercase text-white m-0 leading-none" style={{ fontSize: '38px', fontWeight: 600 }}>
               {kioskTrackMode === 'sleep_only' ? 'Sleep check-in' : (kioskTrackMode === 'rpe' ? 'Session RPE' : 'Weigh-in')}
             </h1>
-            <p className="text-sm text-[#bcc1ca] m-0">Tap your name to log today.</p>
+            <p className="text-sm text-[#aab4c6] m-0">Tap your name to log today.</p>
           </div>
           
           {/* Mode Selectors & Quick Action Hub */}
           <div data-testid="kiosk-mode-hub" className="grid grid-cols-2 gap-2 w-full 2xl:flex 2xl:flex-wrap 2xl:items-center 2xl:w-auto">
             <div className="col-span-2 flex flex-wrap items-stretch bg-[#0d172b] p-1 rounded-xl">
               <button 
-                className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'both' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#bcc1ca] hover:text-white'}`}
+                className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'both' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#aab4c6] hover:text-white'}`}
                 onClick={() => {
                   setKioskTrackMode('both');
                   try { localStorage.setItem('shiloh_kiosk_track_mode', 'both'); } catch {}
@@ -153,7 +153,7 @@ export default function EntryScreen({
                 <span>Weight + Sleep</span>
               </button>
               <button 
-                className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'sleep_only' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#bcc1ca] hover:text-white'}`}
+                className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'sleep_only' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#aab4c6] hover:text-white'}`}
                 onClick={() => {
                   setKioskTrackMode('sleep_only');
                   try { localStorage.setItem('shiloh_kiosk_track_mode', 'sleep_only'); } catch {}
@@ -165,7 +165,7 @@ export default function EntryScreen({
               </button>
               {settings?.enableRpe && (
                 <button 
-                  className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'rpe' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#bcc1ca] hover:text-white'}`}
+                  className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'rpe' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#aab4c6] hover:text-white'}`}
                   onClick={() => {
                     setKioskTrackMode('rpe');
                     setFocusedField('rpe');
@@ -179,7 +179,7 @@ export default function EntryScreen({
             </div>
             <button 
               aria-pressed={isBaselineTestingMode}
-              className={`flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] whitespace-nowrap rounded-xl text-sm font-semibold transition-colors ${isBaselineTestingMode ? 'bg-[#b89c5b] text-[#030a14]' : 'text-[#d9b866] hover:bg-[#0d172b]'}`}
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] whitespace-nowrap rounded-xl text-sm font-semibold transition-colors ${isBaselineTestingMode ? 'bg-[#d9b866] text-[#060d1a]' : 'text-[#d9b866] hover:bg-[#0d172b]'}`}
               onClick={() => setIsBaselineTestingMode(!isBaselineTestingMode)}
             >
               <span aria-hidden="true" className="material-symbols-outlined text-base">tune</span>
@@ -206,17 +206,17 @@ export default function EntryScreen({
         )}
         {/* Progress (v5.17.8 Clean Navy: one line instead of two boxes) */}
         <div data-testid="kiosk-progress" className="mb-5 flex flex-col gap-1.5">
-          <div className="flex justify-between text-sm"><span className="font-semibold text-white">{athletesRecordedToday.size} of {filteredAthletes.length} checked in</span><span className="text-[#bcc1ca]">{Math.max(0, filteredAthletes.length - athletesRecordedToday.size)} to go</span></div>
-          <div className="h-2 rounded bg-[#1b2740]"><div className="h-2 rounded bg-[#b89c5b] transition-all" style={{ width: `${filteredAthletes.length > 0 ? Math.min(100, (athletesRecordedToday.size / filteredAthletes.length) * 100) : 0}%` }} /></div>
+          <div className="flex justify-between text-sm"><span className="font-semibold text-white">{athletesRecordedToday.size} of {filteredAthletes.length} checked in</span><span className="text-[#aab4c6]">{Math.max(0, filteredAthletes.length - athletesRecordedToday.size)} to go</span></div>
+          <div className="h-2 rounded bg-[#1b2740]"><div className="h-2 rounded bg-[#d9b866] transition-all" style={{ width: `${filteredAthletes.length > 0 ? Math.min(100, (athletesRecordedToday.size / filteredAthletes.length) * 100) : 0}%` }} /></div>
         </div>
 
         {/* Filter & Navigation Control Strip */}
         <div className="mb-6 flex flex-col gap-3">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
             <div className="relative flex-1 max-w-xl">
-              <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#bcc1ca] text-lg">search</span>
+              <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#aab4c6] text-lg">search</span>
               <input
-                className="w-full pl-10 pr-4 py-2.5 bg-[#0d172b] border border-[#24314d] rounded-xl text-white font-body-md text-[15px] placeholder:text-[#bcc1ca] focus:outline-none focus:border-[#b89c5b] transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 bg-[#0d172b] border border-[#24314d] rounded-xl text-white font-body-md text-[15px] placeholder:text-[#aab4c6] focus:outline-none focus:border-[#d9b866] transition-colors"
                 id="athlete-search"
                 title="Search athletes"
                 placeholder="Search athletes"
@@ -225,20 +225,20 @@ export default function EntryScreen({
                 onChange={e => setSearch(e.target.value)}
               />
               {search && (
-                <button className="absolute right-3 top-1/2 -translate-y-1/2 text-[#bcc1ca] hover:text-white" onClick={closeSearchOverlay}>
+                <button className="absolute right-3 top-1/2 -translate-y-1/2 text-[#aab4c6] hover:text-white" onClick={closeSearchOverlay}>
                   <span aria-hidden="true" className="material-symbols-outlined text-sm">close</span>
                 </button>
               )}
             </div>
             <div className="flex items-center gap-4 self-end lg:self-auto">
-              <span className="text-sm text-[#bcc1ca]">Sort by</span>
+              <span className="text-sm text-[#aab4c6]">Sort by</span>
               <div className="flex items-center bg-[#0d172b] p-0.5 rounded-lg">
                 <button 
-                  className={`px-3 py-1.5 rounded-md text-sm ${nameSortOrder === 'first' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#bcc1ca] hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-md text-sm ${nameSortOrder === 'first' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#aab4c6] hover:text-white'}`}
                   onClick={() => setNameSortOrder('first')}
                 >First name</button>
                 <button 
-                  className={`px-3 py-1.5 rounded-md text-sm ${nameSortOrder === 'last' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#bcc1ca] hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-md text-sm ${nameSortOrder === 'last' ? 'bg-[#1f2d4d] text-[#f0d28a] font-semibold' : 'text-[#aab4c6] hover:text-white'}`}
                   onClick={() => setNameSortOrder('last')}
                 >Last name</button>
               </div>
@@ -255,7 +255,7 @@ export default function EntryScreen({
               <button
                 key={sport}
                 onClick={() => setLocalSportFilter(sport)}
-                className={`sport-filter flex-none min-h-[40px] px-4 py-1.5 rounded-full text-sm whitespace-nowrap ${localSportFilter === sport ? 'bg-[#b89c5b] text-[#030a14] font-semibold' : 'border border-[#24314d] text-[#c7cfdd] hover:text-white'}`}
+                className={`sport-filter flex-none min-h-[40px] px-4 py-1.5 rounded-full text-sm whitespace-nowrap ${localSportFilter === sport ? 'bg-[#d9b866] text-[#060d1a] font-semibold' : 'border border-[#24314d] text-[#c7cfdd] hover:text-white'}`}
               >
                 {sport === 'All' ? 'All' : sport}
               </button>
@@ -273,7 +273,7 @@ export default function EntryScreen({
                 <div key={sport} className="mb-6">
                   <div className="flex items-center justify-between mb-2 px-1">
                     <h2 className="m-0 text-lg font-semibold text-white">{sport}</h2>
-                    <span className="text-sm text-[#bcc1ca]">{loggedCount} of {sportAthletes.length} checked in</span>
+                    <span className="text-sm text-[#aab4c6]">{loggedCount} of {sportAthletes.length} checked in</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3" id="athletes-grid">
                     {sportAthletes.map(a => {
@@ -300,15 +300,15 @@ export default function EntryScreen({
             })}
             
             {totalVisibleCount === 0 && (
-              <div className="text-center p-8 bg-[#0a1120] border border-[#2a313d] rounded-xl flex flex-col items-center gap-4">
-                <span className="text-[#bcc1ca]">Athlete Not Found in Roster?</span>
+              <div className="text-center p-8 bg-[#0a1120] border border-[#2c3b5c] rounded-xl flex flex-col items-center gap-4">
+                <span className="text-[#aab4c6]">Athlete Not Found in Roster?</span>
                 <button
                   onClick={() => {
                     setIsAddingAthlete(true);
                     setEditingAthleteId(null);
                     setNewAthlete({ name: search || '', sport: localSportFilter !== 'All' ? localSportFilter : '', team: '', grade: '', position: '' });
                   }}
-                  className="px-6 py-3 bg-[#b89c5b] text-[#030a14] font-headline-md font-bold uppercase rounded-xl flex items-center gap-2"
+                  className="px-6 py-3 bg-[#d9b866] text-[#060d1a] font-headline-md font-bold uppercase rounded-xl flex items-center gap-2"
                 >
                   <span aria-hidden="true" className="material-symbols-outlined">add</span>
                   Add {search ? `"${search}"` : 'New Athlete'}
@@ -320,22 +320,22 @@ export default function EntryScreen({
 
         {/* Modal replacing old modal logic */}
         {entryAthleteId && selectedAthlete && (
-          <div className="fixed inset-0 bg-[#030a14]/95 z-50 flex items-center justify-center p-4">
-            <div className="bg-[#0a1120] border border-[#2a313d] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200">
+          <div className="fixed inset-0 bg-[#060d1a]/95 z-50 flex items-center justify-center p-4">
+            <div className="bg-[#0d172b] border border-[#1e2b47] rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200">
               {/* Modal Header */}
-              <div className="bg-[#061c41] border-b border-[#2a313d] p-6 flex items-center justify-between">
+              <div className="border-b border-[#1e2b47] p-6 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#b89c5b] text-[#030a14] flex items-center justify-center font-headline-lg text-lg font-bold">
+                  <div className="w-12 h-12 rounded-full bg-[#16213a] text-[#d9b866] flex items-center justify-center font-headline-lg text-lg font-bold">
                     {initialsFor(selectedAthlete.name)}
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-headline-lg text-xl text-white font-bold">{selectedAthlete.name}</span>
-                    <span className="font-body-sm text-xs text-[#bcc1ca]">
+                    <span className="text-[20px] text-[#e8ecf4] font-semibold">{selectedAthlete.name}</span>
+                    <span className="font-body-sm text-xs text-[#aab4c6]">
                       {selectedAthlete.sport} {selectedAthlete.position ? `· ${selectedAthlete.position}` : ''}
                     </span>
                   </div>
                 </div>
-                <button className="w-10 h-10 rounded-full bg-[#0a1120] hover:bg-[#030a14] border border-[#2a313d] text-white flex items-center justify-center" onClick={() => setEntryAthleteId(null)} aria-label="Close" title="Close modal">
+                <button className="w-10 h-10 rounded-full bg-transparent hover:bg-[#111c33] border border-[#2c3b5c] text-white flex items-center justify-center" onClick={() => setEntryAthleteId(null)} aria-label="Close" title="Close modal">
                   <span aria-hidden="true" className="material-symbols-outlined text-lg">close</span>
                 </button>
               </div>
@@ -345,9 +345,9 @@ export default function EntryScreen({
               <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex flex-col gap-4 flex-1 min-w-0">
                 {kioskTrackMode === 'both' && (
-                  <div className="flex items-center justify-between bg-[#030a14] border border-[#2a313d] p-4 rounded-xl">
+                  <div className="flex items-center justify-between bg-[#060d1a] border border-[#2c3b5c] p-4 rounded-xl">
                     <div className="flex flex-col w-full">
-                      <span className="font-label-sm text-xs uppercase text-[#b89c5b] font-bold">LIVE METRIC CAPTURE (LBS)</span>
+                      <span className="text-[14px] text-[#d9b866] font-semibold">Body weight (lbs)</span>
                       <input
                         type="text"
                         inputMode="decimal"
@@ -365,13 +365,13 @@ export default function EntryScreen({
                 
                 {kioskTrackMode === 'sleep_only' || kioskTrackMode === 'both' ? (
                   <div className="flex flex-col gap-1 mt-2">
-                    <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Last Night Sleep Duration (Hours)</span>
+                    <span className="text-[14px] text-[#aab4c6] font-medium">Last night's sleep (hours)</span>
                     <div className="grid grid-cols-5 gap-1">
                       {(settings.sleepQuickPicks || [6.0, 7.0, 8.0, 8.5, 9.0]).map(v => Number(v).toFixed(1)).map(val => (
                         <button
                           key={val}
                           type="button"
-                          className={`py-2 rounded-lg font-headline-md text-sm ${sleepInput === val ? 'bg-[#b89c5b] text-[#030a14] font-bold border border-[#b89c5b]' : 'bg-[#061c41] border border-[#2a313d] text-white hover:bg-[#030a14]'}`}
+                          className={`min-h-[44px] rounded-xl font-semibold text-[15px] ${sleepInput === val ? 'bg-[#16213a] text-[#f0d28a] font-semibold border border-[#d9b866]' : 'bg-transparent border border-[#2c3b5c] text-[#e8ecf4] hover:bg-[#111c33]'}`}
                           // Same trap as the minutes tiles: in Weight + Sleep mode the tile used to move
                           // the pad to sleep, so the weight typed next landed in sleep (8.0 -> 8.0185,
                           // clamped to 24h) with weight still empty. The pad stays on weight there.
@@ -387,12 +387,12 @@ export default function EntryScreen({
                 {kioskTrackMode === 'rpe' && (
                   <>
                     <div className="flex flex-col gap-1 mt-2">
-                      <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Session RPE (1-{settings.rpeScaleMax || 10})</span>
+                      <span className="text-[14px] text-[#aab4c6] font-medium">Session RPE (1-{settings.rpeScaleMax || 10})</span>
                       <input 
                         type="text"
                         inputMode="decimal"
                         aria-label="Session RPE"
-                        className="font-display text-2xl text-white tracking-wider font-bold bg-[#030a14] border border-[#2a313d] rounded-xl p-3 outline-none"
+                        className="font-display text-2xl text-white tracking-wider font-bold bg-[#060d1a] border border-[#2c3b5c] rounded-xl p-3 outline-none"
                         placeholder="e.g. 7"
                         value={rpeInput || ''}
                         onChange={(e) => setRpeInput(e.target.value.replace(/[^0-9]/g, ''))}
@@ -402,32 +402,32 @@ export default function EntryScreen({
                     </div>
                     {settings?.rpeTrackDuration && (
                       <div className="flex flex-col gap-1 mt-2">
-                        <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Duration (Minutes)</span>
+                        <span className="text-[14px] text-[#aab4c6] font-medium">Duration (minutes)</span>
                         <div className="grid grid-cols-4 gap-1">
                           {(settings.rpeDurationQuickPicks || [15, 30, 45, 60]).map(v => String(v)).map(val => (
                             <button
                               key={val}
                               type="button"
-                              className={`py-2 rounded-lg font-headline-md text-sm ${rpeDurationInput === val ? 'bg-[#b89c5b] text-[#030a14] font-bold border border-[#b89c5b]' : 'bg-[#061c41] border border-[#2a313d] text-white hover:bg-[#030a14]'}`}
+                              className={`min-h-[44px] rounded-xl font-semibold text-[15px] ${rpeDurationInput === val ? 'bg-[#16213a] text-[#f0d28a] font-semibold border border-[#d9b866]' : 'bg-transparent border border-[#2c3b5c] text-[#e8ecf4] hover:bg-[#111c33]'}`}
                               // Minutes come only from these tiles. The tile used to point the number pad
                               // at minutes, invisibly - so the athlete's next tap, meant for RPE, was
                               // appended to it (45 -> 455). The pad now stays on RPE.
                               onClick={() => { setRpeDurationInput(val); setFocusedField('rpe'); }}
                             >
-                              {val} MIN
+                              {val} min
                             </button>
                           ))}
                         </div>
                       </div>
                     )}
                     <div className="flex flex-col gap-1 mt-2">
-                      <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Session Label</span>
+                      <span className="text-[14px] text-[#aab4c6] font-medium">Session label</span>
                       <div className="flex flex-wrap gap-1">
                         {(settings.rpeSessionLabels || []).map(lbl => (
                           <button
                             key={lbl}
                             type="button"
-                            className={`flex-1 min-w-[64px] py-2 px-3 rounded-lg font-headline-md text-sm ${rpeLabelInput === lbl ? 'bg-[#b89c5b] text-[#030a14] font-bold border border-[#b89c5b]' : 'bg-[#061c41] border border-[#2a313d] text-white hover:bg-[#030a14]'}`}
+                            className={`flex-1 min-w-[64px] min-h-[44px] px-3 rounded-xl font-semibold text-[15px] ${rpeLabelInput === lbl ? 'bg-[#16213a] text-[#f0d28a] font-semibold border border-[#d9b866]' : 'bg-transparent border border-[#2c3b5c] text-[#e8ecf4] hover:bg-[#111c33]'}`}
                             onClick={() => setRpeLabelInput(lbl)}
                           >
                             {lbl}
@@ -449,12 +449,12 @@ export default function EntryScreen({
               </div>
 
                 <button
-                  className="w-full py-3 mt-2 rounded-xl bg-[#b89c5b] hover:bg-[#d1b87a] text-[#030a14] font-headline-lg text-base uppercase tracking-wider font-bold flex items-center justify-center gap-2 shadow-xl active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+                  className="w-full min-h-[52px] mt-2 rounded-xl bg-[#d9b866] hover:bg-[#f0d28a] text-[#0b1220] text-[16px] font-bold flex items-center justify-center gap-2 shadow-xl active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                   onClick={() => handleSave(isBaselineTestingMode && kioskTrackMode === 'both')}
                   disabled={!canSave}
                 >
                   <span aria-hidden="true" className="material-symbols-outlined font-bold">done_all</span>
-                  <span>{saving ? 'SAVING...' : 'CONFIRM & SYNC ATHLETE'}</span>
+                  <span>{saving ? 'Saving...' : 'Confirm & sync athlete'}</span>
                 </button>
               </div>
             </div>
@@ -464,43 +464,43 @@ export default function EntryScreen({
         {/* Add Guest / Trial Athlete Modal */}
         {isAddingAthlete && (
           <div
-            className="fixed inset-0 bg-[#030a14]/95 z-[10001] flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 bg-[#060d1a]/95 z-[10001] flex items-center justify-center p-4 overflow-y-auto"
             onClick={(e) => { if (e.target === e.currentTarget) setIsAddingAthlete(false); }}
           >
-            <div className="bg-[#0a1120] border border-[#b89c5b]/40 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col gap-5 p-7 animate-in fade-in zoom-in-95 duration-200">
-              <div className="flex items-center justify-between border-b border-[#2a313d] pb-4">
+            <div className="bg-[#0a1120] border border-[#d9b866]/40 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col gap-5 p-7 animate-in fade-in zoom-in-95 duration-200">
+              <div className="flex items-center justify-between border-b border-[#2c3b5c] pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-[#b89c5b]/15 border border-[#b89c5b] flex items-center justify-center text-[#b89c5b]">
+                  <div className="w-11 h-11 rounded-xl bg-[#d9b866]/15 border border-[#d9b866] flex items-center justify-center text-[#d9b866]">
                     <User size={22} />
                   </div>
                   <div>
                     <h3 className="font-display text-xl font-bold text-white uppercase m-0 tracking-wide">New Athlete Profile</h3>
-                    <span className="font-body-sm text-xs text-[#bcc1ca]">Enter details to add to roster and log weigh-in</span>
+                    <span className="font-body-sm text-xs text-[#aab4c6]">Enter details to add to roster and log weigh-in</span>
                   </div>
                 </div>
-                <button onClick={() => setIsAddingAthlete(false)} className="w-10 h-10 rounded-full bg-[#0a1120] hover:bg-[#030a14] border border-[#2a313d] text-white flex items-center justify-center" title="Close modal">
+                <button onClick={() => setIsAddingAthlete(false)} className="w-10 h-10 rounded-full bg-transparent hover:bg-[#111c33] border border-[#2c3b5c] text-white flex items-center justify-center" title="Close modal">
                   <X size={20} />
                 </button>
               </div>
 
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Full Name *</span>
+                  <span className="text-[14px] text-[#aab4c6] font-medium">Full Name *</span>
                   <input
                     type="text"
                     placeholder="e.g. Jordan Miller"
-                    className="h-12 px-4 rounded-xl bg-[#061c41] border border-[#2a313d] text-white font-body-md text-base font-semibold focus:outline-none focus:border-[#b89c5b] transition-colors"
+                    className="h-12 px-4 rounded-xl bg-[#111c33] border border-[#2c3b5c] text-white font-body-md text-base font-semibold focus:outline-none focus:border-[#d9b866] transition-colors"
                     value={newAthlete.name}
                     onChange={e => setNewAthlete({ ...newAthlete, name: e.target.value })}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Sport *</span>
+                  <span className="text-[14px] text-[#aab4c6] font-medium">Sport *</span>
                   <select
                     value={newAthlete.sport || ''}
                     onChange={e => setNewAthlete({ ...newAthlete, sport: e.target.value })}
-                    className="h-12 px-4 rounded-xl bg-[#061c41] border border-[#2a313d] text-white font-body-md text-sm font-semibold focus:outline-none focus:border-[#b89c5b] transition-colors"
+                    className="h-12 px-4 rounded-xl bg-[#111c33] border border-[#2c3b5c] text-white font-body-md text-sm font-semibold focus:outline-none focus:border-[#d9b866] transition-colors"
                   >
                     <option value="">Select a sport...</option>
                     {sportsList.map(sport => (
@@ -513,7 +513,7 @@ export default function EntryScreen({
                         key={sport}
                         type="button"
                         onClick={() => setNewAthlete({ ...newAthlete, sport })}
-                        className={`px-3 py-1.5 rounded-full font-label-sm text-[11px] font-bold transition-colors ${newAthlete.sport === sport ? 'bg-[#b89c5b] text-[#030a14] border border-[#b89c5b]' : 'bg-white/[0.03] text-[#bcc1ca] border border-white/10 hover:bg-white/[0.06]'}`}
+                        className={`px-3 py-1.5 rounded-full font-label-sm text-[11px] font-bold transition-colors ${newAthlete.sport === sport ? 'bg-[#d9b866] text-[#060d1a] border border-[#d9b866]' : 'bg-white/[0.03] text-[#aab4c6] border border-white/10 hover:bg-white/[0.06]'}`}
                       >
                         {sport}
                       </button>
@@ -523,16 +523,16 @@ export default function EntryScreen({
 
                 <div className="flex flex-wrap gap-3">
                   <div className="flex-1 min-w-[140px] flex flex-col gap-1.5">
-                    <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Team / Group</span>
-                    <input type="text" placeholder="e.g. Varsity" className="h-12 px-4 rounded-xl bg-[#061c41] border border-[#2a313d] text-white font-body-md text-base focus:outline-none focus:border-[#b89c5b] transition-colors" value={newAthlete.team || ''} onChange={e => setNewAthlete({ ...newAthlete, team: e.target.value })} />
+                    <span className="text-[14px] text-[#aab4c6] font-medium">Team / Group</span>
+                    <input type="text" placeholder="e.g. Varsity" className="h-12 px-4 rounded-xl bg-[#111c33] border border-[#2c3b5c] text-white font-body-md text-base focus:outline-none focus:border-[#d9b866] transition-colors" value={newAthlete.team || ''} onChange={e => setNewAthlete({ ...newAthlete, team: e.target.value })} />
                   </div>
                   <div className="flex-1 min-w-[120px] flex flex-col gap-1.5">
-                    <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Grade</span>
-                    <input type="text" placeholder="e.g. Freshman" className="h-12 px-4 rounded-xl bg-[#061c41] border border-[#2a313d] text-white font-body-md text-base focus:outline-none focus:border-[#b89c5b] transition-colors" value={newAthlete.grade || ''} onChange={e => setNewAthlete({ ...newAthlete, grade: e.target.value })} />
+                    <span className="text-[14px] text-[#aab4c6] font-medium">Grade</span>
+                    <input type="text" placeholder="e.g. Freshman" className="h-12 px-4 rounded-xl bg-[#111c33] border border-[#2c3b5c] text-white font-body-md text-base focus:outline-none focus:border-[#d9b866] transition-colors" value={newAthlete.grade || ''} onChange={e => setNewAthlete({ ...newAthlete, grade: e.target.value })} />
                   </div>
                   <div className="flex-1 min-w-[120px] flex flex-col gap-1.5">
-                    <span className="font-label-sm text-xs uppercase text-[#bcc1ca] tracking-wider font-semibold">Position</span>
-                    <input type="text" placeholder="e.g. WR / PG" className="h-12 px-4 rounded-xl bg-[#061c41] border border-[#2a313d] text-white font-body-md text-base focus:outline-none focus:border-[#b89c5b] transition-colors" value={newAthlete.position || ''} onChange={e => setNewAthlete({ ...newAthlete, position: e.target.value })} />
+                    <span className="text-[14px] text-[#aab4c6] font-medium">Position</span>
+                    <input type="text" placeholder="e.g. WR / PG" className="h-12 px-4 rounded-xl bg-[#111c33] border border-[#2c3b5c] text-white font-body-md text-base focus:outline-none focus:border-[#d9b866] transition-colors" value={newAthlete.position || ''} onChange={e => setNewAthlete({ ...newAthlete, position: e.target.value })} />
                   </div>
                 </div>
               </div>
@@ -544,7 +544,7 @@ export default function EntryScreen({
                 <button
                   onClick={handleCreateAthlete}
                   disabled={!newAthlete.name || saving}
-                  className="flex-[2] h-14 rounded-xl bg-[#b89c5b] hover:bg-[#d1b87a] disabled:opacity-50 disabled:cursor-not-allowed text-[#030a14] font-headline-lg text-lg font-bold uppercase tracking-wider shadow-lg transition-colors"
+                  className="flex-[2] h-14 rounded-xl bg-[#d9b866] hover:bg-[#f0d28a] disabled:opacity-50 disabled:cursor-not-allowed text-[#060d1a] font-headline-lg text-lg font-bold uppercase tracking-wider shadow-lg transition-colors"
                 >
                   {saving ? 'Creating...' : 'Create & Log Weigh-In'}
                 </button>

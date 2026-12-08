@@ -6,11 +6,11 @@ import { BAR_WEIGHT, PLATE_SIZES, adjustPlate, pctOf1RM, platesForWeight, weight
 // Syncs total weight (lbs) <-> % 1RM <-> tappable per-side plate counts (45, 25, 10, 5, 2.5)
 // and displays a live SVG barbell plus optional Chains/Bands toggles and rack-partner % 1RM.
 const PLATE_STYLE = {
-  45: { h: 74, w: 14, fill: '#061c41', text: '#ffffff' },
+  45: { h: 74, w: 14, fill: '#111c33', text: '#ffffff' },
   25: { h: 60, w: 13, fill: '#133b78', text: '#ffffff' },
-  10: { h: 48, w: 11, fill: '#b89c5b', text: '#061c41' },
+  10: { h: 48, w: 11, fill: '#d9b866', text: '#111c33' },
   5: { h: 38, w: 10, fill: '#5b6b82', text: '#ffffff' },
-  2.5: { h: 30, w: 9, fill: '#94a3b8', text: '#061c41' },
+  2.5: { h: 30, w: 9, fill: '#94a3b8', text: '#111c33' },
 };
 
 function BarbellSvg({ perSide, totalLbs }) {
@@ -27,8 +27,8 @@ function BarbellSvg({ perSide, totalLbs }) {
         {/* Bar shaft */}
         <rect x="14" y="47" width="372" height="6" rx="2" fill="#334155" />
         {/* Inner collars */}
-        <rect x="116" y="38" width="9" height="24" rx="2" fill="#061c41" />
-        <rect x="275" y="38" width="9" height="24" rx="2" fill="#061c41" />
+        <rect x="116" y="38" width="9" height="24" rx="2" fill="#111c33" />
+        <rect x="275" y="38" width="9" height="24" rx="2" fill="#111c33" />
         {/* Left side plates (heaviest closest to collar) */}
         {(() => {
           let x = leftStart - 2;
@@ -73,8 +73,8 @@ function BarbellSvg({ perSide, totalLbs }) {
           });
         })()}
         {/* Center weight badge */}
-        <rect x="160" y="33" width="80" height="34" rx="8" fill="#ffffff" stroke="#061c41" strokeWidth="1.5" />
-        <text x="200" y="55" textAnchor="middle" fill="#061c41" fontSize="15" fontWeight="700" fontFamily="Oswald, sans-serif">
+        <rect x="160" y="33" width="80" height="34" rx="8" fill="#ffffff" stroke="#111c33" strokeWidth="1.5" />
+        <text x="200" y="55" textAnchor="middle" fill="#111c33" fontSize="15" fontWeight="700" fontFamily="Oswald, sans-serif">
           {totalLbs} LBS
         </text>
       </svg>

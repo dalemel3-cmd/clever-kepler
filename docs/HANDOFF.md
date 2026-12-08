@@ -5386,7 +5386,30 @@ Owner, 12/7: the iPad is the floor tool, the web app is the office. Plan agreed:
 - **Next:** step 2 (measure tap-to-response on the rack screen; the main bundle and `App.jsx` re-renders are the suspects) then step 3 (wide / medium / narrow page widths, shared padding), then the light/dark toggle and a PIN stored on the account.
 - **Tests:** `tests/rack-floor.js` (5).
 
-## 188. Next up
+## 188. Clean Navy colours app-wide (v5.28.1)
+
+Owner, 12/8: sent three screenshots (Lift Tracker search / team chips, Settings > Program
+configuration, the kiosk RPE window) still in royal blue and old gold: "clean this up and match
+it to the new look."
+
+- **Palette (tailwind.config.js, styles.css):** the old values are remapped, so every screen
+  follows: `#061c41` royal blue -> `#0d172b` panel (`surface-container-low`) / `#111c33`
+  (`--navy-900`), old gold `#b89c5b` -> `#d9b866` (hover `#f0d28a`), border `#2a313d` ->
+  `#2c3b5c`, page `#030a14` -> `#060d1a`. Literal hexes in the coach screens and the athlete
+  kiosk were replaced the same way. Printables, reports and the rack-kiosk theme
+  (`shilohRack.css`) keep their own palettes.
+- **Settings > Program configuration:** dropdown shows sentence-case names (`CONFIG_NAMES`; the
+  internal group titles are unchanged), flat fields with a thin divider instead of boxes in
+  boxes, calm number boxes and +/- buttons, 14 px labels.
+- **Lift Tracker:** team chips are rounded, sentence case.
+- **Athlete kiosk window (EntryScreen.jsx, KioskNumpad.jsx):** calm panel, round initials,
+  outlined choices (selected = gold outline), 44 px tiles, "15 min" tiles, "Body weight (lbs)",
+  "Confirm & sync athlete" as the one gold button; number pad in navy.
+- Tests: wording updated in `rpe-settings`, `settings-list-field`, `shared-lift-types`,
+  `sleep-not-prefilled`, `kiosk-pad-focus`, `kiosk-search-pill`, `data-integrity`,
+  `offline-recovery`.
+
+## 189. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

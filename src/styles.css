@@ -3,28 +3,28 @@
 
 :root {
   /* Colors */
-  --navy-950: #030a14;
-  --navy-900: #061c41; /* primary */
-  --navy-800: #08295c;
-  --navy-700: #0d3b84;
-  --navy-600: #1551ad;
-  --navy-500: #296cd1;
+  --navy-950: #060d1a;
+  --navy-900: #111c33; /* primary */
+  --navy-800: #16213a;
+  --navy-700: #1e2b47;
+  --navy-600: #2c3b5c;
+  --navy-500: #3a4d77;
   
   --gold-900: #5c4e2e;
   --gold-700: #8a7545;
-  --gold-500: #b89c5b; /* accent */
-  --gold-300: #d1b87a;
+  --gold-500: #d9b866; /* accent */
+  --gold-300: #f0d28a;
   
   --neutral-900: #0f1217;
-  --neutral-700: #2a313d;
+  --neutral-700: #2c3b5c;
   --neutral-500: #7a8291;
-  --neutral-300: #bcc1ca;
+  --neutral-300: #aab4c6;
   
   --white: #ffffff;
   
   /* Semantic Aliases */
   --color-bg-sunken: var(--navy-950);
-  --color-surface: #0a1120;
+  --color-surface: #0d172b;
   --color-surface-hover: var(--navy-900);
   --color-border: var(--neutral-700);
   --color-accent: var(--gold-500);

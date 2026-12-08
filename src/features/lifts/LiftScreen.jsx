@@ -613,7 +613,7 @@ export default function LiftScreen({
                 <YAxis hide domain={[0, (max) => Math.ceil((max || 1) * 1.15)]} />
                 <Bar dataKey="weight" radius={[6, 6, 0, 0]}>
                   {todaysSetsForLift.map((s, i) => (
-                    <Cell key={i} fill={i === todaysSetsForLift.length - 1 ? '#b89c5b' : '#60a5fa'} fillOpacity={0.9} />
+                    <Cell key={i} fill={i === todaysSetsForLift.length - 1 ? '#d9b866' : '#60a5fa'} fillOpacity={0.9} />
                   ))}
                 </Bar>
               </BarChart>
@@ -1191,7 +1191,7 @@ export default function LiftScreen({
                       onClick={() => setSportFilter(sport)}
                       className={isKioskMode
                         ? `sport-pill min-h-[44px] min-w-[44px] px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
-                        : `sport-pill px-space-sm py-1 rounded font-label-md text-label-md whitespace-nowrap ${sportFilter === sport ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors'}`}
+                        : `sport-pill min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[#16213a] text-[#f0d28a] border-[#d9b866]' : 'bg-transparent text-on-surface-variant border-[#2c3b5c] hover:bg-surface-container-high hover:text-on-surface'}`}
                     >
                       {sport === 'ALL' ? 'All' : sport}
                     </button>

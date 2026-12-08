@@ -82,7 +82,7 @@ const localList = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(
   console.log('\n[C] Save All Settings sends a changed list to the database');
   const d = await newPage(browser, { local: CLOUD, seen: CLOUD });
   await d.goto(`${APP}/#settings`); await d.waitForTimeout(2000);
-  await d.getByLabel('Configuration section').selectOption({ label: 'LIFT TRACKER' }); await d.waitForTimeout(300);
+  await d.getByLabel('Configuration section').selectOption({ label: 'Lift tracker' }); await d.waitForTimeout(300);
   const field = d.locator('#setting-liftTypes');
   await field.click(); await field.press('End'); await field.pressSequentially(', Trap Bar Deadlift', { delay: 10 });
   await field.blur(); await d.waitForTimeout(200);
@@ -96,7 +96,7 @@ const localList = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(
   console.log('\n[C2] Restore Defaults and an emptied field never replace the shared list');
   const g = await newPage(browser, { local: CLOUD, seen: CLOUD });
   await g.goto(`${APP}/#settings`); await g.waitForTimeout(2000);
-  await g.getByLabel('Configuration section').selectOption({ label: 'LIFT TRACKER' }); await g.waitForTimeout(300);
+  await g.getByLabel('Configuration section').selectOption({ label: 'Lift tracker' }); await g.waitForTimeout(300);
   await g.locator('#setting-liftTypes').fill(''); await g.locator('#setting-liftTypes').blur();
   await g.getByRole('button', { name: /Save All Settings/i }).first().click(); await g.waitForTimeout(800);
   check('an emptied list is not sent to the database', g.upserts.length === 0);

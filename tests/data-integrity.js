@@ -109,7 +109,7 @@ const logs = [
     await page.waitForTimeout(400);
     await page.locator('text=Meta Baseline').first().click(); await page.waitForTimeout(600);
     await page.locator('input[aria-label="Body weight (lbs)"]').fill('190.0');
-    await page.getByRole('button', { name: /CONFIRM & SYNC ATHLETE/i }).first().click().catch(() => {});
+    await page.getByRole('button', { name: /confirm & sync athlete/i }).first().click().catch(() => {});
     await page.waitForTimeout(2000);
     const q1 = await page.evaluate(() => JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]').length);
     console.log(`[D:NET-FAIL] queue after save during connection failure: ${q1} (1 expected)`);

@@ -157,7 +157,7 @@ export default function ExerciseDetailTab({ athlete, liftLogs, liftTypes, initia
                 <YAxis hide domain={[0, (max) => Math.ceil((max || 1) * 1.15)]} />
                 <Bar dataKey="weight" radius={[6, 6, 0, 0]}>
                   {todaysSets.map((_, i) => (
-                    <Cell key={i} fill={i === todaysSets.length - 1 ? '#b89c5b' : '#061c41'} />
+                    <Cell key={i} fill={i === todaysSets.length - 1 ? '#d9b866' : '#111c33'} />
                   ))}
                 </Bar>
               </BarChart>

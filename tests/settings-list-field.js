@@ -43,7 +43,7 @@ const newPage = async (browser) => {
 };
 
 const openLiftSection = async (page) => {
-  await page.getByLabel('Configuration section').selectOption({ label: 'LIFT TRACKER' });
+  await page.getByLabel('Configuration section').selectOption({ label: 'Lift tracker' });
   await page.waitForTimeout(400);
 };
 

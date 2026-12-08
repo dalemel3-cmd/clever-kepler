@@ -80,7 +80,7 @@ const newPage = async (browser) => {
     await page.getByText('Never Logged Athlete').first().click();
     await page.waitForTimeout(900);
     check('no text input for Session Duration', (await page.getByLabel('Session Duration').count()) === 0);
-    const tile = page.getByRole('button', { name: '30 MIN', exact: true });
+    const tile = page.getByRole('button', { name: '30 min', exact: true });
     check('a 30 MIN duration tile is offered', await tile.count() > 0);
     await tile.click();
     await page.waitForTimeout(300);
@@ -98,7 +98,7 @@ const newPage = async (browser) => {
     await page.getByText('Never Logged Athlete').first().click();
     await page.waitForTimeout(900);
     await page.getByLabel('Session RPE').fill('6');
-    await page.getByRole('button', { name: '30 MIN', exact: true }).click();
+    await page.getByRole('button', { name: '30 min', exact: true }).click();
     await page.getByRole('button', { name: 'Lift', exact: true }).first().click();
     const saveBtn = page.getByRole('button', { name: /CONFIRM & SYNC ATHLETE/i });
     check('save button is enabled once RPE + duration tile + label are set', await saveBtn.isEnabled());

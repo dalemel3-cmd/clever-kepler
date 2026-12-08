@@ -143,7 +143,7 @@ const logs = [
   check('[HOST] old hardcoded URL gone', !body.includes('clever-kepler'));
 
   // 10. Restore defaults round-trips
-  await page.getByRole('button', { name: 'RESTORE DEFAULTS', exact: true }).click(); await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Restore defaults', exact: true }).click(); await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Restore Defaults', exact: true }).click(); await page.waitForTimeout(900);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('hpd_settings')));
   check('[RESET] dehydration back to 2', after.dehydrationThreshold === 2);

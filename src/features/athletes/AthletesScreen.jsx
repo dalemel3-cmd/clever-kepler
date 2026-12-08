@@ -189,7 +189,7 @@ export default function AthletesScreen({
   }
 
   const sportCount = new Set((filteredAthletes || []).map(a => (a.sport || '').trim()).filter(Boolean)).size;
-  const pill = (on) => `h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${on ? 'bg-primary text-[#030a14]' : 'border border-[#2c3b5c] text-on-surface-variant hover:text-on-surface'}`;
+  const pill = (on) => `h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${on ? 'bg-primary text-[#060d1a]' : 'border border-[#2c3b5c] text-on-surface-variant hover:text-on-surface'}`;
 
   return (
     <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5 pt-space-md" style={{ maxWidth: '1200px' }}>
@@ -250,7 +250,7 @@ export default function AthletesScreen({
           const pos = parseAthleteMeta(a.position).pos;
           const status = statusFor(row);
           return (
-            <div key={a.id} data-testid="athlete-row" data-open={open ? 'true' : 'false'} className="border-b border-[#16213a] last:border-b-0" style={open ? { background: '#111d35', boxShadow: 'inset 3px 0 0 #b89c5b' } : undefined}>
+            <div key={a.id} data-testid="athlete-row" data-open={open ? 'true' : 'false'} className="border-b border-[#16213a] last:border-b-0" style={open ? { background: '#111d35', boxShadow: 'inset 3px 0 0 #d9b866' } : undefined}>
               <button type="button" aria-expanded={open} aria-controls={`ath-${a.id}`} onClick={() => setOpenId(open ? null : a.id)}
                 className="athletes-grid w-full px-6 py-3.5 text-left items-center hover:bg-surface-container-high/40">
                 <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={DOT[badge.tone]} />
@@ -291,7 +291,7 @@ export default function AthletesScreen({
 
 const DOT = {
   danger: { background: '#ff8a80' },
-  warning: { background: '#b89c5b' },
+  warning: { background: '#d9b866' },
   neutral: { border: '1.5px solid #3a4a6b' },
   success: { background: '#2c3b5c' },
 };
@@ -407,7 +407,7 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
         <span className="text-sm text-on-surface-variant">{meta}</span>
         <span className="flex-1" />
         <button type="button" onClick={onEdit} className="h-10 px-3 rounded-lg font-semibold text-primary hover:bg-surface-container-high">Edit info</button>
-        <button type="button" onClick={onLog} className="h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-[#030a14] font-bold">+ Log data</button>
+        <button type="button" onClick={onLog} className="h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-[#060d1a] font-bold">+ Log data</button>
       </div>
 
       {badge.tone === 'danger' && diff != null && (
@@ -433,8 +433,8 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
           {chart ? (
             <svg viewBox="0 0 440 120" role="img" aria-label={`Weight from ${chart.first.weight_lbs} lb on ${shortDate(chart.first.created_at)} to ${chart.last.weight_lbs} lb on ${shortDate(chart.last.created_at)}`} className="w-full h-auto mt-2">
               {chart.base != null && <line x1="0" x2="440" y1={chart.base} y2={chart.base} stroke="#8994a8" strokeDasharray="5 5" />}
-              <polyline fill="none" stroke="#b89c5b" strokeWidth="2" strokeLinejoin="round" points={chart.line} />
-              <circle cx="432" cy={chart.lastY} r="4.5" fill="#b89c5b" stroke="#0a1324" strokeWidth="2" />
+              <polyline fill="none" stroke="#d9b866" strokeWidth="2" strokeLinejoin="round" points={chart.line} />
+              <circle cx="432" cy={chart.lastY} r="4.5" fill="#d9b866" stroke="#0a1324" strokeWidth="2" />
               <text x="0" y="118" fill="#8994a8" fontSize="11">{shortDate(chart.first.created_at)}</text>
               <text x="440" y="118" fill="#8994a8" fontSize="11" textAnchor="end">{shortDate(chart.last.created_at)} · {chart.last.weight_lbs} lb</text>
             </svg>

@@ -38,7 +38,7 @@ function AthleteDetail({ row, settings, onOpenProfile }) {
                 contentStyle={tooltipStyle}
                 formatter={(v, n, p) => [`${v} AU · ${p.payload.sessions} session${p.payload.sessions === 1 ? '' : 's'}`, 'Load']}
               />
-              {chronic > 0 && <ReferenceLine y={chronic} stroke="#b89c5b" strokeDasharray="4 4" />}
+              {chronic > 0 && <ReferenceLine y={chronic} stroke="#d9b866" strokeDasharray="4 4" />}
               <Bar dataKey="load" radius={[6, 6, 0, 0]}>
                 {chart.map((c, i) => <Cell key={i} fill={i === chart.length - 1 ? '#a78bfa' : 'rgba(167, 139, 250, 0.45)'} />)}
               </Bar>

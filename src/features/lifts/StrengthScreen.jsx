@@ -9,7 +9,7 @@ import { buildStrengthRows, strengthFlags, latestBodyWeights, prHistory } from '
 // Performance > Strength: the in-depth, per-athlete view of the lifts logged in the
 // Lift Tracker. The tracker keeps its leaderboard for quick looks; this is where S&C
 // staff see who is progressing, who has plateaued, and each athlete's PR history.
-const GOLD = '#b89c5b';
+const GOLD = '#d9b866';
 
 // One recent set, edited in place (v5.16.4): lift type, weight and reps. No delete here: removing a PR
 // set changes the PR, so deleting stays on the Lifts screen. The date is not editable.

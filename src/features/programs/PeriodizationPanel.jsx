@@ -7,7 +7,7 @@ import { fetchAllSessions } from './sessionCloud';
 // Programs > Periodization (v5.11.0, docs/HANDOFF.md §137): how the prescribed training
 // moves across days, weeks and months - volume and intensity as two charts on the same
 // timeline (never one dual-axis chart), a phase strip, and the numbers as a table.
-const VOLUME_COLOR = '#b89c5b';    // brand gold (bars)
+const VOLUME_COLOR = '#d9b866';    // brand gold (bars)
 const COMPLETED_COLOR = '#34d399'; // emerald (completed volume on rack tablets)
 const INTENSITY_COLOR = '#60a5fa'; // blue line; both >= 3:1 on the dark card
 const lbl = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };

@@ -44,7 +44,7 @@ const athletes = [{ id: uuid(1), name: 'Sleep Tester', sport: 'Football', team: 
 
   console.log('\n[A] Sleep is not pre-picked');
   await page.getByText('Sleep Tester', { exact: true }).first().click(); await page.waitForTimeout(800);
-  const picked = await page.locator('button.bg-\\[\\#b89c5b\\]').filter({ hasText: /^\d+\.\dh$/ }).count();
+  const picked = await page.locator('button.bg-\\[\\#d9b866\\]').filter({ hasText: /^\d+\.\dh$/ }).count();
   check('no sleep quick-pick selected when the weigh-in opens', picked === 0, String(picked));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 

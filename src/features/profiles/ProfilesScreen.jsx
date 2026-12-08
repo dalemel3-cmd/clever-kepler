@@ -436,7 +436,7 @@ export default function ProfilesScreen({
           <button type="button" onClick={() => handleEditClick(athlete)} className="h-11 px-3.5 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Edit info</button>
           <button type="button" data-testid="pc-open" onClick={() => { setProgressCardWho(athlete.id); setProgressCardOpen(true); }} className="h-11 px-4 rounded-xl border border-[#2c3b5c] text-on-surface font-semibold hover:bg-surface-container-high">Progress card</button>
           <button type="button" data-testid="pc-team-open" onClick={() => { setProgressCardWho(`sport:${athlete.sport || 'General'}`); setProgressCardOpen(true); }} className="h-11 px-4 rounded-xl border border-[#2c3b5c] text-on-surface font-semibold hover:bg-surface-container-high">{athlete.sport ? `${athlete.sport} cards` : 'Team cards'}</button>
-          <button type="button" onClick={() => handleSelectAthleteForEntry(athlete.id)} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#030a14] font-bold">+ Log data</button>
+          <button type="button" onClick={() => handleSelectAthleteForEntry(athlete.id)} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#060d1a] font-bold">+ Log data</button>
         </div>
         {progressCardOpen && (
           <React.Suspense fallback={null}>
@@ -471,7 +471,7 @@ export default function ProfilesScreen({
       }}>
         {tabs.map(([k, label]) => (
           <button key={k} type="button" role="tab" data-tab={k} id={`ptab-${k}`} aria-controls="ptab-panel" aria-selected={k === tab} tabIndex={k === tab ? 0 : -1} onClick={() => setProfileTab(k)}
-            className={`h-11 px-4 -mb-px whitespace-nowrap font-semibold text-[15px] ${k === tab ? 'text-primary shadow-[inset_0_-2px_0_#b89c5b]' : 'text-on-surface-variant hover:text-on-surface'}`}>{label}</button>
+            className={`h-11 px-4 -mb-px whitespace-nowrap font-semibold text-[15px] ${k === tab ? 'text-primary shadow-[inset_0_-2px_0_#d9b866]' : 'text-on-surface-variant hover:text-on-surface'}`}>{label}</button>
         ))}
       </div>
 

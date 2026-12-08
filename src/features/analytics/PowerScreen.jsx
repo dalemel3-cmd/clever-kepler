@@ -80,7 +80,7 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
               <YAxis tick={axis} tickLine={false} axisLine={false} width={44} domain={['auto', 'auto']} tickFormatter={v => Number(v).toFixed(dec(unit))} />
               <RechartsTooltip contentStyle={tooltipStyle} formatter={(v) => [formatMetric(v, unit), tt?.label || 'Result']} />
               {(() => { const b = usualFor(row, sesoi, testKey, unit).base; return b ? <ReferenceArea y1={b.mean - b.threshold} y2={b.mean + b.threshold} fill="#94a3b8" fillOpacity={0.22} stroke="none" ifOverflow="extendDomain" /> : null; })()}
-              <ReferenceLine y={row.pb} stroke="#b89c5b" strokeDasharray="4 4" />
+              <ReferenceLine y={row.pb} stroke="#d9b866" strokeDasharray="4 4" />
               <Line type="monotone" dataKey="value" stroke={GREEN} strokeWidth={2.5} dot={{ r: 3 }} />
               {speed && chart.length > 1 && <Line className="trend-line" type="linear" dataKey="trend" stroke="#cbd5e1" strokeWidth={1.5} strokeDasharray="6 4" dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />}
             </LineChart>
@@ -98,7 +98,7 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
           const current = x.type === testKey && x.v === variant;
           return (
             <div key={x.key} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13px' }}>
-              <span style={{ fontWeight: 700, color: current ? '#b89c5b' : undefined }}>{TEST_TYPE_BY_KEY[x.type]?.label || x.type}{TEST_TYPE_BY_KEY[x.type]?.variants.length > 1 || x.v === 'untagged' ? ` · ${variantName(x.v)}` : ''}</span>
+              <span style={{ fontWeight: 700, color: current ? '#d9b866' : undefined }}>{TEST_TYPE_BY_KEY[x.type]?.label || x.type}{TEST_TYPE_BY_KEY[x.type]?.variants.length > 1 || x.v === 'untagged' ? ` · ${variantName(x.v)}` : ''}</span>
               <span style={{ color: 'var(--color-text-muted)' }}>{formatMetric(x.pb.metric, u)} · {shortDate(x.pb.created_at)} · {x.n} result{x.n === 1 ? '' : 's'}</span>
             </div>
           );
@@ -121,7 +121,7 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
                 return (
                   <tr key={r.id} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                     <td style={{ padding: '6px', color: 'var(--color-text-muted)' }}>{shortDate(r.created_at)}</td>
-                    <td style={{ padding: '6px', fontWeight: 700 }}>{formatMetric(v, unit)}{pbIds.has(r.id) && <span style={{ marginLeft: '6px', color: '#b89c5b', fontSize: '11px', fontWeight: 800 }}>PB</span>}</td>
+                    <td style={{ padding: '6px', fontWeight: 700 }}>{formatMetric(v, unit)}{pbIds.has(r.id) && <span style={{ marginLeft: '6px', color: '#d9b866', fontSize: '11px', fontWeight: 800 }}>PB</span>}</td>
                     <td style={{ padding: '6px', color: 'var(--color-text-muted)' }}>{off <= 0 ? 'PB' : `-${(off * 100).toFixed(1)}%`}</td>
                     <td style={{ padding: '6px', color: 'var(--color-text-muted)' }}>{r.source === 'plyomat' ? 'Plyomat' : 'Manual'}</td>
                   </tr>
@@ -320,7 +320,7 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
                           </div>
                         </td>
                         <td style={td}>#{r.rank}</td>
-                        <td style={{ ...td, fontWeight: 800, color: '#b89c5b' }}>{formatMetric(r.pb, unit)} <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 600 }}>{shortDate(r.pbResult.created_at)}</span></td>
+                        <td style={{ ...td, fontWeight: 800, color: '#d9b866' }}>{formatMetric(r.pb, unit)} <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 600 }}>{shortDate(r.pbResult.created_at)}</span></td>
                         <td style={td}>{formatMetric(r.latest, unit)}</td>
                         <td style={{ ...td, color: flags.some(f => f.key === 'down') ? '#ef4444' : undefined }}>{r.offPb > 0 ? `-${(r.offPb * 100).toFixed(1)}%` : 'At PB'}</td>
                         <td style={td} data-testid="power-vs-usual">{usualChip(usualFor(r, sesoi[testKey], testKey, unit), testKey, sesoi[testKey], unit)}</td>

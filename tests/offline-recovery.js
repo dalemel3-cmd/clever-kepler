@@ -44,7 +44,7 @@ const athletes = [{ id: uuid(1), name: 'Rec Overy', sport: 'Football', team: 'V'
   await page.goto(`${APP}/#entry`); await page.waitForTimeout(1500);
   await page.locator('text=Rec Overy').first().click(); await page.waitForTimeout(500);
   await page.locator('input[aria-label="Body weight (lbs)"]').fill('210.0');
-  await page.getByRole('button', { name: /CONFIRM & SYNC ATHLETE/i }).first().click().catch(() => {});
+  await page.getByRole('button', { name: /confirm & sync athlete/i }).first().click().catch(() => {});
   await page.waitForTimeout(8000); // server down: save fails, heartbeat retries fail
   const qDown = await page.evaluate(() => JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]').length);
   console.log(`[RECOVERY] queue while server down (post-save +8s): ${qDown} (1 expected)`);
