@@ -16,7 +16,6 @@ export const NAV_GROUPS = [
   { id: 'programs', label: 'Programs', icon: 'fitness_center', requires: 'enableLiftTracker', screens: [
     { screen: 'calendar', label: 'Calendar', requires: 'enableLiftTracker' },
     { screen: 'programs', label: 'Programs', requires: 'enableLiftTracker' },
-    { screen: 'tvsetup', label: 'TV setup', requires: 'enableLiftTracker' },
     { screen: 'whiteboard', label: 'Whiteboard', requires: 'enableLiftTracker' },
   ] },
   { id: 'teams', label: 'Teams', icon: 'group', screens: [

@@ -111,7 +111,7 @@ export default function App() {
 
   // Screens the app can actually render; anything else in the URL hash gets the
   // not-found view instead of a blank page.
-  const KNOWN_SCREENS = React.useMemo(() => new Set([...NAV_GROUPS.flatMap(g => g.screens.map(x => x.screen)), 'profiles']), []);
+  const KNOWN_SCREENS = React.useMemo(() => new Set([...NAV_GROUPS.flatMap(g => g.screens.map(x => x.screen)), 'profiles', 'tv']), []);
 
   // Background-fetch every screen once startup has settled, one at a time so it never
   // competes with the first screen's data. A failure here is harmless (offline, or a
@@ -3308,12 +3308,12 @@ export default function App() {
               <CalendarScreen athletes={athletes} reportData={reportDataWithHistory} settings={settings} sportsList={sportsList} showToast={showToast} onOpenProgram={(id) => { try { sessionStorage.setItem('hpd_open_program', id); } catch { /* ignore */ } setScreen('programs'); }} />
             )}
 
-            {screen === 'tvsetup' && settings.enableLiftTracker && (
-              <TvSetupScreen athletes={athletes} onOpenTv={() => setScreen('whiteboard')} />
+            {screen === 'whiteboard' && settings.enableLiftTracker && (
+              <TvSetupScreen athletes={athletes} onOpenTv={() => setScreen('tv')} />
             )}
 
-            {screen === 'whiteboard' && settings.enableLiftTracker && (
-              <WhiteboardScreen onExit={() => setScreen('tvsetup')} />
+            {screen === 'tv' && settings.enableLiftTracker && (
+              <WhiteboardScreen onExit={() => setScreen('whiteboard')} />
             )}
 
             {screen === 'programs' && settings.enableLiftTracker && (
