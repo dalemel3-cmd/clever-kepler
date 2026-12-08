@@ -128,7 +128,7 @@ export default function GroupsScreen({
   const cols = showRpe ? 'teams-grid teams-grid-rpe' : 'teams-grid';
 
   return (
-    <div data-testid="teams-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-6 pt-space-md" style={{ maxWidth: '1200px' }}>
+    <div data-testid="teams-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-6 pt-space-md">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <div className={label}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>

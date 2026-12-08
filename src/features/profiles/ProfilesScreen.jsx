@@ -406,7 +406,7 @@ export default function ProfilesScreen({
   const cardH = 'm-0 text-lg font-semibold text-on-surface';
 
   return (
-    <div data-testid="profile-clean" className="animate-fade-in flex flex-col gap-5 pt-space-md pb-space-xl" style={{ maxWidth: '1200px' }}>
+    <div data-testid="profile-clean" className="animate-fade-in flex flex-col gap-5 pt-space-md pb-space-xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={() => (handleBackFromProfile ? handleBackFromProfile() : setSelectedProfileId(null))} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
           <ChevronLeft size={16} /> Athletes

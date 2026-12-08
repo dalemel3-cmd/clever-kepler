@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { pageWidthFor } from './pageWidth';
 import { isRackDevice, rackActive } from './features/lifts/coach/rackDevice';
 import CoachPinModal from './features/lifts/coach/CoachPinModal';
 import { IDLE_MS as COACH_IDLE_MS, verifyPin as verifyCoachPin } from './features/lifts/coach/coachPin';
@@ -113,6 +114,8 @@ export default function App() {
   // competes with the first screen's data. A failure here is harmless (offline, or a
   // deploy mid-preload) - that screen just loads on demand as before.
   React.useEffect(() => {
+    // A rack iPad only ever shows the rack screen, so it skips preloading the others (v5.29.0).
+    if (rackActive(loadSettings())) return undefined;
     let cancelled = false;
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
     const start = setTimeout(() => idle(async () => {
@@ -532,13 +535,14 @@ export default function App() {
   // same way athletes/existingTests already are.
   const [plyomatLastSyncedAt, setPlyomatLastSyncedAt] = useState(null);
   useEffect(() => {
+    if (isKioskMode && rackActive(settings)) return; // the Plyomat panel is a web screen; it loads when a coach exits the rack
     (async () => {
       try {
         const { data, error } = await supabase.from('plyomat_sync_state').select('last_synced_at').eq('id', true).single();
         if (!error && data) setPlyomatLastSyncedAt(data.last_synced_at);
       } catch { /* offline or not yet migrated - panel treats null the same as "never synced" */ }
     })();
-  }, []);
+  }, [isKioskMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Thin invoke wrapper - the Edge Function is a pure proxy (it makes no product
   // decisions), so this is the only Plyomat-network-aware code in App.jsx itself.
@@ -2993,7 +2997,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <div style={{ maxWidth: '2000px', width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ maxWidth: pageWidthFor(screen), width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
             {!isKioskMode && <SubTabs screen={screen} setScreen={setScreen} settings={settings} />}
             <Suspense fallback={<ScreenLoadingFallback />}>
             {screen === 'dashboard' && (
