@@ -5560,7 +5560,32 @@ is not cropped. The page scroller (`main[data-scroll-root]`) is shared by every 
 new tab's (never visited = top; idle reset clears them). Tests: new `rack-home-scroll`;
 `rack-floor` updated (Home first, then "Find your name").
 
-## 200. Next up
+## 200. Rack iPad redesign: Home plans, stand-alone Workout, Add athlete box (v5.38.0)
+
+Owner (12/8, from a reference screenshot). Rack iPad = gear top-left (Exit / Lock / live dot
+inside it), "Add athlete" top-right, bottom tabs Home / Workout / Exercise detail (detail
+unchanged).
+- **Home** (`RackHomeTab`, new `RackWorkoutHome.jsx`) lists every program that is on in the
+  back end (not archived, even if old), tagged by team, with a team dropdown. Older programs
+  come from `fetchStillOn` in `useTodaysWorkouts.js`: a tiny `id,updated_at` probe, then full
+  rows only for ids that are new or changed (egress). Picking a plan day opens it in Workout
+  (`preferKey` on `WorkoutPanel`); with nobody on the rack it is a preview with no weights.
+- **Workout** with no athlete is a stand-alone logger (`RackDock`): exercise dropdown, weight
+  (45 default), reps, **Log**. Log saves for the athlete on the rack; with an empty rack it
+  opens Add athlete. No Start / bar speed / goal.
+- **Add athlete** (`AddAthleteDialog.jsx`): centred box, team + name dropdowns, a small
+  "Select multiple" check box (keeps the box open) or add one at a time. Adding does not open
+  a workout; the athlete taps their own circle.
+- **Timer**: the rest-timer strip with presets / Start / reset is gone. A "since last set"
+  count-up appears after an athlete's first logged set and counts upward (rack circles show the
+  same count-up).
+- Logo on Workout has no box and is a little brighter (opacity 9%).
+- Tests: `lift-kiosk-multi` rewritten, `rack-coach-unlock`, `workout-tablet`, `rack-floor`,
+  `rack-home-scroll`, `program-manual-weight`, `team-chips-no-overlap` updated. The old
+  roster-grid code in `LiftScreen.jsx` is dead now (`gridVisible` is false in kiosk) and can be
+  removed.
+
+## 201. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

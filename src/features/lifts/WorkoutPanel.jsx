@@ -68,6 +68,7 @@ export default function WorkoutPanel({
   onOpenPlates,
   onActiveLiftChange,
   sharedBarWeight,
+  preferKey = null, // a day picked on the rack's Home tab (v5.38.0); used only when nothing is saved for today
 }) {
   // Which day: the one this tablet already has going today; else one saved from another
   // rack today (checked once when the panel opens); else today's dated day; else they pick.
@@ -119,7 +120,7 @@ export default function WorkoutPanel({
         writeSession(athlete.id, today, sessionFromRow(saved, maxes));
         setSelKey(c.key);
       } else {
-        const def = choices.find(x => x.isToday);
+        const def = (preferKey && choices.find(x => x.key === preferKey)) || choices.find(x => x.isToday);
         if (def) setSelKey(def.key); else setPicking(true);
       }
       setResolved(true);

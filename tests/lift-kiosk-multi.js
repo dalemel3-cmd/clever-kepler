@@ -10,7 +10,7 @@ const SUPA = '**/cwfpjlomlvkburugolky.supabase.co/**';
 const uuid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; console.log(`  FAIL  ${name}${detail ? ` -> ${detail}` : ''}`); } };
-const athletes = ['Ava Able', 'Ben Baker', 'Cal Cole', 'Dee Dunn', 'Eli Egan'].map((name, i) => ({ id: uuid(i + 1), name, sport: 'Football' }));
+const athletes = ['Ava Able', 'Ben Baker', 'Cal Cole', 'Dee Dunn', 'Eli Egan'].map((name, i) => ({ id: uuid(i + 1), name, sport: i < 2 ? 'Football' : 'Soccer' }));
 
 (async () => {
   const browser = await chromium.launch(LAUNCH_OPTS);
@@ -29,43 +29,57 @@ const athletes = ['Ava Able', 'Ben Baker', 'Cal Cole', 'Dee Dunn', 'Eli Egan'].m
     return route.fulfill({ status: 200, headers: h, body: '[]' });
   });
   const kiosk = async () => { await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2000); await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1000); };
-  const tile = (name) => page.getByTestId('lk-tile').filter({ hasText: name });
   const rackNames = async () => page.getByRole('button', { name: /^Remove .* from your rack$/ }).evaluateAll(bs => bs.map(b => b.getAttribute('aria-label').replace(/^Remove | from your rack$/g, '')));
-  const toggle = page.getByTestId('lk-multi-toggle');
+  const open = async () => { await page.getByTestId('rack-add-athlete').click(); await page.waitForTimeout(250); };
+  const pick = async (name) => { const o = page.getByTestId('add-athlete-name').locator('option', { hasText: name }); await page.getByTestId('add-athlete-name').selectOption({ value: await o.getAttribute('value') }); };
+  const dialog = page.getByTestId('add-athlete-dialog');
 
+  // v5.38.0: the roster grid is gone from the rack; Add athlete (top right) opens a box with a
+  // team dropdown, a name dropdown and a "Select multiple" check box.
   await kiosk();
-  check('toggle shows in Lift Kiosk Mode, off by default', await toggle.count() === 1 && (await toggle.getAttribute('aria-checked')) === 'false');
-  // Off: one tap opens that athlete and hides the roster (unchanged behaviour).
-  await tile('Ava Able').click(); await page.waitForTimeout(400);
-  check('off: tapping a name opens them and hides the roster', await page.getByTestId('lk-tile').count() === 0 && JSON.stringify(await rackNames()) === '["Ava Able"]');
-  await page.getByRole('button', { name: /Add Another Athlete/ }).click(); await page.waitForTimeout(300);
-  check('names already in the rack are marked', (await tile('Ava Able').getAttribute('aria-pressed')) === 'true' && (await tile('Ben Baker').getAttribute('aria-pressed')) === 'false');
+  check('no roster grid on the rack screen', await page.getByTestId('lk-tile').count() === 0);
+  await open();
+  check('Add athlete opens a box in the middle of the screen', await dialog.count() === 1 && await page.getByTestId('add-athlete-team').count() === 1 && await page.getByTestId('add-athlete-name').count() === 1);
+  check('Select multiple is a check box, off by default', await page.getByTestId('add-athlete-multi').count() === 1 && !(await page.getByTestId('add-athlete-multi').isChecked()));
+  check('the Select multiple box is small', (await page.getByTestId('add-athlete-multi').boundingBox()).width <= 16);
+  check('Add is disabled until a name is chosen', await page.getByTestId('add-athlete-add').isDisabled());
+  // Team dropdown narrows the names.
+  const teams = await page.getByTestId('add-athlete-team').locator('option').allInnerTexts();
+  check('team dropdown lists All teams plus each team', teams[0] === 'All teams' && teams.length >= 2, JSON.stringify(teams));
+  const allNames = (await page.getByTestId('add-athlete-name').locator('option').count()) - 1;
+  await page.getByTestId('add-athlete-team').selectOption({ index: 1 });
+  const teamNames = (await page.getByTestId('add-athlete-name').locator('option').count()) - 1;
+  check('choosing a team shows only its names', teamNames >= 1 && teamNames < allNames, `${teamNames} of ${allNames}`);
+  await page.getByTestId('add-athlete-team').selectOption('ALL');
 
-  // On: several taps, roster stays open.
-  await toggle.click(); await page.waitForTimeout(200);
-  check('toggle turns on', (await toggle.getAttribute('aria-checked')) === 'true');
-  for (const n of ['Ben Baker', 'Cal Cole', 'Dee Dunn']) { await tile(n).click(); await page.waitForTimeout(150); }
-  check('on: each tap adds to the rack and the roster stays open', JSON.stringify(await rackNames()) === '["Ava Able","Ben Baker","Cal Cole","Dee Dunn"]' && await page.getByTestId('lk-tile').count() === 5, JSON.stringify(await rackNames()));
-  await tile('Cal Cole').click(); await page.waitForTimeout(150);
-  check('tapping a selected name takes it off the rack', JSON.stringify(await rackNames()) === '["Ava Able","Ben Baker","Dee Dunn"]', JSON.stringify(await rackNames()));
-  check('Done adding shows the count', /Done adding \(3\)/i.test(await page.getByTestId('lk-done-adding').innerText()));
-  await page.getByTestId('lk-done-adding').click(); await page.waitForTimeout(400);
-  check('Done adding hides the roster; Ava\'s card stays open', await page.getByTestId('lk-tile').count() === 0 && /AVA ABLE/i.test(await page.locator('.sticky').first().innerText()));
+  // Off: Add puts the athlete on the rack, opens their card and closes the box.
+  await pick('Ava Able'); await page.getByTestId('add-athlete-add').click(); await page.waitForTimeout(500);
+  check('off: Add closes the box, puts them on the rack and opens their card', await dialog.count() === 0 && JSON.stringify(await rackNames()) === '["Ava Able"]' && /AVA ABLE/i.test(await page.locator('.sticky').first().innerText()));
+  await open();
+  check('names already on the rack are not offered again', (await page.getByTestId('add-athlete-name').locator('option', { hasText: 'Ava Able' }).count()) === 0);
 
-  // Fresh start with the toggle remembered: Done keeps everyone collapsed until they tap their name.
+  // On: several Adds, the box stays open, nobody's card opens.
+  await page.getByTestId('add-athlete-multi').check(); await page.waitForTimeout(150);
+  for (const n of ['Ben Baker', 'Cal Cole', 'Dee Dunn']) { await pick(n); await page.getByTestId('add-athlete-add').click(); await page.waitForTimeout(200); }
+  check('on: each Add puts them on the rack and the box stays open', await dialog.count() === 1 && JSON.stringify(await rackNames()) === '["Ava Able","Ben Baker","Cal Cole","Dee Dunn"]', JSON.stringify(await rackNames()));
+  check('the box lists who was added', /Ben Baker, Cal Cole, Dee Dunn/.test(await page.getByTestId('add-athlete-added').innerText()));
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click(); await page.waitForTimeout(300);
+  check('Done closes the box; Ava\'s card stays open', await dialog.count() === 0 && /AVA ABLE/i.test(await page.locator('.sticky').first().innerText()));
+
+  // Fresh start with the check box remembered: adds keep the box open, no card opens.
   await page.reload(); await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1000);
-  check('toggle remembered on the tablet', (await page.getByTestId('lk-multi-toggle').getAttribute('aria-checked')) === 'true');
-  await tile('Eli Egan').click(); await tile('Ben Baker').click(); await page.waitForTimeout(200);
-  check('no card opens while selecting', await page.getByRole('button', { name: /Done$/ }).count() === 0);
-  await page.getByTestId('lk-done-adding').click(); await page.waitForTimeout(400);
-  check('Done adding: the rack shows both names, nobody\'s card opens, "Tap your name"', JSON.stringify(await rackNames()) === '["Eli Egan","Ben Baker"]' && await page.getByRole('button', { name: /Done$/ }).count() === 0 && /Tap your name/i.test(await page.getByTestId('rack-hint').innerText()), JSON.stringify(await rackNames()));
+  await open();
+  check('Select multiple is remembered on the tablet', await page.getByTestId('add-athlete-multi').isChecked());
+  await pick('Eli Egan'); await page.getByTestId('add-athlete-add').click(); await page.waitForTimeout(150);
+  await pick('Ben Baker'); await page.getByTestId('add-athlete-add').click(); await page.waitForTimeout(150);
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click(); await page.waitForTimeout(300);
+  check('nobody\'s card opens; the rack shows both names and "Tap your name"', JSON.stringify(await rackNames()) === '["Eli Egan","Ben Baker"]' && await page.getByRole('button', { name: /Done$/ }).count() === 0 && /Tap your name/i.test(await page.getByTestId('rack-hint').innerText()));
   await page.getByRole('button', { name: /^EE Eli Egan/ }).first().click(); await page.waitForTimeout(400);
   check('tapping a name in Your Rack opens that athlete', /ELI EGAN/i.test(await page.locator('.sticky').first().innerText()) && await page.getByTestId('rack-hint').count() === 0);
-  const small = await page.locator('[data-testid="lk-multi-toggle"], [data-testid="lk-done-adding"]').evaluateAll(bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.width < 44 || r.height < 44); }).length);
-  await page.getByRole('button', { name: /Add Another Athlete/ }).click(); await page.waitForTimeout(300);
-  const small2 = await page.locator('[data-testid="lk-multi-toggle"], [data-testid="lk-done-adding"]').evaluateAll(bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.width < 44 || r.height < 44); }).length);
-  check('toggle and Done are at least 44×44', small === 0 && small2 === 0);
+  await open();
+  const small = await page.locator('[data-testid="add-athlete-add"], [data-testid="add-athlete-team"], [data-testid="add-athlete-name"]').evaluateAll(bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.width < 44 || r.height < 44); }).length);
+  check('the box controls are at least 44 px', small === 0);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   await browser.close(); process.exit(fail ? 1 : 0);

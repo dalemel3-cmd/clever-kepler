@@ -41,9 +41,11 @@ const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
   check('rack screen buttons are at least 44 x 44', small.length === 0, JSON.stringify(small));
   // The rack iPad lands on Home (v5.37.0); Find your name opens the name list.
   check('rack iPad lands on the Home screen', await page.getByTestId('rack-home-tab').count() === 1);
-  await page.getByRole('button', { name: /find your name/i }).click(); await page.waitForTimeout(500);
-  // Idle: pick a name, wait 5 minutes, the rack is back to Home.
-  await page.getByTestId('lk-tile').filter({ hasText: 'Ava Able' }).click(); await page.waitForTimeout(500);
+  await page.getByTestId('rack-add-athlete').click(); await page.waitForTimeout(300);
+  check('Add athlete opens a box in the middle of the screen', await page.getByTestId('add-athlete-dialog').count() === 1);
+  { const o = page.getByTestId('add-athlete-name').locator('option', { hasText: 'Ava Able' }); await page.getByTestId('add-athlete-name').selectOption({ value: await o.getAttribute('value') }); }
+  await page.getByTestId('add-athlete-add').click(); await page.waitForTimeout(500);
+  { const c = page.getByRole('button', { name: /^Ava Able/ }).first(); if (await c.count()) await c.click(); } await page.waitForTimeout(500);
   check('a name on the rack', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 1);
   // + Add exercise: a lift that is not in the list can be typed in and picked (v5.30.0).
   await page.getByTestId('add-exercise').click();

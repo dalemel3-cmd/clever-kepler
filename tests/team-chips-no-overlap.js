@@ -37,7 +37,7 @@ const overlaps = (page) => page.evaluate(() => {
 
 (async () => {
   const browser = await chromium.launch(LAUNCH_OPTS);
-  for (const [label, kiosk] of [['coach view', false], ['Lift Kiosk', true]]) {
+  for (const [label, kiosk] of [['coach view', false]]) {
     console.log(`\n[${label}]`);
     const page = await open(browser, kiosk);
     const o = await overlaps(page);
