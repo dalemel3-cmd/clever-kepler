@@ -5447,8 +5447,38 @@ Owner, 12/8: a light and dark toggle in Settings.
 - **UI:** an Appearance card at the top of Settings (`ThemeField`, test ids `theme-dark` / `theme-light`).
 - **Not done:** only the main screens were checked in light mode (Today, Athletes, Settings); look at Programs, Analytics, the calendars and the print previews. If a screen looks wrong in light, tell me which and I will give it its own colours or `keep-colors`.
 - **Tests:** `tests/theme-toggle.js` (5).
+## 193. Programs home + Block grid (v5.32.0)
 
-## 193. Easier program template (v5.32.0)
+Clean Navy Release 3, built from the design canvas boards "ProgramsHome" and "BlockGrid".
+No database change; no new download except one (below).
+
+- **Programs home (ProgramsHome.jsx, programHome.js):** title "All programs" with Upload
+  spreadsheet, Copy last week and one gold "+ New program"; Start from sample, Download
+  template and Periodization are quiet links under it. "This week" shows one card per
+  program running this Monday-Sunday (team, name, week, days, "On tablets" or "Draft, not
+  on tablets" - a program with no team, or every day held back, is a draft), plus a
+  dashed "No program this week" card naming the teams with none. The library groups every
+  program by block (same team + name) with Week / Focus / Dates / Days / Status (Done,
+  This week · on tablets, Ready, Draft), team chips, search, and a finished block
+  collapsed behind "Show N weeks". Archived still has its own toggle.
+- **Data:** the home downloads the programs with their days once when it opens
+  (`loadAll`, same call and brake as Periodization) so it can show dates; saves, imports
+  and deletes update it from the live list without another download.
+- **Copy last week:** opens an unsaved copy of the most recently changed program as the
+  next week number, dated seven days later. Nothing is saved until Save.
+- **Block grid (BlockGrid.jsx):** "Open block grid" on a block. Weeks across, one day's
+  exercises down (day switch on top). Auto-fill an exercise: Start ("4 × 6 @ 65%"), Each
+  week ("+2.5%"), Reps change ("−1 every 2 wks"), Deload ("Week 4 @ 60%" changes only the
+  %). A cell can be typed by hand ("5 × 3 @ 80%", or any text such as "3 × 20s ea"); that
+  block is marked `hand: true` (gold dot) and later fills skip it. Each changed week is
+  saved as a whole program row loaded with its max setup (never from the days-only list).
+  A week heading opens that week in the builder, and Back from it returns to the grid.
+- Not built: undo for Fill weeks (use the week builder per week), a per-week preview
+  before filling.
+- Tests: new `programs-home-grid` (25); `program-builder` and
+  `program-template-periodization` updated for the new heading and block rows.
+
+## 194. Easier program template (v5.33.0)
 
 Owner, 12/8: make "Download template" more intuitive (no specifics).
 
@@ -5458,14 +5488,14 @@ Owner, 12/8: make "Download template" more intuitive (no specifics).
 - **Not done:** a weekly-grid Excel version; a template per team; the in-app Builder is unchanged.
 - **Tests:** `tests/program-template-xlsx.js` (4: downloads as .xlsx, uploads back unchanged with one 2-day program, no warnings, no tab picker). Existing `program-template-periodization` still passes (CSV items kept).
 
-## 194. Next up
+## 195. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
 
 
 **New look:** Option 1 Clean Navy: navigation (v5.21.0) and Release 2 (Alerts, Lifts,
-Settings, Performance headers; v5.22.0) done. Release 3 (Programs home + block grid) is next. Option 5's bold athlete kiosk and the rack iPad 6A / TV whiteboard wait for
+Settings, Performance headers; v5.22.0) and Release 3 (Programs home + block grid, v5.31.0) done. Option 5's bold athlete kiosk and the rack iPad 6A / TV whiteboard wait for
 the owner (the 11/11 audit says rack tablets have never been used).
 
 

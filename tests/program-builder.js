@@ -46,7 +46,7 @@ async function run(cloud) {
   });
   await page.goto(`${APP}/#programs`); await page.waitForTimeout(2000);
   const tag = cloud ? '[cloud]' : '[local]';
-  check(`${tag} Programs screen loads`, /PROGRAM BUILDER/i.test(await page.locator('main').innerText()));
+  check(`${tag} Programs screen loads`, /ALL PROGRAMS/i.test(await page.locator('main').innerText()));
   check(`${tag} device-only banner ${cloud ? 'hidden' : 'shown'}`, (await page.getByTestId('pb-local').count()) === (cloud ? 0 : 1));
   await page.getByTestId('pb-sample').click(); await page.waitForTimeout(300);
   check(`${tag} sample: 2 days with exercises`, await page.getByTestId('pb-day').count() === 2 && await page.getByTestId('pb-block').count() >= 10);
@@ -75,7 +75,7 @@ async function run(cloud) {
   else check('[local] saved in localStorage', JSON.parse(await page.evaluate(() => localStorage.getItem('hpd_programs')))[0].days.length === 3);
   if (cloud) {
     check('[cloud] nothing stored on the device', await page.evaluate(() => localStorage.getItem('hpd_programs')) === null);
-    check('[cloud] list loads summary columns only (no days)', selects.length > 0 && selects.every(x => x === '*' || !/days/.test(x)) && selects.some(x => /^id,name/.test(x)), JSON.stringify(selects));
+    check('[cloud] list loads summary columns only (no days)', selects.length > 0 && selects.some(x => /^id,name/.test(x) && !/days/.test(x)) && selects.filter(x => /days/.test(x) && x !== '*').length <= 2, JSON.stringify(selects));
     await page.reload(); await page.waitForTimeout(2000);
     check('[cloud] list after reload comes from the server', await page.getByTestId('pb-item').count() === 1);
     await page.getByTestId('pb-item').first().click(); await page.waitForTimeout(600);

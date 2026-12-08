@@ -84,7 +84,7 @@ const upload = [
   await page.getByRole('checkbox', { name: /Import Spring Block Week 2/ }).check();
   await page.getByTestId('pb-import-go').click(); await page.waitForTimeout(800);
   check('Import saves 2 new programs in one request, with team, phase, dated days and sets', inserts.length === 2 && inserts[0].sport === 'Football' && inserts[0].phase === 'Hypertrophy' && inserts[0].days[0].date === '2027-03-02' && inserts[0].days[0].blocks[0].sets.length === 2 && inserts[0].days[0].warm[0] === 'Pogos x 10' && inserts[0].max_map.squat === 'Squat', JSON.stringify(inserts[0]).slice(0, 300));
-  check('import closes with a confirmation; new programs in the list', await page.getByTestId('pb-import').count() === 0 && /Imported 2 programs/.test(await page.getByTestId('pb-msg').innerText()) && (await page.getByTestId('pb-item').allInnerTexts()).filter(t => /Spring Block/.test(t)).length === 2);
+  check('import closes with a confirmation; new programs in the list', await page.getByTestId('pb-import').count() === 0 && /Imported 2 programs/.test(await page.getByTestId('pb-msg').innerText()) && (await page.getByTestId('ph-block').allInnerTexts()).filter(t => /Spring Block/.test(t) && /Week 1/.test(t) && /Week 2/.test(t)).length === 1);
   await page.getByTestId('pb-upload-input').setInputFiles({ name: 'plan.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('PK') });
   await page.waitForTimeout(300);
   check('a broken Excel file gets plain help instead of an error', /Couldn't read that Excel file/.test(await page.getByTestId('pb-msg').innerText()));
@@ -156,16 +156,19 @@ const upload = [
   check('grid: % of a lift -> sets with working weights; cues and finisher kept', sq.maxKey === 'squat' && sq.sets?.length === 6 && sq.sets[0].pct === '60' && g10.days[0].blocks[0].note === '3s @ Mid Shin' && g10.days[0].finTitle === 'Finisher · 2 Rounds' && g10.days[0].fin.length === 2, JSON.stringify(g10.days?.[0]).slice(0, 400));
 
   // 3. Download a program as CSV
-  await page.getByTestId('pb-item').filter({ hasText: 'Week 1' }).filter({ hasText: 'Fall Block' }).first().click(); await page.waitForTimeout(600);
+  const fall = page.getByTestId('ph-block').filter({ hasText: 'Fall Block' });
+  if (await fall.getByRole('button', { name: /^Show \d+ weeks?$/ }).count()) await fall.getByRole('button', { name: /^Show \d+ weeks?$/ }).click();
+  await fall.getByTestId('pb-item').filter({ hasText: 'Week 1' }).first().click(); await page.waitForTimeout(600);
   await page.getByTestId('pb-more').click();
   const ex = await grab('pb-export');
   check('Download CSV: one program, template layout', ex.name === 'fall-block-week-1.csv' && /Fall Block,Week 1,Accumulation,Football,2026-09-07,1,Lower,,1a,Back Squat,,Squat,1,5,70/.test(ex.text) && /Box Jump,,,,,,,,3x 3/.test(ex.text), ex.text.slice(0, 400));
 
   // 4. Periodization
+  const loadsBefore = allLoads.length;
   await page.getByTestId('pb-more').click();
   await page.getByTestId('pb-periodization').click(); await page.waitForTimeout(1200);
   const panel = page.getByTestId('periodization');
-  check('overview loads every program incl. archived (one request)', await panel.count() === 1 && allLoads.length === 1);
+  check('overview loads every program incl. archived (one request)', await panel.count() === 1 && allLoads.length === loadsBefore + 1);
   check('opens on the open program\'s team', (await page.getByTestId('pz-team').inputValue()) === 'Football');
   await page.getByTestId('pz-view-week').click(); await page.waitForTimeout(300);
   let rows = await page.getByTestId('pz-row').allInnerTexts();
