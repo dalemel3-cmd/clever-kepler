@@ -1,14 +1,14 @@
 import React from 'react';
-import { Plus, Trash2, Copy, Printer, ChevronUp, ChevronDown, Save, Archive, FileUp, ChartColumn, Download, ArrowLeft, MoreHorizontal } from 'lucide-react';
+import { Plus, Trash2, Copy, Printer, Save, Archive, FileUp, ChartColumn, Download, ArrowLeft, MoreHorizontal, Pencil } from 'lucide-react';
 import { usePrograms } from './usePrograms';
-import { MAX_KEYS, MAX_WINDOWS, copyProgram, isBarbell, isLinked, maxesFor, newBlock, newDay, newProgram, newSet, nextCode, renumberBlocks, sampleProgram, setLinked, setWeight } from './programData';
+import { MAX_KEYS, MAX_WINDOWS, copyProgram, isLinked, maxesFor, newBlock, newDay, newProgram, nextCode, renumberBlocks, sampleProgram, setLinked } from './programData';
 import { parseCsv, rowsToPrograms, programsToRows, templateCsv, toCsv } from './programCsv';
 import { isGrid, parseGrid, gridTemplateCsv } from './programGrid';
 import { isWeekCard, parseWeekCard } from './programWeekCard';
 import { readXlsx } from '../../utils/xlsx';
 import { useSharedValue } from '../../utils/sharedValue';
 import { EMPTY_LIBRARY, cleanExerciseLibrary, mergeExercises } from './exerciseLibrary';
-import ExercisePicker from './ExercisePicker';
+import ExerciseInline from './ExerciseInline';
 import { EMPTY_TEMPLATES, cleanDayTemplates, dayFromTemplate, makeTemplate } from './dayTemplates';
 import { getCentralDateString } from '../../utils/athleteData';
 import { datesOf, shiftWeek, weekNo } from './programHome';
@@ -74,9 +74,9 @@ function rxSummary(b) {
   if (!b.sets?.length) return String(b.rx || '').trim();
   const runs = [];
   for (const s of b.sets) {
-    const key = `${s.reps}|${loadText(s)}`;
+    const key = `${s.reps}${s.each ? ' ea' : ''}|${loadText(s)}`;
     const last = runs[runs.length - 1];
-    if (last && last.key === key) last.n += 1; else runs.push({ key, n: 1, reps: s.reps, load: loadText(s) });
+    if (last && last.key === key) last.n += 1; else runs.push({ key, n: 1, reps: `${s.reps}${s.each ? ' ea' : ''}`, load: loadText(s) });
   }
   const text = runs.map(r => `${r.n > 1 ? `${r.n} × ` : ''}${r.reps || '?'}${r.load ? ` @ ${r.load}` : ''}`).join(', ');
   const tempos = new Set(b.sets.map(s => String(s.tempo || '').trim()));
@@ -87,6 +87,7 @@ function rxSummary(b) {
 const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo, idx }) {
   const rx = rxSummary(b);
   return (
+    <div style={{ position: 'relative' }}>
     <button type="button" data-testid="pb-block" aria-pressed={active} aria-label={`Day ${dayNo} exercise ${idx + 1}: ${b.name || 'new exercise'}`} onClick={onPick}
       style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '14px 16px', borderRadius: '12px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}` }}>
       <span style={{ display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: 0 }}>
@@ -99,7 +100,7 @@ const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo
           <span /><span style={{ ...lbl, fontSize: '10px' }}>Reps</span><span style={{ ...lbl, fontSize: '10px' }}>Weight</span><span style={{ ...lbl, fontSize: '10px' }}>Tempo</span>
           {b.sets.map((st, k) => (
             <React.Fragment key={k}>
-              <span style={{ color: 'var(--color-text-muted)' }}>{k + 1}</span><span>{st.reps || '-'}</span><span>{loadText(st) || '-'}</span><span style={{ color: 'var(--color-text-muted)' }}>{st.tempo || ''}</span>
+              <span style={{ color: 'var(--color-text-muted)' }}>{k + 1}</span><span>{st.reps ? `${st.reps}${st.each ? ' ea' : ''}` : '-'}</span><span>{loadText(st) || '-'}</span><span style={{ color: 'var(--color-text-muted)' }}>{st.tempo || ''}</span>
             </React.Fragment>
           ))}
         </span>
@@ -107,6 +108,8 @@ const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo
         <span style={{ fontSize: '16px', color: rx ? 'var(--color-text)' : 'var(--color-text-muted)', overflowWrap: 'anywhere' }}>{rx || 'Click to add sets'}</span>
       )}
     </button>
+    <button type="button" data-testid="pb-edit" aria-label={`Edit ${b.name || 'new exercise'}`} onClick={onPick} style={{ position: 'absolute', top: '8px', right: '8px', width: '34px', height: '34px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', border: 'none', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer' }}><Pencil size={17} /></button>
+    </div>
   );
 });
 
@@ -119,7 +122,7 @@ const renumberAfterRemove = (blocks, j) => {
 };
 const chip = { textAlign: 'left', padding: '8px 10px', borderRadius: '8px', border: '1px dashed rgba(255,255,255,0.2)', background: 'transparent', color: 'var(--color-text-muted)', fontSize: '12px', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
-const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeDay, onDeleteDay, canDelete, templates, onFromTemplate, onSaveTemplate, isTemplate }) {
+const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeDay, onDeleteDay, canDelete, templates, onSaveTemplate, isTemplate, exampleMax, options, onAddExercise }) {
   const [tplOpen, setTplOpen] = React.useState(false);
   const dRef = React.useRef(d);
   dRef.current = d;
@@ -148,6 +151,7 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
           </button>
         </div>
       )}
+      {sel?.d === i && sel.part === 'day' && <DayExtrasEditor d={d} i={i} onChangeDay={onChangeDay} onDone={() => onSelect(null)} />}
       <button type="button" data-testid="pb-warm-chip" style={{ ...chip, ...(sel?.d === i && sel.part === 'day' ? { borderColor: 'var(--color-accent)', color: 'var(--color-text)' } : {}) }} onClick={() => onSelect({ d: i, part: 'day' })}>
         {d.warmTitle || 'Warm-up'}{warmCount ? ` · ${warmCount}` : ' · add'}
       </button>
@@ -158,11 +162,17 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
         const supersetNext = isLinked(d.blocks, j + 1);
         return (
           <div key={b.id || j} data-testid="pb-block-wrap" style={{ display: 'flex', flexDirection: 'column', gap: '3px', borderLeft: linked || supersetNext ? '3px solid var(--color-accent)' : '3px solid transparent', paddingLeft: linked || supersetNext ? '6px' : '6px' }}>
+            {sel?.d === i && sel.b === j && sel.part !== 'day' ? (
+              <ExerciseInline key={b.id || j} b={b} fresh={!!sel.fresh} idx={j} count={d.blocks.length} linked={linked} canLink={j > 0}
+                onChange={(nb) => onChangeDay(i, { ...dRef.current, blocks: dRef.current.blocks.map((y, k) => (k === j ? nb : y)) })}
+                onMove={(dir) => { const arr = [...dRef.current.blocks]; const t = arr[j + dir]; if (!t) return; arr[j + dir] = arr[j]; arr[j] = t; onChangeDay(i, { ...dRef.current, blocks: arr }); onSelect({ d: i, b: j + dir }); }}
+                onLink={link} onRemove={remove} onDone={() => onSelect(null)} exampleMax={exampleMax} options={options} onAddExercise={onAddExercise} />
+            ) : (<>
             <ExerciseCard b={b} idx={j} dayNo={i + 1} active={sel?.d === i && sel.b === j} onPick={() => onSelect({ d: i, b: j })} />
             <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
               {j > 0 && <button type="button" data-testid={linked ? 'pb-unlink' : 'pb-link'} style={miniBtn} onClick={() => link(!linked)} aria-label={`${linked ? 'Unlink superset' : 'Link to above'}: ${b.name || 'exercise'}`}>{linked ? 'Unlink superset' : 'Link to above'}</button>}
               <button type="button" data-testid="pb-remove" style={{ ...miniBtn, color: '#f87171' }} onClick={remove} aria-label={`Remove ${b.name || 'exercise'}`}>Remove</button>
-            </div>
+            </div></>)}
           </div>
         );
       })}
@@ -199,85 +209,8 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
   );
 });
 
-// The editor for one exercise (side panel on a computer, bottom sheet on a tablet).
-function ExerciseEditor({ b, fresh, dayNo, idx, count, onChange, onMove, onDelete, exampleMax, options, onAddExercise }) {
-  const set = (k, v) => onChange({ ...b, [k]: v });
-  const loaded = b.sets?.length > 0;
-  const setRow = (i, k, v) => set('sets', b.sets.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
-  // A set takes a % of max or a manual weight (v5.15.1); typing one clears the other.
-  const setLoad = (i, k, v) => set('sets', b.sets.map((s, j) => (j === i ? { ...s, [k]: v, ...(v ? { [k === 'pct' ? 'lb' : 'pct']: '' } : {}) } : s)));
-  const manualNoLift = !b.maxKey && (b.sets || []).some(s => Number(s.lb) > 0);
-  const ex = b.maxKey ? exampleMax(b.maxKey) : null;
-  const barbell = isBarbell(b);
-  // A move to the top or bottom disables the button just pressed: keep focus on the other.
-  const upRef = React.useRef(null), downRef = React.useRef(null);
-  React.useEffect(() => {
-    const a = document.activeElement;
-    if (a && a !== document.body && !a.disabled) return;
-    if (a?.disabled || a === document.body) (idx === 0 ? downRef : upRef).current?.focus();
-  }, [idx]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cols = `24px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)${ex ? ' 56px' : ''} 30px`;
-  return (
-    <div data-testid="pb-editor" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <span style={{ ...lbl, color: 'var(--color-accent)' }}>Day {dayNo} · exercise {idx + 1} of {count}</span>
-        <div style={{ display: 'flex', gap: '4px', marginLeft: 'auto' }}>
-          <button type="button" ref={upRef} style={iconBtn} disabled={idx === 0} onClick={() => onMove(-1)} aria-label="Move exercise up"><ChevronUp size={16} /></button>
-          <button type="button" ref={downRef} style={iconBtn} disabled={idx >= count - 1} onClick={() => onMove(1)} aria-label="Move exercise down"><ChevronDown size={16} /></button>
-          <button type="button" style={iconBtn} onClick={onDelete} aria-label="Delete exercise"><Trash2 size={15} /></button>
-        </div>
-      </div>
-      <div style={{ display: 'flex', gap: '8px' }}>
-        <Field label="Code"><input className="input-glass" style={{ ...inp, width: '60px' }} value={b.code} onChange={e => set('code', e.target.value.slice(0, 4))} aria-label="Block code" /></Field>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 200px', minWidth: 0 }}>
-          <span style={lbl}>Exercise</span>
-          <ExercisePicker value={b.name} options={options} autoFocus={fresh && !b.name} style={{ ...inp, width: '100%', fontWeight: 700, boxSizing: 'border-box' }}
-            onChange={(v) => set('name', v)}
-            onPick={(m) => onChange({ ...b, name: m.name, maxKey: b.maxKey || m.maxKey })}
-            onAdd={(name) => onAddExercise(name, b.maxKey)} />
-        </div>
-      </div>
-      <Field label="Weights from">
-        <select className="input-glass" style={inp} value={b.maxKey} onChange={e => set('maxKey', e.target.value)} aria-label="Percent of which max">
-          <option value="" style={opt}>No % (reps, a weight or a time)</option>
-          {MAX_KEYS.map(([k, l]) => <option key={k} value={k} style={opt}>% of {l} max</option>)}
-        </select>
-      </Field>
-      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" data-testid="pb-mode-sets" aria-pressed={loaded} onClick={() => onChange({ ...b, sets: b.sets?.length ? b.sets : [newSet('5', b.maxKey ? '70' : '', '')] })} style={{ ...btn(loaded), height: '32px', fontSize: '11px' }}>Set by set</button>
-        <button type="button" data-testid="pb-mode-rx" aria-pressed={!loaded} onClick={() => onChange({ ...b, sets: [] })} style={{ ...btn(!loaded), height: '32px', fontSize: '11px' }}>Type it (3x 8 ea)</button>
-      </div>
-      {!loaded && <input className="input-glass" data-testid="pb-rx" style={inp} value={b.rx} placeholder="e.g. 3x 8 ea" onChange={e => set('rx', e.target.value)} aria-label="Sets and reps" />}
-      {loaded && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '5px', ...lbl, fontSize: '10px' }}><span>#</span><span>Reps</span><span>% max</span><span>or lb</span><span>Tempo</span>{ex && <span title={`An athlete with a ${ex} lb max`}>e.g.</span>}<span /></div>
-          {b.sets.map((s, i) => (
-            <div key={i} data-testid="pb-set" style={{ display: 'grid', gridTemplateColumns: cols, gap: '5px', alignItems: 'center' }}>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{i + 1}</span>
-              <input className="input-glass" style={small} value={s.reps} onChange={e => setRow(i, 'reps', e.target.value)} aria-label={`Set ${i + 1} reps`} />
-              <input className="input-glass" style={small} inputMode="decimal" value={s.pct} placeholder="%" onChange={e => setLoad(i, 'pct', e.target.value.replace(/[^0-9.]/g, ''))} aria-label={`Set ${i + 1} percent`} />
-              <input className="input-glass" data-testid="pb-lb" style={small} inputMode="decimal" value={s.lb || ''} placeholder="lb" onChange={e => setLoad(i, 'lb', e.target.value.replace(/[^0-9.]/g, ''))} aria-label={`Set ${i + 1} weight (lb)`} />
-              <input className="input-glass" style={small} value={s.tempo} placeholder="X2X" onChange={e => setRow(i, 'tempo', e.target.value.toUpperCase())} aria-label={`Set ${i + 1} tempo`} />
-              {ex && <span data-testid="pb-example" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{setWeight(s, ex, { barbell }) || ''}</span>}
-              <button type="button" style={iconBtn} onClick={() => set('sets', b.sets.filter((_, j) => j !== i))} aria-label={`Remove set ${i + 1}`}><Trash2 size={14} /></button>
-            </div>
-          ))}
-          <button type="button" data-testid="pb-add-set" onClick={() => { const last = b.sets[b.sets.length - 1] || {}; set('sets', [...b.sets, newSet(last.reps || '5', last.pct || '', last.tempo || '', last.lb || '')]); }} style={{ ...btn(false), height: '32px', fontSize: '11px', alignSelf: 'flex-start' }}><Plus size={14} /> Set</button>
-          {ex && <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>"e.g." is the weight for a typical athlete on this team ({ex} lb max). Each athlete gets their own on the cards and tablets.</div>}
-          {manualNoLift && <div data-testid="pb-lb-hint" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>These weights show on the tablets. Pick the lift in "Weights from" so athletes can adjust the weight and log it to Lift Tracker; otherwise they just check the set off.</div>}
-        </div>
-      )}
-      <Field label="Coaching cue (shows on cards and tablets)"><input className="input-glass" style={inp} value={b.note} placeholder="optional" onChange={e => set('note', e.target.value)} aria-label="Exercise note" /></Field>
-      <details>
-        <summary style={{ cursor: 'pointer', fontSize: '12px', color: 'var(--color-text-muted)' }}>Velocity target</summary>
-        <div style={{ marginTop: '8px' }}><Field label="Velocity (m/s)"><input className="input-glass" style={{ ...inp, width: '140px' }} value={b.velocity} placeholder=".55–.65" onChange={e => set('velocity', e.target.value)} aria-label="Velocity target" /></Field></div>
-      </details>
-    </div>
-  );
-}
-
 // Warm-up and finisher for one day.
-function DayExtrasEditor({ d, i, onChangeDay }) {
+function DayExtrasEditor({ d, i, onChangeDay, onDone }) {
   const set = (k, v) => onChangeDay(i, { ...d, [k]: v });
   return (
     <div data-testid="pb-day-editor" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -286,6 +219,7 @@ function DayExtrasEditor({ d, i, onChangeDay }) {
       <Field label="Warm-up (one per line)"><textarea className="input-glass" rows={5} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.warm)} onChange={e => set('warm', e.target.value.split('\n'))} onBlur={e => set('warm', toLines(e.target.value))} aria-label={`Day ${i + 1} warm-up`} /></Field>
       <Field label="Finisher / core title"><input className="input-glass" style={inp} value={d.finTitle} onChange={e => set('finTitle', e.target.value)} /></Field>
       <Field label="Finisher / core (one per line)"><textarea className="input-glass" rows={4} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.fin)} onChange={e => set('fin', e.target.value.split('\n'))} onBlur={e => set('fin', toLines(e.target.value))} aria-label={`Day ${i + 1} finisher`} /></Field>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" data-testid="pb-sheet-done" onClick={onDone} style={{ height: '40px', padding: '0 18px', border: 'none', background: 'transparent', color: 'var(--color-accent)', fontWeight: 800, fontSize: '14px', letterSpacing: '0.06em', cursor: 'pointer' }}>DONE</button></div>
     </div>
   );
 }
@@ -503,30 +437,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   const [sel, setSel] = React.useState(null); // { d, b } exercise, or { d, part: 'day' }
   const [moreOpen, setMoreOpen] = React.useState(false);
   const [activeDay, setActiveDay] = React.useState(0);
-  const sheetRef = React.useRef(null);
   const moreRef = React.useRef(null);
   React.useEffect(() => { setSel(null); setMoreOpen(false); setActiveDay(0); }, [draft?.id]);
-  const selDay = sel ? draft?.days?.[sel.d] : null;
-  const selBlock = selDay && sel.part !== 'day' ? selDay.blocks?.[sel.b] : null;
-  const editingDay = selDay && sel.part === 'day';
-  const changeBlock = React.useCallback((nb) => {
-    if (!sel) return;
-    setDraft(prev => prev ? { ...prev, days: prev.days.map((x, j) => (j === sel.d ? { ...x, blocks: x.blocks.map((y, k) => (k === sel.b ? nb : y)) } : x)) } : prev);
-    setDirty(true); setMsg('');
-  }, [sel]);
-  const moveBlock = (dir) => {
-    const day = draft.days[sel.d]; const arr = [...day.blocks]; const t = arr[sel.b + dir];
-    if (!t) return;
-    arr[sel.b + dir] = arr[sel.b]; arr[sel.b] = t;
-    onChangeDay(sel.d, { ...day, blocks: arr }); setSel({ d: sel.d, b: sel.b + dir });
-  };
-  const deleteBlock = () => {
-    const day = draft.days[sel.d];
-    const di = sel.d;
-    onChangeDay(di, { ...day, blocks: day.blocks.filter((_, k) => k !== sel.b) }); setSel(null);
-    // Keep keyboard focus in the day the exercise was taken out of.
-    requestAnimationFrame(() => document.querySelector(`[data-day="${di}"] [data-testid="pb-add-ex"]`)?.focus());
-  };
   const removeDay = React.useCallback((idx) => { onDeleteDay(idx); setSel(null); setActiveDay(a => Math.max(0, Math.min(a, idx - 1))); }, [onDeleteDay]);
   // A typical athlete's max per lift for the "e.g." column: the median best est. 1RM of
   // the program's team (everyone when no team is set).
@@ -588,15 +500,13 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     setDraft(null); setDirty(false); setMsg('');
   };
   const isSaved = draft && programs.some(p => p.id === draft.id);
-  const sheetOpen = !desk && !!sel && !!draft;
-  // Tablet sheet: Escape closes it, and focus moves into it when it opens.
+  // Escape closes the exercise being edited.
   React.useEffect(() => {
-    if (!sheetOpen) return undefined;
-    sheetRef.current?.focus();
+    if (!sel || !draft) return undefined;
     const key = (e) => { if (e.key === 'Escape') setSel(null); };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [sheetOpen]);
+  }, [sel, draft]);
   // The More menu closes on Escape or a click anywhere else.
   React.useEffect(() => {
     if (!moreOpen) return undefined;
@@ -668,14 +578,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     </React.Suspense>
   );
 
-  const editorBody = selBlock
-    ? <ExerciseEditor key={selBlock.id || `${sel.d}-${sel.b}`} b={selBlock} fresh={!!sel.fresh} dayNo={sel.d + 1} idx={sel.b} count={selDay.blocks.length} onChange={changeBlock} onMove={moveBlock} onDelete={deleteBlock} exampleMax={exampleMax} options={exerciseOptions} onAddExercise={addExercise} />
-    : editingDay
-      ? <DayExtrasEditor d={selDay} i={sel.d} onChangeDay={onChangeDay} />
-      : null;
-
   const builder = draft && (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingBottom: sheetOpen ? '72vh' : 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingBottom: 0 }}>
       <div className="card-glass" style={{ ...card, gap: '10px' }}>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" data-testid="pb-back" style={{ ...btn(false), padding: '0 12px' }} onClick={backToList}><ArrowLeft size={16} /> {isTemplate ? 'All templates' : 'All programs'}</button>
@@ -715,7 +619,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       </div>
 
       {desk ? (
-        <div style={{ display: 'grid', gridTemplateColumns: `${isTemplate ? '' : railOpen ? '150px ' : '44px '}minmax(0, 1fr) 300px`, gap: '14px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `${isTemplate ? '' : railOpen ? '150px ' : '44px '}minmax(0, 1fr)`, gap: '14px', alignItems: 'start' }}>
           {!isTemplate && (
             <nav aria-label="Weeks" data-testid="pb-rail" className="card-glass" style={{ ...card, padding: '10px 6px', gap: '4px', position: 'sticky', top: '12px', alignItems: railOpen ? 'stretch' : 'center' }}>
               <button type="button" data-testid="pb-rail-toggle" aria-expanded={railOpen} aria-label={railOpen ? 'Collapse the week list' : 'Open the week list'} onClick={toggleRail} style={{ ...iconBtn, alignSelf: railOpen ? 'flex-end' : 'center' }}>{railOpen ? '«' : '»'}</button>
@@ -731,16 +635,13 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
             </nav>
           )}
           <div data-testid="pb-days-scroll" className="pb-days-scroll" style={{ overflowX: 'auto', paddingBottom: '10px', minWidth: 0 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(340px, 1fr))${draft.days.length < 4 && !isTemplate ? ' 110px' : ''}`, gap: '14px', alignItems: 'start', minWidth: 'min-content' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${draft.days.length}, minmax(400px, 1fr))${draft.days.length < 4 && !isTemplate ? ' 110px' : ''}`, gap: '14px', alignItems: 'start', minWidth: 'min-content' }}>
               {draft.days.map((d, i) => (
-                <DayColumn key={d.id || i} d={d} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} templates={templates} onSaveTemplate={saveDayAsTemplate} isTemplate={isTemplate} />
+                <DayColumn key={d.id || i} d={d} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} templates={templates} onSaveTemplate={saveDayAsTemplate} isTemplate={isTemplate} exampleMax={exampleMax} options={exerciseOptions} onAddExercise={addExercise} />
               ))}
               {draft.days.length < 4 && !isTemplate && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), width: '110px', height: 'auto', minHeight: '120px', flexDirection: 'column', justifyContent: 'center', borderStyle: 'dashed' }} onClick={() => set('days', [...draft.days, newDay()])}><Plus size={16} /> Add day<span style={{ fontSize: '11px', fontWeight: 500, textTransform: 'none' }}>{draft.days.length + 1} of 4</span></button>}
             </div>
           </div>
-          <aside aria-label="Edit" className="card-glass" style={{ ...card, position: 'sticky', top: '12px', maxHeight: 'calc(100vh - 24px)', overflowY: 'auto' }}>
-            {editorBody || <div data-testid="pb-editor-empty" style={{ fontSize: '14px', color: 'var(--color-text-muted)', padding: '20px 4px', textAlign: 'center' }}>Click an exercise to edit it,<br />or a day's warm-up / finisher.</div>}
-          </aside>
         </div>
       ) : (
         <>
@@ -752,13 +653,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
             ))}
             {draft.days.length < 4 && <button type="button" data-testid="pb-add-day" style={{ ...btn(false), height: '52px', borderStyle: 'dashed' }} onClick={() => { set('days', [...draft.days, newDay()]); setActiveDay(draft.days.length); }}><Plus size={16} /> Day</button>}
           </div>
-          {draft.days[Math.min(activeDay, draft.days.length - 1)] && (() => { const i = Math.min(activeDay, draft.days.length - 1); return <DayColumn key={draft.days[i].id || i} d={draft.days[i]} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} templates={templates} onSaveTemplate={saveDayAsTemplate} isTemplate={isTemplate} />; })()}
-          {editorBody && (
-            <div role="dialog" aria-modal="true" aria-label="Edit" ref={sheetRef} tabIndex={-1} style={{ outline: 'none', position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 60, maxHeight: '72vh', overflowY: 'auto', background: 'var(--navy-900, #0b1220)', borderTop: '1px solid rgba(255,255,255,0.18)', borderRadius: '20px 20px 0 0', boxShadow: '0 -12px 30px rgba(0,0,0,0.5)', padding: '14px max(18px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left))', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" data-testid="pb-sheet-done" style={{ ...btn(true), height: '44px', padding: '0 22px' }} onClick={() => setSel(null)}>Done</button></div>
-              {editorBody}
-            </div>
-          )}
+          {draft.days[Math.min(activeDay, draft.days.length - 1)] && (() => { const i = Math.min(activeDay, draft.days.length - 1); return <DayColumn key={draft.days[i].id || i} d={draft.days[i]} i={i} sel={sel} onSelect={setSel} canDelete={draft.days.length > 1} onChangeDay={onChangeDay} onDeleteDay={removeDay} templates={templates} onSaveTemplate={saveDayAsTemplate} isTemplate={isTemplate} exampleMax={exampleMax} options={exerciseOptions} onAddExercise={addExercise} />; })()}
         </>
       )}
     </div>

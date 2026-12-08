@@ -67,6 +67,7 @@ async function run(cloud) {
   await ed.getByLabel('Set 1 percent').fill('80');
   await ed.getByTestId('pb-add-set').click();
   check(`${tag} set-by-set rows`, await ed.getByTestId('pb-set').count() === 2);
+  await ed.getByTestId('pb-sheet-done').click();
   check(`${tag} card updates as you type`, /Front Squat[\s\S]*5[\s\S]*80%[\s\S]*5[\s\S]*80%/.test(await day3.getByTestId('pb-block').first().innerText()), await day3.getByTestId('pb-block').first().innerText());
   await page.getByTestId('pb-save').click(); await page.waitForTimeout(500);
   await page.getByTestId('pb-back').click(); await page.waitForTimeout(200);
