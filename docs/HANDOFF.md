@@ -5548,7 +5548,19 @@ a scrolling row and shrank until their text ran together. They are now `shrink-0
 row scrolls instead (`LiftScreen.jsx`, coach view and Lift Kiosk). New test
 `team-chips-no-overlap` (10 long team names at iPad width; fails on the old code).
 
-## 199. Next up
+## 199. Rack iPad opens on Home, faded logo, separate scroll (v5.37.0)
+
+Owner (12/8): a rack iPad should open on the "Rack station ready" screen; fade the logo behind
+it; each tab should scroll on its own. `LiftScreen.jsx`: `rackTab` starts at `home` when the
+kiosk is a rack iPad (`idleReset`), and the 5-minute idle reset returns to Home (it used to
+return to Workout). A kiosk a coach starts on a normal device still opens on Workout. The
+logo is `/logo1.png` at 6% opacity (`rack-home-watermark`) and the Home card is taller so it
+is not cropped. The page scroller (`main[data-scroll-root]`) is shared by every tab, so
+`setRackTab` saves the scroll position of the tab being left and a layout effect restores the
+new tab's (never visited = top; idle reset clears them). Tests: new `rack-home-scroll`;
+`rack-floor` updated (Home first, then "Find your name").
+
+## 200. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

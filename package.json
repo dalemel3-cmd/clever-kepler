@@ -1,7 +1,7 @@
 {
   "name": "clever-kepler",
   "private": true,
-  "version": "5.36.1",
+  "version": "5.37.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

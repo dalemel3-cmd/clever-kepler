@@ -267,7 +267,25 @@ export default function LiftScreen({
     }
     setLiftType(known || name); setNewLiftName(''); setAddingLift(false);
   };
-  const [rackTab, setRackTab] = React.useState('workout'); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'adjust'
+  // A rack iPad (idleReset) lands on Home, the "Rack station ready" screen, and returns there after
+  // the idle reset (v5.37.0). A kiosk handed over by a coach still opens on the workout view.
+  const [rackTab, setRackTabRaw] = React.useState(() => (isKioskMode && idleReset ? 'home' : 'workout')); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'adjust'
+  // Each rack tab keeps its own scroll position (v5.37.0): the page scroller is shared by every
+  // tab, so scrolling Workout and then tapping Home used to carry the offset over. The position
+  // is saved when leaving a tab and put back when returning (a tab never visited starts at top).
+  const rackTabRef = React.useRef(rackTab);
+  const rackScroll = React.useRef({});
+  const setRackTab = React.useCallback((next) => {
+    const el = document.querySelector('main[data-scroll-root]');
+    if (el) rackScroll.current[rackTabRef.current] = el.scrollTop;
+    setRackTabRaw(next);
+  }, []);
+  React.useLayoutEffect(() => {
+    rackTabRef.current = rackTab;
+    if (!isKioskMode) return;
+    const el = document.querySelector('main[data-scroll-root]');
+    if (el) el.scrollTop = rackScroll.current[rackTab] || 0;
+  }, [rackTab, isKioskMode]);
   // A rack iPad goes back to "find your name" after 5 idle minutes, so the next athlete starts
   // clean and nobody lifts under the last athlete's name (v5.28.0). Saved sets are untouched
   // (the workout lives on the device), a running rest timer postpones it, and a coach who is
@@ -281,7 +299,7 @@ export default function LiftScreen({
       t = setTimeout(function fire() {
         const { timers, unlocked } = idleRef.current;
         if (unlocked || Object.values(timers).some(x => x?.running)) { t = setTimeout(fire, 60000); return; }
-        setRackAthleteIds([]); setRestTimers({}); setEntryAthleteId(null); setShowFindAthlete(true); setRackTab('workout');
+        setRackAthleteIds([]); setRestTimers({}); setEntryAthleteId(null); setShowFindAthlete(true); rackScroll.current = {}; setRackTab('home');
       }, IDLE_RESET_MS);
     };
     arm();
@@ -1124,11 +1142,13 @@ export default function LiftScreen({
       )}
 
       {isKioskMode && rackTab === 'home' && (
-        <div data-testid="rack-home-tab" className="sr-card mt-3 p-6 sm:p-8 flex flex-col items-center text-center gap-5">
-          <div className="w-24 h-24 rounded-2xl bg-[var(--sr-navy-900)] flex items-center justify-center shadow-[var(--sr-shadow-md)] p-3 border-2 border-[var(--sr-gold-500)]">
+        <div data-testid="rack-home-tab" className="sr-card relative overflow-hidden mt-3 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-5 min-h-[min(68vh,620px)]">
+          {/* Faded club logo behind the content (v5.37.0). */}
+          <img src="/logo1.png" alt="" aria-hidden="true" data-testid="rack-home-watermark" className="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[84%] max-w-[760px] opacity-[0.06] grayscale" />
+          <div className="relative w-24 h-24 rounded-2xl bg-[var(--sr-navy-900)] flex items-center justify-center shadow-[var(--sr-shadow-md)] p-3 border-2 border-[var(--sr-gold-500)]">
             <img src="/logo1.png" alt="Shiloh Christian Athletics" className="w-full h-full object-contain" />
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="relative flex flex-col gap-1">
             <span className="text-xs font-bold uppercase tracking-widest text-[var(--sr-gold-700)]">Shiloh Christian Athletics</span>
             <h2 className="sr-display text-3xl font-bold uppercase text-[var(--sr-navy-900)] m-0">Rack Station Ready</h2>
             <p className="text-sm text-[var(--sr-neutral-700)] max-w-md m-0">
@@ -1137,7 +1157,7 @@ export default function LiftScreen({
                 : 'Add athletes to this rack to open today\'s programmed workout or run a stand-alone lift.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 w-full max-w-md">
+          <div className="relative flex flex-wrap items-center justify-center gap-3 w-full max-w-md">
             <button
               type="button"
               onClick={() => { setShowFindAthlete(true); setRackTab('workout'); }}
