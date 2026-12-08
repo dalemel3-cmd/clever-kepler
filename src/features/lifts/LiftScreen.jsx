@@ -42,6 +42,7 @@ const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 's
 
 export default function LiftScreen({
   settings,
+  onAddLiftType,
   athletes,
   liftLogs,
   performanceTests = [],
@@ -260,6 +261,9 @@ export default function LiftScreen({
     const name = newLiftName.trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!name) return;
     const known = [...liftTypes, ...extraLifts].find(x => x.toLowerCase() === name.toLowerCase());
+    // Shared list first (v5.36.0): the name goes to every device; this device also keeps it
+    // locally in case the database can't be reached right now.
+    if (!known && onAddLiftType) onAddLiftType(name).catch(() => {});
     if (!known) {
       const next = [...extraLifts, name].slice(-30);
       setExtraLifts(next);

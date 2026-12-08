@@ -84,7 +84,7 @@ const browser = await chromium.launch(LAUNCH_OPTS);
   await page.getByTestId('wo-log').first().click(); await page.waitForTimeout(800);
   const p = liftPosts[0] || {};
   check('logs to Lift Tracker as Power Clean 75 × 3', p.lift_type === 'Power Clean' && Number(p.weight_lbs) === 75 && Number(p.reps) === 3, JSON.stringify(p));
-  check('the RDL (no lift link) shows 95 lb and is checked off', /8 reps · 95 lb/.test(await page.getByTestId('workout-panel').innerText()) && await page.getByTestId('wo-done').count() === 1);
+  check('the RDL (no lift link) shows 95 lb and is checked off', /8 reps · 95 lb/.test(await page.getByTestId('workout-panel').innerText()) && await page.getByTestId('wo-log-set').count() === 1);
 }
 
 console.log('\n[D] Program editor');

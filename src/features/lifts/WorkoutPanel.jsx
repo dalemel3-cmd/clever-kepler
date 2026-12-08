@@ -1,5 +1,6 @@
 import React from 'react';
-import { Check, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Check, X, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3 } from 'lucide-react';
 import { estimate1RM, round5 } from './liftRanking';
 import { formatGearNote } from './plateMath';
 import { buildWorkoutDay, capOf, doneItems, elapsedMinutes, readSession, sameDay, sessionFromRow, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
@@ -90,6 +91,7 @@ export default function WorkoutPanel({
   const [showFin, setShowFin] = React.useState(true);
   const [collapsedBlocks, setCollapsedBlocks] = React.useState({});
   const [selectedSetKey, setSelectedSetKey] = React.useState(null);
+  const [pop, setPop] = React.useState(null); // weight popup for a set that is not a tracked lift: { b, s, w, r }
   const [now, setNow] = React.useState(Date.now());
   React.useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
 
@@ -404,6 +406,33 @@ export default function WorkoutPanel({
     const wasDone = !!session.done?.[k];
     update(n => { if (n.done[k]) delete n.done[k]; else n.done[k] = true; return n; });
     if (!wasDone && onSetLogged) onSetLogged(athlete.id);
+  };
+
+  // Sets of an exercise that is not a tracked lift (v5.36.0): "Log set" opens a popup to enter
+  // the weight and reps, then "Mark done". Stored in the session's done map as { w, r } (still
+  // truthy, so every place that counts done sets is unchanged; no database change).
+  const doneInfo = (k) => { const d = session.done?.[k]; return d && typeof d === 'object' ? d : null; };
+  const openPop = (b, s) => {
+    const d = doneInfo(`${b.id}_${s.k}`);
+    let w = d ? num(d.w) : num(s.wt);
+    const r = d ? num(d.r) : num(s.repsNum);
+    if (!d && !w) for (let i = s.k - 1; i >= 0; i--) { const pd = doneInfo(`${b.id}_${i}`); if (pd?.w) { w = num(pd.w); break; } }
+    setPop({ b, s, w, r });
+  };
+  const markPopDone = () => {
+    if (!pop) return;
+    const k2 = `${pop.b.id}_${pop.s.k}`;
+    const wn = parseFloat(pop.w), rn = parseInt(pop.r, 10);
+    const was = !!session.done?.[k2];
+    update(n => { n.done[k2] = wn > 0 || rn > 0 ? { ...(wn > 0 ? { w: wn } : {}), ...(rn > 0 ? { r: rn } : {}) } : true; return n; });
+    if (!was && onSetLogged) onSetLogged(athlete.id);
+    setPop(null);
+  };
+  const undoPop = () => {
+    if (!pop) return;
+    const k2 = `${pop.b.id}_${pop.s.k}`;
+    update(n => { delete n.done[k2]; return n; });
+    setPop(null);
   };
 
   const openFinish = () => {
@@ -834,19 +863,24 @@ export default function WorkoutPanel({
                                 <span className="text-sm font-medium text-[var(--sr-neutral-900)]">
                                   {[s.reps && `${s.reps} reps`, s.pct && `${s.pct}%`, s.wt && `${s.wt} lbs`, s.tempo].filter(Boolean).join(' · ')}
                                 </span>
+                                {doneInfo(k2) && (
+                                  <span data-testid="wo-done-weight" className="text-sm font-bold text-[var(--sr-success)]">
+                                    {[doneInfo(k2).w && `${doneInfo(k2).w} lbs`, doneInfo(k2).r && `${doneInfo(k2).r} reps`].filter(Boolean).join(' × ')}
+                                  </span>
+                                )}
                               </div>
                               <button
                                 type="button"
-                                data-testid="wo-done"
+                                data-testid="wo-log-set"
                                 aria-pressed={isChecked}
-                                onClick={() => toggleDone(k2)}
+                                onClick={() => openPop(b, s)}
                                 className={`sr-btn min-h-[44px] min-w-[104px] px-3 text-xs uppercase tracking-wider font-bold ${
                                   isChecked
                                     ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)] border border-[var(--sr-success)]/30'
                                     : 'sr-btn-subtle'
                                 }`}
                               >
-                                <Check size={15} /> {isChecked ? 'Done' : 'Mark done'}
+                                <Check size={15} /> {isChecked ? 'Done' : 'Log set'}
                               </button>
                             </div>
                           );
@@ -918,6 +952,48 @@ export default function WorkoutPanel({
           </button>
         )}
       </div>
+      {pop && createPortal(
+        <div className="shiloh-rack fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-label={`${pop.b.name} set ${pop.s.k + 1}`} data-testid="wo-pop" onClick={() => setPop(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-[var(--sr-shadow-md)] flex flex-col gap-4" onClick={e => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="sr-display text-2xl font-bold text-[var(--sr-navy-900)] leading-tight">{pop.b.name}</div>
+                <div className="text-sm font-semibold text-[var(--sr-neutral-500)]">
+                  Set {pop.s.k + 1} of {pop.b.sets.length}{[pop.s.reps && ` · plan ${pop.s.reps} reps`, pop.s.pct && ` ${pop.s.pct}%`, pop.s.tempo && ` ${pop.s.tempo}`].filter(Boolean).join('')}
+                </div>
+              </div>
+              <button type="button" aria-label="Close" onClick={() => setPop(null)} className="sr-btn sr-btn-subtle w-11 h-11 shrink-0"><X size={18} /></button>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Stepper value={pop.w} onChange={w => setPop(p => ({ ...p, w }))} step={5} label="Weight" unit="lbs" testid="wo-pop-weight" />
+              {onOpenPlates && (
+                <button
+                  type="button"
+                  data-testid="wo-pop-plates"
+                  aria-label="Open plate loader"
+                  onClick={() => onOpenPlates({
+                    exerciseName: pop.b.name, liftType: pop.b.lift, weight: parseFloat(pop.w) || 45, max1RM: pop.b.max || null, chains: false, bands: false,
+                    onApply: ({ weight: nw }) => setPop(p => (p ? { ...p, w: String(nw) } : p)),
+                  })}
+                  className="sr-btn sr-btn-outline min-h-[44px] px-3 text-xs uppercase tracking-wider font-bold"
+                >
+                  <Disc3 size={16} /> Plates
+                </button>
+              )}
+            </div>
+            <Stepper value={pop.r} onChange={r => setPop(p => ({ ...p, r: r.replace(/\..*/, '') }))} step={1} label="Reps" unit="reps" testid="wo-pop-reps" />
+            <div className="flex items-center gap-2">
+              {session.done?.[`${pop.b.id}_${pop.s.k}`] && (
+                <button type="button" data-testid="wo-pop-undo" onClick={undoPop} className="sr-btn sr-btn-subtle min-h-[48px] px-4 text-xs uppercase tracking-wider font-bold"><Undo2 size={14} /> Undo set</button>
+              )}
+              <button type="button" data-testid="wo-pop-done" onClick={markPopDone} className="sr-btn sr-btn-primary min-h-[52px] flex-1 px-6 sr-display text-lg uppercase tracking-wider">
+                <Check size={18} /> Mark done
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

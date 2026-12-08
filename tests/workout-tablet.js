@@ -130,13 +130,17 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   await page.getByRole('button', { name: 'Undo set 2' }).click(); await page.waitForTimeout(800);
   check('undo deletes that exact set', liftDeletes.length === 1 && liftDeletes[0].includes(liftPosts[1]?.id), JSON.stringify(liftDeletes));
   check('undone set is back to Log', (await page.getByTestId('wo-log').count()) === 1 && (await page.getByTestId('wo-progress').innerText()) === '1/4');
-  const doneBtns = page.getByTestId('wo-done');
-  await doneBtns.nth(0).click(); await doneBtns.nth(1).click(); await page.waitForTimeout(300);
+  await page.getByTestId('wo-done').first().click(); await page.waitForTimeout(150);
+  // v5.36.0: a set of an exercise that is not a tracked lift opens a popup: weight, reps, Mark done.
+  await page.getByTestId('wo-log-set').first().click(); await page.waitForTimeout(200);
+  check('Log set on a non-lift exercise opens the weight popup (reps prefilled from the plan)', await page.getByTestId('wo-pop').count() === 1 && (await page.getByTestId('wo-pop-reps').inputValue()) === '8' && /DB Row/i.test(await page.getByTestId('wo-pop').innerText()));
+  await page.getByTestId('wo-pop-weight').fill('60'); await page.getByTestId('wo-pop-done').click(); await page.waitForTimeout(300);
+  check('Mark done closes the popup and shows 60 lbs × 8 reps on the set', await page.getByTestId('wo-pop').count() === 0 && /60 lbs × 8 reps/.test(await page.getByTestId('wo-done-weight').innerText()));
   check('non-lift work is checked off (3x 3 box jumps, DB row set)', (await page.getByTestId('wo-progress').innerText()) === '3/4' && liftPosts.length === 2);
   check('rack chip shows progress', /3\/4 sets/.test(await page.getByTestId('rack-progress').first().innerText()));
   await page.waitForTimeout(1800);
   const ray = sessionPosts.filter(r => r.athlete_id === uuid(1)).pop() || {};
-  check('progress saved to the database: date, program day, 3 of 4, the logged set and the checked-off work', ray.session_date === TODAY && ray.day_id === 'd1' && ray.program_id === uuid(900) && ray.program_name === 'Football Strength' && ray.day_label === 'Day 1 · Lower + Power' && ray.planned_date === TODAY && ray.items_done === 3 && ray.items_total === 4 && ray.sets?.d1b1?.[0]?.w === 210 && ray.done?.d1b2 === true && !ray.finished_at, JSON.stringify(ray));
+  check('progress saved to the database: date, program day, 3 of 4, the logged set and the checked-off work', ray.session_date === TODAY && ray.day_id === 'd1' && ray.program_id === uuid(900) && ray.program_name === 'Football Strength' && ray.day_label === 'Day 1 · Lower + Power' && ray.planned_date === TODAY && ray.items_done === 3 && ray.items_total === 4 && ray.sets?.d1b1?.[0]?.w === 210 && ray.done?.d1b2 === true && ray.done?.d1b3_0?.w === 60 && ray.done?.d1b3_0?.r === 8 && !ray.finished_at, JSON.stringify(ray));
   check('saves are batched (not one request per tap)', sessionPosts.filter(r => r.athlete_id === uuid(1)).length <= 2, String(sessionPosts.length));
 
   // Another athlete on the same rack: own weights, own session, own independent rest timer; PR message.
@@ -218,7 +222,8 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   await page.getByTestId('wo-pick').nth(1).click(); await page.waitForTimeout(500);
   check('picking Day 2 opens it (planned tomorrow)', (await page.getByTestId('wo-title').innerText()).toUpperCase().includes('UPPER') && /planned/i.test(await page.getByTestId('workout-panel').innerText()));
   check('opening a day and switching saved nothing for Rob yet', sessionPosts.filter(r => r.athlete_id === uuid(4)).length === 0);
-  await page.getByTestId('wo-done').first().click(); await page.waitForTimeout(300);
+  if (await page.getByTestId('wo-done').count()) await page.getByTestId('wo-done').first().click(); else { await page.getByTestId('wo-log-set').first().click(); await page.getByTestId('wo-pop-done').click(); }
+  await page.waitForTimeout(300);
   await page.getByTestId('wo-change').click(); await page.waitForTimeout(300);
   check('once something is done, switching days is locked (with a note)', await page.getByTestId('wo-locked').count() === 1 && await page.getByTestId('wo-pick').first().isDisabled());
   await page.getByTestId('wo-pick-back').click(); await page.waitForTimeout(300);

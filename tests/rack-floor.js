@@ -16,6 +16,7 @@ const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
   const browser = await chromium.launch(LAUNCH_OPTS);
   const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
+  const sharedPosts = [];
   await page.clock.install();
   await stubAuth(page);
   await page.addInitScript(([pin]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('hpd_rack_device', '1'); localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true, kioskPin: pin })); } }, [stored]);
@@ -25,6 +26,10 @@ const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
     if (m === 'OPTIONS') return route.fulfill({ status: 200, headers: { ...h, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (url.includes('/realtime/')) return route.abort();
     if (isAuthRoute(url)) return fulfillAuth(route, url, h);
+    if (url.includes('/rest/v1/shared_settings')) {
+      if (m === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify({ value: ['Bench', 'Squat'] }) });
+      sharedPosts.push(req.postDataJSON()); return route.fulfill({ status: 201, headers: h, body: '' });
+    }
     if (url.includes('/rest/v1/coaches')) return route.fulfill({ status: 200, headers: h, body: '[{"approved":true}]' });
     if (url.includes('/rest/v1/athletes') && m === 'GET') return route.fulfill({ status: 200, headers: h, body: JSON.stringify(athletes) });
     if (url.includes('/rest/v1/weigh_ins')) return route.fulfill({ status: 200, headers: { ...h, 'content-range': '*/0', 'access-control-expose-headers': 'content-range' }, body: '[]' });
@@ -47,6 +52,7 @@ const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
   await page.getByLabel('Exercise name').fill('Landmine Press');
   await page.getByTestId('add-exercise-save').click(); await page.waitForTimeout(300);
   check('+ Add exercise adds a chip and selects it', await page.getByRole('button', { name: 'Landmine Press', exact: true }).count() === 1 && await page.getByTestId('add-exercise').count() === 1);
+  check('+ Add exercise also adds it to the shared Lift types list (cloud list + the new name)', JSON.stringify(sharedPosts.at(-1)?.value) === '["Bench","Squat","Landmine Press"]', JSON.stringify(sharedPosts));
   check('the new exercise is kept on this iPad', (await page.evaluate(() => localStorage.getItem('hpd_rack_extra_lifts'))) === '["Landmine Press"]');
   await page.clock.fastForward(5 * 60 * 1000 + 2000); await page.waitForTimeout(600);
   check('after 5 idle minutes the rack is empty again', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 0 && await page.getByTestId('lk-tile').count() >= 1);

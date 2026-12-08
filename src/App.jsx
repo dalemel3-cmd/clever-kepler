@@ -978,6 +978,28 @@ export default function App() {
     }
   };
 
+  // "+ Add exercise" on a rack iPad (v5.36.0): put the new name on the shared Lift types list so
+  // every device gets it. Starts from the cloud's list (so it never replaces someone's edit); when
+  // that can't be read the name stays on this device only. Resolves { name, shared }.
+  const handleAddLiftType = React.useCallback(async (raw) => {
+    const name = String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!name) return { name: '', shared: false };
+    const cloud = await fetchSharedLiftTypes();
+    const base = cloud || cachedSharedLiftTypes() || settingsRef.current.liftTypes || [];
+    const known = base.find(x => x.toLowerCase() === name.toLowerCase());
+    if (known) {
+      if (!settingsRef.current.liftTypes?.includes(known)) { setSettings(prev => ({ ...prev, liftTypes: cleanLiftTypes([...(prev.liftTypes || []), known]) || prev.liftTypes })); }
+      return { name: known, shared: true };
+    }
+    const next = cleanLiftTypes([...base, name]);
+    if (!next || !next.includes(name)) return { name, shared: false }; // list is full (30)
+    setSettings(prev => ({ ...prev, liftTypes: next }));
+    saveSettings({ ...loadSettings(), liftTypes: next });
+    if (!cloud) return { name, shared: false };
+    const r = await saveSharedLiftTypes(next);
+    return { name, shared: !!r.ok };
+  }, []);
+
   const handleSaveSettings = () => {
     const normalized = saveSettings(settings);
     // A changed lift list goes to every device (v5.16.6).
@@ -3293,6 +3315,7 @@ export default function App() {
             {screen === 'lifts' && settings.enableLiftTracker && (
               <LiftScreen
                 settings={settings}
+                onAddLiftType={handleAddLiftType}
                 athletes={athletes}
                 liftLogs={liftLogs}
                 performanceTests={performanceTests}
