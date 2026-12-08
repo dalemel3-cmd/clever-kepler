@@ -5493,7 +5493,15 @@ unchanged. `ListField` was removed. Tests: `settings-list-field`, `settings-spor
 Not done (offered): the Programs exercise library (`exercise_library`) is still edited from the
 exercise picker in Programs, not Settings.
 
-## 195. Next up
+## 195. iPad spacing (v5.33.1)
+
+Owner (12/8): check padding on iPad in portrait and landscape. In portrait the 260px sidebar
+leaves about 560px, so page side padding drops from 24 to 16 and Settings cards from 24 to 18
+(`.settings-screen`, styles.css). Landscape touch screens (1024-1400 wide) use 28 (page) and 22 (cards). Side
+padding respects the safe-area insets. Only Settings cards were tuned; other screens get the
+new page padding.
+
+## 196. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

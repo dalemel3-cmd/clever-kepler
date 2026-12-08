@@ -549,3 +549,23 @@ html.theme-light .keep-colors { filter: invert(1) hue-rotate(180deg); }
   .cfg-nav { flex-direction: row; flex-wrap: wrap; }
   .cfg-nav button { flex: 0 0 auto !important; }
 }
+
+/* iPad spacing (v5.33.1). The 260px sidebar stays on screen in portrait, so the page and
+   its cards give back some padding there; landscape keeps the roomier look. Side padding
+   also respects the home-screen app's safe areas. The page padding lives on <main> in
+   App.jsx; the top 64px (pt-16) is the header and is left alone. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  main[data-scroll-root] {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .settings-screen { gap: 16px !important; }
+  .settings-screen > .card-glass { padding: 18px !important; }
+}
+@media (min-width: 1024px) and (max-width: 1400px) and (pointer: coarse) {
+  main[data-scroll-root] {
+    padding-left: max(28px, env(safe-area-inset-left, 0px));
+    padding-right: max(28px, env(safe-area-inset-right, 0px));
+  }
+  .settings-screen > .card-glass { padding: 22px !important; }
+}
