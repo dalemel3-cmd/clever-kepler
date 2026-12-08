@@ -41,6 +41,15 @@ function SingleLayout({ card, note }) {
   const list = (items) => (items || []).filter(Boolean).map((t, i) => <div key={i}>{t}</div>);
   return (
     <div style={{ display: 'flex', flex: '1 1 auto', minHeight: 0 }}>
+      <aside style={{ width: e(330), flex: 'none', borderRight: `1px solid ${C.line}`, padding: `${e(16)} ${e(22)}`, display: 'flex', flexDirection: 'column', gap: e(14), background: C.deep }}>
+        <NoteBox text={note} big />
+        {(day.warm || []).length > 0 && (
+          <div data-testid="wb-warm"><div style={{ color: C.gold, fontWeight: 800, fontSize: e(13), letterSpacing: '0.1em', marginBottom: e(6) }}>{String(day.warmTitle || 'Warm-up').toUpperCase()}</div><div style={{ fontWeight: 700, fontSize: e(21), lineHeight: 1.5 }}>{list(day.warm)}</div></div>
+        )}
+        {(day.fin || []).length > 0 && (
+          <div data-testid="wb-fin"><div style={{ color: C.gold, fontWeight: 800, fontSize: e(13), letterSpacing: '0.1em', marginBottom: e(6) }}>{String(day.finTitle || 'Finisher').toUpperCase()}</div><div style={{ fontWeight: 700, fontSize: e(21), lineHeight: 1.5 }}>{list(day.fin)}</div></div>
+        )}
+      </aside>
       <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: e(18), padding: `${e(12)} ${e(28)} ${e(6)}` }}>
           <div data-testid="wb-title" style={{ fontFamily: DISPLAY, fontSize: e(50), fontWeight: 700, textTransform: 'uppercase', lineHeight: 1 }}>{team}</div>
@@ -67,15 +76,6 @@ function SingleLayout({ card, note }) {
           })}
         </div>
       </div>
-      <aside style={{ width: e(330), flex: 'none', borderLeft: `1px solid ${C.line}`, padding: `${e(16)} ${e(22)}`, display: 'flex', flexDirection: 'column', gap: e(14), background: C.deep }}>
-        <NoteBox text={note} big />
-        {(day.warm || []).length > 0 && (
-          <div data-testid="wb-warm"><div style={{ color: C.gold, fontWeight: 800, fontSize: e(13), letterSpacing: '0.1em', marginBottom: e(6) }}>{String(day.warmTitle || 'Warm-up').toUpperCase()}</div><div style={{ fontWeight: 700, fontSize: e(21), lineHeight: 1.5 }}>{list(day.warm)}</div></div>
-        )}
-        {(day.fin || []).length > 0 && (
-          <div data-testid="wb-fin"><div style={{ color: C.gold, fontWeight: 800, fontSize: e(13), letterSpacing: '0.1em', marginBottom: e(6) }}>{String(day.finTitle || 'Finisher').toUpperCase()}</div><div style={{ fontWeight: 700, fontSize: e(21), lineHeight: 1.5 }}>{list(day.fin)}</div></div>
-        )}
-      </aside>
     </div>
   );
 }
