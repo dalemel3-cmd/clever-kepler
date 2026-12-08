@@ -1,6 +1,6 @@
 // Run with:  node tests/whiteboard.js   (preview on :4173; Supabase stubbed)
-// v5.40.0 TV whiteboard: today's workout, racks with athletes, live progress, refreshed once a
-// minute (not faster); racks and the note are set from the rack iPad's coach Board tab.
+// v5.41.0 TV whiteboard: the program first (one team big-type, 2 halves, 4 quadrants, pages of 4);
+// the coach note refreshes once a minute; racks/notes are set from the rack iPad's coach Board tab.
 import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 import { stubAuth, isAuthRoute, fulfillAuth } from './lib/auth-stub.js';
@@ -41,50 +41,59 @@ const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
     });
   };
 
-  // ---- A. The TV ----------------------------------------------------------------
-  const st = { board: { teams: { Football: { racks: [{ id: 'r1', name: 'Rack 1', athleteIds: [uuid(1), uuid(2)] }, { id: 'r2', name: 'Rack 2', athleteIds: [uuid(3)] }], note: 'Heavy day. Spot each other.' } } }, sessions: [
-    { athlete_id: uuid(1), sport: 'Football', day_id: 'd1', items_done: 4, items_total: 4, started_at: 1, finished_at: 2 },
-    { athlete_id: uuid(2), sport: 'Football', day_id: 'd1', items_done: 2, items_total: 4, started_at: 1, finished_at: null }], boardGets: 0, sessionGets: 0, posts: [] };
+  // ---- A. The TV: one team (F), two (halves), four (quadrants), more (pages) ----------
+  const st = { board: { teams: { Football: { racks: [], note: 'Heavy day. Spot each other.' } } }, sessions: [], boardGets: 0, sessionGets: 0, posts: [] };
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date(`${today}T18:00:00Z`) });
   await stubAuth(page);
   await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true })); } });
   await stub(page, st);
+  const setPrograms = async (list) => page.route(SUPA, async (route) => { if (route.request().url().includes('programs_for_tablets')) return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(list) }); return route.fallback(); });
+  program.days[0].warm = ['Foam roll', 'Hip airplanes']; program.days[0].warmTitle = 'Warm-up'; program.days[0].fin = ['Planks 3x30s']; program.days[0].finTitle = 'Core';
+  program.days[0].blocks[0].note = 'Depth to the box'; program.days[0].blocks[0].sets.forEach(s => { s.tempo = '3XX'; });
   await page.goto(`${APP}/#whiteboard`); await page.waitForTimeout(2500);
+  const layoutOf = () => page.getByTestId('whiteboard').getAttribute('data-layout');
   check('the whiteboard fills the screen', await page.getByTestId('whiteboard').count() === 1);
   const text = await page.getByTestId('whiteboard').innerText();
-  check("shows the team, today's focus and week", await page.getByTestId('wb-team').count() === 1 && /FOOTBALL/i.test(text) && /Lower/i.test(text) && /Week 1/i.test(text), text.slice(0, 300));
-  check("lists today's exercises with sets and percents", await page.getByTestId('wb-block').count() === 2 && /Back Squat/.test(text) && /3 × 5 @ 70-80%/.test(text) && /3x 8/.test(text), text);
-  check('a team with no workout and nobody started is not shown (Soccer)', !/SOCCER/i.test(text));
-  check('racks with their athletes', await page.getByTestId('wb-rack').count() === 2 && /Rack 1/i.test(text) && /Ava Able/.test(text) && /Cal Cruz/.test(text));
-  const states = await page.getByTestId('wb-athlete').evaluateAll(els => els.map(e => `${e.textContent}|${e.getAttribute('data-state')}`));
-  check('live progress colours: Ava done, Ben going (2/4), Cal not started', states.some(s => /Ava Able.*Done\|done/.test(s)) && states.some(s => /Ben Baker.*2\/4\|going/.test(s)) && states.some(s => /Cal Cruz\|none/.test(s)), JSON.stringify(states));
-  check('team totals: 2 of 3 started, 1 finished', /2\s*of 3 started/.test(text) && /1\s*finished/.test(text), text);
-  check("today's note is on the board", /Heavy day\. Spot each other\./.test(await page.getByTestId('wb-note').innerText()));
-  const noScroll = await page.evaluate(() => { const el = document.querySelector('[data-testid=whiteboard]'); return el.scrollHeight <= el.clientHeight + 1 && document.documentElement.scrollWidth <= window.innerWidth; });
-  check('fits a 1080p TV with no scrolling', noScroll);
+  check('one team: big-type list layout', await layoutOf() === 'single' && await page.getByTestId('wb-card').count() === 0);
+  check("shows the team, today's focus and week", /FOOTBALL/i.test(text) && /Lower/i.test(text) && /Week 1/i.test(text), text.slice(0, 300));
+  check('lists exercises with sets x reps, load and tempo', await page.getByTestId('wb-block').count() === 2 && /Back Squat/.test(text) && /3 × 5/.test(text) && /70.80%/.test(text) && /3XX/.test(text) && /3x 8/.test(text), text);
+  check('coaching cue shown under the exercise', /Depth to the box/.test(text));
+  check('coach note, warm-up and core are in the side panel', /Heavy day\. Spot each other\./.test(await page.getByTestId('wb-note').innerText()) && /Foam roll/.test(await page.getByTestId('wb-warm').innerText()) && /Planks/.test(await page.getByTestId('wb-fin').innerText()));
+  check('no racks or progress on the TV', !/Rack|started|finished/i.test(text) && st.sessionGets === 0, `sessionGets=${st.sessionGets}`);
+  const fits = () => page.evaluate(() => { const els = [document.querySelector('[data-testid=whiteboard]'), ...document.querySelectorAll('[data-wb-fit]')]; return els.every(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) && document.documentElement.scrollWidth <= window.innerWidth; });
+  check('fits a 1080p TV with no scrolling', await fits());
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
-  const first = { s: st.sessionGets, b: st.boardGets };
-  check('one load of sessions + board on open', first.s === 1 && first.b === 1, JSON.stringify(first));
-  // A minute later: Cal starts; the board is re-read; not before.
+  check('board row loaded once on open', st.boardGets === 1, String(st.boardGets));
   await page.clock.fastForward(30 * 1000); await page.waitForTimeout(300);
-  check('no extra fetch inside the minute', st.sessionGets === first.s);
-  st.sessions.push({ athlete_id: uuid(3), sport: 'Football', day_id: 'd1', items_done: 1, items_total: 4, started_at: 3 });
+  check('no extra fetch inside the minute', st.boardGets === 1);
+  st.board.teams.Football.note = 'Changed note';
   await page.clock.fastForward(35 * 1000); await page.waitForTimeout(600);
-  const after = await page.getByTestId('wb-athlete').evaluateAll(els => els.map(e => `${e.textContent}|${e.getAttribute('data-state')}`));
-  check('after a minute: progress refreshed (Cal going 1/4), one more fetch', st.sessionGets === first.s + 1 && after.some(s => /Cal Cruz.*1\/4\|going/.test(s)), JSON.stringify([st.sessionGets, after]));
-  // A busy day: 3 teams, 12 exercises, 30 athletes - still no scrolling on the TV.
-  for (let i = 3; i <= 12; i++) program.days[0].blocks.push({ id: `bx${i}`, code: `${i}a`, name: `Accessory Exercise Number ${i}`, note: '', maxKey: '', rx: '3x 10 ea', sets: [] });
-  for (let i = 10; i < 34; i++) athletes.push({ id: uuid(i), name: `Player Number ${i}`, sport: i % 2 ? 'Football' : 'Soccer' });
-  st.board.teams.Football.racks.push({ id: 'r3', name: 'Rack 3', athleteIds: athletes.filter(a => a.sport === 'Football').slice(3, 9).map(a => a.id) });
-  program.days[0].blocks.slice(0, 6).forEach(b => { b.sets = b.sets.length ? b.sets : [{ reps: '5', pct: '' }]; });
-  const prog2 = { ...program, id: uuid(91), sport: 'Soccer' };
-  await page.route(SUPA, async (route) => { if (route.request().url().includes('programs_for_tablets')) return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify([program, prog2]) }); return route.fallback(); });
-  await page.reload(); await page.waitForTimeout(3000);
-  const busy = await page.evaluate(() => { const el = document.querySelector('[data-testid=whiteboard] > div:last-child'); return { fs: document.querySelector('[data-testid=whiteboard]').style.fontSize, sh: el.scrollHeight, ch: el.clientHeight, fits: el.scrollHeight <= el.clientHeight + 1, teams: document.querySelectorAll('[data-testid=wb-team]').length, blocks: document.querySelectorAll('[data-testid=wb-block]').length }; });
-  check('busy day: both teams and every exercise are shown and it still fits 1080p', busy.fits && busy.teams === 2 && busy.blocks >= 24, JSON.stringify(busy));
+  check('after a minute the note is refreshed', st.boardGets === 2 && /Changed note/.test(await page.getByTestId('wb-note').innerText()), `${st.boardGets}`);
+
+  // Two teams = halves, four = quadrants; each team's whole card fits.
+  const mk = (sport, i) => ({ ...program, id: uuid(100 + i), sport, name: `${sport} prog`, days: [{ ...program.days[0], id: `d${i}` }] });
+  const four = [mk('Football', 0), mk('Soccer', 1), mk('Volleyball', 2), mk('Track', 3)];
+  await setPrograms(four.slice(0, 2)); await page.reload(); await page.waitForTimeout(2500);
+  check('two teams: halves', await layoutOf() === 'halves' && await page.getByTestId('wb-card').count() === 2 && await fits());
+  await setPrograms(four); await page.reload(); await page.waitForTimeout(2500);
+  const q = await page.getByTestId('wb-card').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; }));
+  check('four teams: 2x2 quadrants, every lift shown, nothing cut off', await layoutOf() === 'quad' && q.length === 4 && new Set(q.map(p => p[0])).size === 2 && new Set(q.map(p => p[1])).size === 2 && await page.getByTestId('wb-block').count() === 8 && await fits(), JSON.stringify(q));
+  check('quadrant cards carry the warm-up and core footer', /Foam roll/.test(await page.getByTestId('wb-card').first().innerText()));
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-quad.png') });
+  // A busy day: 12 exercises per team in quadrants still fits (auto-shrink).
+  const busyProg = four.map(p => ({ ...p, days: [{ ...p.days[0], blocks: [...p.days[0].blocks, ...Array.from({ length: 10 }, (_, i) => ({ id: `bx${i}`, code: `${i + 3}a`, name: `Accessory Exercise Number ${i + 3}`, note: '', maxKey: '', rx: '3x 10 ea', sets: [] }))] }] }));
+  await setPrograms(busyProg); await page.reload(); await page.waitForTimeout(3000);
+  check('busy day: all 48 exercises shown and it still fits 1080p', await page.getByTestId('wb-block').count() === 48 && await fits());
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-busy.png') });
+  // Five teams: pages of four that turn every 20 seconds.
+  await setPrograms([...four, mk('Baseball', 4)]); await page.reload(); await page.waitForTimeout(2500);
+  check('five teams: first page has four and page dots show', await page.getByTestId('wb-card').count() === 4 && await page.getByTestId('wb-dots').count() === 1);
+  await page.clock.fastForward(21 * 1000); await page.waitForTimeout(500);
+  check('after 20 seconds the next page shows the fifth team (sorted by name)', await page.getByTestId('wb-title').count() === 1 && /VOLLEYBALL/i.test(await page.getByTestId('wb-title').first().innerText()));
+  await setPrograms([]); await page.reload(); await page.waitForTimeout(2500);
+  check('no workouts today: friendly empty message', await page.getByTestId('wb-empty').count() === 1);
   await page.getByTestId('wb-exit').click(); await page.waitForTimeout(500);
   check('the small close button returns to Programs', await page.getByTestId('whiteboard').count() === 0 && /#programs/.test(page.url()));
 

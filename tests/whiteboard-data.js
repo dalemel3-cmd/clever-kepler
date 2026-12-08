@@ -38,4 +38,11 @@ check('a team with no board yet shows everyone as not on a rack', W.teamView(W.E
 check('block lines: sets x reps @ %, ranges, text prescriptions', W.blockLine({ sets: [{ reps: '5', pct: '70' }, { reps: '5', pct: '75' }] }) === '2 × 5 @ 70-75%' && W.blockLine({ sets: [{ reps: '5' }, { reps: '3' }] }) === '2 sets · 5/3' && W.blockLine({ sets: [], rx: '3x 8 ea' }) === '3x 8 ea');
 const progs = [{ id: 'p', sport: 'Football', days: [{ id: 'd1', date: '2026-12-08' }, { id: 'd2', date: '2026-12-09' }] }, { id: 'q', sport: 'Soccer', days: [{ id: 'd3', date: '2026-12-08' }] }];
 check("today's days for a team only", W.todaysDays(progs, 'Football', '2026-12-08').length === 1 && W.todaysDays(progs, 'Football', '2026-12-08')[0].day.id === 'd1');
+const bp = W.blockParts({ sets: [{ reps: '5', pct: '70', tempo: '3XX' }, { reps: '5', pct: '76', tempo: '3XX' }] });
+check('blockParts: sets x reps, load range, tempo', bp.setsReps === '2 × 5' && bp.load === '70–76%' && bp.tempo === '3XX', JSON.stringify(bp));
+check('blockParts: lb loads and text prescriptions', W.blockParts({ sets: [{ reps: '8', lb: '95' }] }).load === '95 lb' && W.blockParts({ sets: [], rx: '3x 8 ea' }).setsReps === '3x 8 ea');
+const pr2 = [{ id: 'p', sport: 'Football', week_label: 'W1', days: [{ id: 'd1', date: '2026-12-08', focus: 'Upper', blocks: [{ id: 'x', name: 'Bench' }] }, { id: 'd2', date: '2026-12-08', focus: 'Empty', blocks: [{ id: 'y', name: '' }] }] }, { id: 'q', sport: 'Baseball', days: [{ id: 'd3', date: '2026-12-08', focus: 'Lower', blocks: [{ id: 'z', name: 'Squat' }] }] }];
+const cards = W.todaysCards(pr2, '2026-12-08');
+check('todaysCards: one per team session, empty days skipped, sorted by team', cards.length === 2 && cards[0].team === 'Baseball' && cards[1].team === 'Football');
+check('layoutFor and pagesOf', W.layoutFor(1) === 'single' && W.layoutFor(2) === 'halves' && W.layoutFor(3) === 'quad' && W.layoutFor(4) === 'quad' && W.pagesOf([1, 2, 3, 4, 5]).length === 2 && W.pagesOf([1, 2, 3, 4, 5])[1].length === 1 && W.pagesOf([]).length === 0);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

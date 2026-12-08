@@ -4,8 +4,8 @@ import { allowFetch } from '../../utils/fetchBrake';
 import { getCentralDateString } from '../../utils/athleteData';
 import { cleanBoard, EMPTY_BOARD } from './whiteboardData';
 
-// Live data for the TV whiteboard (v5.40.0): today's workout_sessions rows and the shared
-// board, fetched together once a minute (not more) while the screen is visible and between
+// Live data for the TV whiteboard (v5.40.0): the shared board (coach notes, racks) and, only when
+// `progress` is asked for (not yet, v5.41.0), today's workout_sessions rows, once a minute (not more) while the screen is visible and between
 // 5am and 10pm Central; it catches up when the screen comes back. Small columns, today only.
 const COLS = 'athlete_id,athlete_name,sport,day_id,items_done,items_total,started_at,finished_at';
 export const LIVE_MS = 60 * 1000;
@@ -13,7 +13,7 @@ const inTrainingHours = () => { const h = Number(new Date().toLocaleString('en-U
 const CACHE = 'hpd_shared_whiteboard';
 const readBoard = () => { try { return cleanBoard(JSON.parse(localStorage.getItem(CACHE) || 'null')) || EMPTY_BOARD; } catch { return EMPTY_BOARD; } };
 
-export function useWhiteboardLive(enabled) {
+export function useWhiteboardLive(enabled, { progress = false } = {}) {
   const [today, setToday] = React.useState(() => getCentralDateString());
   const [rows, setRows] = React.useState([]);
   const [board, setBoard] = React.useState(readBoard);
@@ -27,7 +27,7 @@ export function useWhiteboardLive(enabled) {
     last.current = Date.now();
     try {
       const [s, b] = await Promise.all([
-        supabase.from('workout_sessions').select(COLS).eq('session_date', day).limit(500),
+        progress ? supabase.from('workout_sessions').select(COLS).eq('session_date', day).limit(500) : Promise.resolve({ data: null, error: true }),
         supabase.from('shared_settings').select('value').eq('key', 'whiteboard').maybeSingle(),
       ]);
       if (!s.error && Array.isArray(s.data)) { setRows(s.data); setUpdatedAt(Date.now()); }
@@ -37,7 +37,7 @@ export function useWhiteboardLive(enabled) {
         try { localStorage.setItem(CACHE, JSON.stringify(v)); } catch { /* ignore */ }
       }
     } catch { /* keep what is on screen */ }
-  }, [today]);
+  }, [today, progress]);
   React.useEffect(() => {
     if (!enabled) return undefined;
     const hidden = () => typeof document !== 'undefined' && document.hidden;

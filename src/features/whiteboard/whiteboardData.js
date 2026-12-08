@@ -100,3 +100,33 @@ export function todaysDays(programs, team, today) {
   }
   return out;
 }
+
+// The three pieces of a block's prescription the TV shows in their own columns (v5.41.0):
+// "4 × 6" (sets x reps), "70-76%" or "95 lb" (load), "3XX" (tempo). An exercise written as text
+// (no sets) shows that text as its sets x reps.
+export function blockParts(b) {
+  const sets = Array.isArray(b?.sets) ? b.sets : [];
+  if (!sets.length) return { setsReps: String(b?.rx || '').trim(), load: '', tempo: '' };
+  const reps = [...new Set(sets.map(s => String(s.reps ?? '').trim()).filter(Boolean))];
+  const setsReps = reps.length === 1 ? `${sets.length} × ${reps[0]}` : reps.length ? `${sets.length} sets · ${reps.join('/')}` : `${sets.length} sets`;
+  const range = (nums, unit) => (nums.length ? (Math.min(...nums) === Math.max(...nums) ? `${nums[0]}${unit}` : `${Math.min(...nums)}–${Math.max(...nums)}${unit}`) : '');
+  const pcts = sets.map(s => Number(s.pct)).filter(n => n > 0);
+  const lbs = sets.map(s => Number(s.lb)).filter(n => n > 0);
+  const load = pcts.length ? range(pcts, '%') : range(lbs, ' lb');
+  const tempo = [...new Set(sets.map(s => String(s.tempo ?? '').trim().toUpperCase()).filter(Boolean))].join(' / ');
+  return { setsReps, load, tempo };
+}
+
+// One card per team session today, for the TV. Ordered by team name.
+export function todaysCards(programs, today) {
+  const out = [];
+  for (const p of programs || []) {
+    if (!p.sport) continue;
+    for (const d of p.days || []) if (d.date === today && (d.blocks || []).some(b => b.name)) out.push({ team: p.sport, program: p, day: d, key: `${p.id}:${d.id}` });
+  }
+  return out.sort((a, b) => a.team.localeCompare(b.team) || String(a.day.focus || '').localeCompare(String(b.day.focus || '')));
+}
+// How the TV lays out n cards: 1 = full-screen list, 2 = halves, 3-4 = quadrants; more than 4 pages.
+export const CARDS_PER_PAGE = 4;
+export const layoutFor = (n) => (n <= 1 ? 'single' : n === 2 ? 'halves' : 'quad');
+export function pagesOf(cards) { const out = []; for (let i = 0; i < cards.length; i += CARDS_PER_PAGE) out.push(cards.slice(i, i + CARDS_PER_PAGE)); return out; }

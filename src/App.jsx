@@ -3308,7 +3308,7 @@ export default function App() {
             )}
 
             {screen === 'whiteboard' && settings.enableLiftTracker && (
-              <WhiteboardScreen athletes={athletes} onExit={() => setScreen('programs')} />
+              <WhiteboardScreen onExit={() => setScreen('programs')} />
             )}
 
             {screen === 'programs' && settings.enableLiftTracker && (
