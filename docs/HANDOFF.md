@@ -5527,7 +5527,21 @@ Owner, 12/8: make "Download template" more intuitive (no specifics).
 - **Not done:** a weekly-grid Excel version; a template per team; the in-app Builder is unchanged.
 - **Tests:** `tests/program-template-xlsx.js` (4: downloads as .xlsx, uploads back unchanged with one 2-day program, no warnings, no tab picker). Existing `program-template-periodization` still passes (CSV items kept).
 
-## 197. Next up
+## 197. Quieter rack tablet + iPad spacing (v5.36.0)
+
+Owner (12/8): minimal visual clutter on the Lift Tracker in kiosk. The kiosk header
+(`AppHeader.jsx`) is no longer a bar: no title, ACTIVE or CLOUD SYNCED pill, and no "Coach"
+label. The lock (`coach-lock`) and Exit float top right on their own. "Live" is now a dot on
+the lock (`kiosk-live-dot`): green = live, pulsing amber = reconnecting, red = offline; the
+tooltip says which. "N waiting to upload" and "N unsynced" chips still appear, only while
+there is something waiting. The tap-to-refresh on the old pill is gone. Kiosk page top
+padding is `pt-14`. Exit still appears only when `canExitKiosk`.
+
+iPad spacing, same release: in portrait (768-1023 wide) page side padding is 16 and Settings
+cards 18; landscape touch screens (1024-1400) use 28 and 22; side padding honours safe-area
+insets (`styles.css`, `.settings-screen`, `main[data-scroll-root]`).
+
+## 198. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

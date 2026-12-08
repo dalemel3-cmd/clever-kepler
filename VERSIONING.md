@@ -251,3 +251,4 @@ serving the cached build — close and reopen the app (or hard-refresh the tab).
 | `4.2.1` | Performance: cached lookups, memoized scans, poll fingerprinting, table pagination |
 | `4.2.0` | Version bump to verify deployment |
 | `4.1.5` | Data-loss, crash, and validation fixes found in stress testing |
+| `5.36.0` | **Quieter rack tablet.** In Lift Kiosk the navy header is gone (no "HPD · Kiosk Mode", no Active, no Cloud Synced, no "Coach"). The lock and Exit float top right, and connection is a small dot on the lock: green live, amber reconnecting, red offline. Uploads waiting still show as a small chip. Also iPad spacing: tighter page and card padding in portrait, roomier in landscape. |

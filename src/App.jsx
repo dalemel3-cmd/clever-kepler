@@ -2967,14 +2967,12 @@ export default function App() {
           onCoachUnlockRequest={() => setCoachPinOpen(true)}
           setIsKioskMode={setIsKioskMode}
           isOnline={isOnline}
-          isRefreshing={isRefreshing}
           unsyncedQueueCount={unsyncedQueueCount}
           syncOfflineCache={syncOfflineCache}
-          handleManualCloudRefresh={handleManualCloudRefresh}
           coachInitials={coachInitials}
           sidebarCollapsed={sidebarCollapsed}
         />
-        <main data-scroll-root className={`relative pt-16 w-full px-space-lg ${isKioskMode && screen === 'lifts' ? 'bg-[oklch(0.985_0.002_258)]' : 'bg-surface'} h-screen overflow-y-auto overflow-x-hidden pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-space-xl`} ref={scrollAreaRef} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+        <main data-scroll-root className={`relative ${isKioskMode ? 'pt-14' : 'pt-16'} w-full px-space-lg ${isKioskMode && screen === 'lifts' ? 'bg-[oklch(0.985_0.002_258)]' : 'bg-surface'} h-screen overflow-y-auto overflow-x-hidden pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-space-xl`} ref={scrollAreaRef} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
 
           {(pullProgress > 10 || isRefreshing || showRefreshCelebration) && (
             <div style={{ position: 'sticky', top: 0, left: '50%', transform: 'translateX(0)', zIndex: 10000, display: 'flex', justifyContent: 'center', pointerEvents: 'none', paddingBottom: '8px', paddingTop: '4px' }}>

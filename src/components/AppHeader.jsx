@@ -40,53 +40,44 @@ export function AppHeader({
   onCoachLock,
   onCoachUnlockRequest,
   isOnline,
-  isRefreshing,
   unsyncedQueueCount,
   syncOfflineCache,
-  handleManualCloudRefresh,
   coachInitials,
   sidebarCollapsed
 }) {
   return (
-    <header className={`fixed top-0 left-0 ${isKioskMode ? '' : (sidebarCollapsed ? 'md:left-20' : 'md:left-64')} right-0 h-16 ${isKioskMode && screen === 'lifts' ? 'bg-[#111c33] border-b border-[#d9b866]/40' : 'bg-[#060d1a]/85 backdrop-blur-xl border-b border-[#2c3b5c]/60'} z-40 flex items-center justify-between px-space-lg transition-[left] duration-200`}>
+    <header className={`fixed top-0 left-0 ${isKioskMode ? 'pointer-events-none' : (sidebarCollapsed ? 'md:left-20' : 'md:left-64')} right-0 h-16 ${isKioskMode ? '' : 'bg-[#060d1a]/85 backdrop-blur-xl border-b border-[#2c3b5c]/60'} z-40 flex items-center justify-between px-space-lg transition-[left] duration-200`}>
       {isKioskMode ? (
-        <div className="flex flex-1 items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-space-md">
-            <span className="font-headline-md text-headline-md text-primary tracking-wider uppercase">HPD · KIOSK MODE</span>
-            <div className="flex items-center gap-1.5 px-space-sm py-0.5 rounded-full bg-secondary-container border border-secondary/30 font-label-sm text-label-sm text-secondary">
-              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-              <span>ACTIVE</span>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-space-md">
+        /* Kiosk (v5.36.0): no bar, no title, no labels. Just the lock (and Exit once a coach
+           may leave) floating top right. Connection is a small dot on the lock: green =
+           live, pulsing amber = reconnecting, red = offline. Anything waiting to upload
+           shows as a small amber chip only while there is something waiting. */
+        <div className="flex flex-1 items-center justify-end gap-space-sm pt-2">
+          <div className="pointer-events-auto flex items-center gap-space-sm">
             <PendingUploads count={pendingUploads} onRetry={onRetryUploads} />
-            {unsyncedQueueCount > 0 ? (
-              <button onClick={() => syncOfflineCache(true)} className="flex items-center gap-2 px-space-sm py-1 rounded-full bg-error-container text-error border border-error/40 font-label-md text-label-md hover:bg-error/20 transition-colors">
+            {unsyncedQueueCount > 0 && (
+              <button onClick={() => syncOfflineCache(true)} className="flex items-center gap-2 px-space-sm py-1 rounded-full bg-error-container text-error border border-error/40 font-label-md text-label-md">
                 <span aria-hidden="true" className="material-symbols-outlined text-sm animate-spin">sync</span>
-                <span>{unsyncedQueueCount} UNSYNCED LOGS</span>
-              </button>
-            ) : (
-              <button onClick={handleManualCloudRefresh} className={`flex items-center gap-2 px-space-sm min-h-[44px] rounded-full ${isOnline ? 'bg-secondary-container text-secondary border border-secondary/40' : 'bg-error-container text-error border border-error/40'} font-label-md text-label-md`}>
-                <span aria-hidden="true" className="material-symbols-outlined text-sm">{isOnline ? 'cloud_done' : 'cloud_off'}</span>
-                <span>{isRefreshing ? 'REFRESHING...' : (!isOnline ? 'OFFLINE QUEUE' : cloudStatus === 'live' ? 'CLOUD SYNCED' : 'RECONNECTING…')}</span>
+                <span>{unsyncedQueueCount} unsynced</span>
               </button>
             )}
-            {/* Locked = closed lock; a coach taps it and enters the PIN. Unlocked = open gold
-                lock with the coach's name; tapping it locks again, and only then can the kiosk be left. */}
             {canExitKiosk && (
               <button type="button" onClick={() => { onCoachLock?.(); setIsKioskMode(false); }} aria-label="Exit kiosk mode" data-testid="kiosk-exit"
-                className="px-space-sm py-1.5 rounded bg-surface-container-high border border-[#2c3b5c] text-on-surface font-label-lg text-label-lg">EXIT KIOSK</button>
+                className="px-space-sm min-h-[44px] rounded-full bg-white/80 border border-[#d5dbe6] text-[#111c33] font-label-md text-label-md">Exit</button>
             )}
-            {coachUnlocked && <span data-testid="coach-name" className="font-label-lg text-label-lg text-[#d3bf8c]">Coach</span>}
+            {/* Locked = closed lock; a coach taps it and enters the PIN. Unlocked = open gold
+                lock; tapping it locks again, and only then can the kiosk be left. */}
             <button type="button" data-testid="coach-lock" aria-label={coachUnlocked ? 'Lock coach tools' : 'Coach unlock'}
+              title={!isOnline ? 'Offline: saving on this device' : cloudStatus === 'live' ? 'Live' : 'Reconnecting'}
               onClick={() => (coachUnlocked ? onCoachLock?.() : onCoachUnlockRequest?.())}
-              className="w-11 h-11 rounded-full flex items-center justify-center bg-surface-container-high border border-[#2c3b5c] cursor-pointer"
-              style={{ color: coachUnlocked ? '#d3bf8c' : '#c9d3e4' }}>
+              className="relative w-11 h-11 rounded-full flex items-center justify-center bg-white/80 border border-[#d5dbe6] cursor-pointer"
+              style={{ color: coachUnlocked ? '#9a7b2f' : '#111c33' }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="5" y="11" width="14" height="9" rx="2" />
                 <path d={coachUnlocked ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'} />
               </svg>
+              <span data-testid="kiosk-live-dot" aria-hidden="true"
+                className={`absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full border border-white ${!isOnline ? 'bg-error' : cloudStatus === 'live' ? 'bg-secondary' : 'bg-[#f59e0b] animate-pulse'}`} />
             </button>
           </div>
         </div>
