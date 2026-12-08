@@ -5478,7 +5478,22 @@ No database change; no new download except one (below).
 - Tests: new `programs-home-grid` (25); `program-builder` and
   `program-template-periodization` updated for the new heading and block rows.
 
-## 194. Easier program template (v5.33.0)
+## 194. Settings: Program configuration on top, chip lists (v5.33.0)
+
+Owner (12/8): Settings was cramped, especially adding sports and exercises. Program
+configuration is now the first card on the screen. The dropdown became a section list down
+the left (a wrapping pill row on iPad and phones). New "Sports and exercises" section holds
+Sports (moved from the bottom of the card) and Lift types (moved from Lift tracker). Every
+comma-separated text box (sports, lift types, session labels, duration tiles) is now a chip
+editor: type a name, Enter or Add; tap a chip to rename it; x removes it; pasted commas
+split; duplicates are ignored. Save all settings and the shared `lift_types` rules are
+unchanged. `ListField` was removed. Tests: `settings-list-field`, `settings-sports-list`,
+`shared-lift-types`, `rpe-settings` updated for tabs and chips.
+
+Not done (offered): the Programs exercise library (`exercise_library`) is still edited from the
+exercise picker in Programs, not Settings.
+
+## 195. Easier program template (v5.34.0)
 
 Owner, 12/8: make "Download template" more intuitive (no specifics).
 
@@ -5488,7 +5503,7 @@ Owner, 12/8: make "Download template" more intuitive (no specifics).
 - **Not done:** a weekly-grid Excel version; a template per team; the in-app Builder is unchanged.
 - **Tests:** `tests/program-template-xlsx.js` (4: downloads as .xlsx, uploads back unchanged with one 2-day program, no warnings, no tab picker). Existing `program-template-periodization` still passes (CSV items kept).
 
-## 195. Next up
+## 196. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
