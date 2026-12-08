@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { pageWidthFor } from './pageWidth';
+import { applyTheme } from './theme';
 import { isRackDevice, rackActive } from './features/lifts/coach/rackDevice';
 import CoachPinModal from './features/lifts/coach/CoachPinModal';
 import { IDLE_MS as COACH_IDLE_MS, verifyPin as verifyCoachPin } from './features/lifts/coach/coachPin';
@@ -332,6 +333,8 @@ export default function App() {
   const [isKioskMode, setIsKioskMode] = useState(() => rackActive(settings));
   // Coach unlock on the rack iPad (v5.25.0): a 4-digit PIN opens the Day / Weights / Adjust
   // tabs and re-locks after 10 minutes without a touch. Leaving kiosk mode also locks it.
+  // Light / dark appearance (Settings > Appearance); the rack kiosk keeps its own light theme.
+  useEffect(() => { applyTheme(isKioskMode); }, [isKioskMode]);
   const [coachUnlocked, setCoachUnlocked] = useState(false);
   const [coachPinOpen, setCoachPinOpen] = useState(false);
   useEffect(() => { if (!isKioskMode) { setCoachUnlocked(false); setCoachPinOpen(false); } }, [isKioskMode]);

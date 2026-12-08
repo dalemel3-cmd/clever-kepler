@@ -1,4 +1,4 @@
-// Manual tool: node --import ./tests/lib/pw-resolve.mjs tests/lib/screens-shot.mjs <outdir> [width]
+// Manual tool: node --import ./tests/lib/pw-resolve.mjs tests/lib/screens-shot.mjs <outdir> [width] [dark|light]
 import { chromium } from 'playwright';
 import { stubAuth, isAuthRoute, fulfillAuth } from './auth-stub.js';
 const out = process.argv[2], W = Number(process.argv[3] || 1600);
@@ -7,7 +7,8 @@ const athletes = Array.from({ length: 30 }, (_, i) => ({ id: uuid(i + 1), name: 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const page = await (await browser.newContext({ viewport: { width: W, height: 1000 }, serviceWorkers: 'block' })).newPage();
 await stubAuth(page);
-await page.addInitScript(() => localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true, enableSpeedPower: true })));
+const theme = process.argv[4] || 'dark';
+await page.addInitScript((th) => { localStorage.setItem('hpd_theme', th); localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true, enableSpeedPower: true })); }, theme);
 await page.route('**/cwfpjlomlvkburugolky.supabase.co/**', async (route) => {
   const req = route.request(), url = req.url(), m = req.method();
   const h = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };

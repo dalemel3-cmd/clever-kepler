@@ -5,6 +5,7 @@ import CoachAccessCard from './CoachAccessCard';
 import FullBackupRow from './FullBackupRow';
 import { hashPin, isValidPin } from '../lifts/coach/coachPin';
 import { isRackDevice, setRackDevice } from '../lifts/coach/rackDevice';
+import { getTheme, setTheme } from '../../theme';
 
 // A comma-separated list field (Lift Types, Session Labels, etc.) needs its own text
 // buffer, separate from the parsed array in settings. Deriving the input's `value`
@@ -50,6 +51,18 @@ function RackDeviceField({ id, hasPin }) {
         {on ? 'ON - this device opens on the rack screen' : 'OFF'}
       </button>
       {blocked && <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Set the Kiosk Coach PIN first - it is the only way off the rack screen.</div>}
+    </div>
+  );
+}
+
+function ThemeField({ id }) {
+  const [t, setT] = useState(getTheme);
+  return (
+    <div id={id} role="group" aria-label="Appearance" style={{ display: 'flex', gap: '8px' }}>
+      {[['dark', 'Dark'], ['light', 'Light']].map(([v, label]) => (
+        <button key={v} type="button" data-testid={`theme-${v}`} aria-pressed={t === v} onClick={() => { setTheme(v); setT(v); }}
+          style={{ flex: 1, height: '44px', borderRadius: '10px', cursor: 'pointer', fontWeight: 800, border: t === v ? '2px solid var(--color-accent)' : '1px solid var(--color-border)', background: 'transparent', color: 'inherit' }}>{label}</button>
+      ))}
     </div>
   );
 }
@@ -222,6 +235,15 @@ export default function SettingsScreen({
           </div>
 
         </div>
+      </div>
+
+      {/* Appearance (v5.31.0): per device, so it sits at the top where it is easy to find. */}
+      <div className="card-glass" style={{ padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <div style={{ fontSize: '15px', fontWeight: 700 }}>Appearance</div>
+          <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px' }}>Dark or light, for this device only. The rack iPad keeps its own look.</div>
+        </div>
+        <div style={{ width: '240px', maxWidth: '100%' }}><ThemeField id="setting-theme" /></div>
       </div>
 
       {/* Card 1b: Signed-in account */}
@@ -407,6 +429,8 @@ export default function SettingsScreen({
                           <span style={{ position: 'absolute', top: '2px', left: settings[f.key] ? '18px' : '2px', width: '14px', height: '14px', borderRadius: '50%', background: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', transition: 'left 0.15s' }} />
                         </span>
                       </button>
+                    ) : f.type === 'theme' ? (
+                      <ThemeField id={`setting-${f.key}`} />
                     ) : f.type === 'rack' ? (
                       <RackDeviceField id={`setting-${f.key}`} hasPin={!!settings.kioskPin} />
                     ) : f.type === 'pin' ? (
