@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { pageWidthFor } from './pageWidth';
 import { isRackDevice, rackActive } from './features/lifts/coach/rackDevice';
 import CoachPinModal from './features/lifts/coach/CoachPinModal';
 import { IDLE_MS as COACH_IDLE_MS, verifyPin as verifyCoachPin } from './features/lifts/coach/coachPin';
@@ -2996,7 +2997,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <div style={{ maxWidth: '2000px', width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ maxWidth: pageWidthFor(screen), width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
             {!isKioskMode && <SubTabs screen={screen} setScreen={setScreen} settings={settings} />}
             <Suspense fallback={<ScreenLoadingFallback />}>
             {screen === 'dashboard' && (

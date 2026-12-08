@@ -173,7 +173,7 @@ export default function DashboardScreen({
   const fewer = allTeams && teamCount > CAP;
 
   return (
-    <div data-testid="today-clean" className="flex flex-col w-full h-full overflow-y-auto pb-space-xl animate-fade-in gap-7 pt-space-md" style={{ maxWidth: '1200px' }}>
+    <div data-testid="today-clean" className="flex flex-col w-full h-full overflow-y-auto pb-space-xl animate-fade-in gap-7 pt-space-md">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <div className={label}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>

@@ -5395,7 +5395,17 @@ Step 2 of the floor-tool plan (§187). Measured with `tests/lib/rack-perf.mjs` (
 - **Not measured:** a real iPad on real Wi-Fi. If it still feels slow there, check the network first (11 database calls at boot), then the 4 MB worth of first-load assets.
 - **Next:** step 3, web page width/spacing rules (wide / medium / narrow), then light/dark toggle and the PIN stored on the account.
 
-## 189. Next up
+## 189. One width rule for the web app (v5.29.0)
+
+Step 3 of the floor-tool plan (§187). Owner: some pages looked good wide, others looked small or left a gap. Screenshots at 1600 px showed why: Today, Athletes, Teams and Profiles each capped themselves at 1200 px inside the new 2000 px wrapper, so they sat left with empty space on the right while Settings and Programs filled the width.
+
+- **Rule (`src/pageWidth.js`, used by the content wrapper in `App.jsx`):** wide = 2000 px for Programs, Analytics, Athletes, Lift Tracker, Strength, Speed & Power, GPS; medium = 1400 px, centred, for everything else. Screens with their own smaller cap (Reports 896 px, Calendar 1400 px) keep it.
+- **Removed:** the 1200 px inner caps on `DashboardScreen`, `AthletesScreen`, `GroupsScreen`, `ProfilesScreen`.
+- **Tool:** `tests/lib/screens-shot.mjs <outdir> [width]` screenshots every screen (stubbed data) for a layout check.
+- **Not done:** only checked at 1600 px with empty data; check a laptop (1280) and a large monitor (1920+) with real data. Padding and gaps still differ a little between screens (gap-5 / gap-6 / gap-7).
+- **Next:** light/dark toggle in Settings; PIN stored on the account.
+
+## 190. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

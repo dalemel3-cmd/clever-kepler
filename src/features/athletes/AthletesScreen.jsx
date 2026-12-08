@@ -192,7 +192,7 @@ export default function AthletesScreen({
   const pill = (on) => `h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${on ? 'bg-primary text-[#030a14]' : 'border border-[#2c3b5c] text-on-surface-variant hover:text-on-surface'}`;
 
   return (
-    <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5 pt-space-md" style={{ maxWidth: '1200px' }}>
+    <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5 pt-space-md">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <div className="text-sm text-on-surface-variant">{athletes.length} athlete{athletes.length === 1 ? '' : 's'}</div>
