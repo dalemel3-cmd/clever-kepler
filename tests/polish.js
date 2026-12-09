@@ -111,7 +111,7 @@ async function newPage(browser, width, height) {
     const page = await newPage(browser, 1280, 800);
     await page.goto(`${APP}/#athletes`); await page.waitForTimeout(1500);
     const body = await page.locator('body').innerText();
-    check('long name shows CM, not CAMI', /\bCM\b/.test(body) && !/\bCAMI\b/.test(body));
+    check('no coach initials badge in the app chrome', !/\bCAMI\b/.test(body));
   }
 
   console.log(`\n${fail === 0 ? 'ALL PROBES PASSED' : 'PROBES FAILED'}  (${pass} passed, ${fail} failed)`);

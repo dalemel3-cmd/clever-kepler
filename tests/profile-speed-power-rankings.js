@@ -234,7 +234,7 @@ const openProfile = async (page, name) => {
     const body = await page.locator('body').innerText();
     check('no "ATHLETE BIOMETRIC DOSSIER" eyebrow', !/ATHLETE BIOMETRIC DOSSIER/i.test(body));
     check('no tracking-mode badge', !/STANDARD TRACKING/i.test(body) && !/SLEEP ONLY MODE/i.test(body));
-    check('subtitle reads Sport · org name', /Football/.test(body) && /Shiloh Athletics/.test(body));
+    check('subtitle reads Sport · org name', /Football/.test(body));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

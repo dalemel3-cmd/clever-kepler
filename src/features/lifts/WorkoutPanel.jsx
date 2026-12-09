@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Check, X, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3 } from 'lucide-react';
+import { Check, X, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3, Pencil } from 'lucide-react';
 import { estimate1RM, round5 } from './liftRanking';
 import { formatGearNote } from './plateMath';
 import { buildWorkoutDay, capOf, doneItems, elapsedMinutes, readSession, sameDay, sessionFromRow, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
@@ -62,6 +62,7 @@ export default function WorkoutPanel({
   addLift,
   deleteLift,
   addRpeSessions,
+  updateRpeSession,
   today,
   onFreeLog,
   onChange,
@@ -88,6 +89,7 @@ export default function WorkoutPanel({
   const [rpe, setRpe] = React.useState(null);
   const [minutes, setMinutes] = React.useState(null);
   const [savingRpe, setSavingRpe] = React.useState(false);
+  const [editingRpe, setEditingRpe] = React.useState(false);
   const [showWarm, setShowWarm] = React.useState(true);
   const [showFin, setShowFin] = React.useState(true);
   const [collapsedBlocks, setCollapsedBlocks] = React.useState({});
@@ -403,6 +405,17 @@ export default function WorkoutPanel({
     setMsg('');
   };
 
+  // Edit a logged set (also after Finish): puts its weight and reps back in the entry boxes and clears
+  // the set, so the corrected numbers are logged in its place (a kid logged the wrong weight).
+  const editSet = async (b, s) => {
+    const logged = session.sets?.[b.id]?.[s.k];
+    if (!logged) return;
+    const key = `${b.id}_${s.k}`;
+    setVals(v => ({ ...v, [key]: { w: String(logged.w), r: String(logged.r) } }));
+    await undoSet(b, s);
+    setSelectedSetKey(key);
+  };
+
   const toggleDone = (k) => {
     const wasDone = !!session.done?.[k];
     update(n => { if (n.done[k]) delete n.done[k]; else n.done[k] = true; return n; });
@@ -444,6 +457,10 @@ export default function WorkoutPanel({
       update(n => { n.finishedAt = Date.now(); n.minutes = elapsedMinutes(n.startedAt, Date.now(), cap); return n; });
     }
   };
+  // After Finish, a coach or athlete can fix the RPE and time (kids pick the wrong number): the same
+  // Session RPE row is updated in place, not added again.
+  const canEditRpe = !!(finished && settings.enableRpe && session.rpe && session.rpeLogId && updateRpeSession);
+  const openEditRpe = () => { setMinutes(session.minutes ?? elapsedMinutes(session.startedAt, Date.now(), cap)); setRpe(session.rpe); setEditingRpe(true); setStep('rpe'); };
   const labels = settings.rpeSessionLabels?.length ? settings.rpeSessionLabels : ['Lift'];
   const sessionLabel = labels.includes('Lift') ? 'Lift' : labels[0];
   const saveRpe = async () => {
@@ -451,10 +468,18 @@ export default function WorkoutPanel({
     setSavingRpe(true);
     // A changed time can go past the timer cap (a long session), up to Longest Session.
     const m = Math.min(Number(settings.rpeMaxMinutes) || 240, Math.max(1, Math.round(Number(minutes) || 1)));
+    if (editingRpe && session.rpeLogId && updateRpeSession) {
+      const upd = await updateRpeSession(session.rpeLogId, { rpe, session_minutes: settings.rpeTrackDuration !== false ? m : null });
+      setSavingRpe(false);
+      if (!upd?.ok) { setMsg("The RPE wasn't saved. Try again."); return; }
+      update(n => { n.rpe = rpe; n.minutes = m; return n; });
+      setEditingRpe(false); setStep('workout'); setMsg('RPE updated.');
+      return;
+    }
     const res = await addRpeSessions([{ athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', rpe, session_minutes: settings.rpeTrackDuration !== false ? m : null, session_label: sessionLabel, created_at: new Date().toISOString() }]);
     setSavingRpe(false);
     if (!res?.ok) { setMsg("The RPE wasn't saved. Try again."); return; }
-    update(n => { n.finishedAt = Date.now(); n.rpe = rpe; n.minutes = m; return n; });
+    update(n => { n.finishedAt = Date.now(); n.rpe = rpe; n.minutes = m; if (res.ids?.[0]) n.rpeLogId = res.ids[0]; return n; });
     setStep('workout');
     setMsg(res.queued ? 'Saved on this tablet. It uploads when the signal is back.' : '');
   };
@@ -503,7 +528,7 @@ export default function WorkoutPanel({
           </div>
         )}
         <div className="flex gap-2.5 pt-1">
-          <button type="button" onClick={() => setStep('workout')} className="sr-btn sr-btn-outline h-12 px-5 text-sm uppercase tracking-wider">Back</button>
+          <button type="button" onClick={() => { setEditingRpe(false); setStep('workout'); }} className="sr-btn sr-btn-outline h-12 px-5 text-sm uppercase tracking-wider">Back</button>
           <button
             type="button"
             data-testid="wo-rpe-save"
@@ -511,7 +536,7 @@ export default function WorkoutPanel({
             onClick={saveRpe}
             className="sr-btn sr-btn-primary flex-1 h-12 sr-display text-lg uppercase tracking-wider"
           >
-            <Check size={18} /> {savingRpe ? 'Saving...' : 'Save & finish'}
+            <Check size={18} /> {savingRpe ? 'Saving...' : editingRpe ? 'Save changes' : 'Save & finish'}
           </button>
         </div>
       </div>
@@ -709,6 +734,8 @@ export default function WorkoutPanel({
       {finished && (
         <div data-testid="wo-complete" className="px-4 py-3 rounded-lg bg-[var(--sr-success-bg)] border border-[var(--sr-success)]/30 text-[var(--sr-success)] text-sm font-semibold">
           Workout complete{session.rpe ? ` · RPE ${session.rpe}` : ''} · {session.minutes} min. Nice work.
+          <div className="mt-1 font-medium text-[var(--sr-neutral-700)]">Need to fix something? Tap Edit on any set below to change its weight or reps{canEditRpe ? ', or change the RPE here.' : '.'}</div>
+          {canEditRpe && <button type="button" data-testid="wo-edit-rpe" onClick={openEditRpe} className="sr-btn sr-btn-outline min-h-[44px] px-4 mt-2 text-xs uppercase tracking-wider font-bold">Edit RPE / time</button>}
         </div>
       )}
       {msg && (
@@ -835,6 +862,17 @@ export default function WorkoutPanel({
                                 </span>
                                 {s.pct && <span className="text-xs text-[var(--sr-neutral-500)]">({s.pct}%)</span>}
                               </div>
+                              <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                data-testid="wo-edit-set"
+                                onClick={() => editSet(b, s)}
+                                disabled={!!busy[key]}
+                                aria-label={`Edit set ${s.k + 1}`}
+                                className="sr-btn min-h-[44px] min-w-[44px] px-3 text-xs uppercase tracking-wider text-[var(--sr-navy-900)] font-bold hover:bg-white"
+                              >
+                                <Pencil size={14} /> Edit
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => undoSet(b, s)}
@@ -844,6 +882,7 @@ export default function WorkoutPanel({
                               >
                                 <Undo2 size={14} /> Undo
                               </button>
+                              </div>
                             </div>
                           );
                         }

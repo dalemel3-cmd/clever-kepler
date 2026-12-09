@@ -5623,7 +5623,17 @@ Seven branches that Antigravity pushed on 12/9, all cut from v5.40.0, merged int
 - **Left alone:** `antigravity/efficiency-and-polish`, `antigravity/rack`, `antigravity/rack-kiosk-redesign` and `perf/app-backdrop-blur` were not in this batch.
 - **Tests:** full suite, 122 files, passes. Released as 5.40.1, then renumbered to **6.0.0** by the owner on 12/9 (same code).
 
-## 204. Next up
+## 204. Owner's 12/9 list (v6.0.1)
+
+All nine items are in VERSIONING.md `6.0.1`. Things worth knowing:
+
+- **Whiteboard pick** is stored as `show: ['p:<programId>']` in the shared `whiteboard` row (same shape the TV already read). Nothing picked = every team with a session today. `cardsForTv` takes a card's note from the program day (`day.note`, typed in the builder's warm-up panel) first, and falls back to the old per-team note. Racks and TV-only groups still exist in the data and TV code; only their screens are gone.
+- **Edit after Finish:** `addRpeSessions` now returns the saved row ids; the session remembers `rpeLogId` and `updateRpeSession` (App.jsx, wraps `handleUpdateManualLog`) edits that row. A workout finished offline has no id yet, so *Edit RPE / time* only appears once it has uploaded. Set **Edit** = clear the set and put its numbers back in the entry boxes.
+- **Header:** `AppHeader` renders only the kiosk bolt (top right) outside kiosk mode. In kiosk the header and `<main>` use `max(env(safe-area-inset-top), 20px)` so the iPad status row clears the buttons; if the clock still covers them on the real iPad, raise that 20px in `AppHeader.jsx` and `App.jsx`.
+- **Run card:** `src/features/runcard/`. One shared value `run_cards` in `shared_settings` (no migration; same RLS as the other keys). Line markup: `**bold**`, `~ ` gold, `^ ` red. Print = four cards to a Letter page (`tests/run-card.js` checks one page for four cards). It opens with the July example from the paper card until the first save. Fonts are Times New Roman, so it should match on any computer; adjust `RUN_CARD_CSS` in `RunCardSheet.jsx` to tune sizes.
+- **Not checked on a real iPad:** the status-bar padding and the Run card on paper. Both need an eye on the preview URL.
+
+## 205. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

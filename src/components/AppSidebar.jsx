@@ -5,7 +5,7 @@ import { groupForScreen, groupScreens, visibleGroups } from '../navigation';
 // Clean Navy sidebar (v5.21.0). Each group is one row; the open group lists its own
 // screens underneath, so the in-page switcher is only needed on phones (SubTabs).
 // Collapsed mode shows icons only; a group's screens open in a flyout on hover or focus.
-export function AppSidebar({ cloudStatus, organizationName, screen, setScreen, getDailyAlerts, coachName, coachInitials, collapsed, onToggleCollapsed, enableLiftTracker, onActivateKioskMode, settings }) {
+export function AppSidebar({ cloudStatus, screen, setScreen, getDailyAlerts, collapsed, onToggleCollapsed, enableLiftTracker, settings }) {
   const navSettings = settings || { enableLiftTracker };
   const go = (target) => (e) => {
     e.preventDefault();
@@ -86,21 +86,8 @@ export function AppSidebar({ cloudStatus, organizationName, screen, setScreen, g
         </nav>
       </div>
       <div className={`flex flex-col gap-3.5 ${collapsed ? 'px-2 pb-3' : 'px-3 pb-4'} pt-4`}>
-        <button onClick={onActivateKioskMode} aria-label="Kiosk mode" title={collapsed ? 'Kiosk mode' : undefined}
-          className={`h-11 rounded-[10px] border border-[#2c3b5c] bg-transparent text-[#e8ecf4] font-semibold text-[14px] flex items-center justify-center gap-2 hover:bg-[#111c33] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#d9b866] ${collapsed ? 'w-11 mx-auto' : ''}`}>
-          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">bolt</span>
-          {!collapsed && 'Kiosk mode'}
-        </button>
         <div className="border-t border-[#16213a] pt-3.5 flex flex-col gap-2.5">
-          <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-2.5'}`}>
-            <div className="w-9 h-9 flex-shrink-0 rounded-full bg-[#16213a] text-[#d9b866] font-bold text-[13px] flex items-center justify-center">{coachInitials || 'HP'}</div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <div className="font-semibold text-[14px] text-[#e8ecf4] truncate">{coachName || 'Coach'}</div>
-                <div className="text-[12px] text-[#8d99b0] truncate">{organizationName || 'Human Performance'}</div>
-              </div>
-            )}
-          </div>
+          {collapsed && <div className="flex justify-center" title={cloudStatus === 'live' ? 'Cloud live' : cloudStatus === 'offline' ? 'Offline' : 'Reconnecting'}><span className={cloudStatus === 'live' ? 'text-secondary' : cloudStatus === 'offline' ? 'text-error' : 'text-[#f59e0b]'}>●</span></div>}
           {!collapsed && (
             <div className="flex items-center justify-between text-[12px] text-[#8d99b0]">
               <span><span className={cloudStatus === 'live' ? 'text-secondary' : cloudStatus === 'offline' ? 'text-error' : 'text-[#f59e0b]'}>●</span> {cloudStatus === 'live' ? 'Cloud live' : cloudStatus === 'offline' ? 'Offline' : 'Reconnecting'} · {APP_VERSION}</span>

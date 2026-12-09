@@ -15,7 +15,7 @@ const MAX_CHIPS = 4;
 const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 const addDays = (dayStr, n) => { const d = new Date(`${dayStr}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
 
-export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpenWeek }) {
+export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpenWeek, onOpenProgram }) {
   const today = getCentralDateString();
   const [month, setMonth] = React.useState(() => today.slice(0, 7)); // 'YYYY-MM'
   const [off, setOff] = React.useState(() => { try { return JSON.parse(localStorage.getItem('hpd_cal_month_off') || '{}') || {}; } catch { return {}; } });
@@ -46,7 +46,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
       if (archived.has(s.programId) && s.date >= today) continue;
       const team = sportOf.get(s.programId) || 'No team';
       if (!map.has(s.date)) map.set(s.date, []);
-      map.get(s.date).push({ team, title: s.focus || s.program || 'Session', program: s.program, week: s.week });
+      map.get(s.date).push({ team, title: s.focus || s.program || 'Session', program: s.program, week: s.week, programId: s.programId });
     }
     return map;
   }, [rows, gridStart, gridEnd, teamName, today]);
@@ -63,7 +63,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
     }
     for (const s of sessionsByDay.get(day) || []) {
       if (off[s.team] || (s.team === 'No team' && !shown.length)) continue;
-      items.push({ kind: 'session', team: s.team, text: `${s.team}: ${s.title}`, short: s.title, detail: `${s.title}${s.program && s.program !== s.title ? ` · ${s.program}` : ''}${s.week ? ` · ${s.week}` : ''}` });
+      items.push({ kind: 'session', team: s.team, programId: s.programId, text: `${s.team}: ${s.title}`, short: s.title, detail: `${s.title}${s.program && s.program !== s.title ? ` · ${s.program}` : ''}${s.week ? ` · ${s.week}` : ''}` });
     }
     return items;
   };
@@ -166,7 +166,8 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
           <div key={k} className="flex flex-wrap items-center gap-3 py-2 border-t border-[#16213a] text-[14px]">
             <span className="flex items-center gap-2 font-semibold w-40 shrink-0"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ background: colour[it.team] || '#3a4a6b' }} />{it.team}</span>
             <span className="flex-1 min-w-0 text-[#c7cfdd]">{it.detail}</span>
-            {it.week != null && <button type="button" onClick={() => onOpenWeek?.(it.team, it.week)} className="text-sm font-semibold text-primary hover:underline">Open week {it.week + 1} →</button>}
+            {it.kind === 'session' && it.programId && onOpenProgram && <button type="button" data-testid="cal-month-edit" onClick={() => onOpenProgram(it.programId)} className="h-10 px-4 rounded-lg bg-primary text-[#0b1220] text-sm font-bold">Open workout in week builder →</button>}
+            {it.kind !== 'session' && it.week != null && <button type="button" onClick={() => onOpenWeek?.(it.team, it.week)} className="text-sm font-semibold text-primary hover:underline">Open week {it.week + 1} →</button>}
           </div>
         ))}
         {!rows && !loadError && <p className="m-0 text-[13px] text-on-surface-variant">Loading program sessions…</p>}

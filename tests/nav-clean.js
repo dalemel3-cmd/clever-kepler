@@ -57,7 +57,7 @@ const texts = (loc) => loc.allInnerTexts().then(t => t.map(x => x.replace(/\s+/g
     check('Performance nests its six screens', sub.join('|') === 'Analytics|RPE|Strength|Jumps & Sprints|GPS|Readiness Report', sub.join('|'));
     check('only the open group is expanded', await side.locator('nav [role="group"]').count() === 1);
     check('wordmark is text, not the big logo', await side.locator('img').count() === 0 && /Human Performance/i.test(await side.innerText()) && /Shiloh Christian/.test(await side.innerText()));
-    check('Kiosk mode is an outlined button, not gold', await side.getByRole('button', { name: 'Kiosk mode' }).evaluate(b => getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(b).borderTopWidth) === 1));
+    check('Kiosk mode is an icon button in the top right', await page.getByTestId('kiosk-icon').count() === 1 && await side.getByRole('button', { name: 'Kiosk mode' }).count() === 0);
     const foot = await side.innerText();
     check('footer keeps cloud status and version', /Cloud live|Offline|Reconnecting/.test(foot) && /v?\d+\.\d+\.\d+/.test(foot));
     check('the in-page tab row is hidden on a computer', await page.getByRole('tablist').count() === 0);

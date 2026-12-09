@@ -153,7 +153,7 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
       )}
       {sel?.d === i && sel.part === 'day' && <DayExtrasEditor d={d} i={i} onChangeDay={onChangeDay} onDone={() => onSelect(null)} />}
       <button type="button" data-testid="pb-warm-chip" style={{ ...chip, ...(sel?.d === i && sel.part === 'day' ? { borderColor: 'var(--color-accent)', color: 'var(--color-text)' } : {}) }} onClick={() => onSelect({ d: i, part: 'day' })}>
-        {d.warmTitle || 'Warm-up'}{warmCount ? ` · ${warmCount}` : ' · add'}
+        {d.warmTitle || 'Warm-up'}{warmCount ? ` · ${warmCount}` : ' · add'}{d.note ? ' · note' : ''}
       </button>
       {d.blocks.map((b, j) => {
         const linked = isLinked(d.blocks, j);
@@ -214,11 +214,12 @@ function DayExtrasEditor({ d, i, onChangeDay, onDone }) {
   const set = (k, v) => onChangeDay(i, { ...d, [k]: v });
   return (
     <div data-testid="pb-day-editor" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <span style={{ ...lbl, color: 'var(--color-accent)' }}>Day {i + 1} · warm-up and finisher</span>
+      <span style={{ ...lbl, color: 'var(--color-accent)' }}>Day {i + 1} · warm-up, finisher and coach note</span>
       <Field label="Warm-up title"><input className="input-glass" style={inp} value={d.warmTitle} onChange={e => set('warmTitle', e.target.value)} /></Field>
       <Field label="Warm-up (one per line)"><textarea className="input-glass" rows={5} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.warm)} onChange={e => set('warm', e.target.value.split('\n'))} onBlur={e => set('warm', toLines(e.target.value))} aria-label={`Day ${i + 1} warm-up`} /></Field>
       <Field label="Finisher / core title"><input className="input-glass" style={inp} value={d.finTitle} onChange={e => set('finTitle', e.target.value)} /></Field>
       <Field label="Finisher / core (one per line)"><textarea className="input-glass" rows={4} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.fin)} onChange={e => set('fin', e.target.value.split('\n'))} onBlur={e => set('fin', toLines(e.target.value))} aria-label={`Day ${i + 1} finisher`} /></Field>
+      <Field label="Coach note (shows on the TV whiteboard)"><input data-testid="pb-day-note" className="input-glass" style={inp} maxLength={200} value={d.note || ''} placeholder="e.g. Heavy day. Spot each other." onChange={e => set('note', e.target.value)} aria-label={`Day ${i + 1} coach note`} /></Field>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" data-testid="pb-sheet-done" onClick={onDone} style={{ height: '40px', padding: '0 18px', border: 'none', background: 'transparent', color: 'var(--color-accent)', fontWeight: 800, fontSize: '14px', letterSpacing: '0.06em', cursor: 'pointer' }}>DONE</button></div>
     </div>
   );

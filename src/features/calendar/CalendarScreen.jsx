@@ -233,7 +233,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
     return <CalendarWeek viewTabs={viewTabs} plans={allPlans} teams={teams} athletes={athletes} reportData={reportData} settings={settings} onOpenProgram={(id) => { flushRef.current(); onOpenProgram?.(id); }} />;
   }
   if (view === 'month') {
-    return <CalendarMonth viewTabs={viewTabs} plans={allPlans} teams={teams} onOpenWeek={(t, i) => { flushRef.current(); jumpTo.current = i; setTeam(t); setSel(i); pickView('year'); }} />;
+    return <CalendarMonth viewTabs={viewTabs} plans={allPlans} teams={teams} onOpenProgram={(id) => { flushRef.current(); onOpenProgram?.(id); }} onOpenWeek={(t, i) => { flushRef.current(); jumpTo.current = i; setTeam(t); setSel(i); pickView('year'); }} />;
   }
 
   const head = (

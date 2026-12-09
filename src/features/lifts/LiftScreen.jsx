@@ -19,6 +19,8 @@ import CoachWeightsTab from './coach/CoachWeightsTab';
 import CoachAdjustTab from './coach/CoachAdjustTab';
 import CoachBoardTab from './coach/CoachBoardTab';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
+import { useSharedValue } from '../../utils/sharedValue';
+import { cleanExerciseLibrary, EMPTY_LIBRARY } from '../programs/exerciseLibrary';
 import { workoutChoices, readSession } from '../programs/workoutSession';
 import { DEFAULT_REST_SEC, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
 import { formatGearNote, pctOf1RM } from './plateMath';
@@ -63,6 +65,7 @@ export default function LiftScreen({
   isKioskMode,
   onActivateLiftKioskMode,
   addRpeSessions,
+  updateRpeSession,
   onCoachWeight,
   coachUnlocked = false,
   idleReset = false,
@@ -401,13 +404,25 @@ export default function LiftScreen({
   // Stand-alone logger on the Workout tab (v5.38.0): exercise + weight + reps, then Log. The set
   // goes to the one athlete on the rack, to whoever is picked when there are several, and an
   // empty rack asks for an athlete first.
-  const dockLifts = React.useMemo(() => [...new Set([...liftTypes, ...extraLifts])], [liftTypes, extraLifts]);
+  // Every exercise in the shared Exercise Library (Programs > Library) can be logged here too, not only
+  // the Lift Types list, so a coach or athlete picks from the same database the programs use.
+  const [exLibrary] = useSharedValue('exercise_library', cleanExerciseLibrary, EMPTY_LIBRARY);
+  const libraryNames = React.useMemo(() => (exLibrary.items || []).filter(i => !i.archived).map(i => i.name), [exLibrary]);
+  const allExerciseNames = React.useMemo(() => {
+    const seen = new Set(); const out = [];
+    for (const n of [...liftTypes, ...extraLifts, ...libraryNames]) { const k = n.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(n); } }
+    return out;
+  }, [liftTypes, extraLifts, libraryNames]);
+  const dockLifts = allExerciseNames;
   const [dockLift, setDockLift] = React.useState('');
   const [dockWeight, setDockWeight] = React.useState('45');
   const [dockReps, setDockReps] = React.useState('5');
   const [dockBusy, setDockBusy] = React.useState(false);
   const [dockMsg, setDockMsg] = React.useState('');
   const [whoOpen, setWhoOpen] = React.useState(false);
+  // Coach screen: "Log a lift" asks who it is for, then opens that athlete's entry sheet.
+  const [pickWho, setPickWho] = React.useState(false);
+  const [pickQ, setPickQ] = React.useState('');
   const dockLiftNow = dockLifts.includes(dockLift) ? dockLift : (dockLifts[0] || '');
   const logDock = async (athleteId) => {
     const a = athletes.find(x => x.id === athleteId);
@@ -642,6 +657,7 @@ export default function LiftScreen({
           addLift={addLift}
           deleteLift={deleteLift}
           addRpeSessions={addRpeSessions}
+          updateRpeSession={updateRpeSession}
           today={workoutDay}
           onFreeLog={() => setShowFreeLog(true)}
           onChange={() => setWorkoutTick(t => t + 1)}
@@ -709,6 +725,18 @@ export default function LiftScreen({
               {lt}
             </button>
           ))}
+          {(() => {
+            const shownKeys = new Set([...liftTypes, ...(isKioskMode ? extraLifts : [])].map(x => x.toLowerCase()));
+            const more = allExerciseNames.filter(n => !shownKeys.has(n.toLowerCase()));
+            const cur = more.find(n => n.toLowerCase() === String(liftType).toLowerCase()) || '';
+            return more.length > 0 ? (
+              <select data-testid="lift-all-exercises" aria-label="Any exercise from the library" value={cur} onChange={e => e.target.value && setLiftType(e.target.value)}
+                className={`min-h-[44px] px-3 rounded-xl text-sm font-semibold cursor-pointer ${cur ? 'bg-primary-container text-on-primary-container border-2 border-primary' : isKioskMode ? 'bg-white text-[var(--sr-navy-900)] border border-[var(--sr-neutral-300)]' : 'bg-surface-container-highest text-on-surface-variant border border-transparent'}`}>
+                <option value="">More exercises…</option>
+                {more.map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            ) : null;
+          })()}
           {isKioskMode && !addingLift && (
             <button type="button" data-testid="add-exercise" onClick={() => setAddingLift(true)} className="min-h-[44px] px-4 rounded-xl border-2 border-dashed border-[var(--sr-neutral-300)] text-[var(--sr-navy-900)] font-bold text-sm cursor-pointer bg-transparent">+ Add exercise</button>
           )}
@@ -1034,7 +1062,8 @@ export default function LiftScreen({
             {/* Action Toolbar & Segmented View */}
             <div className="flex flex-wrap items-center gap-space-xs">
               <button
-                onClick={() => setView('log')}
+                data-testid="log-a-lift"
+                onClick={() => { setView('log'); setPickQ(''); setPickWho(true); }}
                 className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'log' ? 'bg-primary text-[#0b1220] hover:bg-primary-hover' : 'bg-transparent border border-[#2c3b5c] text-on-surface hover:bg-surface-container-high'}`}
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">add</span>
@@ -1586,6 +1615,30 @@ export default function LiftScreen({
 
       {/* Athlete/lift-entry panel: a coach's centered modal, or (in kiosk mode)
           pinned inline at the top of the screen - see entryPanelInner above. */}
+      {pickWho && !isKioskMode && createPortal(
+        <div className="modal-overlay animate-fade-in" role="dialog" aria-modal="true" aria-label="Who is this lift for?" data-testid="log-who"
+          style={{ position: 'fixed', inset: 0, zIndex: 2500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgba(5, 11, 20, 0.9)' }}
+          onClick={(e) => { if (e.target === e.currentTarget) setPickWho(false); }}>
+          <div className="bg-surface-container-low rounded-2xl p-5 flex flex-col gap-3 w-full" style={{ maxWidth: '480px', maxHeight: '80vh' }}>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="m-0 text-xl font-semibold text-on-surface">Who is this lift for?</h2>
+              <button type="button" aria-label="Close" onClick={() => setPickWho(false)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface">✕</button>
+            </div>
+            <input autoFocus data-testid="log-who-search" value={pickQ} onChange={e => setPickQ(e.target.value)} placeholder="Search athlete by name..." aria-label="Search athlete"
+              className="w-full bg-surface-container-lowest text-on-surface px-3 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+            <div className="overflow-y-auto flex flex-col gap-1" style={{ minHeight: 0 }}>
+              {athletes.filter(a => !pickQ.trim() || a.name.toLowerCase().includes(pickQ.trim().toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60).map(a => (
+                <button key={a.id} type="button" data-testid="log-who-athlete" onClick={() => { setPickWho(false); openEntry(a.id); }}
+                  className="min-h-[48px] px-3 rounded-lg text-left bg-transparent hover:bg-surface-container-high text-on-surface flex items-center justify-between gap-3">
+                  <span className="font-semibold uppercase">{a.name}</span><span className="text-sm text-on-surface-variant">{a.sport || 'General'}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {selectedAthlete && !isKioskMode && createPortal(
         <div
           className="modal-overlay animate-fade-in"

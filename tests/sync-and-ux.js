@@ -82,7 +82,7 @@ const logs = [
     console.log(`[MOCK] offline+empty cache: 'Jaylen Carter' visible=${mock} (0 expected), empty-roster state=${emptyOk}`);
     // ---------- 4a. Honest status: server unreachable but WiFi "online" ----------
     await page.waitForTimeout(6000); // let a status tick run
-    const header = await page.locator('body').innerText();
+    const header = (await page.locator('body').innerText()).toUpperCase();
     const claimsLive = header.includes('CLOUD LIVE') || header.includes('CLOUD SYNCED & LIVE');
     const reconnecting = header.includes('RECONNECTING');
     console.log(`[STATUS] REST dead: claims live=${claimsLive} (false expected), shows reconnecting=${reconnecting} (true expected)`);
@@ -93,7 +93,7 @@ const logs = [
   {
     const { ctx, page } = await newPage();
     await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(6500);
-    const header = await page.locator('body').innerText();
+    const header = (await page.locator('body').innerText()).toUpperCase();
     console.log(`[STATUS] REST healthy: shows CLOUD LIVE=${header.includes('CLOUD LIVE')} (true expected)`);
     await ctx.close();
   }

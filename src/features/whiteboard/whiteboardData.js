@@ -156,7 +156,7 @@ export const groupKey = (g) => `g:${g.id}`;
 export function cardsForTv(programs, today, board) {
   const show = Array.isArray(board?.show) ? new Set(board.show) : null;
   const teamCards = todaysCards(programs, today).filter(c => !show || show.has(c.team) || show.has(`p:${c.program.id}`))
-    .map(c => ({ ...c, note: teamBoard(board, c.team).note }));
+    .map(c => ({ ...c, note: String(c.day.note || '').trim() || teamBoard(board, c.team).note }));
   const groupCards = (board?.groups || []).filter(g => show && show.has(groupKey(g))).map(g => ({
     team: g.name, key: groupKey(g), note: g.note, program: { week_label: '' },
     day: { focus: g.focus, blocks: g.blocks.filter(b => b.name), warm: g.warm, warmTitle: g.warmTitle, fin: g.fin, finTitle: g.finTitle },

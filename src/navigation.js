@@ -17,6 +17,7 @@ export const NAV_GROUPS = [
     { screen: 'calendar', label: 'Calendar', requires: 'enableLiftTracker' },
     { screen: 'programs', label: 'Programs', requires: 'enableLiftTracker' },
     { screen: 'whiteboard', label: 'Whiteboard', requires: 'enableLiftTracker' },
+    { screen: 'runcard', label: 'Run card', requires: 'enableLiftTracker' },
   ] },
   { id: 'teams', label: 'Teams', icon: 'group', screens: [
     { screen: 'groups', label: 'By sport' },

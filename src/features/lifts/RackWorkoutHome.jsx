@@ -16,6 +16,7 @@ const Watermark = ({ testId }) => (
 );
 
 export function RackHomeTab({ programs, today, team, onTeam, activeKey, onPick, rackCount }) {
+  const [openId, setOpenId] = React.useState(null);
   const teams = React.useMemo(() => [...new Set((programs || []).map(p => p.sport).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [programs]);
   const shown = React.useMemo(() => (programs || [])
     .filter(p => p.sport && (team === 'ALL' || p.sport === team))
@@ -23,7 +24,7 @@ export function RackHomeTab({ programs, today, team, onTeam, activeKey, onPick, 
     .sort((a, b) => a.p.sport.localeCompare(b.p.sport) || (a.first || '9999').localeCompare(b.first || '9999') || String(a.p.week_label || '').localeCompare(String(b.p.week_label || ''), undefined, { numeric: true }))
     .map(x => x.p), [programs, team]);
   return (
-    <div data-testid="rack-home-tab" className="sr-card relative overflow-hidden mt-3 p-5 sm:p-6 flex flex-col gap-4 min-h-[min(68vh,620px)]">
+    <div data-testid="rack-home-tab" className="relative mt-3 px-1 sm:px-2 flex flex-col gap-4 min-h-[min(68vh,620px)]">
       <Watermark testId="rack-home-watermark" />
       <div className="relative flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -43,29 +44,38 @@ export function RackHomeTab({ programs, today, team, onTeam, activeKey, onPick, 
         <div data-testid="rack-home-empty" className="relative text-sm text-[var(--sr-neutral-700)] py-10 text-center">
           {team === 'ALL' ? 'No workouts are switched on for the tablets. A coach turns one on in Programs.' : `No ${team} workout is switched on for the tablets.`}
         </div>
-      ) : shown.map(p => (
-        <section key={p.id || p.name} data-testid="rack-plan" className="relative rounded-2xl border border-[var(--sr-neutral-200)] bg-white/90 p-4 flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2 flex-wrap">
-            <div className="text-lg font-bold text-[var(--sr-navy-900)]">{p.name || 'Program'}{p.week_label ? ` · ${p.week_label}` : ''}</div>
-            <div className="text-xs font-bold uppercase tracking-wider text-[var(--sr-gold-700)]">{p.sport}{p.phase ? ` · ${p.phase}` : ''}</div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(p.days || []).map((d, i) => {
-              if (!(d.blocks || []).some(b => b && b.name) && !(d.fin || []).length) return null;
-              const key = planKey(p, d, i);
-              const on = key === activeKey;
-              const isToday = !!today && d.date === today;
-              return (
-                <button key={key} type="button" data-testid="rack-plan-day" aria-pressed={on} onClick={() => onPick(key)}
-                  className={`min-h-[48px] px-4 rounded-xl border text-left cursor-pointer ${on ? 'bg-[var(--sr-navy-900)] text-white border-[var(--sr-navy-900)]' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-navy-900)] border-transparent'}`}>
-                  <div className="text-sm font-bold leading-tight">{dayLabelOf(d, i)}</div>
-                  {d.date && <div className={`text-[11px] font-semibold ${on ? 'text-white/80' : 'text-[var(--sr-neutral-500)]'}`}>{fmtDay(d.date)}{isToday ? ' · Today' : ''}</div>}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      ) : shown.map(p => {
+        const id = p.id || p.name;
+        const isOpen = openId === id;
+        // Days in date order (undated days keep their program order after the dated ones).
+        const days = (p.days || []).map((d, i) => ({ d, i })).filter(({ d }) => (d.blocks || []).some(b => b && b.name) || (d.fin || []).length)
+          .sort((a, b) => (a.d.date || '9999').localeCompare(b.d.date || '9999') || a.i - b.i);
+        return (
+          <section key={id} data-testid="rack-plan" className="relative rounded-2xl border border-[var(--sr-neutral-200)] bg-white/95 overflow-hidden">
+            <button type="button" data-testid="rack-plan-toggle" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : id)}
+              className="w-full min-h-[64px] px-5 py-3 flex items-center justify-between gap-3 text-left bg-transparent border-0 cursor-pointer">
+              <span className="text-lg font-bold text-[var(--sr-navy-900)]">{p.name || 'Program'}{p.week_label ? ` · ${p.week_label}` : ''}</span>
+              <span aria-hidden="true" className="text-[var(--sr-neutral-500)] text-xl">{isOpen ? '▾' : '▸'}</span>
+            </button>
+            {isOpen && (
+              <div className="px-5 pb-4 flex flex-wrap gap-2" data-testid="rack-plan-days">
+                {days.map(({ d, i }) => {
+                  const key = planKey(p, d, i);
+                  const on = key === activeKey;
+                  const isToday = !!today && d.date === today;
+                  return (
+                    <button key={key} type="button" data-testid="rack-plan-day" aria-pressed={on} onClick={() => onPick(key)}
+                      className={`min-h-[48px] px-4 rounded-xl border text-left cursor-pointer ${on ? 'bg-[var(--sr-navy-900)] text-white border-[var(--sr-navy-900)]' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-navy-900)] border-transparent'}`}>
+                      <div className="text-sm font-bold leading-tight">{dayLabelOf(d, i)}</div>
+                      {d.date && <div className={`text-[11px] font-semibold ${on ? 'text-white/80' : 'text-[var(--sr-neutral-500)]'}`}>{fmtDay(d.date)}{isToday ? ' · Today' : ''}</div>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

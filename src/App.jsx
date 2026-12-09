@@ -36,6 +36,7 @@ import { useAlertStatus } from './features/alerts/useAlertStatus';
 import { usePerformanceTests } from './features/analytics/usePerformanceTests';
 import { useLiftLogs } from './features/lifts/useLiftLogs';
 const LiftScreen = lazy(SCREEN_LOADERS.LiftScreen = () => import('./features/lifts/LiftScreen'));
+const RunCardScreen = lazy(SCREEN_LOADERS.RunCardScreen = () => import('./features/runcard/RunCardScreen'));
 const TvSetupScreen = lazy(SCREEN_LOADERS.TvSetupScreen = () => import('./features/whiteboard/TvSetupScreen'));
 const WhiteboardScreen = lazy(SCREEN_LOADERS.WhiteboardScreen = () => import('./features/whiteboard/WhiteboardScreen'));
 const ProgramsScreen = lazy(SCREEN_LOADERS.ProgramsScreen = () => import('./features/programs/ProgramsScreen'));
@@ -2271,7 +2272,7 @@ export default function App() {
       // otherwise trip the weigh-in fetch brake (same change as kiosk saves in v5.8.1).
       if (data && data.length) data.forEach(row => applyWeighInChangeRef.current({ eventType: 'INSERT', new: row, old: {} }));
       else fetchReportData(true);
-      return { ok: true };
+      return { ok: true, ids: (data || []).map(r => r.id) };
     } catch (err) {
       console.warn('RPE team log offline, queueing:', err);
       try {
@@ -2354,6 +2355,14 @@ export default function App() {
         setUnsyncedQueueCount(offline.length);
       } catch {}
     }
+  };
+
+  // Corrects a Session RPE row from the workout screen after Finish (a kid picked the wrong number):
+  // same in-place edit as the profile history table, so no second row is created.
+  const updateRpeSession = async (logId, fields) => {
+    const existing = reportData.find(r => r.id === logId) || {};
+    await handleUpdateManualLog(logId, { ...existing, ...fields, session_type: 'rpe', weight_lbs: existing.weight_lbs ?? 0, sleep_hrs: existing.sleep_hrs ?? 0 });
+    return { ok: true };
   };
 
   const exportToCSV = async () => {
@@ -2975,7 +2984,7 @@ export default function App() {
       )}
       
 
-      {!isKioskMode && <AppSidebar cloudStatus={cloudStatus} organizationName={settings.organizationName} screen={screen} setScreen={setScreen} getDailyAlerts={() => dailyAlerts.filter(a => alertStatusFor(a.alert_key) !== 'resolved')} coachName={settings.coachName} coachInitials={coachInitials} collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebarCollapsed} enableLiftTracker={settings.enableLiftTracker} settings={settings} onActivateKioskMode={handleActivateKioskMode} />}
+      {!isKioskMode && <AppSidebar cloudStatus={cloudStatus} organizationName={settings.organizationName} screen={screen} setScreen={setScreen} getDailyAlerts={() => dailyAlerts.filter(a => alertStatusFor(a.alert_key) !== 'resolved')} collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebarCollapsed} enableLiftTracker={settings.enableLiftTracker} settings={settings} />}
 
       <div className={`flex-1 min-w-0 ${isKioskMode ? "w-full" : (sidebarCollapsed ? "md:pl-20" : "md:pl-64")}`}>
         <AppHeader
@@ -2995,8 +3004,9 @@ export default function App() {
           syncOfflineCache={syncOfflineCache}
           coachInitials={coachInitials}
           sidebarCollapsed={sidebarCollapsed}
+          onActivateKioskMode={handleActivateKioskMode}
         />
-        <main data-scroll-root className={`relative ${isKioskMode ? 'pt-14' : 'pt-16'} w-full px-space-lg ${isKioskMode && screen === 'lifts' ? 'bg-[oklch(0.985_0.002_258)]' : 'bg-surface'} h-screen overflow-y-auto overflow-x-hidden pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-space-xl`} ref={scrollAreaRef} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+        <main data-scroll-root style={isKioskMode ? { paddingTop: 'calc(56px + max(env(safe-area-inset-top, 0px), 20px))' } : undefined} className={`relative ${isKioskMode ? '' : 'pt-12'} w-full px-space-lg ${isKioskMode && screen === 'lifts' ? 'bg-[oklch(0.985_0.002_258)]' : 'bg-surface'} h-screen overflow-y-auto overflow-x-hidden pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-space-xl`} ref={scrollAreaRef} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
 
           {(pullProgress > 10 || isRefreshing || showRefreshCelebration) && (
             <div style={{ position: 'sticky', top: 0, left: '50%', transform: 'translateX(0)', zIndex: 10000, display: 'flex', justifyContent: 'center', pointerEvents: 'none', paddingBottom: '8px', paddingTop: '4px' }}>
@@ -3312,6 +3322,10 @@ export default function App() {
               <TvSetupScreen athletes={athletes} onOpenTv={() => setScreen('tv')} />
             )}
 
+            {screen === 'runcard' && settings.enableLiftTracker && (
+              <RunCardScreen />
+            )}
+
             {screen === 'tv' && settings.enableLiftTracker && (
               <WhiteboardScreen onExit={() => setScreen('whiteboard')} />
             )}
@@ -3341,6 +3355,7 @@ export default function App() {
                 isKioskMode={isKioskMode}
                 onActivateLiftKioskMode={handleActivateLiftKioskMode}
                 addRpeSessions={addRpeSessions}
+                updateRpeSession={updateRpeSession}
                 onCoachWeight={handleCoachWeight}
                 coachUnlocked={coachUnlocked}
                 idleReset={rackActive(settings)}

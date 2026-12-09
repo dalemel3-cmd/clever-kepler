@@ -63,8 +63,8 @@ const logs = [
   await setSettings({ organizationName: 'Testville Prep', coachName: 'Jamie Rivera', programName: 'Sports Science' });
   let body = await page.locator('body').innerText();
   // The org name now lives on the login screen / mobile More sheet, not the desktop sidebar.
-  check('[IDENTITY] coach name shown', /JAMIE RIVERA/i.test(body));
-  check('[IDENTITY] coach initials JR', body.includes('JR'));
+  // v6.0.1: the coach name and initials are no longer shown in the sidebar or a top bar.
+  check('[IDENTITY] coach name and initials are not shown in the app chrome', !/JAMIE RIVERA/i.test(body));
 
   // 2. Dehydration threshold drives the Dashboard "Needs Attention" list, which is now
   //    sourced straight from the same canonical dailyAlerts list Alerts uses (dehydration +

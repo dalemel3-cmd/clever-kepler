@@ -58,8 +58,8 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
     for (const g of ['Today', 'Log', 'Teams', 'Performance', 'Settings']) check(`sidebar has ${g}`, new RegExp(g, 'i').test(side));
     for (const old of ['Sport Groups', 'Quick Entry', 'Analytics & RPE', 'Reports', 'Lift Tracker', 'Alerts']) check(`sidebar no longer lists ${old}`, !new RegExp(old, 'i').test(side), side);
     check('header "Log Set" button removed', await page.locator('header').getByRole('button', { name: /Log Set/i }).count() === 0);
-    check('header "Kiosk Mode" button removed (sidebar keeps Activate Kiosk Mode)', await page.locator('header').getByRole('button', { name: /Kiosk Mode/i }).count() === 0
-      && await page.locator('aside').getByRole('button', { name: /Kiosk Mode/i }).count() === 1);
+    check('Kiosk mode is one icon button top right (not in the sidebar), and the top bar text is gone', await page.getByTestId('kiosk-icon').count() === 1
+      && await page.locator('aside').getByRole('button', { name: /Kiosk Mode/i }).count() === 0 && !/CLOUD LIVE/.test(await page.locator('header').first().innerText()));
   }
 
   console.log('\n[B] Sub-tabs switch between a group\'s screens');

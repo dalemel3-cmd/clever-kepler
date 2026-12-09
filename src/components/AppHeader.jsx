@@ -1,4 +1,3 @@
-import { groupForScreen } from '../navigation';
 import React, { useState } from 'react';
 
 // Honest connection label (v4.3.0 intent, lost in the Tailwind redesign): only claim
@@ -43,11 +42,17 @@ export function AppHeader({
   unsyncedQueueCount,
   syncOfflineCache,
   coachInitials,
-  sidebarCollapsed
+  sidebarCollapsed,
+  onActivateKioskMode
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <header className={`fixed top-0 left-0 ${isKioskMode ? 'pointer-events-none' : (sidebarCollapsed ? 'md:left-20' : 'md:left-64')} right-0 h-16 ${isKioskMode ? '' : 'bg-[#060d1a]/85 backdrop-blur-xl border-b border-[#2c3b5c]/60'} z-40 flex items-center justify-between px-space-lg transition-[left] duration-200`}>
+    <header
+      className={`fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-space-lg pointer-events-none`}
+      style={isKioskMode
+        // Kiosk: leave room for the iPad's own clock / wifi / battery row so it never covers our buttons.
+        ? { height: 'calc(64px + max(env(safe-area-inset-top, 0px), 20px))', paddingTop: 'max(env(safe-area-inset-top, 0px), 20px)' }
+        : { height: 0 }}>
       {isKioskMode ? (
         /* Kiosk (v5.38.0): gear top left (Exit, coach lock and connection live in its popup),
            "Add athlete" top right on the Lift Tracker. No bar, no title. A small dot on the
@@ -106,34 +111,14 @@ export function AppHeader({
           </div>
         </div>
       ) : (
-        <>
-          <img src="/logo1.png" alt="Human Performance, Shiloh Christian" className="sm:hidden h-7 w-auto" />
-          <div className="hidden sm:flex items-center gap-space-md">
-            <div className="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-              <span>{organizationName || 'Human Performance'}</span>
-              <span aria-hidden="true" className="text-dim">&middot;</span>
-              <span className="text-on-surface font-bold">{groupForScreen(screen)?.label || 'HPD'}</span>
-            </div>
-            <div className={`flex items-center gap-1.5 px-space-sm py-0.5 rounded-full border font-label-sm text-label-sm ${cloudPill(cloudStatus).cls}`}>
-              <span className={`w-2 h-2 rounded-full ${cloudPill(cloudStatus).dot}`}></span>
-              <span>{cloudPill(cloudStatus).label}</span>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-space-md">
-            <PendingUploads count={pendingUploads} onRetry={onRetryUploads} />
-            {/* The mockup's "Athlete search... Ctrl+K" box was purely decorative -
-                no input, no keyboard shortcut, no search logic behind it. Real
-                athlete search already lives on the Athletes/Lift Tracker/Kiosk
-                screens themselves; removed rather than ship a fake control. */}
-            {/* The header's own "Log Set" (which actually opened weigh-ins, not lifts)
-                and "Kiosk Mode" buttons duplicated the sidebar's Kiosk button and the
-                Log tab - removed in the v5.3.0 cleanup. */}
-            <div className="w-8 h-8 rounded-full bg-primary text-[#060d1a] flex items-center justify-center font-bold text-xs border border-[#2c3b5c]">
-              {coachInitials || 'HP'}
-            </div>
-          </div>
-        </>
+        <div className="pointer-events-auto fixed flex items-center gap-space-sm" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 6px)', right: 'calc(env(safe-area-inset-right, 0px) + 12px)' }}>
+          <PendingUploads count={pendingUploads} onRetry={onRetryUploads} />
+          {/* Kiosk mode: just an icon, top right (where the coach initials used to be). */}
+          <button type="button" data-testid="kiosk-icon" onClick={onActivateKioskMode} aria-label="Kiosk mode" title="Kiosk mode"
+            className="w-10 h-10 rounded-full flex items-center justify-center border border-[#2c3b5c] bg-[#0a1324]/90 text-[#e8ecf4] hover:bg-[#111c33] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#d9b866]">
+            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">bolt</span>
+          </button>
+        </div>
       )}
     </header>
   );

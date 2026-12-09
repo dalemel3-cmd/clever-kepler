@@ -129,6 +129,12 @@ for (const [w, hgt] of [[1180, 820], [390, 844]]) {
   check(`no sideways scroll at ${w} px`, side <= 0, String(side));
 }
 check('no page errors', page.errors.length === 0, page.errors.join(' | '));
+// v6.0.1: the day panel opens the program in the week builder (last, because it leaves the page).
+await cell(day(0)).click();
+check('clicking a day with a workout offers "Open workout in week builder"', await page.getByTestId('cal-month-edit').count() >= 1);
+await page.getByTestId('cal-month-edit').first().click(); await page.waitForTimeout(800);
+check('that button opens Programs (the week builder)', /#programs$/.test(page.url()), page.url());
+
 await browser.close();
 console.log(`\n${fail === 0 ? 'ALL PROBES PASSED' : 'PROBES FAILED'}  (${pass} passed, ${fail} failed)`);
 process.exit(fail ? 1 : 0);
