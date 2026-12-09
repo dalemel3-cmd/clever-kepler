@@ -55,7 +55,7 @@ Sources: owner's tempo format plus Cal Dietz, *Triphasic Training: High School M
 
 **Owner's tempo format:** four positions **Ecc, Iso, Con, Breath**, e.g. `42XX`, `XXXX`
 (X = as fast as possible / not applicable). This is already what the set `tempo` string holds,
-so the generator just writes it. **Confirm with the owner:** that `4 2 X X` means 4 s eccentric,
+so the generator just writes it. **Confirmed by the owner (12/9):** `4 2 X X` means 4 s eccentric,
 2 s isometric, explosive concentric, and the fourth position is the breathing / pause cue.
 
 ### 3.1 Hard rules from the manual (enforce in code, not just in the UI)
@@ -172,15 +172,17 @@ kg conversion is needed; the textbook figures were the same numbers in kg):
 | 12-16 | up 5-10 lb | 8-12 | up 5-10 lb | 7+ | up 10-15 lb |
 | 17+ | up 10-15 lb | 13+ | up 10-15 lb | | |
 
-Ranges (for example "5-10 lb") need one rule: use the **low end by default** and let the coach
-pick Conservative / Aggressive per team (book: "use discretion", pp. 20-21). Round to the
+Ranges (for example "5-10 lb") need one rule. **Confirmed by the owner (12/9):** use the **low
+end by default** and let the coach pick Conservative / Aggressive per team (book: "use discretion", pp. 20-21). Round to the
 nearest 5 lb. The book also says coaches may go **higher than the chart** for an athlete who
 did 13+ reps easily after week 3, and **lower** for small or weaker athletes (a 15 lb jump on a
 45 lb bench is a 33% increase), so keep the suggested weight editable on the tablet.
 Reps below the table's lowest row use the lowest row (APRE10 with 3 or fewer: treat as 4-6).
 
 **The 10RM / 6RM / 3RM:** set 1 and 2 loads come from the athlete's RM for that protocol. The
-app stores 1RM-based maxes today (`maxesFor`, `max_map`). Convert with Epley (already in
+app stores 1RM-based maxes today (`maxesFor`, `max_map`). **Confirmed by the owner (12/9):** estimate it from the 1RM. "Override" just means the coach can
+type a different number for one athlete on one lift (for example a 6RM of 245 lb instead of the
+estimated 238 lb); the typed number is used until cleared, and the estimate is the default. Convert with Epley (already in
 `liftRanking.estimate1RM`, inverse for RM) as the default, and let a coach override an athlete's
 RM per lift. Set 3 uses the RM load; set 4 uses the adjusted load. Per the source, the RM for the
 **next session** is set from set 4: per the book, "the number of repetitions completed in the
