@@ -72,7 +72,7 @@ export default {
         "tertiary-fixed": "#d9b866",
         "error": "#f87171",
         "inverse-primary": "#f0d28a",
-        "dim": "#7a8291",
+        "dim": "#8994a8",
         "navy-950": "#060d1a",
         "navy-940": "#0a1120",
         "navy-930": "#0b1220",

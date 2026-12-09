@@ -423,7 +423,7 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
         {stats.map((s, i) => (
           <div key={s.label} className={`px-4 min-w-0 ${i < stats.length - 1 ? 'profile-strip-sep' : ''}`}>
             <div className="text-[13px] text-on-surface-variant">{s.label}</div>
-            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: '28px', fontWeight: 500, lineHeight: 1.2 }} className={s.tone === 'muted' ? 'text-ink-faint' : 'text-on-surface'}>{s.val} {s.unit && <span className="text-[15px] text-on-surface-variant">{s.unit}</span>}</div>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: '28px', fontWeight: 500, lineHeight: 1.2 }} className={s.tone === 'muted' ? 'text-ink-dim' : 'text-on-surface'}>{s.val} {s.unit && <span className="text-[15px] text-on-surface-variant">{s.unit}</span>}</div>
             <div className={`text-[13px] mt-0.5 ${noteCls(s.tone)}`}>{s.note}</div>
           </div>
         ))}
