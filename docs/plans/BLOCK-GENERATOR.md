@@ -49,35 +49,107 @@ Keep `generate.js` pure (no React, no Supabase) so it can be tested in plain nod
 
 ## 3. Triphasic (phase 1)
 
+Sources: owner's tempo format plus Cal Dietz, *Triphasic Training: High School Manual v2.0*
+(owner supplied 12/9; page numbers below are the manual's own). Numbers in this section marked
+"manual" come from that book; everything else is a default to confirm.
+
 **Owner's tempo format:** four positions **Ecc, Iso, Con, Breath**, e.g. `42XX`, `XXXX`
 (X = as fast as possible / not applicable). This is already what the set `tempo` string holds,
 so the generator just writes it. **Confirm with the owner:** that `4 2 X X` means 4 s eccentric,
-2 s isometric, explosive concentric, and the fourth digit is the breathing / pause cue.
+2 s isometric, explosive concentric, and the fourth position is the breathing / pause cue.
 
-**Phase lengths: preset with a small override.** The owner does not want fully manual tempo
-(that defeats the generator). Offer **presets of 10, 8, 6, 4** seconds for the eccentric (the
-slow part) and derive the rest:
+### 3.1 Hard rules from the manual (enforce in code, not just in the UI)
 
-| Phase | What it is | Tempo written | Default intensity |
+1. Slow eccentrics are for **large compound lifts only**, and early on **one per workout**,
+   early in the session. Warn if a day has more than one eccentric-phase lift.
+2. **Never slow eccentrics above 85% of 1RM.** The generator must clamp or refuse any
+   eccentric-phase % above 85.
+3. Always show a **spotter** reminder on eccentric and isometric lifts.
+4. Finish eccentric and isometric lifts with an **explosive concentric** (intent to accelerate),
+   so the concentric position of the tempo is always `X`.
+5. Isometric holds on the Olympic lifts are **at least 3 s**.
+
+### 3.2 Eccentric loading parameters (manual Table 3.2, p. 8)
+
+| Load | Total eccentric time | Reps | Sets | Mesocycle |
+|---|---|---|---|---|
+| 85% | 5-6 s (assisted) | 1-2 | 1-2 | above 80% |
+| 80% | 5-6 s (assisted) | 2-3 | 2-3 | above 80% |
+| 75% | 6-8 s | 3-4 | 3-4 | 80-55% |
+| 70% | 6-8 s | 4-5 | 4-5 | 80-55% |
+| 65% | 6-8 s | 5-6 | 5-6 | 80-55% |
+| 60% | 6-8 s | 5-6 | 5-6 | 80-55% |
+| 55% and below | eccentrics not used | | | below 55% |
+
+Rule of thumb from the book: **as load goes down, eccentric time goes up.** Store this table
+as data in `methods.js` and let the generator look up reps/sets from the chosen %.
+
+**Owner's presets (10 / 8 / 6 / 4 s) versus the book.** The book never prescribes more than 8 s.
+Keep the owner's presets, but when the chosen time is longer than the book's time for that %,
+show a small amber note ("book uses 6-8 s at 75%"). Never block it; the owner decides.
+
+### 3.3 Weekly loading (manual p. 26, undulated model, "Above 80" block)
+
+Three loading days per week: **Day 1 sub-max effort, Day 2 max strength, Day 3 higher volume.**
+
+| Week | Day 1 | Day 2 | Day 3 |
 |---|---|---|---|
-| Eccentric | slow lowering | `{E}0XX` (E from the preset) | lower % (about 60-70%) |
-| Isometric | held pause | `X{I}XX` | moderate % |
-| Concentric | explosive | `XXXX` | higher % |
+| 1 | 77.5%, 1-3 reps, 4-5 sets | 85%, 1-2 reps, 4-5 sets | 72.5%, 4-5 reps, 4-5 sets |
+| 2 | 80%, 1-2 reps, 4-5 sets | 87.5%, 1 rep, 3-4 sets | 75%, 4-5 reps, 4-5 sets |
+| 3 | 82.5%, 1-2 reps, 4-5 sets | 90%, 1 rep, 3-4 sets | 77.5%, 3-5 reps, 4-5 sets |
+| 4 | 85%, 1-2 reps, 4-5 sets | 92.5%, 1 rep, 3-4 sets | 80%, 3-4 reps, 4-5 sets |
 
-A Triphasic block normally runs the three phases in sequence, one to several weeks each. The
-generator takes the block length and splits it into the three phases (4 wk = 2/1/1, 6 wk = 2/2/2,
-8 wk = 3/3/2, 12 wk = 4/4/4 as a starting default, editable). A **preset picker** (10 / 8 / 6 / 4)
-sets the eccentric length; a small "customize" disclosure lets the coach change it.
+The book's own tables disagree slightly on week 3 day 3 (3-5 vs 3-4 reps); use 3-5 and mark it
+`// confirm with owner`. Weeks 5+ continue the same +2.5% a week ramp until a deload. A
+**percent-to-reps lookup** (97.5% = 1 rep ... 50%) is on pp. 136-138: store it as `methods.js`
+data so any % picked gets a sensible reps and sets range. Off-season uses the "sets of high
+quality reps" column, in-season uses the shorter column (two toggles: Off-season / In-season).
 
-**Open questions for the owner (send with the examples):** exact sets x reps per phase; whether
-% is of a training max or an RPE; the exact tempo the staff writes for each phase; how weeks
-ramp inside a phase.
+### 3.4 Phase order and block lengths
+
+Triphasic trains **eccentric, then isometric, then reactive/concentric**, in that order (manual
+p. 29, 6-week Olympic example: weeks 1-2 eccentric, 3-4 isometric, 5-6 reactive). Defaults for
+the owner's block lengths, all editable:
+
+| Block | Eccentric | Isometric | Reactive / concentric |
+|---|---|---|---|
+| 4 weeks | 2 | 1 | 1 |
+| 6 weeks | 2 | 2 | 2 |
+| 8 weeks | 3 | 3 | 2 |
+| 12 weeks | 4 | 4 | 4 |
+| custom | split as evenly as possible, extra weeks go to eccentric first | | |
+
+| Phase | Tempo written (owner's format) | Intensity |
+|---|---|---|
+| Eccentric | `{E}0XX`, E from the 10/8/6/4 preset | table 3.2, never above 85% |
+| Isometric | `X{I}XX`, hold at the sticking point, I defaults to 3-5 s | moderate, ~75-85% |
+| Reactive / concentric | `XXXX` | higher, with contrast work |
+
+Timed-set option for Olympic lifts (manual p. 30): Mon eccentric/isometric 82-87%, set time
+:07 with a :03 hold, x1-x2 reps; Wed reactive 92%+; Fri 75-80%, :10 set time with a :05 hold.
+Show the timed-set seconds in the exercise **note**, not in the tempo string.
+
+### 3.5 Pairings and the annual plan
+
+- The book pairs each main lift with a contrast/jump (e.g. hang clean with hurdle hops and weighted
+  then unweighted squat jumps). Phase 1 only writes the main lift; contrast pairing can be a
+  later optional slot.
+- Annual plan (manual 18.1): aerobic, then high-intensity, then peaking, then competition, in
+  that order, because max strength and aerobic have long residuals and speed has short ones.
+  This is the same idea as the owner's vertical-integration emphasis change (section 5), so reuse
+  that data shape rather than a second one.
+
+**Not found in the PDF (ask the owner or leave as editable defaults):** isometric loading table
+(sets/reps/seconds by %), the 32-week strength program (it is only an external spreadsheet link),
+and the sample workout pages (images). Photos of those would settle the isometric and reactive
+numbers.
 
 ## 4. APRE (phase 2)
 
 Autoregulatory Progressive Resistance Exercise adjusts load from how many reps the athlete hits
 on set 3, so it needs the **rack tablet** to change set 4's weight live. Owner supplied the real
-protocol tables (12/9, from the textbook figures 10.3 and 10.4); build to these.
+protocol tables (12/9, from the textbook figures 10.3 and 10.4), then Bryan Mann, *The APRE*
+(Table 2, **in pounds**); build to the Mann table. It resolves the kg-vs-lb question.
 
 **Three protocols, picked per exercise:** APRE10 (strength-endurance), APRE6 (strength),
 APRE3 (heavy). Each is defined from a **repetition maximum** (10RM, 6RM, 3RM), not a 1RM.
@@ -89,29 +161,44 @@ APRE3 (heavy). Each is defined from a **repetition maximum** (10RM, 6RM, 3RM), n
 | 3 | reps to failure at 10RM | reps to failure at 6RM | reps to failure at 3RM |
 | 4 | reps to failure at adjusted load | same | same |
 
-**Set 4 load adjustment, from the reps achieved on set 3** (textbook values are kg; the app is
-lb, so store **kg and convert**, or store lb-equivalents. Default 2.5 kg = 5 lb, 5 kg = 10 lb,
-7.5 kg = 15 lb, 10 kg = 20 lb; `// confirm with owner` and make the plate increment a setting):
+**Set 4 load adjustment, from the reps achieved on set 3** (Mann Table 2, already in lb, so no
+kg conversion is needed; the textbook figures were the same numbers in kg):
 
 | APRE10 reps | change | APRE6 reps | change | APRE3 reps | change |
 |---|---|---|---|---|---|
-| 4-6 | down 2.5-5 kg | 0-2 | down 2.5-5 kg | 1-2 | down 2.5-5 kg |
-| 7-8 | down 0-2.5 kg | 3-4 | down 0-2.5 kg | 3-4 | maintain |
-| 9-11 | maintain | 5-7 | maintain | 5-6 | up 2.5-5 kg |
-| 12-16 | up 2.5-5 kg | 8-12 | up 2.5-5 kg | 7+ | up 5-10 kg |
-| 17+ | up 5-7.5 kg | 13+ | up 5-7.5 kg | | |
+| 4-6 | down 5-10 lb | 0-2 | down 5-10 lb | 1-2 | down 5-10 lb |
+| 7-8 | down 0-5 lb | 3-4 | down 0-5 lb | 3-4 | same |
+| 9-11 | same | 5-7 | same | 5-6 | up 5-10 lb |
+| 12-16 | up 5-10 lb | 8-12 | up 5-10 lb | 7+ | up 10-15 lb |
+| 17+ | up 10-15 lb | 13+ | up 10-15 lb | | |
 
-Ranges (for example "2.5-5 kg") need one rule: use the **low end by default** or let the coach
-pick Conservative / Aggressive per team. Rounded to the nearest loadable weight (5 lb).
+Ranges (for example "5-10 lb") need one rule: use the **low end by default** and let the coach
+pick Conservative / Aggressive per team (book: "use discretion", pp. 20-21). Round to the
+nearest 5 lb. The book also says coaches may go **higher than the chart** for an athlete who
+did 13+ reps easily after week 3, and **lower** for small or weaker athletes (a 15 lb jump on a
+45 lb bench is a 33% increase), so keep the suggested weight editable on the tablet.
 Reps below the table's lowest row use the lowest row (APRE10 with 3 or fewer: treat as 4-6).
 
 **The 10RM / 6RM / 3RM:** set 1 and 2 loads come from the athlete's RM for that protocol. The
 app stores 1RM-based maxes today (`maxesFor`, `max_map`). Convert with Epley (already in
 `liftRanking.estimate1RM`, inverse for RM) as the default, and let a coach override an athlete's
 RM per lift. Set 3 uses the RM load; set 4 uses the adjusted load. Per the source, the RM for the
-**next session** is adjusted from set 4's performance (original protocol: reps on set 4 move the
-working weight). Add a small "next session" rule using the same table applied to set 4 reps;
-`// confirm with owner` whether the staff does this.
+**next session** is set from set 4: per the book, "the number of repetitions completed in the
+fourth set determines the amount of weight used in the third set the following week." So next
+session's set 3 weight = this session's set 4 weight, adjusted by the same table using set 4
+reps. This is confirmed by the book, no longer an open question.
+
+**Book rules to build in:**
+- Stop a set at **technical failure** (form breaks), not just muscular failure. Show it as a
+  reminder on set 3 and 4.
+- Olympic lifts use **APRE3 only** (the book's recommendation); warn on APRE10/6 with a clean,
+  snatch or jerk.
+- Move **down the reps only**: APRE10 then APRE6 then APRE3, never straight from 10 to 3.
+  Blocks of **6+ weeks** get the "psychological momentum" benefit (light first two weeks).
+- **Moving between protocols:** take set 4's weight and reps and look them up in the *next*
+  protocol's table to get its starting RM.
+- Protocol goals: APRE10 hypertrophy and beginners learning technique, APRE6 strength plus
+  hypertrophy, APRE3 strength and power.
 
 **Data:** program sets are free-form JSON, so no migration. Add to a set
 `{ kind: 'apre', protocol: 'APRE6', pctOfRm: 50 | 75 | 100 | null, amrap: true|false }` and to
@@ -224,7 +311,8 @@ places, `VERSIONING.md` row, `HANDOFF.md` section).
 ## 8. Usage notes for Antigravity
 
 - Start with phase 1 only; it is self-contained and touches no existing screen except adding a
-  tab. The APRE tables are in section 4 (supplied by the owner); the open points marked `confirm with owner` still need an answer.
+  tab. The Triphasic tables are in section 3 and the APRE tables in section 4 (both from the
+  owner's books); the open points marked `confirm with owner` still need an answer.
 - Do not invent method numbers. Where this doc says "default", wire it as an editable template
   value and mark it `// confirm with owner`.
 - Generated output must look like hand-built output so the rest of the app (calendar, whiteboard,
