@@ -75,68 +75,94 @@ ramp inside a phase.
 
 ## 4. APRE (phase 2)
 
-APRE (Autoregulatory Progressive Resistance Exercise) adjusts load from how many reps the
-athlete hits on a set, so unlike Triphasic it needs the **rack tablet** to change the next set's
-weight live. It is the larger piece.
+Autoregulatory Progressive Resistance Exercise adjusts load from how many reps the athlete hits
+on set 3, so it needs the **rack tablet** to change set 4's weight live. Owner supplied the real
+protocol tables (12/9, from the textbook figures 10.3 and 10.4); build to these.
 
-**Typical shape (confirm against the owner's table):**
+**Three protocols, picked per exercise:** APRE10 (strength-endurance), APRE6 (strength),
+APRE3 (heavy). Each is defined from a **repetition maximum** (10RM, 6RM, 3RM), not a 1RM.
 
-- Set 1: warm-up, 10 reps at 50% of the working weight. Set 2: 6 reps at 75%.
-- Set 3: AMRAP at 100% working weight. Reps hit on set 3 decide set 4's weight from a lookup
-  table (for example, 3-4 reps: -5 to -10 lb; 5-7: no change; 8-10: +5 to +10 lb; ...).
-- Set 4: AMRAP again at the adjusted weight. Reps hit decide next session's working weight.
+| Set | APRE10 | APRE6 | APRE3 |
+|---|---|---|---|
+| 1 | 12 reps at 50% of 10RM | 10 reps at 50% of 6RM | 6 reps at 50% of 3RM |
+| 2 | 10 reps at 75% of 10RM | 6 reps at 75% of 6RM | 3 reps at 75% of 3RM |
+| 3 | reps to failure at 10RM | reps to failure at 6RM | reps to failure at 3RM |
+| 4 | reps to failure at adjusted load | same | same |
 
-**Data:** the program set needs a marker such as `{ kind: 'apre', targetReps, amrap: true }` and
-the block holds the adjustment table (`apre: { table: [{ minReps, maxReps, delta }], ... }`).
-Program days are free-form JSON, so no migration; add the fields in `programData.js` and make
-sure `buildWorkoutDay` carries them through.
+**Set 4 load adjustment, from the reps achieved on set 3** (textbook values are kg; the app is
+lb, so store **kg and convert**, or store lb-equivalents. Default 2.5 kg = 5 lb, 5 kg = 10 lb,
+7.5 kg = 15 lb, 10 kg = 20 lb; `// confirm with owner` and make the plate increment a setting):
 
-**Rack tablet behavior (`WorkoutPanel.jsx`):** an AMRAP set asks "How many reps?" (stepper, big
-buttons) instead of pre-filling the plan reps. On Log, the next set's weight updates from the
-table and a one-line banner explains it ("8 reps: next set +5 to 105 lb"). The final AMRAP sets
-the **next session's** working weight; store it per athlete per exercise (start in the
-workout session / `lift_logs` notes; a table is only needed if it must survive reinstalls: ask
-the owner before any schema change).
+| APRE10 reps | change | APRE6 reps | change | APRE3 reps | change |
+|---|---|---|---|---|---|
+| 4-6 | down 2.5-5 kg | 0-2 | down 2.5-5 kg | 1-2 | down 2.5-5 kg |
+| 7-8 | down 0-2.5 kg | 3-4 | down 0-2.5 kg | 3-4 | maintain |
+| 9-11 | maintain | 5-7 | maintain | 5-6 | up 2.5-5 kg |
+| 12-16 | up 2.5-5 kg | 8-12 | up 2.5-5 kg | 7+ | up 5-10 kg |
+| 17+ | up 5-7.5 kg | 13+ | up 5-7.5 kg | | |
+
+Ranges (for example "2.5-5 kg") need one rule: use the **low end by default** or let the coach
+pick Conservative / Aggressive per team. Rounded to the nearest loadable weight (5 lb).
+Reps below the table's lowest row use the lowest row (APRE10 with 3 or fewer: treat as 4-6).
+
+**The 10RM / 6RM / 3RM:** set 1 and 2 loads come from the athlete's RM for that protocol. The
+app stores 1RM-based maxes today (`maxesFor`, `max_map`). Convert with Epley (already in
+`liftRanking.estimate1RM`, inverse for RM) as the default, and let a coach override an athlete's
+RM per lift. Set 3 uses the RM load; set 4 uses the adjusted load. Per the source, the RM for the
+**next session** is adjusted from set 4's performance (original protocol: reps on set 4 move the
+working weight). Add a small "next session" rule using the same table applied to set 4 reps;
+`// confirm with owner` whether the staff does this.
+
+**Data:** program sets are free-form JSON, so no migration. Add to a set
+`{ kind: 'apre', protocol: 'APRE6', pctOfRm: 50 | 75 | 100 | null, amrap: true|false }` and to
+the exercise block `apre: { protocol, rm: { [athleteId]: lb } }`. The adjustment tables live in
+`generator/methods.js` as data, not in the UI. `buildWorkoutDay` must carry the APRE fields
+through (it currently maps only reps, pct, lb, tempo).
+
+**Rack tablet behavior (`WorkoutPanel.jsx`):** set 3 and 4 are "reps to failure": the Log box
+asks **How many reps?** (big stepper, no pre-filled plan reps). After set 3 is logged, set 4's
+weight is filled from the table and a one-line banner says why. The athlete can still change the
+weight (existing stepper). Persist the next-session RM per athlete per exercise (session /
+`lift_logs` notes first; a table only if it must survive reinstalls: ask the owner before any
+schema change).
 
 ### Mockups
 
-Set list during an APRE exercise (rack iPad, Workout tab):
+Set list during an APRE6 exercise (rack iPad, Workout tab):
 
 ```
- BACK SQUAT                                  Working weight 225 lb
+ BACK SQUAT   APRE6                              6RM  245 lb
  ------------------------------------------------------------------
-  Set 1   10 reps @ 50%      115 lb                     [ Logged  ]
-  Set 2    6 reps @ 75%      170 lb                     [ Logged  ]
+  Set 1   10 reps @ 50% of 6RM     125 lb                 [ Logged ]
+  Set 2    6 reps @ 75% of 6RM     185 lb                 [ Logged ]
  +----------------------------------------------------------------+
- | Set 3   AMRAP @ 100%      225 lb               <- active set    |
+ | Set 3   Reps to failure @ 6RM    245 lb       <- active set     |
  |                                                                 |
  |   How many reps?        [  -  ]    7    [  +  ]                 |
- |                                                                 |
- |   Next set will be 225 lb if 5-7 reps.  (8+ = +5 lb)            |
- |                                           [      LOG SET      ] |
+ |   5-7 reps = keep 245 lb for set 4                              |
+ |                                       [      LOG SET      ]     |
  +----------------------------------------------------------------+
-  Set 4   AMRAP @ adjusted   -- lb  (set after Set 3)
+  Set 4   Reps to failure @ adjusted load       -- lb
 ```
 
-After logging set 3 (7 reps):
+After logging set 3 (9 reps on APRE6, which is in the 8-12 row):
 
 ```
-  Set 3   7 reps @ 225 lb                               [ Logged  ]
-  Set 4   AMRAP @ 225 lb    "7 reps: no change"         <- active
-          Next session's working weight is set by this set.
+  Set 3   9 reps @ 245 lb                                [ Logged ]
+ +----------------------------------------------------------------+
+ | Set 4   Reps to failure @ 250 lb   (was 245, +5 lb: 9 reps)     |
+ |   How many reps?   [ - ]  --  [ + ]               [ LOG SET ]  |
+ +----------------------------------------------------------------+
 ```
 
-Coach builder for an APRE exercise (Programs > week builder, exercise card):
+Builder: APRE exercise card (Programs > week builder). The table is read-only reference, taken
+from the protocol; a coach only picks the protocol and who has which RM:
 
 ```
- Method [ APRE v ]   Working weight [ % of Squat max v ] [ 85 ] %
- Adjustment table                        (edit rows)
-   Reps on set 3     Set 4 weight        Next session
-   1-2               -10 lb              -5 lb
-   3-4               -5 lb               no change
-   5-7               no change           +5 lb
-   8-10              +5 lb               +10 lb
-   11+               +10 lb              +15 lb
+ Method [ APRE v ]  Protocol ( ) APRE10  (o) APRE6  ( ) APRE3
+ Based on  [ athlete 6RM v ]   (estimate from 1RM / enter per athlete)
+ Adjustment  Conservative (low end) | Aggressive (high end)
+ Preview   Set 1: 10 @ 50%   Set 2: 6 @ 75%   Set 3: to failure @ 6RM   Set 4: adjusted
 ```
 
 Generator panel (both methods):
@@ -150,6 +176,9 @@ Generator panel (both methods):
  Clean     [ 255 ]     [ Hang Clean          ]      (o) Manual  ( ) Generated
                                         [ Preview ]  [ Create program ]
 ```
+
+An APRE block repeats the same protocol for each week of the block; the load moves because the
+athlete's RM moves (session to session), not because a coach types new numbers.
 
 ## 5. Vertical integration (phase 3)
 
@@ -195,7 +224,7 @@ places, `VERSIONING.md` row, `HANDOFF.md` section).
 ## 8. Usage notes for Antigravity
 
 - Start with phase 1 only; it is self-contained and touches no existing screen except adding a
-  tab. Do not start APRE until the owner has sent the adjustment table.
+  tab. The APRE tables are in section 4 (supplied by the owner); the open points marked `confirm with owner` still need an answer.
 - Do not invent method numbers. Where this doc says "default", wire it as an editable template
   value and mark it `// confirm with owner`.
 - Generated output must look like hand-built output so the rest of the app (calendar, whiteboard,
