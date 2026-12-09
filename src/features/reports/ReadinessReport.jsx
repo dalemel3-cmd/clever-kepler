@@ -249,7 +249,7 @@ export default function ReadinessReport({ data, scopeLabel, include = null, date
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 20, padding: '6px 0 18px', borderTop: `10px solid ${C.navy900}`, borderBottom: `3px solid ${C.gold500}` }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 18 }}>
               <div style={{ fontWeight: 700, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: C.gold700 }}>Human Performance · {scopeLabel}</div>
-              <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: 52, lineHeight: 1.02, textTransform: 'uppercase', color: C.navy900 }}>Readiness Report</h1>
+              <div style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: 52, lineHeight: 1.02, textTransform: 'uppercase', color: C.navy900 }}>Readiness Report</div>
               <div style={{ fontSize: 14, color: C.muted }}>{dateLong} · Generated from HPD</div>
             </div>
             <img src="/hp-logo.png" alt="Shiloh Christian Human Performance" style={{ height: 96, flexShrink: 0, margin: '6px -12px 0 0' }} />

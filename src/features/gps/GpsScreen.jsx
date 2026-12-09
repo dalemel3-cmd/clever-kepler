@@ -29,7 +29,8 @@ const COLS = [
 const fmt = (n, d = 0) => (n == null || Number.isNaN(Number(n)) ? '—' : d ? fmt1(n, d) : Math.round(Number(n)).toLocaleString('en-US'));
 const sel = { ...selectStyle, height: '44px' };
 const longDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const btn = { height: '44px', padding: '0 14px', borderRadius: '10px', border: '1px solid var(--color-accent)', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--color-accent)', fontWeight: 800, fontSize: '12px', textTransform: 'uppercase', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' };
+const btn = { height: '44px', padding: '0 14px', borderRadius: '10px', border: '1px solid var(--color-border)', background: 'transparent', color: '#e8ecf4', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' };
+const goldBtn = { ...btn, border: 'none', background: 'var(--color-accent)', color: 'var(--navy-950)', fontWeight: 700 };
 
 const Chart = ({ k, title, color, unit, chart, band }) => (
   <div style={{ minWidth: 0 }}>
@@ -57,7 +58,7 @@ function AthleteDetail({ totals, daily, bands = {} }) {
   const last = totals[totals.length - 1];
   const avg = recentAverage(totals, 'distance_yd');
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', background: 'rgba(0,0,0,0.2)', borderRadius: '10px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', background: 'var(--navy-950)', borderRadius: '12px' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '16px' }}>
         <Chart chart={chart} band={bands.distance_yd} k="distance" title="Daily distance (yd)" color="#60a5fa" unit="yd" />
         <Chart chart={chart} band={bands.high_speed_yd} k="fast" title="Daily speed band (yd)" color="#fbbf24" unit="yd" />
@@ -91,7 +92,7 @@ function AthleteDetail({ totals, daily, bands = {} }) {
 }
 
 const shortDay = (iso) => { const [, m, d] = iso.split('-'); return `${Number(m)}/${Number(d)}`; };
-const viewBtn = (on) => ({ height: '44px', padding: '0 16px', borderRadius: '10px', border: `1px solid ${on ? 'var(--color-accent)' : 'rgba(255,255,255,0.15)'}`, background: on ? 'rgba(184, 156, 91, 0.2)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 800, fontSize: '12px', textTransform: 'uppercase', cursor: 'pointer' });
+const viewBtn = (on) => ({ height: '44px', padding: '0 16px', borderRadius: '10px', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-border)'}`, background: on ? 'rgba(217, 184, 102, 0.14)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 600, fontSize: '13px', cursor: 'pointer' });
 
 // Trends (v5.16.9): every athlete by every session day for one number, shaded light (less) to
 // dark (more) on one hue, with the team average as a line on top. Tap a cell for that day's numbers.
@@ -190,7 +191,7 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
               <TrendRow key={r.athlete.id} athleteId={r.athlete.id} name={r.athlete.name} values={r.values} avg={r.avg} dates={dates} metric={metric} d={col.d} head={col.head} min={min} max={max} pickedDate={picked && picked.athleteId === r.athlete.id ? picked.date : null} onPick={onPick} />
             ))}
             <tr data-testid="gps-trend-avg">
-              <td style={{ ...td, fontWeight: 800, color: 'var(--color-accent)', ...STICKY }}>TEAM AVERAGE</td>
+              <td style={{ ...td, fontWeight: 700, color: 'var(--color-accent)', ...STICKY }}>TEAM AVERAGE</td>
               {avgs.map((v, i) => <td key={dates[i]} style={{ padding: 0 }}><div style={{ ...cell, cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', background: shade(v), color: ink(v), border: '1px solid var(--color-accent)' }}>{compact(v, metric)}</div></td>)}
               <td style={{ ...td, fontWeight: 800, color: 'var(--color-accent)', padding: '0 8px' }} title="Average of the athletes' averages">{compact(meanOf(rows.map(r => r.avg)), metric)}</td>
             </tr>
@@ -463,13 +464,13 @@ export default function GpsScreen({ athletes, settings = {} }) {
             {COLS.map(c => <option key={c.key} value={c.key} style={optionStyle}>Sort: {c.head}</option>)}
             <option value="name" style={optionStyle}>Sort: Name (A–Z)</option>
           </select>}
-          {dayNow && <button type="button" data-testid="gps-game-toggle" aria-pressed={games.has(dayNow)} aria-busy={gameBusy} disabled={gameBusy} onClick={toggleGame} title="Mark the chosen day as a game day (for every device)" style={{ ...btn, ...(games.has(dayNow) ? {} : { border: '1px solid rgba(255,255,255,0.15)', background: 'transparent', color: 'var(--color-text-muted)' }) }}>{games.has(dayNow) ? '★ Game day' : 'Mark game day'}</button>}
+          {dayNow && <button type="button" data-testid="gps-game-toggle" aria-pressed={games.has(dayNow)} aria-busy={gameBusy} disabled={gameBusy} onClick={toggleGame} title="Mark the chosen day as a game day (for every device)" style={{ ...btn, ...(games.has(dayNow) ? { border: '1px solid var(--color-accent)', background: 'rgba(217, 184, 102, 0.14)', color: 'var(--color-accent)' } : {}) }}>{games.has(dayNow) ? '★ Game day' : 'Mark game day'}</button>}
           {view === 'day' && <select aria-label="Usual from" value={usualMode} onChange={e => pickUsualMode(e.target.value)} className="input-glass" style={sel}>
             <option value="all" style={optionStyle}>Usual: all days</option>
             <option value="type" style={optionStyle}>Usual: game vs practice</option>
           </select>}
           <SesoiPanel items={COLS.map(c => ({ key: c.key, label: c.head, unit: c.key === 'top_speed_mph' ? 'mph' : c.key.endsWith('_count') ? 'count' : 'yd' }))} values={sesoi} onSave={saveSesoi} />
-          <button type="button" style={btn} onClick={() => fileRef.current?.click()}><Upload size={15} /> Upload Titan CSV</button>
+          <button type="button" style={goldBtn} onClick={() => fileRef.current?.click()}><Upload size={15} /> Upload Titan CSV</button>
           <input ref={fileRef} type="file" accept=".csv,text/csv" aria-label="Titan CSV file" onChange={onFile} style={{ display: 'none' }} />
         </div>
       </div>
@@ -507,8 +508,8 @@ export default function GpsScreen({ athletes, settings = {} }) {
           {result.duplicates > 0 && <div style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 700 }}>{result.duplicates} row{result.duplicates === 1 ? ' repeats' : 's repeat'} an athlete already in the file for that day; the later row is used.</div>}
           <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Days already saved are replaced by this file, not added to.</div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button type="button" style={{ ...btn, opacity: !result.rows.length || saving ? 0.5 : 1, cursor: !result.rows.length || saving ? 'not-allowed' : 'pointer' }} disabled={!result.rows.length || saving} onClick={confirm}>{saving ? 'Saving…' : `Save ${result.rows.length} athlete-days`}</button>
-            <button type="button" style={{ ...btn, border: '1px solid rgba(255,255,255,0.15)', background: 'transparent', color: 'var(--color-text-muted)' }} onClick={() => setPreview(null)} disabled={saving}>Cancel</button>
+            <button type="button" style={{ ...goldBtn, opacity: !result.rows.length || saving ? 0.5 : 1, cursor: !result.rows.length || saving ? 'not-allowed' : 'pointer' }} disabled={!result.rows.length || saving} onClick={confirm}>{saving ? 'Saving…' : `Save ${result.rows.length} athlete-days`}</button>
+            <button type="button" style={btn} onClick={() => setPreview(null)} disabled={saving}>Cancel</button>
           </div>
         </div>
       )}

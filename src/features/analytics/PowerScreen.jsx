@@ -69,7 +69,7 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
   }).sort((a, b) => a.type.localeCompare(b.type));
   const recent = [...row.results].reverse().slice(0, 12);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '16px', padding: '16px', background: 'rgba(0,0,0,0.2)', borderRadius: '10px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '16px', padding: '16px', background: 'var(--navy-950)', borderRadius: '12px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
         <span style={label}>{tt?.label || testKey} ({variantName(variant)}): every result (PB {formatMetric(row.pb, unit)})</span>
         <div style={{ width: '100%', height: 200 }}>
@@ -130,7 +130,7 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-accent)', color: 'var(--color-accent)', borderRadius: '10px', padding: '8px 14px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', cursor: 'pointer' }}>
+        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: '#e8ecf4', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
           Open full profile
         </button>
       </div>
@@ -221,10 +221,10 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
             {SORTS.map(s => <option key={s.id} value={s.id} style={optionStyle}>Sort: {s.label}</option>)}
           </select>
           <SesoiPanel items={TEST_TYPES.map(t => ({ key: t.key, label: t.label, unit: t.unit }))} values={sesoi} onSave={saveSesoi} />
-          <button type="button" onClick={() => setPrintLbOpen(true)} className="input-glass" style={{ ...selectStyle, cursor: 'pointer', textTransform: 'uppercase', color: 'var(--color-accent)' }}>
+          <button type="button" onClick={() => setPrintLbOpen(true)} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: '#e8ecf4', cursor: 'pointer' }}>
             Printable leaderboard
           </button>
-          <button type="button" data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfReadyOpen(true); }} className="input-glass" style={{ ...selectStyle, cursor: 'pointer', textTransform: 'uppercase', color: 'var(--color-accent)' }}>
+          <button type="button" data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfReadyOpen(true); }} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: '#e8ecf4', cursor: 'pointer' }}>
             Perf vs readiness
           </button>
         </div>

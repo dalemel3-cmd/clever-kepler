@@ -40,7 +40,7 @@ function EditSetRow({ l, liftTypes, onSave, onCancel }) {
           <span style={{ color: 'var(--color-text-muted)' }}>lb ×</span>
           <input aria-label="Edit reps" inputMode="numeric" value={r} onChange={e => setR(e.target.value)} style={{ ...input, width: '64px' }} />
           <div style={{ display: 'flex', gap: '8px' }}>
-          <button type="submit" disabled={bad || saving} style={{ height: '44px', padding: '0 16px', borderRadius: '8px', border: '1px solid var(--color-accent)', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--color-accent)', fontWeight: 800, fontSize: '12px', textTransform: 'uppercase', cursor: bad || saving ? 'not-allowed' : 'pointer', opacity: bad || saving ? 0.5 : 1 }}>{saving ? 'Saving…' : 'Save'}</button>
+          <button type="submit" disabled={bad || saving} style={{ height: '44px', padding: '0 16px', borderRadius: '8px', border: 'none', background: 'var(--color-accent)', color: 'var(--navy-950)', fontWeight: 700, fontSize: '13px', cursor: bad || saving ? 'not-allowed' : 'pointer', opacity: bad || saving ? 0.5 : 1 }}>{saving ? 'Saving…' : 'Save'}</button>
           <button type="button" onClick={onCancel} style={{ height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'transparent', color: 'var(--color-text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cancel</button>
           </div>
         </form>
@@ -79,7 +79,7 @@ function AthleteDetail({ row, lift, allLogs, onOpenProfile, liftTypes = [], onEd
   const recent = [...row.logs].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 12);
   const prIds = new Set(row.prs.map(p => p.id));
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '16px', padding: '16px', background: 'rgba(0,0,0,0.2)', borderRadius: '10px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '16px', padding: '16px', background: 'var(--navy-950)', borderRadius: '12px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
         <span style={label}>{lift}: best est. 1RM by week (PR {row.pr} lb)</span>
         <div style={{ width: '100%', height: 200 }}>
@@ -151,7 +151,7 @@ function AthleteDetail({ row, lift, allLogs, onOpenProfile, liftTypes = [], onEd
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-accent)', color: 'var(--color-accent)', borderRadius: '10px', padding: '8px 14px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', cursor: 'pointer' }}>
+        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: '#e8ecf4', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
           Open full profile
         </button>
       </div>
