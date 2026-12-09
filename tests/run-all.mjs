@@ -64,15 +64,28 @@ await Promise.all(Array.from({ length: jobs }, async () => {
 
 // One more try, alone, for anything that failed.
 for (const r of results.filter(x => !x.ok)) {
+  const firstFails = [...r.fails];
+  const firstSummary = r.summary;
+  const firstTail = r.tail;
   const again = await run(r.file);
   console.log(`${again.ok ? 'ok  ' : 'FAIL'}  ${r.file} (rerun): ${again.summary}`);
-  Object.assign(r, again, { rerun: true });
+  if (again.ok) {
+    const firstDetail = firstFails.length ? firstFails : [firstSummary, firstTail].filter(Boolean);
+    for (const line of firstDetail) console.log(`      first attempt: ${line}`);
+  }
+  Object.assign(r, again, { rerun: true, firstFails, firstSummary, firstTail });
 }
 
 const failed = results.filter(r => !r.ok);
 const flaky = results.filter(r => r.ok && r.rerun);
 let report = `${results.length} files: ${results.length - failed.length} passed, ${failed.length} failed`;
-if (flaky.length) report += `\nPassed on a rerun: ${flaky.map(r => r.file).join(', ')}`;
+if (flaky.length) {
+  report += `\nPassed on a rerun: ${flaky.map(r => r.file).join(', ')}`;
+  for (const r of flaky) {
+    const firstDetail = r.firstFails?.length ? r.firstFails.join('\n') : [r.firstSummary, r.firstTail].filter(Boolean).join('\n');
+    report += `\n\n${r.file} (first attempt): ${r.firstSummary}\n${firstDetail}`;
+  }
+}
 for (const r of failed) report += `\n\n${r.file}: ${r.summary}\n${(r.fails.length ? r.fails.join('\n') : r.tail)}`;
 console.log(`\n${report}`);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Tests (part ${shard[0]} of ${shard[1]})\n\n\`\`\`\n${report}\n\`\`\`\n`);
