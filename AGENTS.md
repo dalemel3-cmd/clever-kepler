@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v5.40.1, 2026-12-09**. Read this whole file before
+Current as of **v6.0.0, 2026-12-09**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -109,7 +109,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 - **Load timing:** `tests/perf/load-timing.mjs` (iPad profile, throttled, Supabase stubbed)
   for the weekly performance review; see `.claude/agents/hpd-performance.md`.
 - `tests/lib/make-xlsx.js` builds real .xlsx files for upload tests.
-- **Known failures: none** (v5.40.1: the full suite, 122 files, passes). `tooltip-units`
+- **Known failures: none** (v6.0.0: the full suite, 122 files, passes). `tooltip-units`
   can miss a chart-bar hover while the chart animates; rerun once before treating it as real.
 - Run the area's tests after a change:
   - **Programs:** `week-builder`, `program-builder`, `program-manual-weight`, `program-template-periodization`, `program-grid`,

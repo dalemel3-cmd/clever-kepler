@@ -5621,7 +5621,7 @@ Seven branches that Antigravity pushed on 12/9, all cut from v5.40.0, merged int
 - **`antigravity/test-coverage` (changes behaviour):** plain-node tests for `athleteData`, `exerciseLibrary`, `periodization`, the rack helpers and `seasonPlan` (`athlete-data-helpers`, `exercise-library`, `periodization-helpers`, `rack-helpers`, `season-plan`); `tests/run-all.mjs` now prints the first attempt's failure when a rerun passes. **App change:** the leaderboard PNG opens the share sheet only on iPhone, iPad and iPadOS (the iPad user agent says "Mac", so it also checks for a touch screen); desktop Windows and Mac, and Android, download the file. That fixed `lift-csv-export` timing out on a desktop share sheet. Nothing tested the share path, so `tests/leaderboard-share.js` was added here (11 checks; fails 4 against the old code).
 - **Fixed here, flaky test:** `bulk-edit-who.js` failed about one run in six (it also needed a rerun on Antigravity's branches): the fixture made Ann's two sets with two separate `ago(0)` calls, and when they landed a millisecond apart the app listed them in the other order. One shared timestamp now; 0 failures in 20 runs.
 - **Left alone:** `antigravity/efficiency-and-polish`, `antigravity/rack`, `antigravity/rack-kiosk-redesign` and `perf/app-backdrop-blur` were not in this batch.
-- **Tests:** full suite, 122 files, passes. Version 5.40.1.
+- **Tests:** full suite, 122 files, passes. Released as 5.40.1, then renumbered to **6.0.0** by the owner on 12/9 (same code).
 
 ## 204. Next up
 
