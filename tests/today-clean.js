@@ -20,7 +20,7 @@ for (const [sport, count] of teams) for (let i = 0; i < count; i++) athletes.pus
 const centralDay = (daysAgo) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - daysAgo * 86400000));
 const at = (daysAgo, h = 7) => new Date(`${centralDay(daysAgo)}T${String(h).padStart(2, '0')}:00:00-06:00`).toISOString();
 const weigh = []; let id = 5000;
-athletes.forEach((a, i) => weigh.push({ id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 200, created_at: at(10), is_baseline: true, session_type: 'morning' }));
+athletes.forEach((a) => weigh.push({ id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 200, created_at: at(10), is_baseline: true, session_type: 'morning' }));
 athletes.filter(a => a.sport === 'Football').slice(0, 6).forEach((a, i) => weigh.push({ id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: i < 5 ? 190 : 200, created_at: at(0, 6), session_type: 'morning' }));
 athletes.filter(a => a.sport === 'Soccer').slice(0, 2).forEach(a => weigh.push({ id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 200, created_at: at(0, 6), session_type: 'morning' }));
 // Football RPE today (2 athletes).

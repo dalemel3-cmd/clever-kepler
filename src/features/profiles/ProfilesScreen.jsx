@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 const ProgressCard = React.lazy(() => import('../reports/ProgressCard'));
-import { User, Search, X, ArrowUpRight, ArrowUp, ArrowDown, ChevronLeft, ChevronDown, ChevronUp, RefreshCw, Plus, TrendingUp, Clock, Zap, Activity, Trash2, Pencil, Target } from 'lucide-react';
+import { User, Search, X, ArrowUpRight, ArrowUp, ArrowDown, ChevronLeft, ChevronDown, ChevronUp, RefreshCw, Trash2, Pencil, Target } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar, ReferenceLine } from 'recharts';
 import { CustomTooltip } from '../../components/CustomTooltip';
 import { isPostPracticeLog, getAthleteBaseline, getCentralDateString, getCentralTimeString, centralWallTimeToISO, hasWeight, isRpeLog, computeAcuteChronicLoad, initialsFor, cleanDecimalTyping, parseDecimalInput, parseAthleteMeta } from '../../utils/athleteData';
@@ -364,10 +364,6 @@ export default function ProfilesScreen({
 
   const daysAgo = sortedLogs.length > 0 && sortedLogs[sortedLogs.length-1].created_at ? Math.floor((new Date() - new Date(sortedLogs[sortedLogs.length-1].created_at)) / (1000 * 60 * 60 * 24)) : null;
 
-  const avatarColors = ['#2c3e6b', '#5b6e3e', '#6b4226', '#3b6e6e', '#6b3a5b', '#3e4e6b', '#6b5b2e', '#4b3e6b', '#2e5b4b', '#6b2e3e'];
-  const colorIdx = athlete.name.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % avatarColors.length;
-  const avatarBg = avatarColors[colorIdx];
-
   // v5.17.9 Clean Navy full profile (owner approved the mockup, docs/HANDOFF.md §174):
   // the name, one gold button and five numbers stay on top; everything else is one tab
   // at a time instead of one long scroll of big boxes.
@@ -403,7 +399,6 @@ export default function ProfilesScreen({
   );
   strip.push({ label: 'Logs', val: String(sortedLogs.length), unit: '', note: daysAgo == null ? 'Nothing logged yet' : daysAgo === 0 ? 'Active today' : `Last log ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago`, tone: sortedLogs.length ? '' : 'muted' });
   const noteCls = (t) => t === 'red' ? 'text-error font-semibold' : t === 'gold' ? 'text-primary font-semibold' : 'text-[#8994a8]';
-  const cardH = 'm-0 text-lg font-semibold text-on-surface';
 
   return (
     <div data-testid="profile-clean" className="animate-fade-in flex flex-col gap-5 pt-space-md pb-space-xl">

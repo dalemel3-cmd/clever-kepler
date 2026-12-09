@@ -4,7 +4,7 @@
 // its section.
 import { computeAcuteChronicLoad, getAthleteBaseline, getCentralDateString, hasSleep, hasWeight, isPostPracticeLog, isRpeLog } from '../../utils/athleteData';
 import { estimate1RM, round5 } from '../lifts/liftRanking';
-import { TEST_TYPES, TEST_TYPE_BY_KEY, VARIANT_LABEL, UNTAGGED_VARIANT_LABEL } from '../analytics/testVariants';
+import { TEST_TYPE_BY_KEY, VARIANT_LABEL, UNTAGGED_VARIANT_LABEL } from '../analytics/testVariants';
 import { computeSweatDrops } from '../alerts/NegativeSweatDropCards';
 
 const DAY = 86400000;

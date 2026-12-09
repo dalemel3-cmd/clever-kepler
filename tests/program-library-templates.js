@@ -64,7 +64,6 @@ check('form has the Perch-style fields, no video, no %1RM setting', /Movement pa
 await form.getByTestId('exlib-save').click();
 check('name is required', /Give the exercise a name/.test(await form.innerText()));
 await form.getByTestId('exlib-name').fill('Copenhagen Side Plank');
-const vars = form.getByTestId('exlib-var');
 check('Reps + Weight start chosen', /2 of 4 chosen/.test(await form.innerText()));
 for (const v of ['RIR', 'RPE']) await form.getByRole('checkbox', { name: v, exact: true }).click();
 check('at most 4 variables', /4 of 4 chosen/.test(await form.innerText()) && await form.getByRole('checkbox', { name: 'Time', exact: true }).isDisabled());

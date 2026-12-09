@@ -79,7 +79,7 @@ function Card({ card, showNote, showFocus = true, showTraining = true, showXbw =
     if (nextGrow !== grow) { setGrow(nextGrow); return; }
     const next = natural > H ? Math.max(0.7, Math.floor((H / natural) * 1000) / 1000) : 1;
     if (Math.abs(next - fit) > 0.002) setFit(next);
-  });
+  }, [card, showNote, showFocus, showTraining, showXbw, note, nextTest, rows, grow, fit]);
   const chartH = SPARK.h + grow;
   const tone = (m) => (m.deltaTone === 'up' ? C.positive : m.deltaTone === 'down' ? C.danger : C.navy900);
   return (

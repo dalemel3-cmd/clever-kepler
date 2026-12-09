@@ -26,7 +26,7 @@ function Sel({ label, value, onChange, list, hint }) {
 }
 
 function ExerciseForm({ item, onSave, onArchive, onClose, taken }) {
-  const [f, setF] = React.useState(() => ({ name: '', movement: '', equipment: '', sidedness: 'Bilateral', load: '', vars: ['Reps', 'Weight'], segment: '', force: '', maxKey: '', ...item, vars: item?.vars?.length ? item.vars : item ? [] : ['Reps', 'Weight'] }));
+  const [f, setF] = React.useState(() => ({ name: '', movement: '', equipment: '', sidedness: 'Bilateral', load: '', segment: '', force: '', maxKey: '', ...item, vars: item?.vars?.length ? item.vars : item ? [] : ['Reps', 'Weight'] }));
   const [err, setErr] = React.useState('');
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const name = f.name.trim();

@@ -21,7 +21,7 @@ await page.route('**/cwfpjlomlvkburugolky.supabase.co/**', async (route) => {
 });
 for (const s of ['dashboard', 'athletes', 'groups', 'alerts', 'analytics', 'calendar', 'programs', 'lifts', 'reports', 'rpe', 'power', 'gps', 'settings']) {
   await page.goto(`http://127.0.0.1:4173/#${s}`); await page.waitForTimeout(1800);
-  const w = await page.evaluate(() => { const m = document.querySelector('main'); const c = m && m.firstElementChild; const kids = [...(m?.querySelectorAll(':scope > div > div') || [])]; return { main: m && Math.round(m.getBoundingClientRect().width), scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }; });
+  const w = await page.evaluate(() => { const m = document.querySelector('main'); return { main: m && Math.round(m.getBoundingClientRect().width), scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }; });
   await page.screenshot({ path: `${out}/${s}.png` });
   console.log(s.padEnd(10), JSON.stringify(w));
 }

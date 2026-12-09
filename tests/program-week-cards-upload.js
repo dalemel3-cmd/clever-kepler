@@ -76,7 +76,7 @@ const grids = makeXlsx([gridTab('WSOC FALL 26', 'WSOC'), gridTab('MBB FALL 26', 
       if (m === 'POST') { const b = req.postDataJSON(); const rows = Array.isArray(b) ? b : [b]; inserts.push(...rows); saved.push(...rows); return route.fulfill({ status: 201, headers: h, body: '' }); }
       if (/id=eq\./.test(url)) { const id = url.match(/id=eq\.([^&]+)/)[1]; return route.fulfill({ status: 200, headers: h, body: JSON.stringify(saved.find(p => p.id === id) || null) }); }
       if (/select=id,name,week_label,phase,sport,days/.test(url)) return route.fulfill({ status: 200, headers: h, body: JSON.stringify(saved) });
-      return route.fulfill({ status: 200, headers: h, body: JSON.stringify(saved.map(({ days, max_map, ...r }) => r)) });
+      return route.fulfill({ status: 200, headers: h, body: JSON.stringify(saved.map(({ days: _days, max_map: _maxMap, ...r }) => r)) });
     }
     if (url.includes('/rest/v1/weigh_ins')) return route.fulfill({ status: 200, headers: { ...h, 'content-range': '*/0', 'access-control-expose-headers': 'content-range' }, body: '[]' });
     return route.fulfill({ status: 200, headers: h, body: '[]' });

@@ -244,7 +244,7 @@ export function usePerformanceTests() {
         // plyomatExternalId travels with a plan row for on-screen visibility only (see
         // plyomatImport.js) - performance_tests has no such column, so it's stripped here
         // alongside the other plan-only bookkeeping fields rather than sent to Postgres.
-        const { pendingAthleteKey, matchConfidence, plyomatExternalId, ...rest } = t;
+        const { pendingAthleteKey, matchConfidence: _matchConfidence, plyomatExternalId: _plyomatExternalId, ...rest } = t;
         return { ...rest, athlete_id: t.athlete_id || idByKey.get(pendingAthleteKey) || null };
       }).filter(t => t.athlete_id);
 

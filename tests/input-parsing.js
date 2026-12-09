@@ -12,7 +12,6 @@ const LAUNCH_OPTS = process.env.CHROMIUM_PATH ? { executablePath: process.env.CH
 const APP = process.env.APP_URL || 'http://127.0.0.1:4173';
 const SUPA = '**/cwfpjlomlvkburugolky.supabase.co/**';
 const uuid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const DAY = 86400000;
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => {
