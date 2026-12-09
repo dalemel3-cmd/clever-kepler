@@ -4,17 +4,17 @@ import { linearFit } from '../utils/trendLine';
 // Shared look for the Performance deep-dive tabs (RPE, Strength): same card, heading,
 // chip and sparkline styles as AnalyticsScreen, so the tabs read as one family.
 export const card = {
-  padding: '24px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.10)',
-  background: 'linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)',
+  padding: '24px', borderRadius: '16px', border: '1px solid transparent',
+  background: 'var(--color-surface)',
   display: 'flex', flexDirection: 'column', gap: '16px',
 };
-export const h3 = { fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 800, color: 'var(--white)', textTransform: 'uppercase', margin: 0, letterSpacing: '0.03em' };
-export const label = { fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' };
+export const h3 = { fontFamily: 'var(--font-body)', fontSize: '18px', fontWeight: 600, color: 'var(--white)', margin: 0 };
+export const label = { fontSize: '13px', fontWeight: 500, color: 'var(--color-text-muted)' };
 export const optionStyle = { background: 'var(--navy-900)', color: 'var(--color-text)' };
-export const selectStyle = { height: '38px', padding: '0 12px', fontSize: '13px', fontWeight: 700, borderRadius: '10px' };
+export const selectStyle = { height: '38px', padding: '0 12px', fontSize: '13px', fontWeight: 600, borderRadius: '10px' };
 export const axis = { stroke: 'var(--color-text-muted)', fontSize: 11 };
 export const grid = 'rgba(255,255,255,0.06)';
-export const th = { padding: '10px 10px', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', textAlign: 'left', whiteSpace: 'nowrap' };
+export const th = { padding: '10px 10px', fontSize: '12px', fontWeight: 600, color: 'var(--color-text-muted)', textAlign: 'left', whiteSpace: 'nowrap' };
 export const td = { padding: '10px', fontSize: '13px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 export const tooltipStyle = { background: 'var(--navy-900)', border: '1px solid var(--color-border)', borderRadius: '10px', fontSize: '12px' };
 export const TONE = {
@@ -35,9 +35,9 @@ export function Chip({ tone = 'muted', children }) {
 
 export function Tile({ value, text, tone }) {
   return (
-    <div style={{ padding: '14px 18px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', minWidth: '130px', flex: '1 1 130px' }}>
-      <div style={{ fontFamily: 'var(--font-display)', fontSize: '26px', fontWeight: 800, color: tone ? TONE[tone].fg : 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>{value}</div>
-      <div style={label}>{text}</div>
+    <div style={{ padding: '18px 22px', borderRadius: '16px', background: 'var(--color-surface)', minWidth: '130px', flex: '1 1 130px' }}>
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: '30px', fontWeight: 500, lineHeight: 1.15, color: tone ? TONE[tone].fg : 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+      <div style={{ ...label, marginTop: '4px' }}>{text}</div>
     </div>
   );
 }
@@ -103,7 +103,7 @@ export function MoreColumnsToggle({ more, onToggle }) {
       onClick={onToggle}
       aria-pressed={more}
       className="input-glass"
-      style={{ height: '38px', padding: '0 14px', fontSize: '12px', fontWeight: 800, borderRadius: '10px', cursor: 'pointer', whiteSpace: 'nowrap', textTransform: 'uppercase', letterSpacing: '0.04em', color: more ? 'var(--color-accent)' : 'var(--color-text-muted)' }}
+      style={{ height: '38px', padding: '0 14px', fontSize: '13px', fontWeight: 600, borderRadius: '10px', cursor: 'pointer', whiteSpace: 'nowrap', color: more ? 'var(--color-accent)' : '#e8ecf4' }}
     >
       {more ? 'Fewer columns' : 'More columns'}
     </button>

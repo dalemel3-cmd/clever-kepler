@@ -24,7 +24,7 @@ function AthleteDetail({ row, settings, onOpenProfile }) {
   const recent = [...row.logs].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 12);
   const chronic = Math.round(row.chronicWeekly || 0);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '16px', padding: '16px', background: 'rgba(0,0,0,0.2)', borderRadius: '10px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '16px', padding: '16px', background: 'var(--navy-950)', borderRadius: '12px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
         <span style={label}>Weekly load vs chronic average ({chronic} AU/wk)</span>
         <div style={{ width: '100%', height: 200 }}>
@@ -81,7 +81,7 @@ function AthleteDetail({ row, settings, onOpenProfile }) {
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-accent)', color: 'var(--color-accent)', borderRadius: '10px', padding: '8px 14px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', cursor: 'pointer' }}>
+        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: '#e8ecf4', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
           Open full profile
         </button>
       </div>
@@ -162,7 +162,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
             {SORTS.map(s => <option key={s.id} value={s.id} style={optionStyle}>Sort: {s.label}</option>)}
           </select>
           {addRpeSessions && (
-            <button type="button" data-testid="rpe-team-open" onClick={() => setTeamOpen(true)} className="input-glass" style={{ ...selectStyle, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 700 }}>
+            <button type="button" data-testid="rpe-team-open" onClick={() => setTeamOpen(true)} style={{ ...selectStyle, border: 'none', background: 'var(--color-accent)', color: 'var(--navy-950)', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 700 }}>
               <ListPlus size={15} /> Team log
             </button>
           )}

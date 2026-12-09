@@ -75,37 +75,42 @@ export default function ReportsScreen({
   const doc = <ReadinessReport data={data} scopeLabel={scopeLabel} include={include} />;
 
   return (
-    <div className="max-w-4xl w-full min-w-0 mx-auto space-y-4">
-      <div className="flex flex-wrap items-center gap-3 bg-white border border-slate-200 rounded-xl p-3">
-        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Sport
-          <select data-testid="rr-sport" value={sport} onChange={e => setReportSportFilter?.(e.target.value)} className="ml-2 border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-800 normal-case">
+    <div className="max-w-4xl w-full min-w-0 mx-auto space-y-6 animate-slide-up">
+      <header>
+        <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
+        <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>Readiness Report</h1>
+        <div style={{ fontSize: '15px', color: 'var(--color-text-muted)', marginTop: '6px' }}>Printable check-in, load, and testing flags for coaches.</div>
+      </header>
+      <div data-testid="rr-toolbar" className="flex flex-wrap items-center gap-3 bg-surface-container rounded-2xl p-4">
+        <label className="text-sm font-medium text-on-surface-variant">Sport
+          <select data-testid="rr-sport" value={sport} onChange={e => setReportSportFilter?.(e.target.value)} className="ml-2 bg-surface-container-highest border border-outline rounded-lg px-2.5 py-1.5 text-sm font-semibold text-on-surface normal-case">
             <option value="ALL">All sports</option>
             {sportsList.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
-          <button data-testid="bw-open" onClick={() => setBodyWeightOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold text-slate-700 hover:bg-slate-50">Body weight</button>
-          {settings.enableSpeedPower && <button data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfOpen(true); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold text-slate-700 hover:bg-slate-50">Perf vs readiness</button>}
-          <button data-testid="pc-report-open" onClick={() => { ensureReportWindow?.(90); setProgressCardsOpen(true); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold text-slate-700 hover:bg-slate-50">Progress cards</button>
-          <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold text-slate-700 hover:bg-slate-50"><Download size={16} /> CSV</button>
-          <button data-testid="rr-print" onClick={() => setPrinting(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#061c41] text-white text-sm font-bold hover:bg-[#133b78]"><Printer size={16} /> Export PDF</button>
+          <button data-testid="bw-open" onClick={() => setBodyWeightOpen(true)} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline bg-transparent text-sm font-semibold text-on-surface hover:bg-surface-container-high">Body weight</button>
+          {settings.enableSpeedPower && <button data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfOpen(true); }} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline bg-transparent text-sm font-semibold text-on-surface hover:bg-surface-container-high">Perf vs readiness</button>}
+          <button data-testid="pc-report-open" onClick={() => { ensureReportWindow?.(90); setProgressCardsOpen(true); }} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline bg-transparent text-sm font-semibold text-on-surface hover:bg-surface-container-high">Progress cards</button>
+          <button onClick={exportCSV} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline bg-transparent text-sm font-semibold text-on-surface hover:bg-surface-container-high"><Download size={16} /> CSV</button>
+          <button data-testid="rr-print" onClick={() => setPrinting(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover"><Printer size={16} /> Export PDF</button>
         </div>
-        <div className="w-full flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-slate-100" data-testid="rr-custom">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Include</span>
+        <div className="w-full flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-outline-variant/50" data-testid="rr-custom">
+          <span className="text-sm font-medium text-on-surface-variant">Include</span>
           {REPORT_SECTIONS.map(([k, label]) => (
-            <label key={k} className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+            <label key={k} className="flex items-center gap-1.5 text-sm font-medium text-on-surface">
               <input data-testid={`rr-include-${k}`} type="checkbox" checked={include.has(k)} onChange={() => toggle(k)} /> {label}
             </label>
           ))}
           {settings.enableLiftTracker && (
-            <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+            <label className="flex items-center gap-1.5 text-sm font-medium text-on-surface">
               <input data-testid="rr-e1rm" type="checkbox" checked={showE1rm} onChange={e => toggleE1rm(e.target.checked)} /> Est. 1RM on lifts
             </label>
           )}
         </div>
       </div>
-      {reportLoading && <p className="text-sm text-slate-500">Loading report data…</p>}
-      <div className="bg-white shadow-sm border border-slate-200 rounded-xl overflow-x-auto" style={{ padding: '0.5in' }}>
+      {reportLoading && <p className="text-sm text-on-surface-variant">Loading report data…</p>}
+      <div data-testid="rr-preview-sheet" className="bg-white shadow-sm border border-slate-200 rounded-xl overflow-x-auto" style={{ padding: '0.5in' }}>
         <div style={{ minWidth: 680 }}>{doc}</div>
       </div>
       {perfOpen && (
