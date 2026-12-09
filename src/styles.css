@@ -4,21 +4,39 @@
 :root {
   /* Colors */
   --navy-950: #060d1a;
+  --navy-940: #0a1120;
+  --navy-930: #0b1220;
+  --navy-925: #0a1324;
+  --navy-920: #0b1424;
+  --navy-910: #0f1b2e;
   --navy-900: #111c33; /* primary */
+  --navy-890: #111d33;
+  --navy-880: #111d35;
   --navy-800: #16213a;
+  --navy-750: #1b2740;
   --navy-700: #1e2b47;
+  --navy-680: #1f2d4d;
   --navy-600: #2c3b5c;
+  --navy-550: #3a4a6b;
   --navy-500: #3a4d77;
+  --navy-450: #4d6190;
+  --navy-400: #24314d;
   
   --gold-900: #5c4e2e;
   --gold-700: #8a7545;
+  --gold-600: #b89c5b;
   --gold-500: #d9b866; /* accent */
   --gold-300: #f0d28a;
   
   --neutral-900: #0f1217;
   --neutral-700: #2c3b5c;
+  --neutral-550: #6c778b;
   --neutral-500: #7a8291;
+  --neutral-450: #8a95aa;
+  --neutral-400: #8994a8;
   --neutral-300: #aab4c6;
+  --ink-secondary: #c7cfdd;
+  --ink-soft: #e8ecf4;
   
   --white: #ffffff;
   
@@ -33,7 +51,25 @@
 
   /* Status */
   --status-success: #34d399;
+  --status-success-deep: #10b981;
+  --status-done-text: #6fe0bd;
   --status-error: #f87171;
+  --status-error-dot: #ff8a80;
+  --status-danger: #ef4444;
+  --status-error-soft: #ffb4ac;
+  --status-error-pale: #ffd6d1;
+  --status-error-bg: #2a1820;
+  --status-error-badge: #3a1d22;
+  --status-error-border: #5a1f24;
+  --status-warning: #fbbf24;
+  --status-amber: #f59e0b;
+  --status-orange: #f97316;
+  --status-warn-bg: #2a2414;
+  --status-warn-badge: #3a3016;
+  --chart-blue: #60a5fa;
+  --chart-blue-deep: #3b82f6;
+  --chart-navy-blue: #2f5aa8;
+  --chart-purple: #c084fc;
 
   /* Typography */
   --font-display: 'Oswald', sans-serif;
@@ -93,7 +129,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
 /* Glass & Card Utilities */
 .card-glass {
   /* v5.22.0 Clean Navy: a calm panel, no heavy border or shadow. */
-  background: #0d172b;
+  background: var(--color-surface);
   border: 1px solid transparent;
   border-radius: 16px;
   box-shadow: none;
@@ -104,9 +140,9 @@ h1, h2, h3 { overflow-wrap: break-word; }
   min-height: 44px;
   padding: 0 18px;
   border-radius: 12px;
-  border: 1px solid #2c3b5c;
+  border: 1px solid var(--color-border);
   background: transparent;
-  color: #e8ecf4;
+  color: var(--ink-soft);
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
@@ -116,7 +152,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   gap: 8px;
   transition: background-color 0.15s;
 }
-.btn-quiet:hover:not(:disabled) { background: #111c33; }
+.btn-quiet:hover:not(:disabled) { background: var(--navy-900); }
 .btn-quiet:disabled { color: var(--neutral-500); cursor: not-allowed; }
 
 .input-glass {
@@ -409,11 +445,11 @@ h1, h2, h3 { overflow-wrap: break-word; }
 }
 
 /* v5.17.6 week builder: a scroll bar you can see and grab under the day columns. */
-.pb-days-scroll { scrollbar-width: auto; scrollbar-color: #3a4a6b #0a1324; }
+.pb-days-scroll { scrollbar-width: auto; scrollbar-color: var(--navy-550) var(--navy-925); }
 .pb-days-scroll::-webkit-scrollbar { height: 12px; }
-.pb-days-scroll::-webkit-scrollbar-track { background: #0a1324; border-radius: 6px; }
-.pb-days-scroll::-webkit-scrollbar-thumb { background: #3a4a6b; border-radius: 6px; }
-.pb-days-scroll::-webkit-scrollbar-thumb:hover { background: #4d6190; }
+.pb-days-scroll::-webkit-scrollbar-track { background: var(--navy-925); border-radius: 6px; }
+.pb-days-scroll::-webkit-scrollbar-thumb { background: var(--navy-550); border-radius: 6px; }
+.pb-days-scroll::-webkit-scrollbar-thumb:hover { background: var(--navy-450); }
 
 /* v5.17.9 Teams table: fixed columns on a computer, the extra averages drop off on phones. */
 .teams-grid { display: grid; grid-template-columns: minmax(0,1.4fr) 70px minmax(0,1.6fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1fr); gap: 16px; }
@@ -437,7 +473,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
 
 /* v5.17.9 profile number strip: one row on a computer, two columns on a phone. */
 .profile-strip { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
-.profile-strip-sep { border-right: 1px solid #1e2b47; }
+.profile-strip-sep { border-right: 1px solid var(--navy-700); }
 @media (max-width: 899px) {
   .profile-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
   .profile-strip-sep { border-right: 0; }
@@ -532,7 +568,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
 
 /* Light appearance (v5.31.0, src/theme.js): the dark theme flipped. Anything that must keep its own
    colours is flipped back (a second flip is the original). */
-html.theme-light { filter: invert(1) hue-rotate(180deg); background: #fff; }
+html.theme-light { filter: invert(1) hue-rotate(180deg); background: var(--white); }
 html.theme-light img,
 html.theme-light video,
 html.theme-light canvas,

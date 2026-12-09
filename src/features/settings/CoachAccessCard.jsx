@@ -71,11 +71,11 @@ export default function CoachAccessCard({ showToast, setConfirmModal, currentEma
     <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px', border: '1px solid rgba(139, 92, 246, 0.35)', background: 'rgba(139, 92, 246, 0.04)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(139, 92, 246, 0.2)', border: '1px solid rgba(139, 92, 246, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#c084fc' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(139, 92, 246, 0.2)', border: '1px solid rgba(139, 92, 246, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--chart-purple)' }}>
             <Users size={22} />
           </div>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0, color: '#c084fc' }}>COACH ACCESS</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0, color: 'var(--chart-purple)' }}>COACH ACCESS</h2>
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
               Approve new coaches, or revoke access. Creating an account grants nothing until approved here.
             </div>
@@ -91,7 +91,7 @@ export default function CoachAccessCard({ showToast, setConfirmModal, currentEma
       </div>
 
       {state === 'not-configured' && (
-        <div style={{ padding: '14px 18px', borderRadius: '10px', background: 'rgba(234, 179, 8, 0.12)', border: '1px solid rgba(234, 179, 8, 0.4)', color: '#fbbf24', fontSize: '13px', fontWeight: 600, lineHeight: 1.6 }}>
+        <div style={{ padding: '14px 18px', borderRadius: '10px', background: 'rgba(234, 179, 8, 0.12)', border: '1px solid rgba(234, 179, 8, 0.4)', color: 'var(--status-warning)', fontSize: '13px', fontWeight: 600, lineHeight: 1.6 }}>
           Coach approval isn't set up in the database yet. Run <strong>db/003_coach_approval.sql</strong> in
           Supabase (see <strong>docs/RLS-RUNBOOK.md</strong>) to turn it on. Until then anyone who can sign in
           has full access.
@@ -108,7 +108,7 @@ export default function CoachAccessCard({ showToast, setConfirmModal, currentEma
         <>
           {pending.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, color: '#fbbf24', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--status-warning)', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Clock size={13} /> AWAITING APPROVAL ({pending.length})
               </span>
               {pending.map(row => (

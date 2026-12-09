@@ -53,7 +53,7 @@ export default function FullBackupRow({ showToast }) {
         <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
           Copies every athlete, check-in, lift, test and program into one file. Keep it outside the app, such as the school Drive. Once a month is enough. It is a safety copy: the import above does not read it.
         </span>
-        <span data-testid="full-backup-age" style={{ fontSize: '12px', fontWeight: 700, color: ready || due ? '#fbbf24' : 'var(--color-text-muted)' }}>
+        <span data-testid="full-backup-age" style={{ fontSize: '12px', fontWeight: 700, color: ready || due ? 'var(--status-warning)' : 'var(--color-text-muted)' }}>
           {ready ? `Backup ready: ${ready.total.toLocaleString()} records. Tap Save backup file, then Save to Files.` : `Last saved from this device: ${ageText(days)}`}
         </span>
       </div>

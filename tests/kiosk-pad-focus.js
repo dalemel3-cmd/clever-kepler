@@ -45,7 +45,7 @@ const athletes = [{ id: uuid(1), name: 'Pad Tester', sport: 'Football', team: 'V
   await page.getByRole('button', { name: '45 min', exact: true }).click();
   await pad('5');
   check('pad digit went into RPE', await page.getByLabel('Session RPE').inputValue() === '5', await page.getByLabel('Session RPE').inputValue());
-  check('45 MIN tile still selected (minutes not changed to 455)', await page.getByRole('button', { name: '45 min', exact: true }).evaluate(b => b.className.includes('border-[#d9b866]')));
+  check('45 MIN tile still selected (minutes not changed to 455)', await page.getByRole('button', { name: '45 min', exact: true }).evaluate(b => b.className.includes('border-gold-500') || b.className.includes('border-[#d9b866]')));
   await page.getByRole('button', { name: 'Lift', exact: true }).first().click();
   await save.click(); await page.waitForTimeout(3200);
   const a = posts[0] || {};

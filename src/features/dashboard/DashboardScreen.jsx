@@ -184,16 +184,16 @@ export default function DashboardScreen({
           {athletes.length > 0 && (
             isComplete
               ? <span className="h-12 px-5 rounded-xl inline-flex items-center gap-2 bg-surface-container text-status-success font-semibold"><CheckCircle size={18} /> Everyone has weighed in</span>
-              : <button type="button" onClick={startWeighIns} className="h-12 px-6 rounded-xl bg-primary hover:bg-primary-hover text-[#060d1a] font-bold text-base transition-colors">Start weigh-ins · {unrecordedAthletes.length} left</button>
+              : <button type="button" onClick={startWeighIns} className="h-12 px-6 rounded-xl bg-primary hover:bg-primary-hover text-navy-950 font-bold text-base transition-colors">Start weigh-ins · {unrecordedAthletes.length} left</button>
           )}
         </div>
       </header>
       <p className="sr-only">{athletes.length === 0 ? 'No athletes on the roster yet.' : unrecordedAthletes.length === 0 ? 'Everyone has weighed in today.' : `${unrecordedAthletes.length} athlete${unrecordedAthletes.length === 1 ? '' : 's'} still to weigh in today.`}</p>
 
       <section aria-label="Today at a glance" className={`${panel} grid grid-cols-2 lg:grid-cols-4 py-5`}>
-        <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Total athletes</div><div style={stat} className="text-on-surface">{athletes.length} <span className="text-lg text-on-surface-variant">· {teamCount} team{teamCount === 1 ? '' : 's'}</span></div></div>
-        <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Checked in today</div><div style={stat} className="text-on-surface">{athletesRecordedToday.size} <span className="text-lg text-on-surface-variant">of {athletes.length}</span></div></div>
-        <div className="px-6 lg:border-r border-[#1e2b47] mt-4 lg:mt-0"><div className={label}>Sessions logged</div><div style={stat} className="text-on-surface">{sessions}</div></div>
+        <div className="px-6 lg:border-r border-navy-700"><div className={label}>Total athletes</div><div style={stat} className="text-on-surface">{athletes.length} <span className="text-lg text-on-surface-variant">· {teamCount} team{teamCount === 1 ? '' : 's'}</span></div></div>
+        <div className="px-6 lg:border-r border-navy-700"><div className={label}>Checked in today</div><div style={stat} className="text-on-surface">{athletesRecordedToday.size} <span className="text-lg text-on-surface-variant">of {athletes.length}</span></div></div>
+        <div className="px-6 lg:border-r border-navy-700 mt-4 lg:mt-0"><div className={label}>Sessions logged</div><div style={stat} className="text-on-surface">{sessions}</div></div>
         <div className="px-6 mt-4 lg:mt-0"><div className={label}>Needs attention</div><div style={stat} className={unresolvedCount > 0 ? 'text-error' : 'text-on-surface'}>{unresolvedCount}</div></div>
       </section>
 
@@ -213,15 +213,15 @@ export default function DashboardScreen({
           return (
             <div key={item.id} data-testid="today-alert" className={`${panel} px-5 py-3.5 flex flex-wrap items-center gap-4`}>
               <button type="button" onClick={() => goProfile(item.athlete_id)} aria-label={`Open ${item.athlete_name}'s profile`} className="flex flex-1 min-w-[220px] items-center gap-4 text-left rounded-xl hover:opacity-85">
-              <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold" style={{ background: urgent ? '#2a1820' : '#2a2414', color: urgent ? '#ffb4ac' : '#f0d28a' }}>{item.athlete_name ? initialsFor(item.athlete_name).slice(0, 2) : 'A'}</span>
+              <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold" style={{ background: urgent ? 'var(--status-error-bg)' : 'var(--status-warn-bg)', color: urgent ? 'var(--status-error-soft)' : 'var(--gold-300)' }}>{item.athlete_name ? initialsFor(item.athlete_name).slice(0, 2) : 'A'}</span>
               <span className="flex-1 min-w-0 flex flex-col">
                 <span className="font-semibold text-on-surface">{item.athlete_name}</span>
-                <span className="text-sm text-[#c7cfdd]">{item.message}{item.action ? `. ${sentence(item.action)}.` : ''}</span>
+                <span className="text-sm text-ink-secondary">{item.message}{item.action ? `. ${sentence(item.action)}.` : ''}</span>
               </span>
               </button>
-              <span className="shrink-0 px-2.5 py-1 rounded-full text-[13px] font-semibold" style={urgent ? { background: '#3a1d22', color: '#ffb4ac' } : { background: '#3a3016', color: '#f0d28a' }}>{sentence(item.type)}{item.streak >= 2 ? ` · ${item.streak} days` : ''}</span>
+              <span className="shrink-0 px-2.5 py-1 rounded-full text-[13px] font-semibold" style={urgent ? { background: 'var(--status-error-badge)', color: 'var(--status-error-soft)' } : { background: 'var(--status-warn-badge)', color: 'var(--gold-300)' }}>{sentence(item.type)}{item.streak >= 2 ? ` · ${item.streak} days` : ''}</span>
               {acknowledged && <span className="shrink-0 text-[13px] font-semibold text-amber-400">Acknowledged</span>}
-              <button type="button" onClick={() => setScreen('alerts')} className="shrink-0 h-10 px-4 rounded-xl border border-[#2c3b5c] text-on-surface font-semibold hover:bg-surface-container-high">Review</button>
+              <button type="button" onClick={() => setScreen('alerts')} className="shrink-0 h-10 px-4 rounded-xl border border-navy-600 text-on-surface font-semibold hover:bg-surface-container-high">Review</button>
             </div>
           );
         })}
@@ -233,7 +233,7 @@ export default function DashboardScreen({
           {weighTeams.length === 0 ? <span className="text-on-surface-variant">No sports active on roster.</span> : shownWeigh.map(({ sport, total, doneCount, pct, neverTracked, left }) => (
             <button type="button" key={sport} data-testid="weighin-team" onClick={() => { setSelectedSportFilter(sport); setScreen('athletes'); }} className="text-left flex flex-col gap-1.5 rounded-lg hover:opacity-85">
               <span className="flex justify-between text-sm w-full"><span className="font-semibold text-on-surface">{sport}</span><span className={pct === 100 ? 'text-status-success font-semibold' : 'text-on-surface-variant'}>{neverTracked ? 'Not tracking weigh-ins' : `${doneCount} of ${total}`}</span></span>
-              {!neverTracked && <span className="block w-full h-2 rounded bg-[#1b2740]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? '#34d399' : '#d9b866' }} /></span>}
+              {!neverTracked && <span className="block w-full h-2 rounded bg-navy-750"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? 'var(--status-success)' : 'var(--gold-500)' }} /></span>}
               {!neverTracked && pct < 100 && <span data-testid="weighin-left" className="text-[13px] text-on-surface-variant">{left.length <= 3 ? `Still to weigh in: ${left.join(', ')}` : `${left.length} remaining`}</span>}
             </button>
           ))}
@@ -248,24 +248,24 @@ export default function DashboardScreen({
             const max = settings.rpeScaleMax || 10;
             const high = settings.rpeHighThreshold || 8;
             const week = weekBySport.get(s.sport) || [];
-            const tone = (v) => v >= high ? '#f87171' : v >= Math.max(0, high - 2) ? '#d9b866' : '#60a5fa';
+            const tone = (v) => v >= high ? 'var(--status-error)' : v >= Math.max(0, high - 2) ? 'var(--gold-500)' : 'var(--chart-blue)';
             return (
-              <div key={s.sport} data-testid="rpe-sport-card" data-sport={s.sport} className="flex flex-wrap items-center gap-3 py-2.5 border-b border-[#1b2740] last:border-b-0 min-h-[52px]">
+              <div key={s.sport} data-testid="rpe-sport-card" data-sport={s.sport} className="flex flex-wrap items-center gap-3 py-2.5 border-b border-navy-750 last:border-b-0 min-h-[52px]">
                 <button type="button" onClick={() => { setSelectedSportFilter(s.sport); setScreen('athletes'); }} aria-label={`${s.sport} roster`} className="flex flex-1 min-w-[200px] items-center gap-3 text-left hover:opacity-85">
                 <span className="font-semibold text-on-surface w-28 shrink-0 truncate" title={s.sport}>{s.sport}</span>
-                <span className="flex-1 min-w-0 text-sm text-[#c7cfdd]">
+                <span className="flex-1 min-w-0 text-sm text-ink-secondary">
                   {none ? <span className="text-on-surface-variant">No RPE today · {s.responded}/{s.rosterCount} reported</span> : <>
                     <span className="font-semibold" style={{ color: tone(s.avg) }}>{s.avg.toFixed(1)} avg today</span> · {s.responded}/{s.rosterCount} reported{s.hard > 0 && <span className="text-error font-semibold"> · {s.hard} hard</span>}
                   </>}
                 </span>
                 {week.some(d => d.avg != null) && (
                   <span data-testid="rpe-week-chart" className="hidden sm:flex relative items-end gap-0.5 h-6 w-16 shrink-0" title={`Last 7 days (dashed line: hard, RPE ${high}+)`}>
-                    <span aria-hidden="true" className="absolute left-0 right-0 border-t border-dashed border-[#f87171]/60 pointer-events-none" style={{ bottom: `${(high / max) * 100}%` }} />
-                    {week.map(d => <span key={d.date} className="flex-1 rounded-sm" title={d.avg == null ? `${d.label}: no sessions` : `${d.label}: avg RPE ${d.avg.toFixed(1)}`} style={{ height: d.avg == null ? '2px' : `${Math.max(12, (d.avg / max) * 100)}%`, background: d.avg == null ? '#2c3b5c' : tone(d.avg), opacity: d.isToday ? 1 : 0.6 }} />)}
+                    <span aria-hidden="true" className="absolute left-0 right-0 border-t border-dashed border-error/60 pointer-events-none" style={{ bottom: `${(high / max) * 100}%` }} />
+                    {week.map(d => <span key={d.date} className="flex-1 rounded-sm" title={d.avg == null ? `${d.label}: no sessions` : `${d.label}: avg RPE ${d.avg.toFixed(1)}`} style={{ height: d.avg == null ? '2px' : `${Math.max(12, (d.avg / max) * 100)}%`, background: d.avg == null ? 'var(--navy-600)' : tone(d.avg), opacity: d.isToday ? 1 : 0.6 }} />)}
                   </span>
                 )}
                 </button>
-                {none && settings.enableRpe && <button type="button" data-testid="today-log-rpe" onClick={() => logRpeFor(s.sport)} className="shrink-0 h-9 px-3.5 rounded-lg border border-[#2c3b5c] text-primary font-semibold text-sm hover:bg-surface-container-high">+ Log RPE</button>}
+                {none && settings.enableRpe && <button type="button" data-testid="today-log-rpe" onClick={() => logRpeFor(s.sport)} className="shrink-0 h-9 px-3.5 rounded-lg border border-navy-600 text-primary font-semibold text-sm hover:bg-surface-container-high">+ Log RPE</button>}
               </div>
             );
           })}
