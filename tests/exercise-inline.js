@@ -2,7 +2,7 @@
 // v5.33.0 (docs/HANDOFF.md §194): an exercise is edited inside its own card - pencil,
 // lbs / % on every weight, ea., optional columns (up to 4), copy set, exercise menu.
 // No right-hand panel and no tablet sheet.
-import { chromium, devices } from 'playwright';
+import { chromium } from 'playwright';
 import { stubAuth, isAuthRoute, fulfillAuth } from './lib/auth-stub.js';
 const LAUNCH_OPTS = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
 const APP = process.env.APP_URL || 'http://127.0.0.1:4173';

@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     // Publishable key first (the legacy anon key is retired at the end of 2026); the
     // legacy variable is only a fallback for projects that haven't created one.
     let publishable = '';
-    try { publishable = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}').default ?? ''; } catch (_e) { /* not set */ }
+    try { publishable = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}').default ?? ''; } catch { /* not set */ }
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       publishable || (Deno.env.get('SUPABASE_ANON_KEY') ?? ''),
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
         const d = new Date(body.since);
         since = !isNaN(d.getTime()) ? d.toISOString() : body.since;
       }
-    } catch (_e) {
+    } catch {
       // No body / not JSON - treat as "fetch everything" (first-ever sync).
     }
 

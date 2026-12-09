@@ -169,7 +169,6 @@ const rowLogSet = (page, name) => page.locator('div, li, tr')
     // a portal onto <body>, outside .scroll-area entirely, to sidestep it.
     const page = await newPage(browser);
     await page.goto(`${APP}/#lifts`); await page.waitForTimeout(1800);
-    const scrollBefore = await page.evaluate(() => document.querySelector('[data-scroll-root]')?.scrollTop ?? -1);
     await page.evaluate(() => { const el = document.querySelector('[data-scroll-root]'); if (el) el.scrollTop = 1400; });
     await page.waitForTimeout(300);
     const scrolledTo = await page.evaluate(() => document.querySelector('[data-scroll-root]')?.scrollTop ?? -1);

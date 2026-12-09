@@ -74,11 +74,13 @@ export default function AthletesScreen({
   // "Needs attention" first: danger, then warning, then neutral (no data at all is
   // still worth a glance), then success/current athletes last, alphabetical within
   // each group so the order doesn't jump around as new logs come in.
-  const TONE_RANK = { danger: 0, warning: 1, neutral: 2, success: 3 };
-  const sortedRows = useMemo(() => [...rows].sort((a, b) => {
-    const r = TONE_RANK[a.badge.tone] - TONE_RANK[b.badge.tone];
-    return r !== 0 ? r : a.athlete.name.localeCompare(b.athlete.name);
-  }), [rows]);
+  const sortedRows = useMemo(() => {
+    const TONE_RANK = { danger: 0, warning: 1, neutral: 2, success: 3 };
+    return [...rows].sort((a, b) => {
+      const r = TONE_RANK[a.badge.tone] - TONE_RANK[b.badge.tone];
+      return r !== 0 ? r : a.athlete.name.localeCompare(b.athlete.name);
+    });
+  }, [rows]);
 
   // v5.17.9 (owner, 12/6): the list and the profile are one thing - a row shows name,
   // position and sport only; clicking it opens that athlete's numbers right there.

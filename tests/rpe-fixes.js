@@ -104,7 +104,6 @@ const newPage = async (browser) => {
     check('save button is enabled once RPE + duration tile + label are set', await saveBtn.isEnabled());
     await saveBtn.click();
     await page.waitForTimeout(1200);
-    const body = await page.locator('body').innerText();
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

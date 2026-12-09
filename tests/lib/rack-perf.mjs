@@ -45,5 +45,4 @@ await time('back to Workout tab', () => page.getByTestId('rack-tab-workout').cli
 await page.waitForTimeout(800);
 console.log('long tasks (ms):', JSON.stringify(await page.evaluate(() => window.__lt)));
 console.log('supabase requests total:', reqs, JSON.stringify(urls, null, 1));
-const assets = []; 
 await browser.close();

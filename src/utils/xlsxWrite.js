@@ -10,7 +10,8 @@ const enc = new TextEncoder();
 const STYLES = ['default', 'bandBlue', 'bandGreen', 'bandOrange', 'headBlue', 'headGreen', 'headOrange', 'hint', 'title', 'bold', 'wrap', 'tableHead', 'note'];
 const sIdx = (name) => Math.max(0, STYLES.indexOf(name));
 
-const esc = (s) => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const stripCtrl = (s) => Array.from(String(s)).filter(ch => { const c = ch.charCodeAt(0); return c >= 32 || c === 9 || c === 10 || c === 13; }).join('');
+const esc = (s) => stripCtrl(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const colName = (i) => { let n = i + 1, s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 
 function sheetXml(sh, first) {

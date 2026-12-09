@@ -58,7 +58,7 @@ await page.route(SUPA, async (route) => {
     if (idEq) return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs.find(p => p.id === idEq[1]) || null) });
     loads.push(url);
     if (/select=[^&]*days/.test(url)) return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs) });
-    return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs.map(({ days, max_map, ...r }) => ({ ...r, dayCount: days.length }))) });
+    return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs.map(({ days, max_map: _maxMap, ...r }) => ({ ...r, dayCount: days.length }))) });
   }
   if (url.includes('/rest/v1/weigh_ins')) return route.fulfill({ status: 200, headers: { ...h, 'content-range': '*/0', 'access-control-expose-headers': 'content-range' }, body: '[]' });
   return route.fulfill({ status: 200, headers: h, body: '[]' });

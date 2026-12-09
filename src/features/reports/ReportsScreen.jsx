@@ -22,7 +22,8 @@ export default function ReportsScreen({
     return new Set(REPORT_SECTIONS.map(([k]) => k));
   });
   const toggle = (k) => setInclude(prev => {
-    const next = new Set(prev); next.has(k) ? next.delete(k) : next.add(k);
+    const next = new Set(prev);
+    if (next.has(k)) next.delete(k); else next.add(k);
     try { localStorage.setItem('hpd_rr_sections', JSON.stringify([...next])); } catch { /* ignore */ }
     return next;
   });

@@ -54,7 +54,7 @@ const upload = [
       if (m === 'POST') { const b = req.postDataJSON(); inserts.push(...(Array.isArray(b) ? b : [b])); return route.fulfill({ status: 201, headers: h, body: '' }); }
       if (/id=eq\./.test(url)) { const id = url.match(/id=eq\.([^&]+)/)[1]; return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs.find(p => p.id === id) || null) }); }
       if (/select=id,name,week_label,phase,sport,days/.test(url)) { allLoads.push(url); return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs) }); }
-      return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs.map(({ days, max_map, ...r }) => r)) });
+      return route.fulfill({ status: 200, headers: h, body: JSON.stringify(programs.map(({ days: _days, max_map: _maxMap, ...r }) => r)) });
     }
     if (url.includes('/rest/v1/weigh_ins')) return route.fulfill({ status: 200, headers: { ...h, 'content-range': '*/0', 'access-control-expose-headers': 'content-range' }, body: '[]' });
     return route.fulfill({ status: 200, headers: h, body: '[]' });

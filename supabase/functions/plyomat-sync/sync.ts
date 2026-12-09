@@ -102,7 +102,7 @@ export async function fetchPage<T>(
 
     if (!res.ok) {
       let body: PlyomatErrorBody | null = null;
-      try { body = await res.json(); } catch (_e) { /* fall through to generic error below */ }
+      try { body = await res.json(); } catch { /* fall through to generic error below */ }
       throw new PlyomatApiError(
         body?.error?.code || 'plyomat_error',
         body?.error?.message || `Plyomat API returned ${res.status}`,
