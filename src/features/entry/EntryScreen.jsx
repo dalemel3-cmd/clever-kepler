@@ -137,7 +137,9 @@ export default function EntryScreen({
     return { groupedAthletes: groups, totalVisibleCount: total };
   }, [filteredAthletes, unweighedOnlyFilter, athletesRecordedToday, localSportFilter, sportsList, nameSortOrder, getLastName, getFirstName]);
 
-  const headerDateLabel = React.useMemo(() => new Date(`${getCentralDateString()}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }), []);
+  // Keyed on the Central date so the label still rolls over at midnight on a kiosk left open.
+  const centralToday = getCentralDateString();
+  const headerDateLabel = React.useMemo(() => new Date(`${centralToday}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }), [centralToday]);
 
   return (
     <div className="relative w-full">
