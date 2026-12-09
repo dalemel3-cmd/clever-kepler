@@ -109,18 +109,35 @@ export default function EntryScreen({
   // Map insertion order) so sections don't reshuffle as async data resolves. Applies the
   // unweighed-only filter and the local sport-pill filter once, here, instead of the old
   // code's two separate copies of the same .filter() call (one per rendering branch).
-  const groupedAthletes = React.useMemo(() => {
-    const base = unweighedOnlyFilter ? filteredAthletes.filter(a => !athletesRecordedToday.has(a.id)) : filteredAthletes;
+  const { groupedAthletes, totalVisibleCount } = React.useMemo(() => {
     const bySport = new Map();
-    for (const a of base) {
+    const isLast = nameSortOrder === 'last';
+    for (const a of filteredAthletes) {
+      const done = athletesRecordedToday.has(a.id);
+      if (unweighedOnlyFilter && done) continue;
       const key = a.sport || 'General';
       if (localSportFilter !== 'All' && key !== localSportFilter) continue;
-      if (!bySport.has(key)) bySport.set(key, []);
-      bySport.get(key).push(a);
+      const safeName = (a.name && String(a.name).trim()) || 'Unnamed Athlete';
+      let bucket = bySport.get(key);
+      if (!bucket) { bucket = { sport: key, items: [], loggedCount: 0 }; bySport.set(key, bucket); }
+      if (done) bucket.loggedCount++;
+      bucket.items.push({
+        athlete: a,
+        isDoneToday: done,
+        displayName: isLast ? `${getLastName(safeName)}, ${getFirstName(safeName)}` : safeName,
+        initials: isLast ? `${getLastName(safeName)[0] || ''}${getFirstName(safeName)[0] || ''}` : initialsFor(safeName),
+      });
     }
-    return sportsList.filter(s => bySport.has(s)).map(s => ({ sport: s, athletes: bySport.get(s) }));
-  }, [filteredAthletes, unweighedOnlyFilter, athletesRecordedToday, localSportFilter, sportsList]);
-  const totalVisibleCount = groupedAthletes.reduce((sum, g) => sum + g.athletes.length, 0);
+    const groups = [];
+    let total = 0;
+    for (const s of sportsList) {
+      const b = bySport.get(s);
+      if (b) { groups.push(b); total += b.items.length; }
+    }
+    return { groupedAthletes: groups, totalVisibleCount: total };
+  }, [filteredAthletes, unweighedOnlyFilter, athletesRecordedToday, localSportFilter, sportsList, nameSortOrder, getLastName, getFirstName]);
+
+  const headerDateLabel = React.useMemo(() => new Date(`${getCentralDateString()}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }), []);
 
   return (
     <div className="relative w-full">
@@ -131,7 +148,7 @@ export default function EntryScreen({
         {/* Top Command & Kiosk HUD Bar */}
         <div className="flex flex-col 2xl:flex-row 2xl:items-end justify-between gap-6 mb-6 mt-6">
           <div className="flex flex-col gap-1">
-            <div className="text-sm text-[#aab4c6]">Log · {new Date(`${getCentralDateString()}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+            <div className="text-sm text-[#aab4c6]">Log · {headerDateLabel}</div>
             <h1 className="font-display uppercase text-white m-0 leading-none" style={{ fontSize: '38px', fontWeight: 600 }}>
               {kioskTrackMode === 'sleep_only' ? 'Sleep check-in' : (kioskTrackMode === 'rpe' ? 'Session RPE' : 'Weigh-in')}
             </h1>
@@ -267,37 +284,29 @@ export default function EntryScreen({
         {/* Main Interaction Area */}
         <div className="relative flex items-start gap-4">
           <div className="flex-1 min-w-0">
-            {groupedAthletes.map(({ sport, athletes: sportAthletes }) => {
-              const loggedCount = sportAthletes.filter(a => athletesRecordedToday.has(a.id)).length;
-              return (
-                <div key={sport} className="mb-6">
-                  <div className="flex items-center justify-between mb-2 px-1">
-                    <h2 className="m-0 text-lg font-semibold text-white">{sport}</h2>
-                    <span className="text-sm text-[#aab4c6]">{loggedCount} of {sportAthletes.length} checked in</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3" id="athletes-grid">
-                    {sportAthletes.map(a => {
-                      const safeName = (a.name && String(a.name).trim()) || 'Unnamed Athlete';
-                      return (
-                        <AthleteCard
-                          key={a.id}
-                          athleteId={a.id}
-                          sport={a.sport}
-                          displayName={nameSortOrder === 'last' ? `${getLastName(safeName)}, ${getFirstName(safeName)}` : safeName}
-                          initials={nameSortOrder === 'last'
-                            ? `${getLastName(safeName)[0] || ''}${getFirstName(safeName)[0] || ''}`
-                            : initialsFor(safeName)}
-                          isDoneToday={athletesRecordedToday.has(a.id)}
-                          onSelect={handleSelectAthleteForEntry}
-                          position={a.position || ''}
-                          grade={a.grade || ''}
-                        />
-                      );
-                    })}
-                  </div>
+            {groupedAthletes.map(({ sport, items, loggedCount }) => (
+              <div key={sport} className="mb-6">
+                <div className="flex items-center justify-between mb-2 px-1">
+                  <h2 className="m-0 text-lg font-semibold text-white">{sport}</h2>
+                  <span className="text-sm text-[#aab4c6]">{loggedCount} of {items.length} checked in</span>
                 </div>
-              );
-            })}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3" id="athletes-grid">
+                  {items.map(({ athlete: a, isDoneToday, displayName, initials }) => (
+                    <AthleteCard
+                      key={a.id}
+                      athleteId={a.id}
+                      sport={a.sport}
+                      displayName={displayName}
+                      initials={initials}
+                      isDoneToday={isDoneToday}
+                      onSelect={handleSelectAthleteForEntry}
+                      position={a.position || ''}
+                      grade={a.grade || ''}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
             
             {totalVisibleCount === 0 && (
               <div className="text-center p-8 bg-[#0a1120] border border-[#2c3b5c] rounded-xl flex flex-col items-center gap-4">
