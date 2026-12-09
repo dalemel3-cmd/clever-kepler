@@ -54,7 +54,7 @@ language: what changed, what they'll see, what they need to do.
 | Hosting | Vercel project `hpd-app` (`prj_ncps8jvmPs6dxRsOKgj8In4Pj2sI`), live at `clever-kepler.vercel.app` |
 | Previews | Any pushed branch gets a Vercel preview: `hpd-app-git-<branch>-dalemel3-cmds-projects.vercel.app` |
 | Database / auth | Supabase project `cwfpjlomlvkburugolky` (Postgres + RLS + realtime + one edge function) |
-| Schema | `db/001…020_*.sql`, numbered and applied in order |
+| Schema | `db/001…021_*.sql`, numbered and applied in order |
 | Edge function | `supabase/functions/plyomat-sync` (deployed copy imports `./_shared/cors.ts`; the repo has `../_shared/cors.ts`) |
 | Errors | `app_errors` table (client and boot errors from `src/errorReporting.js`; fetch-brake trips use `source='fetch-brake'`) |
 | Owner's runbook | `docs/RUNBOOK.md` (accounts, yearly checklist, symptom → fix) |
@@ -80,7 +80,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 
 ## 4. Tests
 
-91 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
+113 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
 
 - **All of them:** `npm test` (`tests/run-all.mjs`; needs the preview server below). Options:
   `-- --jobs 3`, `-- --shard 2/4`, or name filters (`-- usage-guards auth`). A failed file
@@ -113,11 +113,16 @@ npm run lint         # oxlint; a few existing warnings, no errors
   can miss a chart-bar hover while the chart animates; rerun once before treating it as real.
 - Run the area's tests after a change:
   - **Programs:** `week-builder`, `program-builder`, `program-manual-weight`, `program-template-periodization`, `program-grid`,
-    `program-csv`, `program-week-cards`, `program-week-cards-upload`.
-  - **Rack tablet:** `workout-tablet`, `lift-kiosk-multi`, `lift-tracker-redesign`,
-    `workout-timer`.
+    `program-csv`, `program-week-cards`, `program-week-cards-upload`, `exercise-inline`, `program-library-templates`,
+    `program-supersets`, `programs-home-grid`, `program-template-xlsx`.
+  - **Rack tablet:** `workout-tablet`, `lift-kiosk-multi`, `lift-tracker-redesign`, `workout-timer`,
+    `rack-coach-unlock`, `rack-floor`, `rack-home-scroll`, `plate-math`, `rest-timer`, `athlete-override`.
+  - **Calendar:** `calendar-year`, `calendar-month`, `calendar-week`.
+  - **Whiteboard:** `whiteboard`, `whiteboard-data`.
+  - **GPS:** `gps`, `gps-data`, `swc`.
+  - **Clean Navy:** `today-clean`, `teams-clean`, `weigh-in-clean`, `theme-toggle`.
   - **Navigation:** `nav-clean`, `nav-cleanup`, `tap-targets`, `icon-font-subset`.
-  - **Usage guards:** `usage-guards`, `save-no-refetch`.
+  - **Usage guards & backups:** `usage-guards`, `save-no-refetch`, `full-backup`.
   - **Reports:** `readiness-report`, `perf-readiness`, `print-leaderboard`, `progress-card`,
     `body-weight-report`.
 
@@ -168,7 +173,7 @@ not on re-checking:
     per 30 s) and saves that apply the returned row instead of refetching.
   - It's large; touch it carefully.
 - `src/navigation.js` is the nav. The sidebar nests each open group's screens (v5.21.0); `SubTabs` is phones only; the bottom nav is `position: fixed`. `src/settings.js` holds the defaults and `normalizeSettings`
-  bounds. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2).
+  bounds. `src/theme.js` toggles dark/light (`html.theme-light`); `src/pageWidth.js` picks 1400 px vs 2000 px container width. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2), `exercise_library` (v5.17.6), `day_templates` (v5.23.0), `season_plans` (v5.17.9), `season_plan_days` (v5.18.0), `whiteboard` (v5.40.0).
 - `src/utils/`:
   - `athleteData.js`: `APP_VERSION`, `getCentralDateString`, `isRpeLog`,
     `isPostPracticeLog`, `hasWeight`, baselines, A:C load.
@@ -177,12 +182,13 @@ not on re-checking:
 - `src/features/`:
   - `entry/`: weigh-in and RPE kiosk.
   - `lifts/`:
-    - `LiftScreen.jsx`: Lift Tracker plus Lift Kiosk mode, including the rack.
+    - `LiftScreen.jsx`: Lift Tracker plus Lift Kiosk / rack screen (`RackWorkoutHome.jsx`, `AddAthleteDialog.jsx`, `PlateLoaderSheet.jsx`, `ExerciseDetailTab.jsx`, `plateMath.js`, `restTimer.js`, `shilohRack.css`).
+    - `coach/`: rack coach tools behind PIN (`coachPin.js`, `rackDevice.js`, `CoachPinModal.jsx`, `CoachDayTab.jsx`, `CoachWeightsTab.jsx`, `CoachAdjustTab.jsx`, `CoachBoardTab.jsx`).
     - `WorkoutPanel.jsx`: today's workout on the rack tablet.
     - `useLiftLogs.js`, `liftRanking.js` (est. 1RM = Epley `w × (1 + reps/30)`).
   - `programs/`:
-    - `ProgramsScreen.jsx`: list, week builder (days as columns; each exercise is edited in its own
-      card, `ExerciseInline.jsx`), upload, download, periodization. Programs is its own nav tab.
+    - `ProgramsScreen.jsx`: home (`ProgramsHome.jsx`, `programHome.js`), block grid (`BlockGrid.jsx`), week builder (days as columns; each exercise is edited in its own
+      card, `ExerciseInline.jsx`), `DayTemplatesPanel.jsx` (`dayTemplates.js`), `ExerciseLibraryPanel.jsx`, upload, download (`programTemplateXlsx.js`), periodization. Programs is its own nav tab.
     - `ExercisePicker.jsx` + `exerciseLibrary.js`: type-or-pick exercise names; coaches'
       additions shared in `shared_settings` key `exercise_library`.
     - `programData.js`: program shape, `maxesFor`, `workingWeight`, `isBarbell`.
@@ -193,6 +199,9 @@ not on re-checking:
       `sessionCloud.js` (saves sessions to `workout_sessions`), `useTodaysWorkouts.js`
       (the tablets' programs).
     - `WeightRoomCard.jsx`: printable cards and per-program "Edit maxes".
+  - `calendar/`: `CalendarScreen.jsx`, `CalendarMonth.jsx`, `CalendarWeek.jsx`, `CalendarPrint.jsx`, `seasonPlan.js`, `calendarPrograms.js`.
+  - `whiteboard/`: `WhiteboardScreen.jsx`, `TvSetupScreen.jsx`, `useWhiteboardLive.js`, `whiteboardData.js`.
+  - `gps/`: `GpsScreen.jsx`, `gpsData.js` (Titan GPS for Football).
   - `reports/`: Readiness, Perf vs Readiness, Progress Card, Body Weight.
   - `leaderboard/`: printable leaderboard.
   - `analytics/`: Plyomat import, Speed & Power.
@@ -213,7 +222,7 @@ They inject `@page` only while open, and are sized for US Letter.
 | `programs` | one row per week. `days` is JSON: `[{id, date, focus, warmTitle, warm[], blocks:[{id, code, name, note, maxKey, rx, sets:[{reps, pct, tempo}], velocity}], finTitle, fin[]}]`. `max_map` = which Lift Tracker lift each %-key (`clean`, `bench`, `squat`, `dl`, `ohp`) reads from, plus `window` and `overrides[athleteId][key]` (entered maxes, which win). `archived_at` hides from the list and the tablets, but still counts in Periodization |
 | `workout_sessions` (v5.13.0) | one row per athlete × day done × program day: `session_date` (Central), `program_id`, `day_id`, `planned_date`, `sets` (which logged lift_logs belong to which set), `done` (checked-off work), `items_done` / `items_total`, start/finish, minutes, RPE. Unique `(athlete_id, session_date, day_id)`. Shown in Periodization: completed vs prescribed, and a Completed workouts table (v5.14.0) |
 | `gps_sessions` (v5.16.7, db/020) | Titan GPS for football: one row per athlete per day (`session_date`), `distance_yd`, `top_speed_mph`, `accel_count`, `decel_count`, `high_speed_yd`, `personal_band_yd`. Unique `(athlete_id, session_date)`; an upload replaces a day |
-| `shared_settings` (v5.16.6, db/019) | `key` + `value` JSON, read and written by every device: `lift_types`, `sesoi`, `gps_game_days` |
+| `shared_settings` (v5.16.6, db/019) | `key` + `value` JSON, read and written by every device: `lift_types`, `sesoi`, `gps_game_days`, `exercise_library`, `day_templates`, `season_plans`, `season_plan_days`, `whiteboard` |
 | `coaches` | access control (approved coaches only) |
 | `alert_status`, `plyomat_sync_state`, `app_errors` | |
 
@@ -334,9 +343,8 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
    per-week planned intensity (hollow dot), actual intensity from logged sets ÷ max, or time
    under tension for capacity blocks. Waiting on the owner's choice.
 2. Optional: split front and back squat in the Periodization main lifts (offered, not asked).
-3. Older open items are in `docs/HANDOFF.md` §203 (Next up): leaked-password protection and
-   a "Forgot password" link, grades for athletes missing them, the Cheer & Dance jump
-   technique, PPS/RSI test types, and a nicer Vercel domain.
+3. Older open items are in `docs/HANDOFF.md` §203 (Next up): leaked-password protection,
+   grades for athletes missing them, the Cheer & Dance jump technique, PPS/RSI test types, and a nicer Vercel domain.
 4. Sustainability: deactivate Supabase's legacy anon key now that the publishable key is in
    use. The owner may move to Supabase Pro: the Free plan pauses after about 7 days of
    inactivity and has no backups.

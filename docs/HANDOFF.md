@@ -5697,8 +5697,7 @@ name tabs (6A); TV whiteboard with rack groups set once per team. VBT later.
    - Turn on **leaked-password protection** — Supabase dashboard → Authentication →
      Policies. Checks against HaveIBeenPwned; worth more than usual for a shared,
      rarely-rotated credential. Last outstanding item from the security audit.
-   - Add a **"Forgot password"** link to the login screen. Today a lockout takes out
-     every coach and the kiosk at once, and only the project owner can undo it.
+   - ~~Add a **"Forgot password"** link to the login screen.~~ — **closed, §94 (v5.3.3, `tests/password-reset.js`).**
 3. **Use Session RPE with a real team** and see whether the defaults hold: the
    hard-session threshold (8), the load-spike A:C ratio (1.3), and the 4-week chronic
    window are all standard starting points, not tuned to this program. Now more
