@@ -145,7 +145,8 @@ export async function renderLeaderboardPng({ rows, lift, sportLabel, rankLabel, 
 // Share sheet on iPad/iPhone (Save Image, AirDrop, Messages); plain download elsewhere.
 export async function shareOrDownload(blob, filename) {
   const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+  const isIOS = typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  if (isIOS && file && navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: filename.replace(/\.png$/, '') }); return 'shared'; }
     catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; /* fall through to download */ }
   }
