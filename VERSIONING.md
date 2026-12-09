@@ -5,16 +5,20 @@ that what's deployed is what you just shipped.
 
 ## The rule (as of `6.0.0`)
 
-Every push that changes the app bumps the **patch** number (third number) by one,
-whatever the size of the change. Counting stops at 19 and rolls over:
+The version is `X.Y.Z`. The owner's names for the numbers:
 
-- **Patch rolls over at 20.** `6.0.19` → next push → `6.1.0` (not `6.0.20`).
-- **Minor rolls over at 20.** `6.19.19` → next push → `7.0.0` (not `6.20.0`).
+- **Major (`Y`, the middle number): features and UI/UX.** A new feature, a new screen or a
+  look-and-feel change. Bump `Y` by one and reset `Z` to 0: `6.0.4` → `6.1.0`.
+- **Minor (`Z`, the last number): bugs and quick fixes.** Bump `Z` by one: `6.0.0` → `6.0.1`.
 
-So the major number goes up every 20 minors, and the minor every 20 patches (400 pushes
-per major). Both rollovers are mechanical and need no discussion.
+Both roll over, and the rollover is mechanical (no discussion):
 
-A bigger release does not get a bigger bump. Features and fixes both count as one patch.
+- **Minor hits 10, major goes up.** There is no `6.0.10`; the push after `6.0.9` is `6.1.0`.
+- **Major hits 20, the first number goes up.** There is no `6.20.0`; the push after `6.19.x`
+  is `7.0.0` (and `Y` and `Z` reset to 0).
+
+Several small asks in one release count as one bump of the biggest kind in it (a feature
+plus a fix is a feature bump).
 
 The owner can also set the version by hand: a release that breaks existing data, a full
 rewrite, or a number the owner simply wants. That is a deliberate call and is noted in the
@@ -245,4 +249,4 @@ serving the cached build — close and reopen the app (or hard-refresh the tab).
 | `5.39.0` | **Weights on every set, and new exercises go to everyone.** On the rack iPad, a set of an exercise that is not a tracked lift now has a **Log set** button: it opens a popup to enter the weight and reps (plates button included), then **Mark done**; the weight shows on the set and can be edited or undone by tapping it again. **+ Add exercise** now also puts the new name on the shared Lift types list, so every iPad and Settings get it. No database change. |
 | `5.40.0` | **TV whiteboard (program first).** Programs > Whiteboard is a full-screen, read-only board for the weight-room TV that shows the PROGRAM: one team is a big-type list (code, exercise with its coaching cue, sets × reps, load and tempo) with a side panel for the coach note, warm-up and core; two teams are halves; three or four are quadrants (each team's whole card in its own corner, edge to edge on a 16:9 TV); more than four turn in pages of four every 20 seconds. It shrinks to fit so nothing scrolls and re-reads the coach note once a minute in training hours. The note is set on the rack iPad (coach unlock > **TV board** tab, which also keeps racks for later). Coaches pick what is on the board, including which program when a team has two today (Programs > **Whiteboard** opens a checkbox setup page with a **Show on the TV** button; the rack iPad's **TV board** tab has the same: "Every team today" or tap teams on and off), and can add **TV-only groups** (junior high, 7th grade, middle school) with their own typed or copied program that never links to a team program or calendar. The warm-up/core and coach-note panels can each be switched off. Racks and live progress are not shown on the TV yet. No database change. |
 | `5.40.1` | **Antigravity batch, merged and checked.** Looks the same, runs the same, with a cleaner base. (1) Colours: the Clean Navy hex values are now named tokens in `src/styles.css` and `tailwind.config.js`, with the remaining screens (deep-dive, Performance, Reports toolbar) moved to Clean Navy; Today, Teams, Athletes, a profile and Weigh-in render pixel-identical at 1440 and 390 px apart from the pulsing status dot. (2) Accessibility: a visible focus ring on every control, the two low-contrast greys raised to `#8994a8`, labels on the keypad Delete, Clear search, Close and Delete-log buttons, and the add-athlete and profile headings are real `h2`s. (3) 38 lint warnings cleared (86 to 48) and dead code removed, no logic changes. (4) Weigh-in builds its sport groups in one pass (same cards, order, counts and done marks as before; the claimed speed-up did not reproduce here, see HANDOFF §203), and the header date still rolls over at midnight. (5) The leaderboard PNG opens the share sheet only on iPhone, iPad and iPadOS; every other device downloads the file. (6) Tests: five plain-node helper tests, theme-tokens, clean-navy-remaining, a11y-clean, leaderboard-share, and `npm test` now prints why a file failed its first try when a rerun passes. Docs brought up to date. No database change. |
-| `6.0.0` | **Major version, set by the owner (12/9).** A deliberate bump from `5.40.1` to start the 6.x line; it is not the mechanical minor rollover and nothing in the app changed. Same code as `5.40.1`. Counting restarts here: one patch per push, rolling over at 20 (see the rule above). |
+| `6.0.0` | **Major version, set by the owner (12/9).** A deliberate bump from `5.40.1` to start the 6.x line; it is not the mechanical minor rollover and nothing in the app changed. Same code as `5.40.1`. Counting restarts here under the feature (`6.1.0`) / fix (`6.0.1`) rule above. |

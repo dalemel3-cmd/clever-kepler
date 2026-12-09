@@ -135,8 +135,9 @@ npm run lint         # oxlint; a few existing warnings, no errors
    - `package.json`
    - `package-lock.json` (2 occurrences)
 
-   Every release is one patch bump (features and fixes alike). Patch rolls over at 20
-   (`6.0.19` → `6.1.0`) and minor at 20 (`6.19.19` → `7.0.0`); see `VERSIONING.md`.
+   Features and UI/UX bump the middle number and reset the last (`6.0.4` → `6.1.0`); bugs and
+   quick fixes bump the last (`6.0.0` → `6.0.1`). The last rolls to the middle at 10 (no `6.0.10`),
+   the middle rolls to the first at 20 (no `6.20.0`); see `VERSIONING.md`.
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
