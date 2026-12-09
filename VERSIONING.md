@@ -3,52 +3,39 @@
 Every push that changes the app bumps the version, so you can confirm at a glance
 that what's deployed is what you just shipped.
 
-## The rule (as of `5.0.0`)
+## The rule (as of `6.0.0`)
 
-Every push that changes the app bumps the **patch** number (third number) by
-one, regardless of how small or large the change is - no more judgment call
-between patch and minor:
+Every push that changes the app bumps the **patch** number (third number) by one,
+whatever the size of the change. Counting stops at 19 and rolls over:
 
-`5.0.0` → `5.0.1` → `5.0.2` → ... → `5.0.9`
+- **Patch rolls over at 20.** `6.0.19` → next push → `6.1.0` (not `6.0.20`).
+- **Minor rolls over at 20.** `6.19.19` → next push → `7.0.0` (not `6.20.0`).
 
-### The patch number rolls over at 9
+So the major number goes up every 20 minors, and the minor every 20 patches (400 pushes
+per major). Both rollovers are mechanical and need no discussion.
 
-Once a patch bump would take it to `10`, bump the **minor** number instead
-and reset patch to `0`:
+A bigger release does not get a bigger bump. Features and fixes both count as one patch.
 
-`5.0.9` → next push → `5.1.0` (not `5.0.10`)
+The owner can also set the version by hand: a release that breaks existing data, a full
+rewrite, or a number the owner simply wants. That is a deliberate call and is noted in the
+History table (`6.0.0` was one: set by the owner on 2026-12-09, counting restarts from it).
 
-This is a mechanical rollover, not a judgment call - it needs no discussion
-when it happens.
+### Before `6.0.0`
 
-### The minor number still rolls over at 20
-
-Once a minor bump would take it to `20`, bump the **major** number instead
-and reset minor and patch to `0`:
-
-`5.19.x` → next push → `6.0.0` (not `5.20.0`)
-
-A release that breaks existing data or is a full rewrite is the other, rarer
-reason to bump major; that one *is* a deliberate call, made explicitly by the
-coach, not a mechanical rollover.
-
-### Pre-`5.0.0` history
-
-Versions before `5.0.0` used a different rule (patch for fixes, minor for
-anything a coach would notice) - see the History table below. `5.0.0` itself
-was a deliberate reset requested by the coach to start the new every-push
-patch-bump scheme on a clean major version, not a data-breaking or rewrite
-release.
+`5.0.0` to `5.40.1` were numbered by feel (a minor for anything a coach would notice, a
+patch for fixes) and never rolled over at 20. Earlier versions used a similar rule. See the
+History table.
 
 ## Where to change it
 
-Two files, and they must match:
+Three places, and they must match:
 
-1. `src/utils/athleteData.js` → `export const APP_VERSION = 'v4.4.0';`
-2. `package.json` → `"version": "4.4.0"`
+1. `src/utils/athleteData.js` → `export const APP_VERSION = 'v6.0.0';`
+2. `package.json` → `"version": "6.0.0"`
+3. `package-lock.json` → the same version, in two places
 
-`APP_VERSION` is what renders in the app. `package.json` keeps the repo honest.
-Note the `v` prefix belongs **only** in `APP_VERSION`.
+`APP_VERSION` is what renders in the app. Note the `v` prefix belongs **only** in
+`APP_VERSION`. Then add one row to the History table below.
 
 ## Confirming a deploy
 
@@ -258,4 +245,4 @@ serving the cached build — close and reopen the app (or hard-refresh the tab).
 | `5.39.0` | **Weights on every set, and new exercises go to everyone.** On the rack iPad, a set of an exercise that is not a tracked lift now has a **Log set** button: it opens a popup to enter the weight and reps (plates button included), then **Mark done**; the weight shows on the set and can be edited or undone by tapping it again. **+ Add exercise** now also puts the new name on the shared Lift types list, so every iPad and Settings get it. No database change. |
 | `5.40.0` | **TV whiteboard (program first).** Programs > Whiteboard is a full-screen, read-only board for the weight-room TV that shows the PROGRAM: one team is a big-type list (code, exercise with its coaching cue, sets × reps, load and tempo) with a side panel for the coach note, warm-up and core; two teams are halves; three or four are quadrants (each team's whole card in its own corner, edge to edge on a 16:9 TV); more than four turn in pages of four every 20 seconds. It shrinks to fit so nothing scrolls and re-reads the coach note once a minute in training hours. The note is set on the rack iPad (coach unlock > **TV board** tab, which also keeps racks for later). Coaches pick what is on the board, including which program when a team has two today (Programs > **Whiteboard** opens a checkbox setup page with a **Show on the TV** button; the rack iPad's **TV board** tab has the same: "Every team today" or tap teams on and off), and can add **TV-only groups** (junior high, 7th grade, middle school) with their own typed or copied program that never links to a team program or calendar. The warm-up/core and coach-note panels can each be switched off. Racks and live progress are not shown on the TV yet. No database change. |
 | `5.40.1` | **Antigravity batch, merged and checked.** Looks the same, runs the same, with a cleaner base. (1) Colours: the Clean Navy hex values are now named tokens in `src/styles.css` and `tailwind.config.js`, with the remaining screens (deep-dive, Performance, Reports toolbar) moved to Clean Navy; Today, Teams, Athletes, a profile and Weigh-in render pixel-identical at 1440 and 390 px apart from the pulsing status dot. (2) Accessibility: a visible focus ring on every control, the two low-contrast greys raised to `#8994a8`, labels on the keypad Delete, Clear search, Close and Delete-log buttons, and the add-athlete and profile headings are real `h2`s. (3) 38 lint warnings cleared (86 to 48) and dead code removed, no logic changes. (4) Weigh-in builds its sport groups in one pass (same cards, order, counts and done marks as before; the claimed speed-up did not reproduce here, see HANDOFF §203), and the header date still rolls over at midnight. (5) The leaderboard PNG opens the share sheet only on iPhone, iPad and iPadOS; every other device downloads the file. (6) Tests: five plain-node helper tests, theme-tokens, clean-navy-remaining, a11y-clean, leaderboard-share, and `npm test` now prints why a file failed its first try when a rerun passes. Docs brought up to date. No database change. |
-| `6.0.0` | **Major version, set by the owner (12/9).** A deliberate bump from `5.40.1` to start the 6.x line; it is not the mechanical minor rollover and nothing in the app changed. Same code as `5.40.1`. Counting continues from here: patch up by one each push, minor at the patch rollover. |
+| `6.0.0` | **Major version, set by the owner (12/9).** A deliberate bump from `5.40.1` to start the 6.x line; it is not the mechanical minor rollover and nothing in the app changed. Same code as `5.40.1`. Counting restarts here: one patch per push, rolling over at 20 (see the rule above). |

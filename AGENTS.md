@@ -135,7 +135,8 @@ npm run lint         # oxlint; a few existing warnings, no errors
    - `package.json`
    - `package-lock.json` (2 occurrences)
 
-   Use minor for features and patch for fixes.
+   Every release is one patch bump (features and fixes alike). Patch rolls over at 20
+   (`6.0.19` → `6.1.0`) and minor at 20 (`6.19.19` → `7.0.0`); see `VERSIONING.md`.
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
