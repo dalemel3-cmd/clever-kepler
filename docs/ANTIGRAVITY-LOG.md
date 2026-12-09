@@ -30,3 +30,15 @@ Started from `main` (`v5.40.0`, `c5ffc5f`, 113 test files in `tests/`).
   - Verified `npm run build` (passed), `npm run lint` (`86 warnings, 0 errors`, 0 new), `node tests/icon-font-subset.js` (`5/5`), area suite (`8/8` files), `tests/stress.js` (`10/10`), `tests/lift-csv-export.js` (`29/29` under Playwright bundled shell), and `npm test -- --jobs 3` (`113/114` non-ShareSheet files pass under Chrome; only Windows Chrome Share Sheet in `lift-csv-export.js` times out, passing under bundled shell).
 
 - `antigravity/docs-drift`: Updated `AGENTS.md` (`db/001…021`, `113` test scripts, per-area test list, all 8 `shared_settings` keys, `calendar/`/`whiteboard/`/`gps/`/recent `lifts/`+`programs/`+`theme.js`+`pageWidth.js` in code map, removed shipped Forgot Password item) and closed the Forgot Password item in `docs/HANDOFF.md` §203; result: `npm run build` passed, `npm run lint` passed (86 existing warnings, 0 errors), `npm test -- --jobs 3` under Windows Chrome passed 112/113 (`bulk-edit-who.js` passed on rerun; `lift-csv-export.js` timed out on Windows Chrome Share Sheet because `main` lacks the `leaderboardImage.js` fix from `antigravity/test-coverage`, and passed 29/29 under Playwright's bundled headless shell).
+
+- **G (`perf/dashboard-entry-pass`):**
+  - Baseline (`main` `v5.40.0`, 3 runs median):
+    - Today (`#dashboard`): `mountToDrawMs: 609 ms`, `blockingMs: 212 ms`, `longSumMs: 412 ms`, `maxLtMs: 137 ms` (already well below the older v5.18.0 ~1.8 s / ~760 ms baseline).
+    - Weigh-in (`#entry`, 250 athletes): `mountToDrawMs: 636 ms`, `blockingMs: 380 ms`, `longSumMs: 580 ms`, `maxLtMs: 216 ms`, `searchFilterMs: 21 ms`.
+    - Calendar Year (`#calendar`, 52 weeks — measured only; not edited per the 2-day hot-file rule): `mountToDrawMs: 864 ms`, `blockingMs: 359 ms`, `longSumMs: 609 ms`, `maxLtMs: 145 ms`.
+  - Changes tested:
+    - Tried single-pass memo aggregation in `DashboardScreen.jsx` (`611 ms` draw, `205 ms` blocking — no meaningful gain beyond +/-7 ms noise), so reverted `DashboardScreen.jsx`.
+    - Kept `EntryScreen.jsx` (single-pass `groupedAthletes` bucketing with precomputed `loggedCount`, `displayName`, and `initials` + memoized header date) and `AthleteCard.jsx` (`contentVisibility: 'auto'`, `containIntrinsicSize: 'auto 104px'`).
+  - After (`perf/dashboard-entry-pass`, 3 runs median):
+    - Weigh-in (`#entry`, 250 athletes): `blockingMs: 298 ms` (`-82 ms`, -21.6%), `longSumMs: 498 ms` (`-82 ms`, -14.1%), `maxLtMs: 155 ms` (`-61 ms`, -28.2%), `searchFilterMs: 18 ms` (`-3 ms`). (`mountToDrawMs: 647 ms`.)
+  - Verified `npm run build` (passed), `npm run lint` (`86 warnings, 0 errors`, 0 new), `node tests/icon-font-subset.js` (`5/5`), area tests (`9/9` files passed including `entry-perf.js` 10/10 and `tap-targets.js` 2/2), `tests/lift-csv-export.js` (`29/29` under Playwright bundled shell), and `npm test -- --jobs 3` (`112/113` non-ShareSheet files pass under Chrome; only Windows Chrome Share Sheet in `lift-csv-export.js` times out).

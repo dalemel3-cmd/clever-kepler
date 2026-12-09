@@ -22,6 +22,7 @@ function AthleteCard({
       aria-label={`${displayName}, ${sub}${isDoneToday ? ', done today' : ', tap to log'}`}
       onClick={() => onSelect(athleteId)}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(athleteId); } }}
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 104px' }}
       className={`group relative p-4 rounded-2xl flex flex-col gap-1.5 min-h-[104px] cursor-pointer transition-colors active:scale-[0.98] ${isDoneToday ? 'bg-navy-920 border border-navy-750 text-ink-dim-alt' : 'bg-navy-890 border border-navy-600 hover:border-gold-500 text-white'}`}
     >
       <div className="flex items-start justify-between gap-2">
