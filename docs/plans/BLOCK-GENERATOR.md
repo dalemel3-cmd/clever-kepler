@@ -289,7 +289,7 @@ Model it as a **plan layer above blocks**:
 - The focus decides how the generator writes that modality's exercises: Focus = full block
   prescription (Triphasic, APRE, etc.); Maintenance = reduced dose (about one touch a week,
   roughly one third of the volume, intensity kept); Peak = low volume, high intensity.
-  The maintenance share is a setting, default a third of focus volume, mark `// confirm with owner`.
+  The maintenance share is a setting, default about a third of focus volume, one session a week (confirmed by the owner 12/9).
 - The same exercises stay in the program all year; only the dose changes.
 - Switch rule: manual per block first (the coach picks the next focus). Later, a suggestion from
   `lift_logs` when the focus modality's trend flattens ("Back Squat est. 1RM flat for 3 weeks:
