@@ -23,9 +23,12 @@ const names = ['Ann Aker', 'Bo Boyd', 'Cy Cole', 'Dan Doe'];
 const athletes = names.map((name, i) => ({ id: uuid(i + 1), name, sport: i === 3 ? 'WSOC' : 'Football', team: 'Varsity', grade: '11th', position: 'OL' }));
 const L = (n, i, type, w, r, at) => ({ id: uuid(n), athlete_id: uuid(i + 1), athlete_name: names[i], sport: athletes[i].sport, lift_type: type, weight_lbs: w, reps: r, source: 'manual', created_at: at });
 // Three football athletes and one WSOC athlete all logged "Squat" today; Cy also has Belt Squat history.
+// One timestamp for "today": two separate ago(0) calls can land a millisecond apart, which flips
+// the order of Ann's two sets and failed this file about one run in six.
+const T0 = ago(0);
 const liftLogs = [
-  L(50, 0, 'Squat', 145, 3, ago(0)), L(51, 1, 'Squat', 205, 3, ago(0)), L(52, 2, 'Squat', 175, 3, ago(0)), L(53, 3, 'Squat', 95, 5, ago(0)),
-  L(54, 2, 'Belt Squat', 300, 5, ago(10)), L(55, 0, 'Squat', 155, 3, ago(0)),
+  L(50, 0, 'Squat', 145, 3, T0), L(51, 1, 'Squat', 205, 3, T0), L(52, 2, 'Squat', 175, 3, T0), L(53, 3, 'Squat', 95, 5, T0),
+  L(54, 2, 'Belt Squat', 300, 5, ago(10)), L(55, 0, 'Squat', 155, 3, T0),
 ];
 
 const newPage = async (browser) => {
