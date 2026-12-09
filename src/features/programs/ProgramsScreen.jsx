@@ -665,7 +665,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       <input ref={fileRef} data-testid="pb-upload-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls" onChange={onFile} style={{ display: 'none' }} />
       {!draft && (
         <div role="tablist" aria-label="Programs section" data-testid="pb-sections" style={{ display: 'flex', gap: '22px', borderBottom: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 700 }}>
-          {[['programs', 'Programs'], ['templates', 'Templates'], ['library', 'Exercise library']].map(([k, l]) => (
+          {[['programs', 'Programs'], ['templates', 'Templates'], ['library', 'Exercise library'], ['period', 'Periodization']].map(([k, l]) => (
             <button key={k} type="button" role="tab" data-testid={`pb-tab-${k}`} aria-selected={section === k} onClick={() => { setSection(k); setMsg(''); }} style={{ background: 'none', border: 'none', borderBottom: `2px solid ${section === k ? 'var(--color-accent)' : 'transparent'}`, color: section === k ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 700, fontSize: '14px', padding: '6px 0 10px', cursor: 'pointer' }}>{l}</button>
           ))}
         </div>
@@ -673,8 +673,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       {!draft && section === 'programs' && !grid && header}
       {!draft && section !== 'programs' && (
         <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{section === 'templates' ? 'A saved day you can drop into any week' : 'Every exercise your coaches can pick in a program'}</div>
-          <h1 style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>{section === 'templates' ? 'Templates' : 'Exercise library'}</h1>
+          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{section === 'templates' ? 'A saved day you can drop into any week' : section === 'period' ? 'Volume and intensity across every program' : 'Every exercise your coaches can pick in a program'}</div>
+          <h1 style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>{section === 'templates' ? 'Templates' : section === 'period' ? 'Periodization' : 'Exercise library'}</h1>
         </div>
       )}
       {banners}
@@ -686,6 +686,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       )}
       {draft ? builder : section === 'templates' ? (
         <React.Suspense fallback={null}><DayTemplatesPanel templates={templates} onOpen={openTemplate} onArchive={archiveTemplate} onNew={newTemplate} /></React.Suspense>
+      ) : section === 'period' ? (
+        <React.Suspense fallback={null}><PeriodizationPanel key="tab" loadAll={loadAll} sports={sports} initialSport="ALL" onClose={() => setSection('programs')} /></React.Suspense>
       ) : section === 'library' ? (
         <React.Suspense fallback={null}><ExerciseLibraryPanel library={library} saveLibrary={saveLibrary} programNames={[]} /></React.Suspense>
       ) : list}
