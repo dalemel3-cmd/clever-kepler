@@ -236,9 +236,9 @@ export default function ProfilesScreen({
                     {initialsFor(a.name)}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, margin: 0, color: '#fff', textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, margin: 0, color: '#fff', textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {a.name}
-                    </h3>
+                    </h2>
                     <div style={{ fontSize: '12px', color: 'var(--color-accent)', fontWeight: 600, marginTop: '2px', textTransform: 'uppercase' }}>
                       {a.sport || 'General'} &middot; {a.position || 'Athlete'}
                     </div>
@@ -456,7 +456,7 @@ export default function ProfilesScreen({
         {strip.map((s, i) => (
           <div key={s.label} className={`px-5 min-w-0 ${i < strip.length - 1 ? 'profile-strip-sep' : ''}`}>
             <div className="text-[13px] text-on-surface-variant">{s.label}</div>
-            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: '30px', fontWeight: 500, lineHeight: 1.2 }} className={s.tone === 'muted' ? 'text-[#6c778b]' : 'text-on-surface'}>{s.val} {s.unit && <span className="text-[15px] text-on-surface-variant">{s.unit}</span>}</div>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: '30px', fontWeight: 500, lineHeight: 1.2 }} className={s.tone === 'muted' ? 'text-[#8994a8]' : 'text-on-surface'}>{s.val} {s.unit && <span className="text-[15px] text-on-surface-variant">{s.unit}</span>}</div>
             <div className={`text-[13px] mt-0.5 ${noteCls(s.tone)}`}>{s.note}</div>
           </div>
         ))}
@@ -975,6 +975,7 @@ export default function ProfilesScreen({
                               });
                             }}
                             style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.25)', padding: '6px 12px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, transition: 'all 0.2s' }}
+                            aria-label="Delete log entry"
                             title="Delete Log Entry"
                           >
                             <Trash2 size={15} />

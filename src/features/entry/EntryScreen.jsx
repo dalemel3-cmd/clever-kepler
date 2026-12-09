@@ -225,7 +225,7 @@ export default function EntryScreen({
                 onChange={e => setSearch(e.target.value)}
               />
               {search && (
-                <button className="absolute right-3 top-1/2 -translate-y-1/2 text-[#aab4c6] hover:text-white" onClick={closeSearchOverlay}>
+                <button type="button" aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#aab4c6] hover:text-white" onClick={closeSearchOverlay}>
                   <span aria-hidden="true" className="material-symbols-outlined text-sm">close</span>
                 </button>
               )}
@@ -474,11 +474,11 @@ export default function EntryScreen({
                     <User size={22} />
                   </div>
                   <div>
-                    <h3 className="font-display text-xl font-bold text-white uppercase m-0 tracking-wide">New Athlete Profile</h3>
+                    <h2 className="font-display text-xl font-bold text-white uppercase m-0 tracking-wide">New Athlete Profile</h2>
                     <span className="font-body-sm text-xs text-[#aab4c6]">Enter details to add to roster and log weigh-in</span>
                   </div>
                 </div>
-                <button onClick={() => setIsAddingAthlete(false)} className="w-10 h-10 rounded-full bg-transparent hover:bg-[#111c33] border border-[#2c3b5c] text-white flex items-center justify-center" title="Close modal">
+                <button type="button" aria-label="Close" onClick={() => setIsAddingAthlete(false)} className="w-10 h-10 rounded-full bg-transparent hover:bg-[#111c33] border border-[#2c3b5c] text-white flex items-center justify-center" title="Close modal">
                   <X size={20} />
                 </button>
               </div>

@@ -124,7 +124,7 @@ export default function GroupsScreen({
   const panel = 'rounded-2xl bg-surface-container';
   const label = 'font-body-sm text-body-sm text-on-surface-variant';
   const stat = { fontFamily: "'Oswald', sans-serif", fontSize: '34px', fontWeight: 500, lineHeight: 1.15 };
-  const muted = 'text-sm text-[#6c778b]';
+  const muted = 'text-sm text-[#8994a8]';
   const cols = showRpe ? 'teams-grid teams-grid-rpe' : 'teams-grid';
 
   return (
@@ -217,7 +217,7 @@ export default function GroupsScreen({
       <section aria-label="Department at a glance" className={`${panel} grid grid-cols-2 lg:grid-cols-4 py-5`}>
         <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Athletes</div><div style={stat} className="text-on-surface">{rosterCount} <span className="text-lg text-on-surface-variant">· {activeSports.length} team{activeSports.length === 1 ? '' : 's'}</span></div></div>
         <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Checked in today</div><div style={stat} className="text-on-surface">{doneCount} <span className="text-lg text-on-surface-variant">of {rosterCount}</span></div></div>
-        <div className="px-6 lg:border-r border-[#1e2b47] mt-4 lg:mt-0"><div className={label}>Avg sleep (7 days)</div><div style={stat} className={sleepAvg == null ? 'text-[#6c778b]' : 'text-on-surface'}>{sleepAvg == null ? '—' : sleepAvg.toFixed(1)} {sleepAvg != null && <span className="text-lg text-on-surface-variant">hrs</span>}</div></div>
+        <div className="px-6 lg:border-r border-[#1e2b47] mt-4 lg:mt-0"><div className={label}>Avg sleep (7 days)</div><div style={stat} className={sleepAvg == null ? 'text-[#8994a8]' : 'text-on-surface'}>{sleepAvg == null ? '—' : sleepAvg.toFixed(1)} {sleepAvg != null && <span className="text-lg text-on-surface-variant">hrs</span>}</div></div>
         <div className="px-6 mt-4 lg:mt-0"><div className={label}>Needs attention</div><div style={stat} className={attentionTotal > 0 ? 'text-error' : 'text-on-surface'}>{attentionTotal}</div></div>
       </section>
 

@@ -17,7 +17,7 @@
   
   --neutral-900: #0f1217;
   --neutral-700: #2c3b5c;
-  --neutral-500: #7a8291;
+  --neutral-500: #8994a8;
   --neutral-300: #aab4c6;
   
   --white: #ffffff;
@@ -67,6 +67,12 @@ html, body {
 
 body {
   overflow: hidden;
+}
+
+/* Visible keyboard focus across all interactive Clean Navy controls. */
+:is(a, button, input, select, textarea, [tabindex], [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 /* A select sizes itself to its longest option (a long athlete name), and an input
