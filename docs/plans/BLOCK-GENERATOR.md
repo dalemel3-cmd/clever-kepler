@@ -271,22 +271,35 @@ athlete's RM moves (session to session), not because a coach types new numbers.
 
 ## 5. Vertical integration (phase 3)
 
-Owner's definition: **the same set of exercises all year; the emphasis changes block to block.**
-Example: the Olympic lift is the *strength* driver in one block and the *speed* driver in the
-next; the compound movement swaps the other way. It switches after a block, or when the athlete
-improves.
+Owner's definition (12/9, corrected): **change the focus and emphasize a different training
+modality, while keeping the earlier modality at a level sufficient for maintenance.** Example:
+a block focused on max strength through lifting, while the athlete is *still sprinting* at a
+maintenance dose. After some weeks the lifting gains taper off, so a new modality is cycled in
+as the focus (or all volume is cut back to peak for competition). It is not "swap which lift
+is strength and which is speed"; it is **one focus at a time, everything else on maintenance**.
+This matches the Dietz block-periodization idea (section 3.5): qualities with long residuals
+(aerobic, max strength) go early, short-residual ones (speed) go late.
 
 Model it as a **plan layer above blocks**:
 
-- A year plan lists the exercise **slots** once (Clean, Squat, Bench, Jump ...).
-- Each block assigns each slot an **emphasis** (Strength, Speed/Power, Hypertrophy, Maintenance).
-- The emphasis decides what the generator writes for that slot (Strength = high %, low reps, slow
-  or heavy; Speed = lighter %, fast tempo `XXXX`, fewer reps, more sets).
-- Switch rule: manual per block at first. Later, a suggestion ("Hang Clean 1RM up 10 lb over the
-  last block: move it to Speed") from `lift_logs` using `liftRanking.estimate1RM`.
+- A year plan lists the **modalities** once (Max strength, Speed/Sprint, Power/Olympic,
+  Hypertrophy, Aerobic/Conditioning, Plyometrics ...). Exercises belong to a modality.
+- Each block has **one Focus** modality; every other modality is **Maintenance**. A block may
+  also be **Peak** (cut volume everywhere for competition).
+- The focus decides how the generator writes that modality's exercises: Focus = full block
+  prescription (Triphasic, APRE, etc.); Maintenance = reduced dose (about one touch a week,
+  roughly one third of the volume, intensity kept); Peak = low volume, high intensity.
+  The maintenance share is a setting, default a third of focus volume, mark `// confirm with owner`.
+- The same exercises stay in the program all year; only the dose changes.
+- Switch rule: manual per block first (the coach picks the next focus). Later, a suggestion from
+  `lift_logs` when the focus modality's trend flattens ("Back Squat est. 1RM flat for 3 weeks:
+  move focus to Speed?") using `liftRanking.estimate1RM`. The app only suggests; the coach decides.
 
 Store as a shared value (`vertical_plans` in `shared_settings`, same pattern as `season_plans`).
 No migration. Tie the block list to the existing Calendar season plan only if the owner asks.
+
+**Owner mockup (a year row):** `Block 1: FOCUS Max strength | sprint, jumps, Olympic on maintenance`
+`-> Block 2: FOCUS Power | strength, sprint on maintenance -> Block 3: FOCUS Speed -> PEAK`.
 
 ## 6. Progress / regress suggestions (phase 3)
 
