@@ -23,7 +23,7 @@ function TeamMenu({ sport, onWeighIn, onBaselines, onRoster }) {
   return (
     <div ref={ref} className="relative shrink-0">
       <button type="button" data-testid="team-more" aria-haspopup="menu" aria-expanded={open} aria-label={`More for ${sport}`} onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(o => !o)}
-        className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface-variant text-lg leading-none hover:bg-surface-container-high">⋯</button>
+        className="w-10 h-10 rounded-lg border border-navy-600 text-on-surface-variant text-lg leading-none hover:bg-surface-container-high">⋯</button>
       {open && (
         <div role="menu" aria-label={`${sport} options`} data-testid="team-menu"
           onBlur={(e) => { if (!ref.current?.contains(e.relatedTarget)) setOpen(false); }}
@@ -34,7 +34,7 @@ function TeamMenu({ sport, onWeighIn, onBaselines, onRoster }) {
             const i = items.indexOf(document.activeElement);
             items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
           }}
-          className="absolute right-0 top-11 z-20 min-w-[220px] py-1.5 rounded-xl bg-[#111d35] border border-[#2c3b5c] shadow-xl">
+          className="absolute right-0 top-11 z-20 min-w-[220px] py-1.5 rounded-xl bg-navy-880 border border-navy-600 shadow-xl">
           <button type="button" role="menuitem" className={item} onClick={pick(onWeighIn)}>Weigh-in status</button>
           <button type="button" role="menuitem" className={item} onClick={pick(onBaselines)}>Set team baselines</button>
           <button type="button" role="menuitem" className={item} onClick={pick(onRoster)}>View roster</button>
@@ -124,7 +124,7 @@ export default function GroupsScreen({
   const panel = 'rounded-2xl bg-surface-container';
   const label = 'font-body-sm text-body-sm text-on-surface-variant';
   const stat = { fontFamily: "'Oswald', sans-serif", fontSize: '34px', fontWeight: 500, lineHeight: 1.15 };
-  const muted = 'text-sm text-[#6c778b]';
+  const muted = 'text-sm text-ink-faint';
   const cols = showRpe ? 'teams-grid teams-grid-rpe' : 'teams-grid';
 
   return (
@@ -164,7 +164,7 @@ export default function GroupsScreen({
         });
         const availableDates = Object.values(dateGroups).sort((a, b) => b.date.localeCompare(a.date));
         const selectedDateObj = availableDates.find(d => d.date === bulkBaselineDate) || availableDates[0];
-        const field = 'h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface outline-none';
+        const field = 'h-11 px-3 rounded-lg bg-navy-925 border border-navy-600 text-on-surface outline-none';
         return (
           <section ref={baselinesRef} tabIndex={-1} aria-label="Set team baselines" data-testid="team-baselines" className={`${panel} p-6 flex flex-col gap-4`}>
             <div>
@@ -192,7 +192,7 @@ export default function GroupsScreen({
                   if (!selectedDateObj || selectedDateObj.logs.length === 0) { showToast(`No weigh-ins found for ${activeSport} on that day.`, 'error'); return; }
                   handleBulkTeamBaseline(activeSport, selectedDateObj.date, selectedDateObj.display, selectedDateObj.logs);
                 }}
-                className={`h-11 px-5 rounded-xl font-bold transition-colors ${selectedDateObj ? 'bg-primary hover:bg-primary-hover text-[#060d1a]' : 'bg-[#1b2740] text-on-surface-variant cursor-not-allowed'}`}>
+                className={`h-11 px-5 rounded-xl font-bold transition-colors ${selectedDateObj ? 'bg-primary hover:bg-primary-hover text-navy-950' : 'bg-navy-750 text-on-surface-variant cursor-not-allowed'}`}>
                 Set {activeSport} baseline to {selectedDateObj ? selectedDateObj.display : 'a day'}
               </button>
             </div>
@@ -209,15 +209,15 @@ export default function GroupsScreen({
           <div className={`${panel} flex flex-wrap items-center gap-3 px-5 py-4 text-on-surface`}>
             <span className="font-semibold text-primary">{noSport.length} athlete{noSport.length === 1 ? '' : 's'} with no sport:</span>
             <span>{noSport.map(a => a.name).join(', ')}</span>
-            <button type="button" onClick={() => setScreen('athletes')} className="ml-auto h-10 px-4 rounded-lg border border-[#2c3b5c] text-primary font-semibold hover:bg-surface-container-high">Assign on Athletes</button>
+            <button type="button" onClick={() => setScreen('athletes')} className="ml-auto h-10 px-4 rounded-lg border border-navy-600 text-primary font-semibold hover:bg-surface-container-high">Assign on Athletes</button>
           </div>
         );
       })()}
 
       <section aria-label="Department at a glance" className={`${panel} grid grid-cols-2 lg:grid-cols-4 py-5`}>
-        <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Athletes</div><div style={stat} className="text-on-surface">{rosterCount} <span className="text-lg text-on-surface-variant">· {activeSports.length} team{activeSports.length === 1 ? '' : 's'}</span></div></div>
-        <div className="px-6 lg:border-r border-[#1e2b47]"><div className={label}>Checked in today</div><div style={stat} className="text-on-surface">{doneCount} <span className="text-lg text-on-surface-variant">of {rosterCount}</span></div></div>
-        <div className="px-6 lg:border-r border-[#1e2b47] mt-4 lg:mt-0"><div className={label}>Avg sleep (7 days)</div><div style={stat} className={sleepAvg == null ? 'text-[#6c778b]' : 'text-on-surface'}>{sleepAvg == null ? '—' : sleepAvg.toFixed(1)} {sleepAvg != null && <span className="text-lg text-on-surface-variant">hrs</span>}</div></div>
+        <div className="px-6 lg:border-r border-navy-700"><div className={label}>Athletes</div><div style={stat} className="text-on-surface">{rosterCount} <span className="text-lg text-on-surface-variant">· {activeSports.length} team{activeSports.length === 1 ? '' : 's'}</span></div></div>
+        <div className="px-6 lg:border-r border-navy-700"><div className={label}>Checked in today</div><div style={stat} className="text-on-surface">{doneCount} <span className="text-lg text-on-surface-variant">of {rosterCount}</span></div></div>
+        <div className="px-6 lg:border-r border-navy-700 mt-4 lg:mt-0"><div className={label}>Avg sleep (7 days)</div><div style={stat} className={sleepAvg == null ? 'text-ink-faint' : 'text-on-surface'}>{sleepAvg == null ? '—' : sleepAvg.toFixed(1)} {sleepAvg != null && <span className="text-lg text-on-surface-variant">hrs</span>}</div></div>
         <div className="px-6 mt-4 lg:mt-0"><div className={label}>Needs attention</div><div style={stat} className={attentionTotal > 0 ? 'text-error' : 'text-on-surface'}>{attentionTotal}</div></div>
       </section>
 
@@ -229,7 +229,7 @@ export default function GroupsScreen({
           <div className="px-6 py-10 text-center text-on-surface-variant">No teams yet. Add athletes with a sport to see them here.</div>
         ) : (
           <div>
-            <div aria-hidden="true" style={{ paddingRight: '76px' }} className={`${cols} pl-6 py-2.5 text-[13px] text-[#8994a8] border-b border-[#1b2740]`}>
+            <div aria-hidden="true" style={{ paddingRight: '76px' }} className={`${cols} pl-6 py-2.5 text-[13px] text-ink-dim border-b border-navy-750`}>
               <span>Team</span>
               <span>Athletes</span>
               <span>Checked in today</span>
@@ -241,14 +241,14 @@ export default function GroupsScreen({
             {rows.map(r => {
               const pct = r.total ? Math.round(r.done / r.total * 100) : 0;
               return (
-                <div key={r.sport} data-testid="team-row" data-sport={r.sport} className="flex items-center gap-3 pr-6 border-b border-[#16213a] last:border-b-0">
+                <div key={r.sport} data-testid="team-row" data-sport={r.sport} className="flex items-center gap-3 pr-6 border-b border-navy-800 last:border-b-0">
                   <button type="button" onClick={() => openRoster(r.sport)} className={`${cols} flex-1 min-w-0 pl-6 py-3.5 text-left items-center hover:bg-surface-container-high/50 rounded-lg`}>
                     <span className="min-w-0"><span className="block font-semibold text-base text-on-surface truncate" title={r.sport}>{r.sport}</span><span className="teams-mob text-[13px] text-on-surface-variant">{[r.avgW != null && `${r.avgW} lb`, showRpe && r.avgRpe != null && `RPE ${r.avgRpe.toFixed(1)}`, r.avgSleep != null && `${r.avgSleep.toFixed(1)} hrs sleep`].filter(Boolean).join(' · ') || 'No averages yet'}</span><span className="sr-only">, {r.total} athletes, </span></span>
                     <span className="text-on-surface">{r.total}</span>
                     <span className="flex items-center gap-2.5 min-w-0">
                       {r.done > 0 ? <>
-                        <span className="flex-1 h-2 rounded bg-[#1b2740] min-w-[40px]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? '#34d399' : '#d9b866' }} /></span>
-                        <span className={`text-sm whitespace-nowrap ${pct === 100 ? 'text-status-success font-semibold' : 'text-[#c7cfdd]'}`}>{r.done} of {r.total}</span>
+                        <span className="flex-1 h-2 rounded bg-navy-750 min-w-[40px]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? 'var(--status-success)' : 'var(--gold-500)' }} /></span>
+                        <span className={`text-sm whitespace-nowrap ${pct === 100 ? 'text-status-success font-semibold' : 'text-ink-secondary'}`}>{r.done} of {r.total}</span>
                       </> : <span className={muted}>None yet today</span>}
                     </span>
                     <span className={`teams-opt ${r.avgW == null ? muted : 'text-on-surface'}`}>{r.avgW == null ? 'No weights' : `${r.avgW} lb`}</span>

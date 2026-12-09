@@ -341,8 +341,8 @@ export default function SettingsScreen({
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '22px 28px' }}>
                 {group.fields.map(f => (
-                  <div key={f.key} style={{ padding: '16px 0 4px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid #1e2b47', gridColumn: f.type === 'chips' ? '1 / -1' : undefined }}>
-                    <label htmlFor={`setting-${f.key}`} style={{ fontSize: '14px', fontWeight: 600, color: '#e8ecf4' }}>
+                  <div key={f.key} style={{ padding: '16px 0 4px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid var(--navy-700)', gridColumn: f.type === 'chips' ? '1 / -1' : undefined }}>
+                    <label htmlFor={`setting-${f.key}`} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-soft)' }}>
                       {f.label}{f.unit ? ` (${f.unit})` : ''}
                     </label>
                     {f.type === 'toggle' ? (
@@ -383,7 +383,7 @@ export default function SettingsScreen({
                           type="button"
                           aria-label={`Decrease ${f.label}`}
                           onClick={() => updateSetting(f.key, prev => Math.max(f.min, Number((Number(prev) - f.step).toFixed(2))))}
-                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid #2c3b5c', borderRadius: '10px', color: '#e8ecf4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid var(--navy-600)', borderRadius: '10px', color: 'var(--ink-soft)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                         >
                           <Minus size={16} />
                         </button>
@@ -399,13 +399,13 @@ export default function SettingsScreen({
                             const v = Number(e.target.value);
                             updateSetting(f.key, !isFinite(v) ? f.min : Math.min(Math.max(v, f.min), f.max));
                           }}
-                          style={{ flex: 1, minWidth: 0, height: '42px', background: '#111c33', border: '1px solid #2c3b5c', borderRadius: '10px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 600, color: '#e8ecf4', outline: 'none' }}
+                          style={{ flex: 1, minWidth: 0, height: '42px', background: 'var(--navy-900)', border: '1px solid var(--navy-600)', borderRadius: '10px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 600, color: 'var(--ink-soft)', outline: 'none' }}
                         />
                         <button
                           type="button"
                           aria-label={`Increase ${f.label}`}
                           onClick={() => updateSetting(f.key, prev => Math.min(f.max, Number((Number(prev) + f.step).toFixed(2))))}
-                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid #2c3b5c', borderRadius: '10px', color: '#e8ecf4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid var(--navy-600)', borderRadius: '10px', color: 'var(--ink-soft)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                         >
                           <Plus size={16} />
                         </button>
@@ -538,7 +538,7 @@ export default function SettingsScreen({
       {/* Card 3: Cloud Data Management & Synchronization Hub */}
       <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(59, 130, 246, 0.35)', background: 'rgba(59, 130, 246, 0.04)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa', boxShadow: '0 0 15px rgba(59, 130, 246, 0.25)' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--chart-blue)', boxShadow: '0 0 15px rgba(59, 130, 246, 0.25)' }}>
             <Database size={24} />
           </div>
           <div>
@@ -556,7 +556,7 @@ export default function SettingsScreen({
           {/* Roster Import & Template */}
           <div className="card-glass" style={{ padding: '18px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#60a5fa', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--chart-blue)', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Upload size={16} /> Roster import
               </div>
               <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
@@ -573,7 +573,7 @@ export default function SettingsScreen({
               </button>
               <label
                 className="btn-quiet no-print"
-                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 800, background: 'rgba(59, 130, 246, 0.25)', color: '#60a5fa', border: '1px solid #60a5fa', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
+                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 800, background: 'rgba(59, 130, 246, 0.25)', color: 'var(--chart-blue)', border: '1px solid var(--chart-blue)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
               >
                 <Upload size={15} /> Upload CSV
                 <input
@@ -642,7 +642,7 @@ export default function SettingsScreen({
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
           {(() => {
             // Wired to the real connection state - this used to be a hardcoded green light.
-            const statusColor = cloudStatus === 'live' ? 'var(--status-success)' : cloudStatus === 'offline' ? 'var(--status-error)' : '#fbbf24';
+            const statusColor = cloudStatus === 'live' ? 'var(--status-success)' : cloudStatus === 'offline' ? 'var(--status-error)' : 'var(--status-warning)';
             const statusLabel = cloudStatus === 'live' ? 'SUPABASE ONLINE' : cloudStatus === 'offline' ? 'DEVICE OFFLINE' : 'RECONNECTING...';
             return (
               <div className="card-glass" style={{ flex: '1 1 180px', padding: '16px', background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -748,7 +748,7 @@ export default function SettingsScreen({
       <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(139, 92, 246, 0.4)', background: 'rgba(139, 92, 246, 0.05)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(139, 92, 246, 0.2)', border: '1px solid rgba(139, 92, 246, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#c084fc', boxShadow: '0 0 15px rgba(139, 92, 246, 0.3)' }}>
+            <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(139, 92, 246, 0.2)', border: '1px solid rgba(139, 92, 246, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--chart-purple)', boxShadow: '0 0 15px rgba(139, 92, 246, 0.3)' }}>
               <Users size={22} />
             </div>
             <div>
@@ -763,7 +763,7 @@ export default function SettingsScreen({
           <button
             onClick={() => setShowMergePanel(!showMergePanel)}
             className="btn-secondary"
-            style={{ padding: '10px 20px', fontSize: '13px', border: '1px solid rgba(139, 92, 246, 0.5)', background: showMergePanel ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: '#fff', fontWeight: 700, borderRadius: '10px', cursor: 'pointer' }}
+            style={{ padding: '10px 20px', fontSize: '13px', border: '1px solid rgba(139, 92, 246, 0.5)', background: showMergePanel ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: 'var(--white)', fontWeight: 700, borderRadius: '10px', cursor: 'pointer' }}
           >
             {showMergePanel ? 'Close merge tool' : 'Open merge tool'}
           </button>
@@ -773,13 +773,13 @@ export default function SettingsScreen({
           <div style={{ padding: '20px', background: 'rgba(0,0,0,0.3)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '20px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#ef4444', letterSpacing: '0.05em' }}>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--status-danger)', letterSpacing: '0.05em' }}>
                   1. Select Source (Duplicate To Delete):
                 </label>
                 <select
                   value={mergeSourceId}
                   onChange={e => setMergeSourceId(e.target.value)}
-                  style={{ padding: '12px', background: 'var(--navy-900)', color: '#fff', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '10px', fontSize: '14px', fontWeight: 700 }}
+                  style={{ padding: '12px', background: 'var(--navy-900)', color: 'var(--white)', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '10px', fontSize: '14px', fontWeight: 700 }}
                 >
                   <option value="">-- Choose Duplicate Profile --</option>
                   {athletes.map(a => (
@@ -796,7 +796,7 @@ export default function SettingsScreen({
                 <select
                   value={mergeTargetId}
                   onChange={e => setMergeTargetId(e.target.value)}
-                  style={{ padding: '12px', background: 'var(--navy-900)', color: '#fff', border: '1px solid rgba(52, 211, 153, 0.4)', borderRadius: '10px', fontSize: '14px', fontWeight: 700 }}
+                  style={{ padding: '12px', background: 'var(--navy-900)', color: 'var(--white)', border: '1px solid rgba(52, 211, 153, 0.4)', borderRadius: '10px', fontSize: '14px', fontWeight: 700 }}
                 >
                   <option value="">-- Choose Master Profile --</option>
                   {athletes.filter(a => a.id !== mergeSourceId).map(a => (

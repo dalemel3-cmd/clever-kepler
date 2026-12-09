@@ -189,7 +189,7 @@ export default function AthletesScreen({
   }
 
   const sportCount = new Set((filteredAthletes || []).map(a => (a.sport || '').trim()).filter(Boolean)).size;
-  const pill = (on) => `h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${on ? 'bg-primary text-[#060d1a]' : 'border border-[#2c3b5c] text-on-surface-variant hover:text-on-surface'}`;
+  const pill = (on) => `h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${on ? 'bg-primary text-navy-950' : 'border border-navy-600 text-on-surface-variant hover:text-on-surface'}`;
 
   return (
     <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5 pt-space-md">
@@ -212,12 +212,12 @@ export default function AthletesScreen({
       {showArchived && archivedAthletes.length > 0 && (
         <section aria-label="Archived athletes" className="rounded-2xl bg-surface-container px-6 py-3 flex flex-col">
           {archivedAthletes.map(a => (
-            <div key={a.id} className="flex items-center justify-between gap-3 py-2.5 border-b border-[#16213a] last:border-b-0">
+            <div key={a.id} className="flex items-center justify-between gap-3 py-2.5 border-b border-navy-800 last:border-b-0">
               <div>
                 <div className="font-semibold text-on-surface">{a.name}</div>
                 <div className="text-[13px] text-on-surface-variant">{a.sport || 'No sport'} · archived {new Date(a.archived_at).toLocaleDateString()}</div>
               </div>
-              <button type="button" onClick={() => handleArchiveAthlete(a.id, false)} disabled={saving} className="h-9 px-3.5 rounded-lg border border-[#2c3b5c] text-primary font-semibold text-sm">Restore</button>
+              <button type="button" onClick={() => handleArchiveAthlete(a.id, false)} disabled={saving} className="h-9 px-3.5 rounded-lg border border-navy-600 text-primary font-semibold text-sm">Restore</button>
             </div>
           ))}
         </section>
@@ -227,7 +227,7 @@ export default function AthletesScreen({
         <div className="relative flex items-center flex-[0_1_320px] min-w-[220px]">
           <Search size={18} className="absolute left-3.5 text-on-surface-variant pointer-events-none" />
           <input type="text" aria-label="Search athletes" placeholder="Search athletes" value={search} onChange={e => setSearch(e.target.value)}
-            className="w-full h-11 pl-10 pr-9 rounded-xl bg-surface-container border border-[#2c3b5c] text-on-surface outline-none focus:border-primary" />
+            className="w-full h-11 pl-10 pr-9 rounded-xl bg-surface-container border border-navy-600 text-on-surface outline-none focus:border-primary" />
           {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="absolute right-3 text-on-surface-variant"><X size={18} /></button>}
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Team">
@@ -237,11 +237,11 @@ export default function AthletesScreen({
             </button>
           ))}
         </div>
-        <span className="ml-auto text-[13px] text-[#8994a8]">{sortedRows.length} athlete{sortedRows.length === 1 ? '' : 's'}{sportCount > 1 ? ` · ${sportCount} teams` : ''} · needs attention first</span>
+        <span className="ml-auto text-[13px] text-ink-dim">{sortedRows.length} athlete{sortedRows.length === 1 ? '' : 's'}{sportCount > 1 ? ` · ${sportCount} teams` : ''} · needs attention first</span>
       </div>
 
       <section aria-label="Athlete list" className="rounded-2xl bg-surface-container py-1.5">
-        <div className="athletes-grid px-6 py-2.5 text-[13px] text-[#8994a8] border-b border-[#1b2740]" aria-hidden="true">
+        <div className="athletes-grid px-6 py-2.5 text-[13px] text-ink-dim border-b border-navy-750" aria-hidden="true">
           <span /><span>Name</span><span className="ath-opt">Position</span><span className="ath-opt">Sport</span><span>Status</span><span />
         </div>
         {sortedRows.map(row => {
@@ -250,7 +250,7 @@ export default function AthletesScreen({
           const pos = parseAthleteMeta(a.position).pos;
           const status = statusFor(row);
           return (
-            <div key={a.id} data-testid="athlete-row" data-open={open ? 'true' : 'false'} className="border-b border-[#16213a] last:border-b-0" style={open ? { background: '#111d35', boxShadow: 'inset 3px 0 0 #d9b866' } : undefined}>
+            <div key={a.id} data-testid="athlete-row" data-open={open ? 'true' : 'false'} className="border-b border-navy-800 last:border-b-0" style={open ? { background: 'var(--navy-880)', boxShadow: 'inset 3px 0 0 var(--gold-500)' } : undefined}>
               <button type="button" aria-expanded={open} aria-controls={`ath-${a.id}`} onClick={() => setOpenId(open ? null : a.id)}
                 className="athletes-grid w-full px-6 py-3.5 text-left items-center hover:bg-surface-container-high/40">
                 <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={DOT[badge.tone]} />
@@ -258,8 +258,8 @@ export default function AthletesScreen({
                   <span className="block font-semibold text-base text-on-surface truncate">{a.name}</span>
                   <span className="ath-sub text-[13px] text-on-surface-variant">{[pos, a.sport].filter(Boolean).join(' · ') || 'No sport'}</span>
                 </span>
-                <span className="ath-opt text-[#c7cfdd]">{pos || '—'}</span>
-                <span className="ath-opt text-[#c7cfdd] truncate">{a.sport || 'No sport'}</span>
+                <span className="ath-opt text-ink-secondary">{pos || '—'}</span>
+                <span className="ath-opt text-ink-secondary truncate">{a.sport || 'No sport'}</span>
                 <span className={`text-sm truncate ${status.cls}`}>{status.text}</span>
                 <span aria-hidden="true" className="text-on-surface-variant text-sm">{open ? '▲' : '▼'}</span>
               </button>
@@ -290,10 +290,10 @@ export default function AthletesScreen({
 }
 
 const DOT = {
-  danger: { background: '#ff8a80' },
-  warning: { background: '#d9b866' },
-  neutral: { border: '1.5px solid #3a4a6b' },
-  success: { background: '#2c3b5c' },
+  danger: { background: 'var(--status-error-dot)' },
+  warning: { background: 'var(--gold-500)' },
+  neutral: { border: '1.5px solid var(--navy-550)' },
+  success: { background: 'var(--navy-600)' },
 };
 
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -302,14 +302,14 @@ const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 's
 function statusFor({ logs, badge }) {
   if (badge.tone === 'danger') return { text: `Down ${badge.label.replace('-', '')} from baseline`, cls: 'text-error font-semibold' };
   if (badge.tone === 'warning') return { text: 'Needs a baseline weigh-in', cls: 'text-primary' };
-  if (logs.length === 0) return { text: 'No logs yet', cls: 'text-[#8994a8]' };
+  if (logs.length === 0) return { text: 'No logs yet', cls: 'text-ink-dim' };
   const last = logs[0];
   const today = getCentralDateString();
   const what = isRpeLog(last) ? 'RPE logged' : isPostPracticeLog(last) ? 'Post-practice' : hasWeight(last) ? 'Weighed in' : 'Logged';
   if (getCentralDateString(new Date(last.created_at)) === today) {
-    return { text: `${what} ${new Date(last.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`, cls: 'text-[#c7cfdd]' };
+    return { text: `${what} ${new Date(last.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`, cls: 'text-ink-secondary' };
   }
-  return { text: `Last log ${shortDate(last.created_at)}`, cls: 'text-[#8994a8]' };
+  return { text: `Last log ${shortDate(last.created_at)}`, cls: 'text-ink-dim' };
 }
 
 const DAY = 86400000;
@@ -397,8 +397,8 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
   }
 
   const weekly = getWeeklyWeightDelta(reportData, a.id);
-  const panel = 'rounded-[14px] bg-[#0a1324]';
-  const noteCls = (t) => t === 'red' ? 'text-error font-semibold' : t === 'gold' ? 'text-primary font-semibold' : 'text-[#8994a8]';
+  const panel = 'rounded-[14px] bg-navy-925';
+  const noteCls = (t) => t === 'red' ? 'text-error font-semibold' : t === 'gold' ? 'text-primary font-semibold' : 'text-ink-dim';
   const meta = [a.sport || 'No sport', pos, a.grade, a.team].filter(Boolean).join(' · ');
 
   return (
@@ -407,12 +407,12 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
         <span className="text-sm text-on-surface-variant">{meta}</span>
         <span className="flex-1" />
         <button type="button" onClick={onEdit} className="h-10 px-3 rounded-lg font-semibold text-primary hover:bg-surface-container-high">Edit info</button>
-        <button type="button" onClick={onLog} className="h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-[#060d1a] font-bold">+ Log data</button>
+        <button type="button" onClick={onLog} className="h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-navy-950 font-bold">+ Log data</button>
       </div>
 
       {badge.tone === 'danger' && diff != null && (
-        <div role="status" className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl text-[15px]" style={{ background: '#2a1820', color: '#ffd6d1' }}>
-          <span className="px-2.5 py-0.5 rounded-full text-[13px] font-bold" style={{ background: '#5a1f24', color: '#ffb4ac' }}>Weight drop</span>
+        <div role="status" className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl text-[15px]" style={{ background: 'var(--status-error-bg)', color: 'var(--status-error-pale)' }}>
+          <span className="px-2.5 py-0.5 rounded-full text-[13px] font-bold" style={{ background: 'var(--status-error-border)', color: 'var(--status-error-soft)' }}>Weight drop</span>
           Down {Math.abs(diff).toFixed(1)} lb ({(Math.abs(diff) / baseW * 100).toFixed(1)}%) from baseline {baseW} lb{base?.date_str ? ` on ${base.date_str}` : ''}.
         </div>
       )}
@@ -421,7 +421,7 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
         {stats.map((s, i) => (
           <div key={s.label} className={`px-4 min-w-0 ${i < stats.length - 1 ? 'profile-strip-sep' : ''}`}>
             <div className="text-[13px] text-on-surface-variant">{s.label}</div>
-            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: '28px', fontWeight: 500, lineHeight: 1.2 }} className={s.tone === 'muted' ? 'text-[#6c778b]' : 'text-on-surface'}>{s.val} {s.unit && <span className="text-[15px] text-on-surface-variant">{s.unit}</span>}</div>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: '28px', fontWeight: 500, lineHeight: 1.2 }} className={s.tone === 'muted' ? 'text-ink-faint' : 'text-on-surface'}>{s.val} {s.unit && <span className="text-[15px] text-on-surface-variant">{s.unit}</span>}</div>
             <div className={`text-[13px] mt-0.5 ${noteCls(s.tone)}`}>{s.note}</div>
           </div>
         ))}
@@ -432,25 +432,25 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
           <div className="flex items-baseline justify-between gap-2"><span className="font-semibold text-on-surface">Body weight</span><span className="text-[13px] text-on-surface-variant">8 weeks{chart?.base != null ? ' · dashed = baseline' : ''}</span></div>
           {chart ? (
             <svg viewBox="0 0 440 120" role="img" aria-label={`Weight from ${chart.first.weight_lbs} lb on ${shortDate(chart.first.created_at)} to ${chart.last.weight_lbs} lb on ${shortDate(chart.last.created_at)}`} className="w-full h-auto mt-2">
-              {chart.base != null && <line x1="0" x2="440" y1={chart.base} y2={chart.base} stroke="#8994a8" strokeDasharray="5 5" />}
-              <polyline fill="none" stroke="#d9b866" strokeWidth="2" strokeLinejoin="round" points={chart.line} />
-              <circle cx="432" cy={chart.lastY} r="4.5" fill="#d9b866" stroke="#0a1324" strokeWidth="2" />
-              <text x="0" y="118" fill="#8994a8" fontSize="11">{shortDate(chart.first.created_at)}</text>
-              <text x="440" y="118" fill="#8994a8" fontSize="11" textAnchor="end">{shortDate(chart.last.created_at)} · {chart.last.weight_lbs} lb</text>
+              {chart.base != null && <line x1="0" x2="440" y1={chart.base} y2={chart.base} stroke="var(--neutral-400)" strokeDasharray="5 5" />}
+              <polyline fill="none" stroke="var(--gold-500)" strokeWidth="2" strokeLinejoin="round" points={chart.line} />
+              <circle cx="432" cy={chart.lastY} r="4.5" fill="var(--gold-500)" stroke="var(--navy-925)" strokeWidth="2" />
+              <text x="0" y="118" fill="var(--neutral-400)" fontSize="11">{shortDate(chart.first.created_at)}</text>
+              <text x="440" y="118" fill="var(--neutral-400)" fontSize="11" textAnchor="end">{shortDate(chart.last.created_at)} · {chart.last.weight_lbs} lb</text>
             </svg>
           ) : <p className="m-0 mt-3 text-sm text-on-surface-variant">Needs two weigh-ins in the last 8 weeks to draw a line.</p>}
           {weekly && (
-            <p data-testid="weekly-change" className="m-0 mt-2 text-sm text-[#c7cfdd]">
-              Weekly weight change <b className={weekly.delta < 0 ? 'text-error' : 'text-on-surface'}>{weekly.delta > 0 ? '+' : ''}{weekly.delta} lb</b> <span className="text-[#8994a8]">vs {Number(weekly.previousDay.slice(5, 7))}/{Number(weekly.previousDay.slice(8, 10))}</span>
+            <p data-testid="weekly-change" className="m-0 mt-2 text-sm text-ink-secondary">
+              Weekly weight change <b className={weekly.delta < 0 ? 'text-error' : 'text-on-surface'}>{weekly.delta > 0 ? '+' : ''}{weekly.delta} lb</b> <span className="text-ink-dim">vs {Number(weekly.previousDay.slice(5, 7))}/{Number(weekly.previousDay.slice(8, 10))}</span>
             </p>
           )}
         </div>
         <div className={`${panel} px-5 py-3`}>
           <div className="flex items-baseline justify-between gap-2 py-1"><span className="font-semibold text-on-surface">Testing</span><span className="text-[13px] text-on-surface-variant">best · rank in {a.sport || 'team'}</span></div>
           {tests.length === 0 ? <p className="m-0 mt-2 text-sm text-on-surface-variant">No tests or lifts logged yet.</p> : tests.map(t => (
-            <div key={t.name} className="flex justify-between gap-3 py-2 border-t border-[#16213a] text-sm">
-              <span className="text-[#c7cfdd] min-w-0 truncate">{t.name}</span>
-              <span className="flex gap-3 shrink-0"><span className="font-semibold text-on-surface">{t.val}</span><span className="text-[#8994a8] min-w-[54px] text-right">{t.rank}</span></span>
+            <div key={t.name} className="flex justify-between gap-3 py-2 border-t border-navy-800 text-sm">
+              <span className="text-ink-secondary min-w-0 truncate">{t.name}</span>
+              <span className="flex gap-3 shrink-0"><span className="font-semibold text-on-surface">{t.val}</span><span className="text-ink-dim min-w-[54px] text-right">{t.rank}</span></span>
             </div>
           ))}
         </div>
