@@ -5633,7 +5633,19 @@ All nine items are in VERSIONING.md `6.0.1`. Things worth knowing:
 - **Run card:** `src/features/runcard/`. One shared value `run_cards` in `shared_settings` (no migration; same RLS as the other keys). Line markup: `**bold**`, `~ ` gold, `^ ` red. Print = four cards to a Letter page (`tests/run-card.js` checks one page for four cards). It opens with the July example from the paper card until the first save. Fonts are Times New Roman, so it should match on any computer; adjust `RUN_CARD_CSS` in `RunCardSheet.jsx` to tune sizes.
 - **Not checked on a real iPad:** the status-bar padding and the Run card on paper. Both need an eye on the preview URL.
 
-## 205. Next up
+## 205. Block generator, phase 1 (v6.0.3)
+
+New **Generator** tab on Programs. `src/features/programs/generator/`: `methods.js` (data: Table 3.2,
+the 4-week undulated model, phase splits, presets), `generate.js` (pure; `generateTriphasic`),
+`GeneratorPanel.jsx` (UI; creates programs through `usePrograms().saveMany`). Each generated
+week is an ordinary program, so the calendar, whiteboard and tablets need no change.
+Rules: eccentric % capped at 85, tempo `{E}0XX` / `X{I}XX` / `XXXX`, ramp +2.5% a week
+restarting every 4 weeks, reps from the top of the book's range on Days 1 and 3 and a single on
+Day 2. Tests: `tests/block-generator.js` (22) and `tests/block-generator-ui.js` (15). The plan
+is `docs/plans/BLOCK-GENERATOR.md`; APRE (rack tablet change), vertical integration and
+progress/regress are still to build, in that order.
+
+## 206. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

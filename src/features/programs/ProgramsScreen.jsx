@@ -1,7 +1,7 @@
 import React from 'react';
 import { Plus, Trash2, Copy, Printer, Save, Archive, FileUp, ChartColumn, Download, ArrowLeft, MoreHorizontal, Pencil } from 'lucide-react';
 import { usePrograms } from './usePrograms';
-import { MAX_KEYS, MAX_WINDOWS, copyProgram, isLinked, maxesFor, newBlock, newDay, newProgram, nextCode, renumberBlocks, sampleProgram, setLinked } from './programData';
+import { MAX_KEYS, MAX_WINDOWS, copyProgram, defaultMaxMap, isLinked, maxesFor, newBlock, newDay, newProgram, nextCode, renumberBlocks, sampleProgram, setLinked } from './programData';
 import { parseCsv, rowsToPrograms, programsToRows, templateCsv, toCsv } from './programCsv';
 import { isGrid, parseGrid, gridTemplateCsv } from './programGrid';
 import { isWeekCard, parseWeekCard } from './programWeekCard';
@@ -19,6 +19,7 @@ const WeekCardImportPanel = React.lazy(() => import('./WeekCardImportPanel'));
 const ProgramsHome = React.lazy(() => import('./ProgramsHome'));
 const BlockGrid = React.lazy(() => import('./BlockGrid'));
 const PeriodizationPanel = React.lazy(() => import('./PeriodizationPanel'));
+const GeneratorPanel = React.lazy(() => import('./generator/GeneratorPanel'));
 const loadWeightRoomCard = () => import('./WeightRoomCard');
 const WeightRoomCard = React.lazy(loadWeightRoomCard);
 
@@ -490,6 +491,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   // Names already in this program, leaving out the exercise being typed (so a half-typed
   // name doesn't list itself).
   const programNames = React.useMemo(() => (draft?.days || []).flatMap((d, di) => (d.blocks || []).filter((_, bi) => !(sel && sel.d === di && sel.b === bi)).map(b => b.name)).filter(Boolean), [draft?.days, sel]);
+  const genMaxMap = React.useMemo(() => defaultMaxMap(liftTypes), [liftTypes]);
   const exerciseOptions = React.useMemo(() => mergeExercises(library, programNames), [library, programNames]);
   const addExercise = React.useCallback(async (name, maxKey = '') => {
     const n = String(name || '').trim();
@@ -665,7 +667,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       <input ref={fileRef} data-testid="pb-upload-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls" onChange={onFile} style={{ display: 'none' }} />
       {!draft && (
         <div role="tablist" aria-label="Programs section" data-testid="pb-sections" style={{ display: 'flex', gap: '22px', borderBottom: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 700 }}>
-          {[['programs', 'Programs'], ['templates', 'Templates'], ['library', 'Exercise library'], ['period', 'Periodization']].map(([k, l]) => (
+          {[['programs', 'Programs'], ['templates', 'Templates'], ['library', 'Exercise library'], ['period', 'Periodization'], ['generate', 'Generator']].map(([k, l]) => (
             <button key={k} type="button" role="tab" data-testid={`pb-tab-${k}`} aria-selected={section === k} onClick={() => { setSection(k); setMsg(''); }} style={{ background: 'none', border: 'none', borderBottom: `2px solid ${section === k ? 'var(--color-accent)' : 'transparent'}`, color: section === k ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 700, fontSize: '14px', padding: '6px 0 10px', cursor: 'pointer' }}>{l}</button>
           ))}
         </div>
@@ -673,8 +675,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       {!draft && section === 'programs' && !grid && header}
       {!draft && section !== 'programs' && (
         <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{section === 'templates' ? 'A saved day you can drop into any week' : section === 'period' ? 'Volume and intensity across every program' : 'Every exercise your coaches can pick in a program'}</div>
-          <h1 style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>{section === 'templates' ? 'Templates' : section === 'period' ? 'Periodization' : 'Exercise library'}</h1>
+          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{section === 'templates' ? 'A saved day you can drop into any week' : section === 'period' ? 'Volume and intensity across every program' : section === 'generate' ? 'Pick a method and the lifts; it writes the weeks' : 'Every exercise your coaches can pick in a program'}</div>
+          <h1 style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>{section === 'templates' ? 'Templates' : section === 'period' ? 'Periodization' : section === 'generate' ? 'Generator' : 'Exercise library'}</h1>
         </div>
       )}
       {banners}
@@ -688,6 +690,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
         <React.Suspense fallback={null}><DayTemplatesPanel templates={templates} onOpen={openTemplate} onArchive={archiveTemplate} onNew={newTemplate} /></React.Suspense>
       ) : section === 'period' ? (
         <React.Suspense fallback={null}><PeriodizationPanel key="tab" loadAll={loadAll} sports={sports} initialSport="ALL" onClose={() => setSection('programs')} /></React.Suspense>
+      ) : section === 'generate' ? (
+        <React.Suspense fallback={null}><GeneratorPanel options={exerciseOptions} sports={sports} maxMap={genMaxMap} saveMany={saveMany} onDone={() => setMsg('')} /></React.Suspense>
       ) : section === 'library' ? (
         <React.Suspense fallback={null}><ExerciseLibraryPanel library={library} saveLibrary={saveLibrary} programNames={[]} /></React.Suspense>
       ) : list}
