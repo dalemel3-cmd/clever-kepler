@@ -21,7 +21,7 @@ export function cleanBoard(v) {
     }));
     teams[name] = { racks, note: str(t.note, 200) };
   }
-  const show = Array.isArray(v.show) ? [...new Set(v.show.map(x => str(x, 60)).filter(Boolean))].slice(0, 60) : null;
+  const show = Array.isArray(v.show) ? [...new Set(v.show.map(x => str(x, 100)).filter(Boolean))].slice(0, 60) : null;
   const groups = cleanGroups(v.groups);
   const view = { warm: v.view?.warm !== false, notes: v.view?.notes !== false };
   return { teams, show, groups, view };
@@ -161,7 +161,18 @@ export function cardsForTv(programs, today, board) {
     team: g.name, key: groupKey(g), note: g.note, program: { week_label: '' },
     day: { focus: g.focus, blocks: g.blocks.filter(b => b.name), warm: g.warm, warmTitle: g.warmTitle, fin: g.fin, finTitle: g.finTitle },
   })).filter(c => c.day.blocks.length);
-  return [...teamCards, ...groupCards].sort((a, b) => a.team.localeCompare(b.team) || String(a.day.focus || '').localeCompare(String(b.day.focus || '')));
+  // A day picked by hand ('p:<program>:<day>') shows whatever its date, so a coach can put any saved workout on the TV.
+  const have = new Set(teamCards.map(c => c.key));
+  const pinned = [];
+  for (const k of show || []) {
+    const m = /^p:([^:]+):(.+)$/.exec(k);
+    const p = m && (programs || []).find(x => x.id === m[1]);
+    const d = p && (p.days || []).find(x => x.id === m[2]);
+    if (!p || !p.sport || !d || !(d.blocks || []).some(b => b.name) || have.has(`${p.id}:${d.id}`)) continue;
+    have.add(`${p.id}:${d.id}`);
+    pinned.push({ team: p.sport, program: p, day: d, key: `${p.id}:${d.id}`, note: String(d.note || '').trim() || teamBoard(board, p.sport).note });
+  }
+  return [...teamCards, ...pinned, ...groupCards].sort((a, b) => a.team.localeCompare(b.team) || String(a.day.focus || '').localeCompare(String(b.day.focus || '')));
 }
 // The chips a coach can tap: a team with one program today is one chip (its name); a team with several
 // programs today gets one chip per program ('p:<id>'), so the coach can choose between them.

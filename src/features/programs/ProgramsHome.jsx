@@ -11,7 +11,7 @@ const pill = (bg, fg) => ({ alignSelf: 'flex-start', padding: '3px 8px', borderR
 const chip = (on) => ({ height: '36px', padding: '0 12px', borderRadius: '999px', border: on ? 'none' : '1px solid #2c3b5c', background: on ? '#d9b866' : 'transparent', color: on ? '#0b1220' : '#c7cfdd', fontWeight: 600, fontSize: '13px', cursor: 'pointer' });
 const STATE = { done: ['Done', '#8d99b0'], now: ['This week · on tablets', '#6fe0bd'], ready: ['Ready', '#f0d28a'], draft: ['Draft', '#8d99b0'] };
 
-export default function ProgramsHome({ loadAll, programs, opening, onOpen, onGrid, prefetch, archivedToggle }) {
+export default function ProgramsHome({ loadAll, programs, opening, onOpen, onGrid, prefetch, archivedToggle, onBlockAction }) {
   const [rows, setRows] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -101,6 +101,12 @@ export default function ProgramsHome({ loadAll, programs, opening, onOpen, onGri
                   <span style={{ fontWeight: 700, fontSize: '16px' }}>{b.name}</span>
                   <span style={{ color: '#8d99b0', fontSize: '13px' }}>{[b.sport || 'Any team', rangeText(b.start, b.end), `${b.weeks.length} ${b.weeks.length === 1 ? 'week' : 'weeks'}`, b.finished ? 'finished' : ''].filter(Boolean).join(' · ')}</span>
                 </div>
+                {onBlockAction && (
+                  <span style={{ display: 'flex', gap: '6px' }}>
+                    <button type="button" className="btn-quiet" data-testid="ph-block-archive" style={{ height: '32px', padding: '0 10px', fontSize: '12px' }} onClick={() => onBlockAction(b, archivedShown ? 'unarchive' : 'archive')}>{archivedShown ? 'Unarchive block' : 'Archive block'}</button>
+                    <button type="button" className="btn-quiet" data-testid="ph-block-delete" style={{ height: '32px', padding: '0 10px', fontSize: '12px', color: '#f87171' }} onClick={() => onBlockAction(b, 'delete')}>Delete block</button>
+                  </span>
+                )}
                 {collapsed
                   ? <button type="button" className="btn-quiet" style={{ height: '32px', padding: '0 12px', fontSize: '13px' }} onClick={() => setOpen(o => ({ ...o, [b.key]: true }))}>Show {b.weeks.length} {b.weeks.length === 1 ? 'week' : 'weeks'}</button>
                   : <button type="button" data-testid="ph-open-grid" disabled={!rows} onClick={() => onGrid(b)} style={{ background: 'none', border: 'none', color: '#d9b866', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Open block grid →</button>}

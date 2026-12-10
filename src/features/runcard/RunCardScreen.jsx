@@ -80,7 +80,8 @@ export default function RunCardScreen() {
           <button key={c.id} type="button" role="tab" aria-selected={cur?.id === c.id} data-testid="rc-tab" onClick={() => setSelId(c.id)}
             className={`h-10 px-3 rounded-lg border text-sm font-semibold ${cur?.id === c.id ? 'bg-[#16213a] border-[#d9b866] text-[#f0d28a]' : 'border-[#2c3b5c] text-on-surface-variant'}`}>{c.type || `Card ${i + 1}`}{c.date ? ` · ${c.date.slice(5)}` : ''}</button>
         ))}
-        <button type="button" data-testid="rc-add" onClick={() => { const c = newCard(); commit([...cards, c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-dashed border-[#2c3b5c] text-primary font-semibold flex items-center gap-1"><Plus size={16} /> New card</button>
+        <button type="button" data-testid="rc-add" onClick={() => { const c = newCard(); commit(cards === SAMPLE_CARDS ? [c] : [...cards, c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-dashed border-[#2c3b5c] text-primary font-semibold flex items-center gap-1"><Plus size={16} /> New card</button>
+        {cards === SAMPLE_CARDS && <button type="button" data-testid="rc-clear" onClick={() => { const c = newCard(); commit([c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-on-surface-variant text-sm font-semibold">Clear examples</button>}
       </div>
 
       {cur && (

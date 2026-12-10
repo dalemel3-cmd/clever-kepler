@@ -36,20 +36,27 @@ export default function CoachBoardTab({ programs = [], today = '', onOpenTv }) {
   React.useEffect(() => {
     if (rows || !live.length) return;
     const picked = Array.isArray(board.show) ? board.show : [];
-    const init = picked.map(k => (k.startsWith('p:') ? live.find(p => `p:${p.id}` === k) : progsOf(k)[0])).filter(Boolean).map(p => ({ team: p.sport, pid: p.id }));
+    const init = picked.map(k => {
+      if (!k.startsWith('p:')) return progsOf(k)[0] ? { team: k, pid: progsOf(k)[0].id, day: '' } : null;
+      const [, id, day = ''] = k.split(':');
+      const p = live.find(x => x.id === id);
+      return p ? { team: p.sport, pid: p.id, day } : null;
+    }).filter(Boolean);
     setRows(init);
   }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = rows || [];
   const commit = (next) => {
     setRows(next);
-    const keys = [...new Set(next.filter(r => r.pid).map(r => `p:${r.pid}`))];
+    const keys = [...new Set(next.filter(r => r.pid).map(r => (r.day ? `p:${r.pid}:${r.day}` : `p:${r.pid}`)))];
     change(b => cleanBoard({ ...b, show: keys.length ? keys : null }) || EMPTY_BOARD);
   };
   const pickTeam = (i, team) => {
     const first = team ? progsOf(team)[0] : null;
-    commit(list.map((r, j) => (j === i ? { team, pid: first?.id || '' } : r)));
+    commit(list.map((r, j) => (j === i ? { team, pid: first?.id || '', day: '' } : r)));
   };
-  const pickProgram = (i, pid) => commit(list.map((r, j) => (j === i ? { ...r, pid } : r)));
+  const pickProgram = (i, pid) => commit(list.map((r, j) => (j === i ? { ...r, pid, day: '' } : r)));
+  const pickDay = (i, day) => commit(list.map((r, j) => (j === i ? { ...r, day } : r)));
+  const daysOf = (pid) => (live.find(p => p.id === pid)?.days || []).filter(d => (d.blocks || []).some(b => b.name));
   const view = viewOf(board);
 
   return (
@@ -66,6 +73,10 @@ export default function CoachBoardTab({ programs = [], today = '', onOpenTv }) {
             <select data-testid="board-program-select" aria-label="Program" value={r.pid} disabled={!r.team} onChange={e => pickProgram(i, e.target.value)} className={`${sel} flex-[2] min-w-[220px]`}>
               <option value="">{r.team ? 'Choose a program' : 'Pick a team first'}</option>
               {(r.team ? progsOf(r.team) : []).map(p => <option key={p.id} value={p.id}>{labelOf(p)}</option>)}
+            </select>
+            <select data-testid="board-day-select" aria-label="Day" value={r.day || ''} disabled={!r.pid} onChange={e => pickDay(i, e.target.value)} className={`${sel} flex-1 min-w-[170px]`}>
+              <option value="">Today's session</option>
+              {daysOf(r.pid).map(d => <option key={d.id} value={d.id}>{[d.date ? d.date.slice(5).replace('-', '/') : '', d.focus || 'Day'].filter(Boolean).join(' · ')}</option>)}
             </select>
             <button type="button" aria-label="Remove this team" data-testid="board-row-remove" className="sr-btn sr-btn-subtle w-11 h-11 shrink-0" onClick={() => commit(list.filter((_, j) => j !== i))}><X size={16} /></button>
           </div>

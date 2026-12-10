@@ -11,7 +11,7 @@ import { EMPTY_LIBRARY, cleanExerciseLibrary, mergeExercises } from './exerciseL
 import ExerciseInline from './ExerciseInline';
 import { EMPTY_TEMPLATES, cleanDayTemplates, dayFromTemplate, makeTemplate } from './dayTemplates';
 import { getCentralDateString } from '../../utils/athleteData';
-import { datesOf, shiftWeek, weekNo } from './programHome';
+import { bumpPct, datesOf, shiftWeek, weekNo } from './programHome';
 const ExerciseLibraryPanel = React.lazy(() => import('./ExerciseLibraryPanel'));
 const DayTemplatesPanel = React.lazy(() => import('./DayTemplatesPanel'));
 const ProgramImportPanel = React.lazy(() => import('./ProgramImportPanel'));
@@ -156,6 +156,9 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
       <button type="button" data-testid="pb-warm-chip" style={{ ...chip, ...(sel?.d === i && sel.part === 'day' ? { borderColor: 'var(--color-accent)', color: 'var(--color-text)' } : {}) }} onClick={() => onSelect({ d: i, part: 'day' })}>
         {d.warmTitle || 'Warm-up'}{warmCount ? ` · ${warmCount}` : ' · add'}{d.note ? ' · note' : ''}
       </button>
+      <button type="button" data-testid="pb-note-chip" style={{ ...chip, ...(d.note ? { color: 'var(--color-text)' } : {}) }} onClick={() => onSelect({ d: i, part: 'day' })} title="A note for the day that also shows on the TV whiteboard">
+        Coach note{d.note ? ' ✓' : ' · add'}
+      </button>
       {d.blocks.map((b, j) => {
         const linked = isLinked(d.blocks, j);
         const link = (on) => { onChangeDay(i, { ...dRef.current, blocks: setLinked(dRef.current.blocks, j, on) }); onSelect(null); };
@@ -276,7 +279,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     return Array.from(new Set([...base, ...logged]));
   }, [settings.liftTypes, liftLogs]);
   const sports = React.useMemo(() => Array.from(new Set(athletes.map(a => a.sport || 'General'))).sort(), [athletes]);
-  const { programs, mode, load, prefetch, save, setArchived, remove, loadAll, saveMany } = usePrograms();
+  const { programs, mode, load, prefetch, save, setArchived, remove, removeMany, setArchivedMany, loadAll, saveMany } = usePrograms();
   const [showArchived, setShowArchived] = React.useState(false);
   const [opening, setOpening] = React.useState(false);
   const [draft, setDraft] = React.useState(null);
@@ -519,16 +522,48 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('touchstart', down); window.removeEventListener('keydown', key); };
   }, [moreOpen]);
 
-  const copyLastWeek = async () => {
-    const dated = programs.filter(p => !p.archived_at).sort((x, y) => (y.updated_at || '').localeCompare(x.updated_at || ''));
-    const latest = dated[0];
-    if (!latest) { setMsg('Nothing to copy yet - start a new program first.'); return; }
-    setOpening(true); const full = await load(latest.id); setOpening(false);
+  // Archive / unarchive / delete every week of a block in one go (v6.1.0).
+  const blockAction = async (b, action) => {
+    const ids = b.weeks.map(w => w.p.id);
+    const n = ids.length;
+    const wk = `${n} ${n === 1 ? 'week' : 'weeks'}`;
+    if (action === 'delete' && !window.confirm(`Delete "${b.name}" and all ${wk}? This can't be undone.`)) return;
+    if (action === 'archive' && !window.confirm(`Archive "${b.name}" (${wk})? You can bring it back from Show archived.`)) return;
+    const res = action === 'delete' ? await removeMany(ids) : await setArchivedMany(ids, action === 'archive');
+    setMsg(res.ok ? `${action === 'delete' ? 'Deleted' : action === 'archive' ? 'Archived' : 'Restored'} "${b.name}" (${wk}).` : "Couldn't update the block - check the connection and try again.");
+  };
+  // Next week (v6.1.0): copy a week a week later, optionally bumping every % of max. Used by
+  // "Copy last week" on the list and "+ Week" on the builder's week rail.
+  const [bump, setBump] = React.useState(null); // null | 'list' | 'rail'
+  const [bumpN, setBumpN] = React.useState(0);
+  const [bumpCustom, setBumpCustom] = React.useState('');
+  const makeNextWeek = async (kind, n) => {
+    let full;
+    if (kind === 'rail') {
+      const last = railWeeks[railWeeks.length - 1];
+      if (!last) return;
+      if (last.id === draft?.id) full = draft;
+      else { setOpening(true); full = await load(last.id); setOpening(false); }
+    } else {
+      const dated = programs.filter(p => !p.archived_at).sort((x, y) => (y.updated_at || '').localeCompare(x.updated_at || ''));
+      const latest = dated[0];
+      if (!latest) { setMsg('Nothing to copy yet - start a new program first.'); return; }
+      setOpening(true); full = await load(latest.id); setOpening(false);
+    }
     if (!full) { setMsg('Could not open that program - check the connection and try again.'); return; }
     const wk = Math.max(...programs.filter(p => p.name === full.name && p.sport === full.sport).map(weekNo), weekNo(full));
     const c = copyProgram(full, full.name);
-    edit({ ...c, week_label: `Week ${wk + 1}`, days: shiftWeek(c.days, datesOf(full).length ? 7 : 0) });
+    edit({ ...c, week_label: `Week ${wk + 1}`, days: bumpPct(shiftWeek(c.days, datesOf(full).length ? 7 : 0), n) });
     setDirty(true);
+  };
+  const askBump = (kind) => {
+    if (kind === 'rail' && dirty && !window.confirm('Leave without saving your changes?')) return;
+    setBumpN(0); setBumpCustom(''); setBump(kind);
+  };
+  const confirmBump = async () => {
+    const kind = bump; const n = bumpN === 'custom' ? Number(bumpCustom) || 0 : bumpN;
+    setBump(null);
+    await makeNextWeek(kind, n);
   };
   const header = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -539,7 +574,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button type="button" data-testid="pb-upload" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page">Upload spreadsheet</button>
-          <button type="button" data-testid="pb-copy-last" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} disabled={opening} onClick={copyLastWeek} title="Start the next week from the most recently changed program">Copy last week</button>
+          <button type="button" data-testid="pb-copy-last" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} disabled={opening} onClick={() => askBump('list')} title="Start the next week from the most recently changed program">Copy last week</button>
           <button type="button" data-testid="pb-new" className="btn-primary" style={{ height: '44px', padding: '0 18px', textTransform: 'none', fontWeight: 700 }} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}>+ New program</button>
         </div>
       </div>
@@ -555,7 +590,6 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
             </div>
           )}
         </div>
-        <button type="button" data-testid="pb-periodization" aria-pressed={showPeriod} style={{ ...textLink, color: showPeriod ? '#f0d28a' : '#d9b866' }} onClick={() => setShowPeriod(v => !v)}>Periodization</button>
       </div>
     </div>
   );
@@ -577,7 +611,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     </React.Suspense>
   ) : (
     <React.Suspense fallback={null}>
-      <ProgramsHome loadAll={loadAll} programs={programs} opening={opening} onOpen={open} onGrid={setGrid} prefetch={prefetch} archivedToggle={{ on: showArchived, count: archivedCount, flip: () => setShowArchived(!showArchived) }} />
+      <ProgramsHome loadAll={loadAll} programs={programs} opening={opening} onOpen={open} onGrid={setGrid} prefetch={prefetch} onBlockAction={blockAction} archivedToggle={{ on: showArchived, count: archivedCount, flip: () => setShowArchived(!showArchived) }} />
     </React.Suspense>
   );
 
@@ -634,6 +668,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
                   {railOpen && p.phase && <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{p.phase}</span>}
                 </button>
               ))}
+              <button type="button" data-testid="pb-rail-add" className="btn-quiet" aria-label="Add next week" disabled={opening} onClick={() => askBump('rail')} style={{ height: '34px', padding: railOpen ? '0 10px' : '0', width: railOpen ? 'auto' : '32px', fontSize: '13px', fontWeight: 800 }}>{railOpen ? '+ Week' : '+'}</button>
               {railOpen && railWeeks.length <= 1 && <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', padding: '4px 8px' }}>Other weeks with this program's name show here.</span>}
             </nav>
           )}
@@ -665,6 +700,24 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <input ref={fileRef} data-testid="pb-upload-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls" onChange={onFile} style={{ display: 'none' }} />
+      {bump && (
+        <div data-testid="pb-bump" role="dialog" aria-label="Next week" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgba(3,10,20,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={() => setBump(null)}>
+          <div className="card-glass" style={{ padding: '20px', borderRadius: '16px', maxWidth: '420px', width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }} onClick={e => e.stopPropagation()}>
+            <div style={{ fontWeight: 800, fontSize: '16px' }}>Start next week</div>
+            <div style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>Copies the week and moves the dates 7 days. Bump every % of max by:</div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              {[0, 2, 3, 4, 5].map(n => <button key={n} type="button" data-testid={`pb-bump-${n}`} className={bumpN === n ? 'btn-primary' : 'btn-quiet'} style={{ height: '40px', minWidth: '52px', padding: '0 12px' }} onClick={() => setBumpN(n)}>{n === 0 ? 'Same' : `+${n}%`}</button>)}
+              <button type="button" data-testid="pb-bump-custom" className={bumpN === 'custom' ? 'btn-primary' : 'btn-quiet'} style={{ height: '40px', padding: '0 12px' }} onClick={() => setBumpN('custom')}>Custom</button>
+              {bumpN === 'custom' && <input data-testid="pb-bump-custom-input" className="input-glass" type="number" step="0.5" placeholder="%" value={bumpCustom} onChange={e => setBumpCustom(e.target.value)} style={{ height: '40px', width: '80px', padding: '0 10px', borderRadius: '10px' }} />}
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Hand-typed weights and text-only exercises stay as they are.</div>
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn-quiet" style={{ height: '40px', padding: '0 14px' }} onClick={() => setBump(null)}>Cancel</button>
+              <button type="button" data-testid="pb-bump-go" className="btn-primary" style={{ height: '40px', padding: '0 16px', textTransform: 'none', fontWeight: 700 }} onClick={confirmBump}>Create week</button>
+            </div>
+          </div>
+        </div>
+      )}
       {!draft && (
         <div role="tablist" aria-label="Programs section" data-testid="pb-sections" style={{ display: 'flex', gap: '22px', borderBottom: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 700 }}>
           {[['programs', 'Programs'], ['templates', 'Templates'], ['library', 'Exercise library'], ['period', 'Periodization'], ['generate', 'Generator']].map(([k, l]) => (

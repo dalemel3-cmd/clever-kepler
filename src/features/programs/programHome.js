@@ -124,3 +124,18 @@ export function fillWeek(prog, dayIdx, k, cell) {
 
 // Copy last week: the same days, a week later (undated days stay undated).
 export const shiftWeek = (days, n) => (days || []).map(d => (d?.date && n ? { ...d, date: addDays(d.date, n) } : d));
+
+// Next week's percentages (v6.1.0): add n points to every set that has a % of max and no
+// hand-typed weight. Text-only blocks (rx), sets without a %, and manual weights stay as they are.
+export function bumpPct(days, n) {
+  const step = Number(n);
+  if (!step || !Number.isFinite(step)) return days;
+  const f = (v) => String(Math.round((Number(v) + step) * 10) / 10);
+  return (days || []).map(d => ({
+    ...d,
+    blocks: (d.blocks || []).map(b => ({
+      ...b,
+      sets: (b.sets || []).map(x => (String(x.pct ?? '').trim() !== '' && Number.isFinite(Number(x.pct)) && !(Number(x.lb) > 0) ? { ...x, pct: f(x.pct) } : x)),
+    })),
+  }));
+}

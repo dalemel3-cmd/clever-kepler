@@ -5645,7 +5645,19 @@ Day 2. Tests: `tests/block-generator.js` (22) and `tests/block-generator-ui.js` 
 is `docs/plans/BLOCK-GENERATOR.md`; APRE (rack tablet change), vertical integration and
 progress/regress are still to build, in that order.
 
-## 206. Next up
+## 206. Owner's 12/10 list, release A (v6.1.0)
+
+Block bulk ops: `removeMany` / `setArchivedMany` in `usePrograms.js` (one `in('id', ids)` request,
+optimistic with rollback), buttons on each block header in `ProgramsHome.jsx`, confirm in
+`ProgramsScreen.blockAction`. Next week: `bumpPct` in `programHome.js`, picker modal
+(`pb-bump*`), "+ Week" on the rail (`pb-rail-add`). TV: `board.show` can hold `p:<program>:<day>`
+(key limit raised to 100); `cardsForTv` adds those days whatever their date; Day select in
+`CoachBoardTab`. The TV already receives every non-archived team program (`fetchStillOn`).
+Tests: `tests/programs-release-a.js` (18). The rest of the 12/10 list (yearly calendar overhaul,
+tablet pencil edit, Analytics all-time, Today schedule + SportsYou) is releases B-D, see the plan
+in the session notes; nothing from it is built yet.
+
+## 207. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

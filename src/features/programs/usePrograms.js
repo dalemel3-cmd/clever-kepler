@@ -164,6 +164,43 @@ export function usePrograms() {
     return { ok: true };
   }, [mode, updateList]);
 
+  // A whole block at once (v6.1.0): every week of it in one request. Optimistic, rolled back
+  // if the database refuses.
+  const removeMany = useCallback(async (ids) => {
+    if (!ids.length) return { ok: true, count: 0 };
+    const gone = new Set(ids);
+    if (mode === 'local') { const next = readFallback().filter(p => !gone.has(p.id)); writeFallback(next); updateList(next.map(summary).sort(byUpdated)); return { ok: true, count: ids.length }; }
+    const prevList = memList || [];
+    const prevFull = ids.map(id => [id, memFull.get(id)]);
+    ids.forEach(id => memFull.delete(id));
+    updateList(prev => prev.filter(p => !gone.has(p.id)));
+    const { error } = await supabase.from('programs').delete().in('id', ids);
+    if (error) {
+      prevFull.forEach(([id, v]) => { if (v) memFull.set(id, v); });
+      updateList(prevList);
+      return { ok: false, error };
+    }
+    return { ok: true, count: ids.length };
+  }, [mode, updateList]);
+
+  const setArchivedMany = useCallback(async (ids, archived) => {
+    if (!ids.length) return { ok: true, count: 0 };
+    const at = archived ? new Date().toISOString() : null;
+    const hit = new Set(ids);
+    if (mode === 'local') { const next = readFallback().map(p => (hit.has(p.id) ? { ...p, archived_at: at } : p)); writeFallback(next); updateList(next.map(summary).sort(byUpdated)); return { ok: true, count: ids.length }; }
+    const prevList = memList || [];
+    const prevFull = ids.map(id => [id, memFull.get(id)]);
+    ids.forEach(id => { const f = memFull.get(id); if (f) memFull.set(id, { ...f, archived_at: at }); });
+    updateList(prev => prev.map(p => (hit.has(p.id) ? { ...p, archived_at: at } : p)));
+    const { error } = await supabase.from('programs').update({ archived_at: at }).in('id', ids);
+    if (error) {
+      prevFull.forEach(([id, v]) => { if (v) memFull.set(id, v); });
+      updateList(prevList);
+      return { ok: false, error };
+    }
+    return { ok: true, count: ids.length };
+  }, [mode, updateList]);
+
   // Periodization overview (v5.11.0): every program's days, archived ones included (past
   // weeks are the point). Web-only; a few KB per program.
   const loadAll = useCallback(async () => {
@@ -191,5 +228,5 @@ export function usePrograms() {
     return { ok: true, count: rows.length };
   }, [mode, updateList]);
 
-  return { programs: list, mode, load, prefetch, save, setArchived, remove, refresh, loadAll, saveMany };
+  return { programs: list, mode, load, prefetch, save, setArchived, remove, removeMany, setArchivedMany, refresh, loadAll, saveMany };
 }

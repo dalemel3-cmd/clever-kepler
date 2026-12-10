@@ -110,7 +110,7 @@ const grids = makeXlsx([gridTab('WSOC FALL 26', 'WSOC'), gridTab('MBB FALL 26', 
   check('closes with a confirmation; archived weeks stay out of the list', await page.getByTestId('pb-import').count() === 0 && /Imported 3 programs/.test(await page.getByTestId('pb-msg').innerText()) && (await page.getByTestId('pb-item').allInnerTexts()).every(t => !/Fall 26/.test(t) || /WSOC FALL 26/.test(t)));
 
   // 2. Periodization: every exercise counts.
-  await page.getByTestId('pb-periodization').click(); await page.waitForTimeout(1200);
+  await page.getByTestId('pb-tab-period').click(); await page.waitForTimeout(1200);
   await page.getByTestId('pz-team').selectOption('MBB'); await page.getByTestId('pz-view-week').click(); await page.waitForTimeout(300);
   check('volume defaults to Reps', (await page.getByTestId('pz-measure').inputValue()) === 'reps' && /Volume · Reps per week/i.test(await page.getByTestId('periodization').innerText()));
   let rows = await page.getByTestId('pz-row').allInnerTexts();
