@@ -5657,7 +5657,20 @@ Tests: `tests/programs-release-a.js` (18). The rest of the 12/10 list (yearly ca
 tablet pencil edit, Analytics all-time, Today schedule + SportsYou) is releases B-D, see the plan
 in the session notes; nothing from it is built yet.
 
-## 207. Next up
+## 207. Owner's 12/10 list, release B (v6.2.0)
+
+Yearly calendar (`calendar/CalendarScreen.jsx`, `calendar/CalendarPrint.jsx`, new pure module
+`calendar/seasonExtra.js`). The new fields (day marks, emphasis, % range, season, phase colours)
+live in their own shared row `season_plan_extra` (cleaned by `cleanExtra`, merged onto the plan by
+`mergeExtra`) because older app versions rewrite `season_plans` with only the fields they know.
+Edits go through `editExtra(fn)` with fresh-value updaters (the chart rows are memoized, so a
+closure can be stale). Row visibility and Fit are per device (`hpd_cal_hide`, `hpd_cal_fit`).
+The old week panel is now a pop-up (`cal-modal`, Escape closes it); Month's "Open week" opens it.
+Tests: `tests/calendar-year-b.js` (27), plus `calendar-month`, `calendar-week`, `calendar-year`
+updated for the pop-up. Releases C (rack pencil edit, Analytics All time) and D (Today schedule,
+SportsYou) are not built.
+
+## 208. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

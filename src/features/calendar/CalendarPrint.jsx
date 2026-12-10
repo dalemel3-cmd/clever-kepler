@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { FOCUS_ROWS, spansOf, weekStart } from './seasonPlan';
+import { DAY_SHORT, MARK_COLOUR, markAt } from './seasonExtra';
 
 // v5.18.1 Calendar print (weekly review, 12/7: Print printed the whole dark app screen).
 // Like the other printables (AGENTS.md §6): a portal, a body class that hides #root while
@@ -39,6 +40,7 @@ function PrintShell({ label, onClose, children }) {
         .cal-pt td.game span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 7px; white-space: nowrap; }
         .cal-pt td.h { background: #e2cf9f; font-weight: 700; }
         .cal-pt td.m { background: #e3e7ef; font-weight: 600; }
+        .cal-pt td.mk { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .cal-pt td.now { box-shadow: inset 0 2px 0 #1f8a5a; }
         .cal-pkey { margin-top: 6px; font-size: 8px; color: #4a5568; display: flex; flex-wrap: wrap; gap: 4px 14px; }
         .cal-mt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5px; }
@@ -72,17 +74,18 @@ function PrintShell({ label, onClose, children }) {
 }
 
 // The Year chart, 26 weeks a page, labels repeated on each page.
-export function YearPrint({ plan, actual, todayIdx, onClose }) {
+export function YearPrint({ plan, actual, todayIdx, onClose, onePage = false }) {
   const n = plan.weeks.length;
+  const per = onePage ? Math.max(n, 1) : WEEKS_PER_PAGE;
   const pages = [];
-  for (let a = 0; a < n; a += WEEKS_PER_PAGE) pages.push([a, Math.min(n, a + WEEKS_PER_PAGE) - 1]);
+  for (let a = 0; a < n; a += per) pages.push([a, Math.min(n, a + per) - 1]);
   const last = new Date(weekStart(plan, n - 1).getTime() + 6 * 86400000);
   const range = `${fmt(weekStart(plan, 0), { month: 'short', day: 'numeric', year: 'numeric' })} – ${fmt(last, { month: 'short', day: 'numeric', year: 'numeric' })}`;
   return (
     <PrintShell label={`${plan.team} season plan`} onClose={onClose}>
       {pages.map(([from, to], pi) => {
         const idx = Array.from({ length: to - from + 1 }, (_, k) => from + k);
-        const pad = WEEKS_PER_PAGE - idx.length; // keep columns the same width on a short last page
+        const pad = per - idx.length; // keep columns the same width on a short last page
         const cell = (i, content, cls = '') => <td key={i} className={cls}>{content}</td>;
         const blanks = Array.from({ length: pad }, (_, k) => <td key={`b${k}`} />);
         const spanRow = (key, name) => (
@@ -97,36 +100,42 @@ export function YearPrint({ plan, actual, todayIdx, onClose }) {
         idx.forEach(i => { const m = fmt(weekStart(plan, i), { month: 'short' }); const lastM = months[months.length - 1]; if (lastM && lastM.m === m) lastM.c++; else months.push({ m, c: 1, i }); });
         return (
           <section key={from} className="cal-page" aria-label={`Page ${pi + 1}`}>
-            <h1>{plan.team} · season plan</h1>
+            <h1>{plan.team} · season plan{plan.season === 'in' ? ' · in-season' : ' · off-season'}</h1>
             <div className="sub">{range}{pages.length > 1 ? ` · weeks ${from + 1}–${to + 1} (page ${pi + 1} of ${pages.length})` : ''}</div>
             <table className="cal-pt">
-              <colgroup><col style={{ width: '1.05in' }} />{Array.from({ length: WEEKS_PER_PAGE }, (_, k) => <col key={k} />)}</colgroup>
+              <colgroup><col style={{ width: '1.05in' }} />{Array.from({ length: per }, (_, k) => <col key={k} />)}</colgroup>
               <tbody>
                 <tr><td className="lbl">Month</td>{months.map(m => <td key={m.i} colSpan={m.c} className="span">{m.m}</td>)}{blanks}</tr>
                 <tr><td className="lbl">Week of (Mon)</td>{idx.map(i => cell(i, weekStart(plan, i).getDate(), i === todayIdx ? 'now' : ''))}{blanks}</tr>
-                <tr className="sec"><td colSpan={WEEKS_PER_PAGE + 1}>Competitions</td></tr>
+                <tr className="sec"><td colSpan={per + 1}>Training days</td></tr>
+                {DAY_SHORT.map((dn, d) => (
+                  <tr key={dn}><td className="lbl">{dn}</td>{idx.map(i => { const m = markAt(plan.weeks[i].marks, d); const dt = weekStart(plan, i); dt.setDate(dt.getDate() + d); return <td key={i} className="mk" style={m ? { background: MARK_COLOUR[m], color: m === 'K' ? '#111' : '#fff' } : undefined}>{dt.getDate()}</td>; })}{blanks}</tr>
+                ))}
+                <tr className="sec"><td colSpan={per + 1}>Competitions</td></tr>
                 <tr><td className="lbl">Home / away</td>{idx.map(i => cell(i, plan.weeks[i].ha, plan.weeks[i].ha ? 'm' : ''))}{blanks}</tr>
                 <tr><td className="lbl">Game</td>{idx.map(i => cell(i, <span>{plan.weeks[i].game.trim()}</span>, 'game'))}{blanks}</tr>
-                <tr className="sec"><td colSpan={WEEKS_PER_PAGE + 1}>Periodization</td></tr>
+                <tr className="sec"><td colSpan={per + 1}>Periodization</td></tr>
                 {spanRow('period', 'Period')}
                 {spanRow('phase', 'Phase')}
                 {spanRow('block', 'Block (meso)')}
+                {spanRow('em', 'Emphasis')}
+                {spanRow('pct', '% range')}
                 <tr><td className="lbl">Week (micro)</td>{idx.map(i => cell(i, i + 1))}{blanks}</tr>
                 <tr><td className="lbl">Readiness 1–5</td>{idx.map(i => cell(i, plan.weeks[i].ready, plan.weeks[i].ready && plan.weeks[i].ready <= 2 ? 'h' : ''))}{blanks}</tr>
                 <tr><td className="lbl">Testing</td>{idx.map(i => cell(i, plan.weeks[i].test ? '★' : ''))}{blanks}</tr>
                 <tr><td className="lbl">Screening</td>{idx.map(i => cell(i, plan.weeks[i].screen ? '⬢' : ''))}{blanks}</tr>
                 <tr><td className="lbl">Recovery</td>{idx.map(i => cell(i, plan.weeks[i].recovery))}{blanks}</tr>
-                <tr className="sec"><td colSpan={WEEKS_PER_PAGE + 1}>Training focus</td></tr>
+                <tr className="sec"><td colSpan={per + 1}>Training focus</td></tr>
                 {FOCUS_ROWS.map(([k, name]) => (
                   <tr key={k}><td className="lbl">{name}</td>{idx.map(i => { const v = plan.weeks[i].focus[k] || ''; return cell(i, v, v === 'H' ? 'h' : v === 'M' ? 'm' : ''); })}{blanks}</tr>
                 ))}
-                <tr className="sec"><td colSpan={WEEKS_PER_PAGE + 1}>Workload (0–100)</td></tr>
+                <tr className="sec"><td colSpan={per + 1}>Workload (0–100)</td></tr>
                 <tr><td className="lbl">Planned</td>{idx.map(i => cell(i, plan.weeks[i].load ?? ''))}{blanks}</tr>
                 <tr><td className="lbl">Actual (from RPE)</td>{idx.map(i => cell(i, actual?.scaled[i] ?? ''))}{blanks}</tr>
               </tbody>
             </table>
             <div className="cal-pkey">
-              <span>H home · A away</span><span>★ testing · ⬢ screening</span><span>R recovery week · U unload</span>
+              <span>Days: red high · blue low · black off · yellow key</span><span>H home · A away</span><span>★ testing · ⬢ screening</span><span>R recovery week · U unload</span>
               <span>Readiness 1 = most ready … 5 = least</span><span>Focus H / M / L = high / medium / low</span>
               <span>Actual load: session RPE logged that week, hardest week = 100</span>
             </div>

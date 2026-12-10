@@ -99,6 +99,7 @@ check('the day panel lists the game', /Game at home: vs Eagles/.test(panel), pan
 await page.getByTestId('cal-day-panel').getByRole('button', { name: 'Open week 1 →' }).click(); await page.waitForTimeout(800);
 const yr = await page.getByTestId('calendar-year').count();
 check('Open week goes to the Year view on that team and week', yr === 1 && /Week 1 ·/i.test(await page.getByTestId('cal-week-panel').innerText()) && await page.getByTestId('cal-team').inputValue() === 'Football', yr ? (await page.getByTestId('cal-week-panel').innerText()).slice(0, 80) + ' / ' + await page.getByTestId('cal-team').inputValue() : (await page.locator('main').innerText()).slice(0, 300));
+await page.keyboard.press('Escape'); await page.waitForTimeout(200); // close the week pop-up
 await page.getByRole('tab', { name: 'Month' }).click(); await page.waitForTimeout(500);
 check('back to Month from the tabs', await page.getByTestId('calendar-month').count() === 1);
 

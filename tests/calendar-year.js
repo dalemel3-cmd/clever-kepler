@@ -74,6 +74,7 @@ check('a 20-week plan is drawn', await page.getByRole('button', { name: /^Week 2
 check('the plan was saved for Football', !!server?.plans?.Football && server.plans.Football.weeks.length === 20 && server.plans.Football.start === ymd(monday), JSON.stringify(server)?.slice(0, 200));
 check('this week is marked', await page.getByRole('button', { name: /Week 3, .*\(this week\)/ }).count() === 1);
 
+const closeModal = async () => { if (await page.getByTestId('cal-modal').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(100); } };
 console.log('\n[B] Clicking cells changes them');
 const focus = page.getByRole('button', { name: /^Week 2 Basic strength:/ });
 await focus.click(); await focus.click();
@@ -89,7 +90,7 @@ check('saved: focus, testing, screening, recovery, readiness, away game', fw[1].
 check('a burst of clicks is saved in few writes', saves.length <= 4, String(saves.length));
 
 console.log('\n[C] The week panel: game name, planned load, phase over a range');
-await page.getByRole('button', { name: /^Week 7$/ }).click();
+await closeModal(); await page.getByRole('button', { name: /^Week 7$/ }).click();
 await page.getByTestId('cal-game').fill('vs Eagles');
 await page.getByTestId('cal-load').fill('80');
 await page.getByTestId('cal-from').fill('1'); await page.getByTestId('cal-to').fill('4');
@@ -101,14 +102,16 @@ check('game name and planned load saved on week 7', w2[6].game === 'vs Eagles' &
 check('phase set on weeks 1-4 only', w2.slice(0, 4).every(w => w.phase === 'General prep') && w2[4].phase === '', w2.map(w => w.phase).join('|'));
 const spans = page.getByTestId('cal-phase-span');
 check('the phase row draws one band across weeks 1-4', /General prep/.test(await spans.first().innerText()) && /weeks 1–4/.test(await spans.first().getAttribute('title')));
+await closeModal();
 check('the game shows in the Game row', await page.getByRole('button', { name: 'Week 7: vs Eagles' }).count() === 1);
 
 console.log('\n[D] Actual load comes from the team\'s logged session RPE');
-await page.getByRole('button', { name: /^Week 1, / }).click(); await page.waitForTimeout(300);
+await closeModal(); await page.getByRole('button', { name: /^Week 1, / }).click(); await page.waitForTimeout(300);
 const p1 = await page.getByTestId('cal-week-panel').innerText();
 check('week 1: 300 AU average over 2 athletes = 100 (hardest week)', /100\s*300 AU avg · 2 athletes/.test(p1), p1.slice(0, 400));
-await page.getByRole('button', { name: /^Week 2, / }).click(); await page.waitForTimeout(300);
+await closeModal(); await page.getByRole('button', { name: /^Week 2, / }).click(); await page.waitForTimeout(300);
 const p2 = await page.getByTestId('cal-week-panel').innerText();
+await closeModal();
 check('week 2: 150 AU from Football only (soccer ignored) = 50', /50\s*150 AU avg · 1 athlete\b/.test(p2), p2.slice(0, 400));
 
 console.log('\n[E] Another team has its own plan; dates & length');
@@ -134,7 +137,7 @@ console.log('\n[H] A failed save is kept and retried');
 failNext = 1;
 await page.getByRole('button', { name: /^Week 12 testing:/ }).click();
 await page.waitForTimeout(1500);
-check('says it was not saved yet', /Not saved yet/.test(await page.getByTestId('cal-week-panel').innerText()));
+check('says it was not saved yet', /Not saved yet/.test(await page.getByTestId('cal-status').innerText()));
 check('the edit is kept on the device', /"i":11/.test(await page.evaluate(() => localStorage.getItem('hpd_cal_pending') || '')));
 await page.getByRole('button', { name: /^Week 13 testing:/ }).click();
 await page.waitForTimeout(1500);
@@ -149,7 +152,7 @@ const right = await page.evaluate(() => document.activeElement?.getAttribute('ar
 await page.keyboard.press('ArrowDown');
 const down = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || '');
 check('ArrowRight moves to the next week', /^Week \d+, /.test(right), right);
-check('ArrowDown moves into the row below, same week', /game:/.test(down) && down.startsWith(right.match(/^Week \d+/)[0] + ' '), down);
+check('ArrowDown moves into the row below, same week', /(game:|Monday)/.test(down) && down.startsWith(right.match(/^Week \d+/)[0] + ' '), down);
 check('a skip link leads to the week panel', await page.getByRole('link', { name: 'Skip to the selected week' }).count() === 1);
 
 console.log('\n[E2] A long season scrolls sideways with visible controls');
@@ -175,25 +178,27 @@ await page.mouse.move(700, 600); await page.mouse.wheel(0, 400); await page.wait
 check('the page still scrolls up and down over the chart', await page.evaluate(() => document.querySelector('[data-scroll-root]').scrollTop) > 0);
 
 console.log('\n[E3] Game / testing day; the scroll controls survive a visit to the Month view');
-await page.getByRole('button', { name: /^Week 7$/ }).click();
+await closeModal(); await page.getByRole('button', { name: /^Week 7$/ }).click();
 await page.getByTestId('cal-game-day').selectOption('3');
 await page.waitForTimeout(1200);
 check('the game day is saved in its own row (old app versions can\'t reset it)', JSON.stringify(daysServer?.teams?.Football?.[6]) === '[3,0]' && server.plans.Football.weeks[6].gameDay !== 3, JSON.stringify(daysServer));
-await page.getByRole('tab', { name: 'Month' }).click(); await page.waitForTimeout(800);
-await page.getByRole('tab', { name: 'Year' }).click(); await page.waitForTimeout(800);
+await closeModal(); await page.getByRole('tab', { name: 'Month' }).click(); await page.waitForTimeout(800);
+await closeModal(); await page.getByRole('tab', { name: 'Year' }).click(); await page.waitForTimeout(800);
 check('back on Year, the scroll buttons are there', await page.getByTestId('cal-scroll-controls').count() === 1);
 const b2 = await sx();
 await page.getByRole('button', { name: 'Later weeks ›' }).click(); await page.waitForTimeout(800);
 check('...and still scroll the chart', (await sx()) > b2, `${b2} -> ${await sx()}`);
+await page.getByRole('button', { name: /^Week 7$/ }).click();
 check('the game day picker kept Thursday', await page.getByTestId('cal-game-day').inputValue() === '3');
 
 console.log('\n[E4] Typing keeps spaces; Print shows only the plan, on white');
-await page.getByRole('button', { name: /^Week 8$/ }).click();
+await closeModal(); await page.getByRole('button', { name: /^Week 8$/ }).click();
 await page.getByTestId('cal-game').fill('');
 await page.getByTestId('cal-game').pressSequentially('vs Eagles ', { delay: 40 });
 check('typing key by key keeps the space between words', await page.getByTestId('cal-game').inputValue() === 'vs Eagles ', JSON.stringify(await page.getByTestId('cal-game').inputValue()));
 await page.getByTestId('cal-load').click(); await page.waitForTimeout(1200);
 check('...and the trailing space is trimmed when you leave the box', server.plans.Football.weeks[7].game === 'vs Eagles', JSON.stringify(server.plans.Football.weeks[7].game));
+await closeModal();
 await page.getByTestId('cal-print-open').click(); await page.waitForTimeout(500);
 const pp = page.getByTestId('cal-print');
 check('Print opens a print sheet', await pp.count() === 1);
