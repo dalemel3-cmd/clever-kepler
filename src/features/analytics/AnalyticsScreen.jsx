@@ -15,6 +15,7 @@ import {
   isRpeLog, hasWeight, hasSleep, isPostPracticeLog,
 } from '../../utils/athleteData';
 
+const ALL_TIME_DAYS = 1100; // 3 years: the widest the weigh-in history load goes
 const RANGES = [
   { key: 30, label: '30 Days' },
   { key: 60, label: '60 Days' },
@@ -47,10 +48,17 @@ export default function AnalyticsScreen({
   ensureReportWindow,
 }) {
   const [rangeDays, setRangeDays] = React.useState(30);
-  // "All Time" is for the test trends (performance_tests is already loaded in full). The
-  // weigh-in / RPE charts keep to what the app already holds (the Settings data window, at
-  // least 30 days), so picking it never starts a history download (AGENTS.md usage rules).
-  const reportDays = rangeDays === 'all' ? Math.max(30, Number(settings.dataWindowDays) || 30) : rangeDays;
+  // "All Time" (v6.3.0) covers every metric: picking it loads the weigh-in / sleep / RPE history once
+  // (up to 3 years, paged, behind the fetch brake), then the charts span from the oldest row held.
+  const [loadingAll, setLoadingAll] = React.useState(false);
+  const oldestMs = React.useMemo(() => {
+    let m = Infinity;
+    for (const r of reportData || []) { const t = Date.parse(r.created_at); if (t < m) m = t; }
+    return m;
+  }, [reportData]);
+  const reportDays = rangeDays === 'all'
+    ? Math.min(ALL_TIME_DAYS, Math.max(30, Number(settings.dataWindowDays) || 30, Number.isFinite(oldestMs) ? Math.ceil((Date.now() - oldestMs) / 864e5) + 1 : 0))
+    : rangeDays;
   const [sportFilter, setSportFilter] = React.useState('ALL');
   const [view, setView] = React.useState('overview');
 
@@ -59,7 +67,12 @@ export default function AnalyticsScreen({
   // never actually loaded - they showed as gaps, which read as every athlete's history
   // sliding forward with nothing behind it. Ask App.jsx to widen the fetch instead.
   React.useEffect(() => {
-    if (ensureReportWindow && rangeDays !== 'all') ensureReportWindow(rangeDays);
+    if (!ensureReportWindow) return undefined;
+    if (rangeDays !== 'all') { ensureReportWindow(rangeDays); return undefined; }
+    let live = true;
+    setLoadingAll(true);
+    Promise.resolve(ensureReportWindow(ALL_TIME_DAYS)).catch(() => {}).finally(() => { if (live) setLoadingAll(false); });
+    return () => { live = false; };
   }, [rangeDays, ensureReportWindow]);
 
   // The sleep chart defaults collapsed - it's a detail view a coach opens on demand,
@@ -88,7 +101,7 @@ export default function AnalyticsScreen({
     const byDay = new Map();
     for (let i = reportDays - 1; i >= 0; i--) {
       const key = getCentralDateString(new Date(Date.now() - i * 864e5));
-      const bucket = { key, label: key.slice(5), weights: [], sleeps: [], load: 0, rpeCount: 0, loggedIds: new Set() };
+      const bucket = { key, label: reportDays > 330 ? key.slice(2) : key.slice(5), weights: [], sleeps: [], load: 0, rpeCount: 0, loggedIds: new Set() };
       byDay.set(key, bucket);
       days.push(bucket);
     }
@@ -251,7 +264,7 @@ export default function AnalyticsScreen({
             ANALYTICS
           </h1>
           <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            {model.totals.athletes} athlete{model.totals.athletes !== 1 ? 's' : ''} &middot; {rangeDays === 'all' ? `all loaded data (last ${reportDays} days; test trends: all time)` : `last ${rangeDays} days`}
+            {model.totals.athletes} athlete{model.totals.athletes !== 1 ? 's' : ''} &middot; {rangeDays === 'all' ? `all time (${reportDays} days${loadingAll ? ', loading full history…' : ''})` : `last ${rangeDays} days`}
             {sportFilter !== 'ALL' ? ` · ${sportFilter}` : ''}
           </div>
         </div>

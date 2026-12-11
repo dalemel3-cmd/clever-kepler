@@ -128,7 +128,7 @@ const newPage = async (browser, opts = {}) => {
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
-  console.log('\n[F] All Time shows the whole 10yd Fly progression, without downloading history');
+  console.log('\n[F] All Time shows the whole 10yd Fly progression and loads the weigh-in history once (v6.3.0)');
   {
     const flys = [400, 200, 90, 2].map((d, i) => ({ id: uuid(100 + i), athlete_id: uuid(1), athlete_name: 'Athlete One', sport: 'Football', test_type: '10yd_fly', test_variant: 'build10_fly10', metric: 1.8 - i * 0.05, unit: 'sec', source: 'manual', created_at: ago(d) }));
     const page = await newPage(browser, { perfTests: flys });
@@ -145,8 +145,9 @@ const newPage = async (browser, opts = {}) => {
     const tAll = await card.innerText();
     check('All Time reaches back to the oldest test, with the year on the axis', tAll.includes(old) || /\b25-\d\d-\d\d\b/.test(tAll), tAll.slice(-120));
     const body = await page.locator('body').innerText();
-    check('the heading says what All Time covers', /test trends: all time/i.test(body));
-    check('picking All Time downloads no weigh-in history', wiUrls.length === before, JSON.stringify(wiUrls.slice(before)));
+    check('the heading says All Time covers every metric', /all time \(\d+ days/i.test(body));
+    const hist = wiUrls.slice(before).filter(u => /created_at=lt\./.test(u));
+    check('picking All Time loads the older weigh-in history once, back about 3 years', hist.length === 1 && wiUrls.slice(before).some(u => new RegExp('created_at=gte\\.' + new Date(Date.now() - 1100 * 864e5).toISOString().slice(0, 7)).test(u)), JSON.stringify(wiUrls.slice(before)).slice(0, 400));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 

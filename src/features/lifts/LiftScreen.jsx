@@ -666,6 +666,7 @@ export default function LiftScreen({
           onActiveLiftChange={setActiveDetailLift}
           sharedBarWeight={sharedBarWeight}
           preferKey={planKeyPicked}
+          coachEdit={coachUnlocked ? { onSaved: refreshWorkouts } : null}
         />
       ) : (
         <div className={isKioskMode ? 'sr-freelog flex flex-col gap-4' : 'contents'}>

@@ -72,6 +72,7 @@ await page.getByRole('button', { name: /^Week 1 Tuesday/ }).click(); await page.
 const w1 = extra?.teams?.Football?.weeks?.[0];
 check('a click marks a day high; two clicks marks it low; both saved together without losing each other', markAt(w1?.d, 0) === 'H' && markAt(w1?.d, 1) === 'L', JSON.stringify(w1));
 check('the cell is coloured red for high intensity', (await mon1.evaluate(el => getComputedStyle(el).backgroundColor)) === 'rgb(216, 58, 58)');
+check('the day boxes are compact (not the tall Month cells)', (await mon1.boundingBox()).height < 40, String((await mon1.boundingBox()).height));
 await page.getByRole('button', { name: /^Week 1 Wednesday/ }).click(); await page.getByRole('button', { name: /^Week 1 Wednesday/ }).click(); await page.getByRole('button', { name: /^Week 1 Wednesday/ }).click(); await page.waitForTimeout(1200);
 check('three clicks is an off day (black)', markAt(extra.teams.Football.weeks[0].d, 2) === 'O' && markAt(extra.teams.Football.weeks[0].d, 0) === 'H');
 

@@ -6,6 +6,7 @@ import { formatGearNote } from './plateMath';
 import { buildWorkoutDay, capOf, doneItems, elapsedMinutes, readSession, sameDay, sessionFromRow, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
 import { discardPendingSave, fetchAthleteSessions, queueSessionSave, savedElsewhere, serverCopy, sessionRow } from '../programs/sessionCloud';
 import { weekWindow } from '../programs/useTodaysWorkouts';
+import BlockSetEditor from './BlockSetEditor';
 
 // Today's workout on the rack tablet (v5.10.0, docs/HANDOFF.md §134; v5.13.0 §141;
 // v5.23.0 Shiloh Athletics rack-kiosk layout): collapsible warm-up, exercise blocks,
@@ -71,7 +72,9 @@ export default function WorkoutPanel({
   onActiveLiftChange,
   sharedBarWeight,
   preferKey = null, // a day picked on the rack's Home tab (v5.38.0); used only when nothing is saved for today
+  coachEdit = null, // { onSaved } while a coach has unlocked the tablet (v6.3.0): shows the pencil on each block
 }) {
+  const [editingBlock, setEditingBlock] = React.useState(null);
   // Which day: the one this tablet already has going today; else one saved from another
   // rack today (checked once when the panel opens); else today's dated day; else they pick.
   const [selKey, setSelKey] = React.useState(() => choices.find(c => sameDay(readSession(athlete.id, today), c))?.key || null);
@@ -765,12 +768,13 @@ export default function WorkoutPanel({
                 blockHasActive ? 'border-[var(--sr-navy-900)]' : ''
               } ${b.newGroup ? 'mt-1.5' : ''}`}
             >
+              <div className="flex items-stretch">
               <button
                 type="button"
                 data-testid="wo-block-toggle"
                 aria-expanded={!isCollapsed}
                 onClick={() => toggleBlock(b.id)}
-                className="w-full min-h-[54px] px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--sr-navy-50)] transition-colors"
+                className="flex-1 min-w-0 min-h-[54px] px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--sr-navy-50)] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
@@ -809,6 +813,13 @@ export default function WorkoutPanel({
                   ? <ChevronDown size={18} className="text-[var(--sr-neutral-500)] shrink-0" />
                   : <ChevronUp size={18} className="text-[var(--sr-neutral-500)] shrink-0" />}
               </button>
+              {coachEdit && b.sets.length > 0 && (
+                <button type="button" data-testid="wo-edit-block" aria-label={`Edit ${b.name} weights`} onClick={() => setEditingBlock(editingBlock === b.id ? null : b.id)} className="w-12 shrink-0 flex items-center justify-center text-[var(--sr-gold-900)] hover:bg-[var(--sr-gold-50)]"><Pencil size={18} /></button>
+              )}
+              </div>
+              {coachEdit && editingBlock === b.id && b.sets.length > 0 && (
+                <BlockSetEditor key={b.id} block={b} athlete={athlete} program={cur.program} day={cur.day} onClose={() => setEditingBlock(null)} onSaved={coachEdit.onSaved} />
+              )}
 
               {!isCollapsed && (
                 <div className="px-4 pb-3.5 pt-2 border-t border-[var(--sr-neutral-100)] flex flex-col gap-2">

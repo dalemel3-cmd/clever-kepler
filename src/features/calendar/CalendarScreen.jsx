@@ -452,7 +452,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
                 return cellBtn(i, dt.getDate(), () => editExtra(e => {
                   const cur = e.teams?.[current]?.weeks?.[i]?.d;
                   return setWeekExtra(e, current, i, { d: setMarkAt(cur, d, MARK_NEXT[markAt(cur, d)]) });
-                }), `Week ${i + 1} ${DAY_NAMES[d]} ${fmt(dt, { month: 'short', day: 'numeric' })}: ${MARK_LABEL[m] || 'no mark'}${game ? ', game day' : ''} (click to change)`, 'cal-day', { background: m ? MARK_COLOUR[m] : undefined, color: m === 'K' ? '#111' : m ? '#fff' : undefined, boxShadow: game ? 'inset 0 0 0 2px #fff' : undefined });
+                }), `Week ${i + 1} ${DAY_NAMES[d]} ${fmt(dt, { month: 'short', day: 'numeric' })}: ${MARK_LABEL[m] || 'no mark'}${game ? ', game day' : ''} (click to change)`, 'cal-dg', { background: m ? MARK_COLOUR[m] : undefined, color: m === 'K' ? '#111' : m ? '#fff' : undefined, boxShadow: game ? 'inset 0 0 0 2px #fff' : undefined });
               })}
             </>)} />
           ))}

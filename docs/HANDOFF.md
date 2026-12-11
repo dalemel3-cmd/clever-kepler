@@ -5670,7 +5670,20 @@ Tests: `tests/calendar-year-b.js` (27), plus `calendar-month`, `calendar-week`, 
 updated for the pop-up. Releases C (rack pencil edit, Analytics All time) and D (Today schedule,
 SportsYou) are not built.
 
-## 208. Next up
+## 208. Owner's 12/10 list, release C (v6.3.0)
+
+Rack pencil: `lifts/BlockSetEditor.jsx` (UI) + `lifts/setEdit.js` (pure: `patchBlockSets`, `applySetEdit`);
+`WorkoutPanel` takes `coachEdit={{onSaved}}` only while `coachUnlocked`; save re-reads the program
+(`fetchProgram`), patches one block of one day (team: `day.blocks`; athlete: `day.overrides[athleteId]`,
+the same shape the Adjust tab writes) and `upsertProgram`s it, then `refreshWorkouts`. A typed weight
+is a manual `lb` (drops the %); no weight uses the %. Analytics All Time: `AnalyticsScreen` calls
+`ensureReportWindow(1100)` once (paged, `weigh_ins:history` brake, max 3 a minute) and spans
+`reportDays` back to the oldest loaded row (axis labels get the year past 330 days). The AthleteComparison /
+SpeedPower panels already use every performance test, so they needed no range. Year calendar day boxes
+use `.cal-dg` (they clashed with Month's `.cal-day`). Tests: `tests/set-edit.js` (12), `tests/workout-pencil.js` (11),
+`analytics-jump-trends` section F updated. Release D (Today schedule, SportsYou) is not built.
+
+## 209. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
