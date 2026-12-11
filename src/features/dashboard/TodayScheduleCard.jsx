@@ -44,7 +44,8 @@ export default function TodayScheduleCard({ setScreen, enabled = true, label = '
   }, [shared, daysVal, today]);
   const events = eventsOnDay(sy.events, today);
   if (!teams.length && !weeks.length && !events.length) return null;
-  const chip = (kind) => (kind === 'game' ? 'bg-[#3a2a12] text-[#f2c66d]' : kind === 'test' ? 'bg-[#122e3a] text-[#8fd3e8]' : kind === 'sportsyou' ? 'bg-[#2a1f3d] text-[#c9b0f0]' : 'bg-[#1e2b47] text-[#e8ecf4]');
+  // Theme tokens only (tests/theme-tokens.js): games gold, testing green, SportsYou neutral-bright, sessions neutral.
+  const chip = (kind) => (kind === 'game' ? 'bg-primary text-on-primary' : kind === 'test' ? 'bg-surface-container-high text-status-success' : kind === 'sportsyou' ? 'bg-surface-container-highest text-primary' : 'bg-surface-container-high text-on-surface');
   return (
     <section data-testid="today-schedule" aria-label="Today's schedule" className={`${panel} px-6 py-5 flex flex-col gap-3`}>
       <div className="flex items-center justify-between gap-3">
