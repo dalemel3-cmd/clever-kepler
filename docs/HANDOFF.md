@@ -5683,7 +5683,21 @@ SpeedPower panels already use every performance test, so they needed no range. Y
 use `.cal-dg` (they clashed with Month's `.cal-day`). Tests: `tests/set-edit.js` (12), `tests/workout-pencil.js` (11),
 `analytics-jump-trends` section F updated. Release D (Today schedule, SportsYou) is not built.
 
-## 209. Next up
+## 209. Owner's 12/10 list, release D (v6.4.0)
+
+Today card: `dashboard/TodayScheduleCard.jsx` (sessions via `useCalendarPrograms`, plans via the `season_plans` +
+`season_plan_days` shared rows, game/test via `calendar/dayItems.js` `planItemsOn`, shared with Month). It adds one
+programs download on Today (the 5-minute `useCalendarPrograms` cache is shared with Month/Week). SportsYou:
+edge function `supabase/functions/sportsyou-calendar` (same coach check as `plyomat-sync`; link in the secret
+`SPORTSYOU_ICS_URL`; returns the raw .ics only to approved coaches; 10-minute server cache); `calendar/useSportsYou.js`
+calls it (fetch brake, 15-minute device cache, "off" for an hour when not configured); `calendar/icsParse.js` keeps
+title / time / location (UTC times shown as Central; repeating events NOT expanded, first occurrence only).
+**To turn it on (owner):** `supabase functions deploy sportsyou-calendar`, then
+`supabase secrets set SPORTSYOU_ICS_URL='<the SportsYou calendar link>'` (do not paste it into the repo or chat), then
+regenerate the link in SportsYou because the old one was shared in chat. Tests: `tests/ics-parse.js` (11),
+`tests/today-schedule.js` (12). Week view does not show SportsYou yet; recurring events are the known gap.
+
+## 210. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

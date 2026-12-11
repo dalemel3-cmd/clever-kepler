@@ -1,6 +1,9 @@
 import React from 'react';
 import { getCentralDateString } from '../../utils/athleteData';
 import { useCalendarPrograms, useCalendarTeams } from './calendarPrograms';
+import { planItemsOn } from './dayItems';
+import { useSportsYou } from './useSportsYou';
+import { eventsOnDay, clockLabel } from './icsParse';
 import { sessionsFrom } from '../programs/periodization';
 import { planEventsOn, ymd, mondayOf } from './seasonPlan';
 import { MonthPrint } from './CalendarPrint';
@@ -26,6 +29,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
 
   // Every program (with its days) once; sessions for the month come from the dated days.
   const { rows, loadError } = useCalendarPrograms();
+  const sy = useSportsYou(true); // the school's SportsYou calendar, when it is set up (v6.4.0)
   const { allTeams, teamName, colour } = useCalendarTeams(teams, plans, rows);
   const shown = allTeams.filter(t => !off[t]);
 
@@ -53,18 +57,12 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
 
   const itemsOn = (day) => {
     const items = [];
-    for (const t of shown) {
-      const ev = planEventsOn(plans[t], day);
-      // "vs Eagles" / "@ Tigers" typed in the plan reads as is; a bare name gets vs or @.
-      const named = /^(vs\.?|@|at)\s/i.test(ev?.game?.name || '');
-      if (ev?.game) items.push({ kind: 'game', team: t, text: `${t} ${named ? ev.game.name : `${ev.game.ha === 'A' ? '@' : ev.game.ha === 'H' ? 'vs' : '·'} ${ev.game.name || 'game'}`}`, short: named ? ev.game.name : `${ev.game.ha === 'A' ? '@ ' : ev.game.ha === 'H' ? 'vs ' : ''}${ev.game.name || 'Game'}`, detail: `Game${ev.game.ha === 'H' ? ' at home' : ev.game.ha === 'A' ? ' away' : ''}${ev.game.name ? `: ${ev.game.name}` : ''}`, week: ev.week });
-      if (ev?.test) items.push({ kind: 'test', team: t, text: `★ ${t} testing`, short: '★ Testing', detail: 'Performance testing', week: ev.week });
-      if (ev?.screen) items.push({ kind: 'test', team: t, text: `⬢ ${t} screening`, short: '⬢ Screening', detail: 'Medical screening', week: ev.week });
-    }
+    for (const t of shown) items.push(...planItemsOn(plans[t], t, day));
     for (const s of sessionsByDay.get(day) || []) {
       if (off[s.team] || (s.team === 'No team' && !shown.length)) continue;
       items.push({ kind: 'session', team: s.team, programId: s.programId, text: `${s.team}: ${s.title}`, short: s.title, detail: `${s.title}${s.program && s.program !== s.title ? ` · ${s.program}` : ''}${s.week ? ` · ${s.week}` : ''}` });
     }
+    for (const e of eventsOnDay(sy.events, day)) items.push({ kind: 'sportsyou', team: 'SportsYou', text: `SportsYou: ${e.title}`, short: `${e.allDay ? '' : `${clockLabel(e.time)} `}${e.title}`, detail: `${e.allDay ? 'All day' : `${clockLabel(e.time)}${e.endTime ? `–${clockLabel(e.endTime)}` : ''}`}: ${e.title}${e.location ? ` · ${e.location}` : ''}` });
     return items;
   };
 
@@ -148,7 +146,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
                     className={`cal-day text-left flex flex-col gap-1 p-2 border-r border-[#16213a] last:border-r-0 min-w-0 ${isPicked ? 'cal-day-picked' : ''} ${d >= 5 ? 'bg-[#0b1426]' : ''} ${inMonth ? '' : 'cal-day-out'}`}>
                     <span className={`text-[12px] font-bold ${inMonth ? 'text-on-surface' : 'text-[#3a4a6b]'} ${isToday ? 'cal-day-today' : ''}`}>{Number(day.slice(8))}</span>
                     {items.slice(0, MAX_CHIPS).map((it, k) => (
-                      <span key={k} title={it.text} className={`cal-chip ${it.kind === 'game' ? 'cal-chip-game' : ''}`} style={it.kind === 'game' ? { background: colour[it.team] } : { borderLeftColor: colour[it.team] || '#3a4a6b' }}>{it.kind === 'game' ? `● ${it.short}` : it.short}</span>
+                      <span key={k} title={it.text} className={`cal-chip ${it.kind === 'game' ? 'cal-chip-game' : ''}`} style={it.kind === 'game' ? { background: colour[it.team] } : { borderLeftColor: it.kind === 'sportsyou' ? '#c9b0f0' : colour[it.team] || '#3a4a6b' }}>{it.kind === 'game' ? `● ${it.short}` : it.short}</span>
                     ))}
                     {items.length > MAX_CHIPS && <span className="text-[11px] text-on-surface-variant">+{items.length - MAX_CHIPS} more</span>}
                   </button>
@@ -164,10 +162,10 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
         {pickedSummary.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-on-surface-variant">{pickedSummary.map(x => <span key={x.team}><b className="text-on-surface">{x.team}</b> {x.text}</span>)}</div>}
         {pickedItems.length === 0 ? <p className="m-0 text-on-surface-variant">Nothing planned for the teams shown.</p> : pickedItems.map((it, k) => (
           <div key={k} className="flex flex-wrap items-center gap-3 py-2 border-t border-[#16213a] text-[14px]">
-            <span className="flex items-center gap-2 font-semibold w-40 shrink-0"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ background: colour[it.team] || '#3a4a6b' }} />{it.team}</span>
+            <span className="flex items-center gap-2 font-semibold w-40 shrink-0"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ background: it.kind === 'sportsyou' ? '#c9b0f0' : colour[it.team] || '#3a4a6b' }} />{it.team}</span>
             <span className="flex-1 min-w-0 text-[#c7cfdd]">{it.detail}</span>
             {it.kind === 'session' && it.programId && onOpenProgram && <button type="button" data-testid="cal-month-edit" onClick={() => onOpenProgram(it.programId)} className="h-10 px-4 rounded-lg bg-primary text-[#0b1220] text-sm font-bold">Open workout in week builder →</button>}
-            {it.kind !== 'session' && it.week != null && <button type="button" onClick={() => onOpenWeek?.(it.team, it.week)} className="text-sm font-semibold text-primary hover:underline">Open week {it.week + 1} →</button>}
+            {it.kind !== 'session' && it.kind !== 'sportsyou' && it.week != null && <button type="button" onClick={() => onOpenWeek?.(it.team, it.week)} className="text-sm font-semibold text-primary hover:underline">Open week {it.week + 1} →</button>}
           </div>
         ))}
         {!rows && !loadError && <p className="m-0 text-[13px] text-on-surface-variant">Loading program sessions…</p>}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle } from 'lucide-react';
+import TodayScheduleCard from './TodayScheduleCard';
 import { getCentralDateString, getCentralTimeString, isRpeLog, hasWeight, isPostPracticeLog, initialsFor } from '../../utils/athleteData';
 
 export default function DashboardScreen({
@@ -189,6 +190,8 @@ export default function DashboardScreen({
         </div>
       </header>
       <p className="sr-only">{athletes.length === 0 ? 'No athletes on the roster yet.' : unrecordedAthletes.length === 0 ? 'Everyone has weighed in today.' : `${unrecordedAthletes.length} athlete${unrecordedAthletes.length === 1 ? '' : 's'} still to weigh in today.`}</p>
+
+      {settings.enableLiftTracker && <TodayScheduleCard setScreen={setScreen} label={label} panel={panel} />}
 
       <section aria-label="Today at a glance" className={`${panel} grid grid-cols-2 lg:grid-cols-4 py-5`}>
         <div className="px-6 lg:border-r border-navy-700"><div className={label}>Total athletes</div><div style={stat} className="text-on-surface">{athletes.length} <span className="text-lg text-on-surface-variant">· {teamCount} team{teamCount === 1 ? '' : 's'}</span></div></div>
