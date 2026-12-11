@@ -6,6 +6,43 @@ with the reasoning); `VERSIONING.md` has one row per release.
 
 ---
 
+## Start here
+
+*Checked against Vercel and Supabase on 2026-12-11. The version is on line 3; the history is in `docs/HANDOFF.md`.*
+
+- **Don't scan the repo.** Open only the files the task names (and the §6 code map entries
+  for them); ask before opening others. Start a session with one line: "Read AGENTS.md. Task: X.
+  Files: A, B." One feature per session; start a new session after it ships (§5 "Keeping usage
+  down").
+- **Stack and hosting:** React + Vite (Vercel preset `vite`, Node 24.x) on the Vercel project
+  `hpd-app`. `main` is production (`clever-kepler.vercel.app`); other branches get previews. Data is
+  in Supabase project `cwfpjlomlvkburugolky` (Postgres 17). The `ride-lab` Supabase project is a
+  different app: never touch it for HPD work. Edge functions: `plyomat-sync` and
+  `sportsyou-calendar` (the .ics reader behind the Today schedule card); both need a signed-in user.
+- **Key files:** `src/main.jsx` → `src/App.jsx` (auth gate, routing, data pipeline);
+  `src/navigation.js` (tabs); `src/supabaseClient.js`; colours and tokens in `tailwind.config.js`
+  and `src/styles.css`; migrations in `db/` (latest `021`); edge functions in `supabase/functions/`.
+- **Conventions:** commit messages for releases start with the version (`vX.Y.Z: summary`) and
+  this file's version line moves with them. Work on a branch; `main` only when the owner says
+  "push it" (§0). Use theme tokens, never raw hex colours. Schema changes are a new numbered
+  migration; never edit an old one. Use a cheaper model for routine edits (styling, copy, small
+  fixes) and keep the top model for schema or design work. Query Supabase with `LIMIT` and only
+  the columns you need; don't paste big data dumps into chat.
+- **Data model extras (§7 has the tables):** log tables also keep denormalized `athlete_name` and
+  `sport`; soft delete is `archived_at`; `coaches.approved` is the access gate (policies use
+  `is_approved_coach()`); other schemas are `backups.snapshots` (nightly) and `tv_private.remote_state` /
+  `remote_commands` (TV remote), served by the token-based RPCs `tv_board` and `tv_remote_*`.
+- **Known open issues (2026-12-11):** RLS is on for every public table (older "RLS disabled" notes
+  are out of date). Supabase security advisor: `tv_board` and `tv_remote_*` are SECURITY DEFINER and
+  callable without sign-in (token-gated; confirm that is intended); leaked-password protection is
+  off; the `backups` and `tv_private` tables have RLS with no policies, which locks them to
+  server-side use. The Vercel project lists no env vars: the Supabase URL and publishable key fall
+  back to built-in values in `src/supabaseClient.js` (§0.6), so that is expected.
+- **Next feature:** the last section of `docs/HANDOFF.md` ("Next up"). At the end of each feature,
+  update the version line, Next up and these open issues in a few lines.
+
+---
+
 ## 0. Ground rules (non-negotiable)
 
 1. **Never push to `main` unless the owner says "push it".** `main` auto-deploys to
