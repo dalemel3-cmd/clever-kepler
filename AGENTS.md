@@ -417,3 +417,21 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
 - `docs/PROJECT_HANDOFF.md`: older summary (v5.7.5). This file supersedes it.
 - `docs/RLS-RUNBOOK.md`, `docs/RPE-PLAN.md`, `docs/plans/`, `docs/brand/`: background.
 - `CONTRIBUTING.md`: multi-tool rules (commit and push before switching tools).
+
+## Model Routing & Execution Rules
+
+Before starting work on any task, check the routing table below. If the current thread's model or reasoning level does not match the task tier, stop and tell the user to switch the thread (`Ctrl+Shift+M` for model, `Ctrl+Shift+E` for reasoning) or delegate the task to a subagent/child thread on the right model.
+
+| HPD Task | Primary Model | Backup / Alternative | Reasoning Level |
+| :--- | :--- | :--- | :--- |
+| Routine read-only checks, copy, docs, small styling changes | `GPT-6-Luna` | `Claude Haiku 5.5` | Low or Medium |
+| Tests, failure triage, straightforward bug fixes | `Gemini 4 Hydrogen` | `Claude Sonnet 5.5` | High |
+| Day-to-day feature work across the app | `Claude Sonnet 5.5` | `Gemini 4 Neon` | High |
+| UI work with screenshots or visual references | `Gemini 4 Neon` | `Claude Sonnet 5.5` | High |
+| Schema, RLS, auth, production data, offline save/sync, rack-session logic | `Claude Opus 5.5` | `Gemini 4 Carbon` | Extra High or Max |
+| Very difficult architecture or debugging with many interacting edge cases | `Claude Fable 5.2` | — | Max |
+| Independent review of a risky release | Different strong model than implementer (e.g., `Gemini 4 Carbon` reviewing `Claude Opus 5.5`, or `Claude Opus 5.5` reviewing `Claude Sonnet 5.5`) | — | High or Extra High |
+
+### Concurrency & Checkout Rule
+- Only one thread may edit the main local checkout at a time ("one tool holds the keyboard").
+- Any parallel coding or independent review thread must run in its own isolated Git worktree (`Ctrl+Shift+X` → **New worktree**).
