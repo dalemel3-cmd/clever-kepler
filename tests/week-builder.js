@@ -133,6 +133,7 @@ console.log('\n[A3] Exercise picker: type, pick from the list, or add a new one'
   check('picking fills the name and sets "Weights from"', (await name.inputValue()) === 'Front Squat' && (await page.getByLabel('Percent of which max').inputValue()) === 'squat');
   check('the list closes after a pick', await page.getByTestId('pb-ex-list').count() === 0);
   await page.getByTestId('pb-day').first().getByTestId('pb-add-ex').click();
+  await page.mouse.move(0, 0); // a pointer left over the list would move the highlight
   await name.fill('Hang');
   await name.press('ArrowDown'); await name.press('Enter');
   check('arrow keys + Enter pick from the list', /^Hang/.test(await name.inputValue()) && await page.getByTestId('pb-ex-list').count() === 0, await name.inputValue());
