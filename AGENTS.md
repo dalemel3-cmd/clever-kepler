@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v6.4.0, 2026-12-11**. Read this whole file before
+Current as of **v6.4.1, 2026-12-12**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -372,6 +372,8 @@ They inject `@page` only while open, and are sized for US Letter.
 - `app_errors`: nothing new since 2026-10-26 12:40 UTC (fetch-brake trips on `athletes`).
 
 ## 11. Open items / next up (most useful first)
+
+**Done in v6.4.1:** Archive block and Delete block controls on Programs home are now visually quieter while keeping their labels, hit areas and actions. No layout or data changes. The existing open items below are unchanged.
 
 Done in v5.14.0 (from Antigravity): completed vs prescribed volume and a Completed workouts
 table in Periodization, max carry-over on import plus "Copy maxes from…" on Edit maxes, the

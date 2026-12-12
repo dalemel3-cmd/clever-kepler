@@ -5697,7 +5697,11 @@ title / time / location (UTC times shown as Central; repeating events NOT expand
 regenerate the link in SportsYou because the old one was shared in chat. Tests: `tests/ics-parse.js` (11),
 `tests/today-schedule.js` (12). Week view does not show SportsYou yet; recurring events are the known gap.
 
-## 210. Next up
+## 210. Quieter block actions on Programs home (v6.4.1)
+
+The Archive block and Delete block controls use a transparent background and subtler border treatment so they draw less attention beside the block title. The existing labels, 32 px height, placement, confirmation prompts and actions are unchanged. Delete remains red for destructive-action clarity. No database change. No layout change.
+
+## 211. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

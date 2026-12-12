@@ -103,8 +103,8 @@ export default function ProgramsHome({ loadAll, programs, opening, onOpen, onGri
                 </div>
                 {onBlockAction && (
                   <span style={{ display: 'flex', gap: '6px' }}>
-                    <button type="button" className="btn-quiet" data-testid="ph-block-archive" style={{ height: '32px', padding: '0 10px', fontSize: '12px' }} onClick={() => onBlockAction(b, archivedShown ? 'unarchive' : 'archive')}>{archivedShown ? 'Unarchive block' : 'Archive block'}</button>
-                    <button type="button" className="btn-quiet" data-testid="ph-block-delete" style={{ height: '32px', padding: '0 10px', fontSize: '12px', color: '#f87171' }} onClick={() => onBlockAction(b, 'delete')}>Delete block</button>
+                    <button type="button" className="btn-quiet" data-testid="ph-block-archive" style={{ height: '32px', padding: '0 10px', fontSize: '12px', border: '1px solid transparent', background: 'transparent', color: 'var(--color-text-muted)' }} onClick={() => onBlockAction(b, archivedShown ? 'unarchive' : 'archive')}>{archivedShown ? 'Unarchive block' : 'Archive block'}</button>
+                    <button type="button" className="btn-quiet" data-testid="ph-block-delete" style={{ height: '32px', padding: '0 10px', fontSize: '12px', border: '1px solid transparent', background: 'transparent', color: '#f87171' }} onClick={() => onBlockAction(b, 'delete')}>Delete block</button>
                   </span>
                 )}
                 {collapsed
