@@ -1,1 +1,1 @@
-Follow all model routing and concurrency rules defined in @AGENTS.md.
+Follow all model routing and concurrency rules defined in @AGENTS.md. When working outside T3 and unable to create the recommended T3 task thread, tell the owner which model and reasoning level to use in the HPD T3 project before continuing.

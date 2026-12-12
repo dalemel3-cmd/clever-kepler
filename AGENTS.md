@@ -420,7 +420,9 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
 
 ## Model Routing & Execution Rules
 
-Before starting work on any task, check the routing table below. If the current thread's model or reasoning level does not match the task tier, stop and tell the user to switch the thread (`Ctrl+Shift+M` for model, `Ctrl+Shift+E` for reasoning) or delegate the task to a subagent/child thread on the right model.
+Before starting work on any task, check the current thread's model and reasoning level against the routing table below. If they fit, do the work here. If they do not fit, automatically create a task thread in the same HPD T3 project with the recommended model and reasoning level, carry over the user's request and relevant context, and give the user the new thread link. Do not make the user switch models or retype the task. If T3 cannot create the right thread, explain the limitation and give the exact model and reasoning level to select.
+
+For any task thread that edits files, use an isolated Git worktree when another thread may be editing the project or when the task should remain separate from this checkout. Use a worktree based on the requested branch for dependent work, and the latest remote default branch for independent work. Keep the current thread as the user's intake point; send task-specific work and health reports to threads in this HPD T3 project so they remain together in its thread list.
 
 | HPD Task | Primary Model | Backup / Alternative | Reasoning Level |
 | :--- | :--- | :--- | :--- |

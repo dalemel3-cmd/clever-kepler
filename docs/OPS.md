@@ -29,6 +29,20 @@ the Supabase connector attached to the scheduled task (claude.ai, scheduled task
 without it they report that the tool is missing. The four agent briefs below stay for a
 deeper check when something looks wrong.
 
+## One HPD home in T3
+
+Use the HPD T3 project as the owner's intake point for daily work. The intake thread checks
+the task tier against `AGENTS.md` and creates a correctly configured task thread when needed.
+Keep feature work, reviews, and health reports in this project so they are together in its
+thread list; use separate worktrees for concurrent edits.
+
+The daily error check and weekly health review are intended to run as T3 scheduled tasks in
+this same project, each with a fresh session. As of 2026-12-12, no T3 scheduled tasks are
+configured. The existing scheduled checks still run through Claude. Do not enable duplicate
+T3 schedules until the required read-only Supabase access is available there; after setting
+them up, verify a successful run before disabling the Claude schedules. Keep their current
+cadence (daily 08:13 Central; Sunday 19:23 Central) and the production-read-only rule above.
+
 ## Rules for every agent run
 
 1. **Production is read-only.** `select` queries and read-only tools only. No migrations,
