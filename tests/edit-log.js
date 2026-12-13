@@ -118,6 +118,8 @@ const SEED_SETTINGS = { enableRpe: true, rpeTrackDuration: true, rpeScaleMax: 10
   }
   check('still no page errors', errors.length === 0, errors.join(' | '));
 
+  // The pop-up stays open over the page to show what was saved (v6.4.3: it covers the page).
+  await page.getByRole('dialog', { name: 'Manual log entry' }).getByRole('button', { name: 'Close' }).click();
   console.log('\n[C] Editing a Session RPE log shows and corrects the RPE, duration, and label');
   // Still on Typo Athlete's profile detail from [B] - use the "switch athlete" dropdown
   // rather than a roster-grid click, which only exists on the list view.

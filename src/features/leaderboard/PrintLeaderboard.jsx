@@ -283,7 +283,7 @@ export default function PrintLeaderboard({ athletes, liftLogs, performanceTests,
           .lb-page:last-child { break-after: auto; page-break-after: auto; }
         }
       `}</style>
-      <div className="lb-controls" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <div className="lb-controls always-dark" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label htmlFor="lb-metric" style={label}>Metric</label>
           <select id="lb-metric" className="input-glass" style={field} value={m?.key || ''} onChange={e => setMetricKey(e.target.value)}>

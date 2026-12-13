@@ -143,7 +143,7 @@ const newPage = async (browser, opts = {}) => {
     check('there is an All Time button', await page.getByRole('button', { name: 'All Time' }).count() === 1);
     await page.getByRole('button', { name: 'All Time' }).click(); await page.waitForTimeout(800);
     const tAll = await card.innerText();
-    check('All Time reaches back to the oldest test, with the year on the axis', tAll.includes(old) || /\b25-\d\d-\d\d\b/.test(tAll), tAll.slice(-120));
+    check('All Time reaches back to the oldest test, with the year on the axis', tAll.includes(old) || /\w{3} \d+, ’\d\d/.test(tAll), tAll.slice(-120));
     const body = await page.locator('body').innerText();
     check('the heading says All Time covers every metric', /all time \(\d+ days/i.test(body));
     const hist = wiUrls.slice(before).filter(u => /created_at=lt\./.test(u));

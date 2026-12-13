@@ -104,7 +104,7 @@ const STICKY = { position: 'sticky', left: 0, background: 'var(--navy-900)', zIn
 // differences show. Bright cells get dark text so the number stays readable.
 const gridAlpha = (v, min, max) => 0.06 + 0.84 * (max > min ? (v - min) / (max - min) : 0.5);
 const gridShade = (v, min, max) => (v == null ? 'transparent' : `rgba(96, 165, 250, ${gridAlpha(v, min, max).toFixed(3)})`);
-const gridInk = (v, min, max) => (v != null && gridAlpha(v, min, max) > 0.6 ? 'var(--navy-940)' : 'var(--white)');
+const gridInk = (v, min, max) => (v != null && gridAlpha(v, min, max) > 0.6 ? 'var(--on-accent)' : 'var(--color-text)');
 
 // One athlete's row; redrawn only when its own values or its picked cell change.
 const TrendRow = React.memo(function TrendRow({ athleteId, name, values, avg, dates, metric, d, head, min, max, pickedDate, onPick }) {

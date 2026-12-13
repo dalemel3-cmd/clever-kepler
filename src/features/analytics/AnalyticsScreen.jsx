@@ -272,7 +272,7 @@ export default function AnalyticsScreen({
                 type="button"
                 onClick={() => setView(v.key)}
                 style={{
-                  minHeight: '40px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
+                  minHeight: '44px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
                   fontWeight: 600, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '5px',
                   background: view === v.key ? 'var(--color-accent)' : 'transparent',
                   color: view === v.key ? 'var(--on-accent)' : 'var(--color-text-muted)',
@@ -304,7 +304,7 @@ export default function AnalyticsScreen({
                   type="button"
                   onClick={() => setRangeDays(r.key)}
                   style={{
-                    minHeight: '40px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
+                    minHeight: '44px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
                     fontWeight: 600, fontSize: '14px',
                     background: rangeDays === r.key ? 'var(--color-accent)' : 'transparent',
                     color: rangeDays === r.key ? 'var(--on-accent)' : 'var(--color-text-muted)',

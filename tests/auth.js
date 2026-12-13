@@ -129,7 +129,7 @@ const check = (label, actual, expected) => {
     await page.waitForTimeout(2000);
     const body = await page.locator('body').innerText();
     check('fresh device shows login', /SIGN IN/i.test(body), true);
-    check('fresh device hides dashboard', body.toUpperCase().includes('TOTAL ATHLETES'), false);
+    check('fresh device hides dashboard', body.toUpperCase().includes('CHECKED IN TODAY'), false);
     await ctx.close();
   }
 
@@ -145,7 +145,7 @@ const check = (label, actual, expected) => {
     await page.waitForTimeout(1500);
     const body = await page.locator('body').innerText();
     check('bad password shows an error', /incorrect/i.test(body), true);
-    check('bad password does not unlock', body.toUpperCase().includes('TOTAL ATHLETES'), false);
+    check('bad password does not unlock', body.toUpperCase().includes('CHECKED IN TODAY'), false);
     await ctx.close();
     authState.valid = true;
   }
@@ -160,7 +160,7 @@ const check = (label, actual, expected) => {
     await page.getByRole('button', { name: /SIGN IN/i }).click();
     await page.waitForTimeout(2500);
     const body = await page.locator('body').innerText();
-    check('valid login reaches dashboard', body.toUpperCase().includes('TOTAL ATHLETES'), true);
+    check('valid login reaches dashboard', body.toUpperCase().includes('CHECKED IN TODAY'), true);
     const marker = await page.evaluate(() => localStorage.getItem('hpd_signed_in_before'));
     check('device marked as previously signed in', marker, '1');
     await ctx.close();
@@ -174,7 +174,7 @@ const check = (label, actual, expected) => {
     await page.reload({ waitUntil: 'load' });
     await page.waitForTimeout(2500);
     const body = await page.locator('body').innerText();
-    check('stored session skips the login screen', body.toUpperCase().includes('TOTAL ATHLETES'), true);
+    check('stored session skips the login screen', body.toUpperCase().includes('CHECKED IN TODAY'), true);
     check('no re-login prompted', /SIGN IN$/im.test(body.split('\n')[0] || ''), false);
     await ctx.close();
   }
@@ -192,7 +192,7 @@ const check = (label, actual, expected) => {
     await page.reload({ waitUntil: 'load' });
     await page.waitForTimeout(2500);
     const body = await page.locator('body').innerText();
-    check('known device offline is let through', body.toUpperCase().includes('TOTAL ATHLETES'), true);
+    check('known device offline is let through', body.toUpperCase().includes('CHECKED IN TODAY'), true);
     await ctx.close();
   }
 
@@ -265,7 +265,7 @@ const check = (label, actual, expected) => {
     await page.waitForTimeout(2500);
     let body = await page.locator('body').innerText();
     check('pending user sees waiting screen', /Waiting for approval/i.test(body), true);
-    check('pending user cannot see the app', body.toUpperCase().includes('TOTAL ATHLETES'), false);
+    check('pending user cannot see the app', body.toUpperCase().includes('CHECKED IN TODAY'), false);
     await ctx.close();
   }
   {
@@ -277,7 +277,7 @@ const check = (label, actual, expected) => {
     await page.goto(APP, { waitUntil: 'load' });
     await page.waitForTimeout(2500);
     const body = await page.locator('body').innerText();
-    check('approved user reaches the app', body.toUpperCase().includes('TOTAL ATHLETES'), true);
+    check('approved user reaches the app', body.toUpperCase().includes('CHECKED IN TODAY'), true);
     await ctx.close();
   }
   {
@@ -289,7 +289,7 @@ const check = (label, actual, expected) => {
     await page.goto(APP, { waitUntil: 'load' });
     await page.waitForTimeout(2500);
     const body = await page.locator('body').innerText();
-    check('pre-migration (no coaches table) still works', body.toUpperCase().includes('TOTAL ATHLETES'), true);
+    check('pre-migration (no coaches table) still works', body.toUpperCase().includes('CHECKED IN TODAY'), true);
     await ctx.close();
   }
   {
@@ -304,7 +304,7 @@ const check = (label, actual, expected) => {
     // Longer than the approval-check timeout, so the fallback has resolved.
     await page.waitForTimeout(7000);
     const body = await page.locator('body').innerText();
-    check('previously-approved kiosk survives an unreachable server', body.toUpperCase().includes('TOTAL ATHLETES'), true);
+    check('previously-approved kiosk survives an unreachable server', body.toUpperCase().includes('CHECKED IN TODAY'), true);
     await ctx.close();
   }
   {
@@ -323,7 +323,7 @@ const check = (label, actual, expected) => {
     await page.waitForTimeout(2500);
     const body = await page.locator('body').innerText();
     check('new signup lands on waiting screen', /Waiting for approval/i.test(body), true);
-    check('new signup does not reach the app', body.toUpperCase().includes('TOTAL ATHLETES'), false);
+    check('new signup does not reach the app', body.toUpperCase().includes('CHECKED IN TODAY'), false);
     await ctx.close();
   }
   {

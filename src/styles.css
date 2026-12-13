@@ -534,6 +534,8 @@ h1, h2, h3 { overflow-wrap: break-word; }
 .ask-actions button { min-height: 44px; padding: 0 18px; border-radius: 12px; font-family: var(--font-body); font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: normal; cursor: pointer; }
 .ask-danger { border: 0; background: var(--danger-fill); color: var(--on-fill); }
 
+.always-dark { color: var(--color-text); }
+
 /* Pop-ups cover the whole screen; the page behind shows faintly. */
 .modal-overlay { position: fixed; inset: 0; }
 .scrim { background: rgb(var(--scrim) / calc(0.9 * var(--scrim-k))); }

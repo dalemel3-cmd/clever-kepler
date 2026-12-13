@@ -271,7 +271,7 @@ export default function WeightRoomCard({ program: programIn, programs = [], athl
           .wr-page:last-child { break-after: auto !important; page-break-after: auto !important; }
         }
       `}</style>
-      <div className="wr-controls" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <div className="wr-controls always-dark" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label htmlFor="wr-who" style={label}>Print for</label>
           <select id="wr-who" data-testid="wr-who" className="input-glass" style={field} value={who} onChange={e => setWho(e.target.value)}>
@@ -305,7 +305,7 @@ export default function WeightRoomCard({ program: programIn, programs = [], athl
         </div>
       </div>
       {editMaxes && roster.length > 0 && (
-        <div className="wr-controls" data-testid="wr-max-editor" style={{ margin: '16px auto 0', maxWidth: 900, padding: 16, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)' }}>
+        <div className="wr-controls always-dark" data-testid="wr-max-editor" style={{ margin: '16px auto 0', maxWidth: 900, padding: 16, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
             <div style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Type a max to use it on the card instead of the Lift Tracker number (the athlete's logs aren't changed). Leave blank to use the Lift Tracker max shown in grey.</div>
             {programs.some(p => p.id !== program.id && p.max_map?.overrides && Object.keys(p.max_map.overrides).length > 0) && (

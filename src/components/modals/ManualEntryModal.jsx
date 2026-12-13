@@ -36,7 +36,7 @@ export function ManualEntryModal({
               setShowManualEntryModal(false);
               setManualEntryForm(p => ({ ...p, editingLogId: null, weight: '', rpe: '', rpeDuration: '', rpeLabel: '', successMsg: '' }));
             }}
-            style={{ background: 'transparent', border: 'none', color: 'var(--color-text)', cursor: 'pointer', padding: '4px' }}
+            aria-label="Close" style={{ background: 'transparent', border: 'none', color: 'var(--color-text)', cursor: 'pointer', padding: '4px' }}
           >
             <X size={24} />
           </button>

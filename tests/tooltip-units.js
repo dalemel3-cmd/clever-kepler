@@ -79,7 +79,7 @@ const newPage = async (browser) => {
     const m = /M\s*([\d.]+)[ ,]([\d.]+)/.exec(d || '');
     if (!m) return null;
     const x = surfaceBox.x + Number(m[1]);
-    const y = surfaceBox.y + Number(m[2]);
+    const y = surfaceBox.y + Number(m[2]) - 4; // the lowest point sits on the plot edge
     await page.mouse.move(x, y);
     await page.mouse.move(x + 0.5, y + 0.5); // a second move so Recharts sees real movement, not just a position
     await page.waitForTimeout(500);

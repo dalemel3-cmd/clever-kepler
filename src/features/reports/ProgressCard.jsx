@@ -335,7 +335,7 @@ export default function ProgressCard({ athlete, athletes = [], liftLogs = [], pe
           .pc-page { overflow: hidden !important; }
         }
       `}</style>
-      <div className="pc-controls" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <div className="pc-controls always-dark" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label htmlFor="pc-who" style={label}>Print for</label>
           <select id="pc-who" data-testid="pc-who" className="input-glass" style={field} value={who} onChange={e => setWho(e.target.value)}>

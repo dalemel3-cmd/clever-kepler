@@ -6,7 +6,7 @@
 // is left exactly as designed.
 import { chromium } from 'playwright';
 import { stubAuth, isAuthRoute, fulfillAuth } from './lib/auth-stub.js';
-const APP='http://127.0.0.1:4173'; const SUPA='**/cwfpjlomlvkburugolky.supabase.co/**';
+const APP=(process.env.APP_URL || 'http://127.0.0.1:4173'); const SUPA='**/cwfpjlomlvkburugolky.supabase.co/**';
 const uuid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const athletes=[{id:uuid(1),name:'Ann Adams',sport:'Football'},{id:uuid(2),name:'Ben Brown',sport:'Football'}];
 const lifts=[{id:uuid(9),athlete_id:uuid(1),lift_type:'Bench',weight_lbs:200,reps:3,created_at:new Date().toISOString()}];

@@ -244,7 +244,7 @@ export default function PerfReadinessReport({ athletes, reportData, performanceT
           .pr-sheet { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
         }
       `}</style>
-      <div className="pr-controls" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <div className="pr-controls always-dark" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label htmlFor="pr-metric" style={label}>Metric</label>
           <select id="pr-metric" className="input-glass" style={field} value={metric?.key || ''} onChange={e => { setMetricKey(e.target.value); setDay(null); }}>
