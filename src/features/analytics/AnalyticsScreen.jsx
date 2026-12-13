@@ -759,7 +759,7 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
               <XAxis dataKey="date" tick={axis} tickLine={false} axisLine={false} minTickGap={24} />
-              <YAxis tick={axis} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={speed ? (v) => Number(v).toFixed(2) : undefined} width={48} unit={activeTest.unit === 'sec' ? 's' : '"'} />
+              <YAxis tick={axis} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={speed ? (v) => String(Number(Number(v).toFixed(3))) : undefined} width={48} unit={activeTest.unit === 'sec' ? 's' : '"'} />
               <RechartsTooltip content={<CustomTooltip units={{ Avg: activeTest.unit === 'sec' ? 'sec' : 'in' }} />} />
               <Area type="linear" dataKey="Avg" connectNulls stroke="var(--chart-blue)" strokeWidth={3} fill="url(#jumpTrendFill)" />
               {speed && trend.length > 1 && <Line className="trend-line" type="linear" dataKey="Trend" stroke="#cbd5e1" strokeWidth={1.5} strokeDasharray="6 4" dot={false} activeDot={false} tooltipType="none" legendType="none" isAnimationActive={false} />}

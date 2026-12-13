@@ -80,7 +80,7 @@ const newPage = async (browser) => {
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(2200);
-    check('header visible', (await page.getByText('Weigh-ins by team').count()) > 0);
+    check('header visible', (await page.getByText('Teams today').count()) > 0);
     // "Daily Compliance" only appears inside this card's per-sport grid - unlike
     // "Athletes Listed", which a different always-visible dashboard panel also uses,
     // so it doesn't give a false pass/fail regardless of layout.

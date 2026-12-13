@@ -244,7 +244,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
                   <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                     <XAxis dataKey="date" tickFormatter={(d) => chartDate(d)} tick={axis} tickLine={false} axisLine={false} minTickGap={20} />
-                    <YAxis tick={axis} tickLine={false} axisLine={false} width={44} unit={activeTest.unit === 'sec' ? 's' : '"'} {...(speed ? { domain: ['auto', 'auto'], tickFormatter: (v) => Number(v).toFixed(2) } : {})} />
+                    <YAxis tick={axis} tickLine={false} axisLine={false} width={44} unit={activeTest.unit === 'sec' ? 's' : '"'} {...(speed ? { domain: ['auto', 'auto'], tickFormatter: (v) => String(Number(Number(v).toFixed(3))) } : {})} />
                     <RechartsTooltip
                       contentStyle={{ background: 'var(--navy-900)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', fontSize: '12px' }}
                       labelStyle={{ color: 'var(--color-text-muted)', fontWeight: 700 }}

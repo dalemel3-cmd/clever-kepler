@@ -57,7 +57,7 @@ async function run(mode) {
   check('the schedule card is on Today', await card.count() === 1);
   const txt = await card.innerText();
   check('the team row has today\'s session and game', /Football/.test(txt) && /Lower \+ power/.test(txt) && /vs Eagles/.test(txt), txt);
-  check('the season-plan week shows phase, block and load', /week 1: In-season · Peak · Meso 2 · load 60/i.test(txt), txt);
+  check('the season-plan week shows phase, block and load', /Week 1: In-season · Peak · Meso 2 · load 60/i.test(txt), txt);
   const sy = await page.getByTestId('today-sportsyou').innerText();
   check('SportsYou events for today are listed with time and place', /3 pm–4 pm/.test(sy) && /Bus leaves for Tigers/.test(sy) && /Tigers Stadium/.test(sy), sy);
   check('an all-day event shows as All day, and another day\'s event is left out', /All day/.test(sy) && /Picture day/.test(sy) && !/Tomorrow only/.test(sy));

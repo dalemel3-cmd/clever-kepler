@@ -732,9 +732,9 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
         </header>
       )}
       {!draft && !grid && (
-        <div role="tablist" aria-label="Programs section" data-testid="pb-sections" style={{ display: 'flex', gap: '22px', borderBottom: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 700 }}>
+        <div role="tablist" aria-label="Programs section" data-testid="pb-sections" className="swipe-row" style={{ display: 'flex', gap: '22px', borderBottom: '1px solid var(--color-border)' }}>
           {[['programs', 'Programs'], ['templates', 'Templates'], ['library', 'Exercise library'], ['period', 'Periodization'], ['generate', 'Generator']].map(([k, l]) => (
-            <button key={k} type="button" role="tab" data-testid={`pb-tab-${k}`} aria-selected={section === k} onClick={() => { setSection(k); setMsg(''); }} style={{ background: 'none', border: 'none', borderBottom: `2px solid ${section === k ? 'var(--color-accent)' : 'transparent'}`, color: section === k ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 700, fontSize: '14px', padding: '6px 0 10px', cursor: 'pointer' }}>{l}</button>
+            <button key={k} type="button" role="tab" data-testid={`pb-tab-${k}`} aria-selected={section === k} onClick={() => { setSection(k); setMsg(''); }} style={{ background: 'none', border: 'none', borderBottom: `2px solid ${section === k ? 'var(--color-accent)' : 'transparent'}`, color: section === k ? 'var(--gold-300)' : 'var(--color-text-muted)', fontWeight: 600, fontSize: '15px', minHeight: '44px', padding: 0, whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' }}>{l}</button>
           ))}
         </div>
       )}

@@ -45,7 +45,7 @@ await page.route(SUPA, async (route) => {
   if (url.includes('/rest/v1/athletes')) return route.fulfill({ status: 200, headers: h, body: JSON.stringify([{ id: uuid(9), name: 'Kid', sport: 'Football' }]) });
   return route.fulfill({ status: 200, headers: h, body: '[]' });
 });
-page.on('dialog', d => d.accept(d.type() === 'prompt' ? 'Power day' : undefined));
+page.on('dialog', d => { check('no browser pop-ups', false, d.message()); d.accept(); });
 
 await page.goto(`${APP}/#programs`); await page.waitForTimeout(2000);
 const tabs = page.getByTestId('pb-sections');
@@ -108,7 +108,8 @@ await sw.click();
 check('switch holds the day back', await sw.getAttribute('aria-checked') === 'false' && /Held back/.test(await sw.innerText()));
 
 // --- Save as template, From template
-await page.getByTestId('pb-save-template').click(); await page.waitForTimeout(500);
+await page.getByTestId('pb-save-template').click();
+await page.getByTestId('ask-dialog').getByRole('textbox').fill('Power day'); await page.getByTestId('ask-ok').click(); await page.waitForTimeout(500);
 const tpl = shared.get('day_templates');
 check('Save as template stores the day', tpl?.items?.[0]?.name === 'Power day' && tpl.items[0].day.blocks.length === 3, JSON.stringify(tpl).slice(0, 160));
 await page.getByTestId('pb-save').click(); await page.waitForTimeout(500);
@@ -121,7 +122,7 @@ await page.getByTestId('pb-from-template').click();
 await page.getByTestId('pb-template-pick').first().click();
 c = await codes();
 check('From template replaces an empty day / appends and renumbers', c.length === 4 && c[0] === '1a', JSON.stringify(c));
-await page.getByTestId('pb-back').click();
+await page.getByTestId('pb-back').click(); await page.getByTestId('ask-ok').click();
 
 // --- Templates tab
 await page.getByTestId('pb-tab-templates').click(); await page.waitForTimeout(300);

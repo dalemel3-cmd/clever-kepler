@@ -1327,7 +1327,7 @@ export default function LiftScreen({
             {!isKioskMode && filteredAthletes.length > 0 && (
               <div className="bg-[#0d172b] rounded-2xl overflow-hidden">
                 {/* Table Header Bar */}
-                <div className="lift-row px-space-md py-3 border-b border-[#1e2b47] text-on-surface-variant text-[14px]">
+                <div className="lift-row lift-head px-space-md py-3 border-b border-[#1e2b47] text-on-surface-variant text-[14px]">
                   <div>Athlete</div>
                   <div className="lift-wide">Body weight</div>
                   <div className="lift-wide">Status</div>
