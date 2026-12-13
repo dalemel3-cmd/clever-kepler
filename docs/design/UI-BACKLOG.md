@@ -29,7 +29,7 @@ Size: S = part of a session, M = one session, L = several.
 | 12 | Loading outlines, in-app pop-ups | M | Shipped (v6.4.3) | `App.jsx`, `ProgramsScreen.jsx` | Replace "Loading..." and `window.confirm` / `window.prompt`; `ConfirmDialog.jsx` exists. |
 | 13 | Trim text sizes, corners and fonts | Ongoing | Shipped (v6.4.3), continues | Any screen being worked on | Over 20 text sizes, about 15 corner values. Drop Inter once nothing uses it. |
 
-## Phone review (2026-12-13, all in preview as v6.4.4)
+## Phone review (2026-12-13, all shipped in v6.4.4)
 
 Checked at 390x844, keypad also at 390x664 and 375x553. Nothing scrolls the whole page sideways.
 
@@ -75,6 +75,6 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-13: the owner approved all 13. Rack iPads are 11-inch, mainly upright; the rack fix works both
   ways. All built on `t3/ui-design-review` as v6.4.3; released the same day ("push it").
 - 2026-12-13: phone review (P1 to P9). The owner approved all nine. Built on `t3/ui-design-review` as
-  v6.4.4; in preview, waiting for "push it".
-- Seen on an upright iPad while checking, not built: the readiness preview is cut on the right, and the
-  Athletes status is cut short. Both already have a phone fix that could be widened to the iPad.
+  v6.4.4; released the same day ("push it").
+- Same release, at the owner's request: on an upright iPad the readiness preview fits and the Athletes
+  status reads in full.

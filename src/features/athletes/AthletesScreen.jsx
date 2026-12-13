@@ -260,7 +260,7 @@ export default function AthletesScreen({
                 </span>
                 <span className="ath-opt text-ink-secondary">{pos || '—'}</span>
                 <span className="ath-opt text-ink-secondary truncate">{a.sport || 'No sport'}</span>
-                <span className={`ath-status text-sm truncate ${status.cls}`}>{status.text}</span>
+                <span className={`ath-status text-sm ${status.cls}`}>{status.text}</span>
                 <span aria-hidden="true" className="text-on-surface-variant text-sm">{open ? '▲' : '▼'}</span>
               </button>
               {open && (

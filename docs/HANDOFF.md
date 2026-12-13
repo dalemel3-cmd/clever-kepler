@@ -5730,8 +5730,9 @@ After release each rack iPad needs one reload. No database change.
 
 The owner asked for a look over the mobile side and approved all nine items (P1 to P9 in
 `docs/design/UI-BACKLOG.md`) on 2026-12-13. Phone rules sit under `max-width: 767px` in
-`styles.css`; a computer keeps its layout. Two changes reach the iPads too: the keypad's Save
-sits outside the scrolling part, and checkboxes are 22 px inside a 44 px tall label.
+`styles.css`; a computer keeps its layout. Four changes reach the iPads too: the keypad's Save
+sits outside the scrolling part, checkboxes are 22 px inside a 44 px tall label, and (asked for
+before release) the readiness preview fits and the Athletes status wraps instead of being cut.
 
 - **Keypad.** `.pad-modal` / `.pad-body` / `.pad-foot` in `EntryScreen.jsx`. The bottom menu hides
   while it is open.
@@ -5744,7 +5745,7 @@ sits outside the scrolling part, and checkboxes are 22 px inside a 44 px tall la
   table; it is now a callback ref (fixes computers and iPads too).
 - **Calendar.** `utils/useIsPhone.js`. With no saved choice a phone opens on Month. Week on a phone
   is a list of days, with each team's plan and load at the bottom.
-- **Readiness preview.** Drawn 680 px wide and zoomed to fit; Full size switches back. Printing
+- **Readiness preview.** Drawn 680 px wide and zoomed to fit (phones and upright iPads); Full size switches back. Printing
   uses its own copy and is unchanged.
 
 New test: `tests/phone-layout.js`. `tap-targets` accepts a small checkbox inside a 44 px label. No

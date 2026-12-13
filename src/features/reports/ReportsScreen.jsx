@@ -78,12 +78,13 @@ export default function ReportsScreen({
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
-  // On a phone the preview is drawn at paper width and zoomed out to fit (v6.4.4). Printing
+  // On a phone or an upright iPad the preview is drawn at paper width and zoomed out to fit (v6.4.4). Printing
   // uses its own copy, so the paper is not affected.
   const phone = useIsPhone();
   const [sheetRef, sheetWidth] = useVisibleWidth();
   const [fullSize, setFullSize] = React.useState(false);
-  const fit = phone && sheetWidth ? Math.min(1, (sheetWidth - 24) / SHEET_WIDTH) : 1;
+  const pad = phone ? 12 : 48;
+  const fit = sheetWidth ? Math.min(1, (sheetWidth - pad * 2) / SHEET_WIDTH) : 1;
 
   const doc = <ReadinessReport data={data} scopeLabel={scopeLabel} include={include} />;
 
@@ -123,11 +124,11 @@ export default function ReportsScreen({
       {reportLoading && <p className="text-sm text-on-surface-variant">Loading report data…</p>}
       {fit < 1 && (
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-on-surface-variant">{fullSize ? 'Full size. Swipe sideways to see it all.' : 'Shrunk to fit your phone. It prints full size.'}</span>
+          <span className="text-sm text-on-surface-variant">{fullSize ? 'Full size. Swipe sideways to see it all.' : 'Shrunk to fit your screen. It prints full size.'}</span>
           <button type="button" data-testid="rr-full-size" onClick={() => setFullSize(f => !f)} className="h-11 px-3.5 shrink-0 rounded-xl border border-outline text-sm font-semibold text-on-surface">{fullSize ? 'Fit to screen' : 'Full size'}</button>
         </div>
       )}
-      <div ref={sheetRef} data-testid="rr-preview-sheet" className="bg-white shadow-sm border border-slate-200 rounded-xl overflow-x-auto" style={{ padding: phone ? '12px' : '0.5in' }}>
+      <div ref={sheetRef} data-testid="rr-preview-sheet" className="bg-white shadow-sm border border-slate-200 rounded-xl overflow-x-auto" style={{ padding: pad }}>
         <div style={fit < 1 && !fullSize ? { width: SHEET_WIDTH, zoom: fit } : { minWidth: SHEET_WIDTH }}>{doc}</div>
       </div>
       {perfOpen && (

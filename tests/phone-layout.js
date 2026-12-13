@@ -104,6 +104,13 @@ const noSideScroll = (p) => p.evaluate(() => document.documentElement.scrollWidt
   await p.getByTestId('rr-full-size').click();
   check('report: Full size shows it at paper size', !(await fits())); await p.context().close();
 }
+{ // Upright 11-inch iPad
+  const p = await open('reports', { w: 820, h: 1180 }); const sheet = p.getByTestId('rr-preview-sheet');
+  check('iPad: the report preview fits', await sheet.evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+  await p.goto(`${APP}/#athletes`); await p.waitForTimeout(1200);
+  const s = await p.locator('.ath-status').first().evaluate(e => ({ text: e.innerText, cut: e.scrollWidth > e.clientWidth + 1 }));
+  check('iPad: the athlete status reads in full', /from baseline/.test(s.text) && !s.cut, JSON.stringify(s)); await p.context().close();
+}
 { // A computer is unchanged
   const p = await open('calendar', { w: 1440, h: 900, touch: false });
   check('computer: calendar still opens on Year', await p.getByRole('tab', { name: 'Year' }).getAttribute('aria-selected') === 'true');
