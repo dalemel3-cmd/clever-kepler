@@ -29,6 +29,22 @@ Size: S = part of a session, M = one session, L = several.
 | 12 | Loading outlines, in-app pop-ups | M | Shipped (v6.4.3) | `App.jsx`, `ProgramsScreen.jsx` | Replace "Loading..." and `window.confirm` / `window.prompt`; `ConfirmDialog.jsx` exists. |
 | 13 | Trim text sizes, corners and fonts | Ongoing | Shipped (v6.4.3), continues | Any screen being worked on | Over 20 text sizes, about 15 corner values. Drop Inter once nothing uses it. |
 
+## Phone review (2026-12-13, all Proposed)
+
+Checked at 390x844, keypad also at 390x664 and 375x553. Nothing scrolls the whole page sideways.
+
+| # | Item | Size | Where | Notes |
+|---|---|---|---|---|
+| P1 | Weigh-in / RPE keypad fills the phone, Save always visible | S | `EntryScreen.jsx`, `KioskNumpad` | Pop-up is z-50, so the bottom menu covers it. Save is off screen until you scroll, at every phone size. Kiosk too on short phones. |
+| P2 | Teams list rows | S | `GroupsScreen.jsx`, `.teams-grid` in `styles.css` | "2 athletes" prints over "3 of 28"; names cut to "Base...". |
+| P3 | Tabs: slide the open tab into view; lightning button only on Log, not floating over content | S | `SubTabs.jsx`, `AppHeader.jsx` | v6.4.3 caused the hidden tab (tabs used to wrap). Button covers Review, Log set, row arrows. |
+| P4 | Checkboxes 22 px with a 44 px tap row | S | coarse-pointer rule in `styles.css` | Drawn 44 px today; affects iPads too. |
+| P5 | Broken layouts: run card form, Compare, exercise library, lift leaderboard, Manual log entry time box, weigh-in mode tabs | M | each screen | Run off the edge or overlap. |
+| P6 | Filters take less room | M | Performance screens, calendar, Athletes, readiness report | Two per row, rest under More; team chips swipe in one row. |
+| P7 | Tables: keep the name column still, full status text, show that more is to the side | M | RPE, Strength, Jumps, GPS, Athletes | "Down 2.7 lb fro..."; PB column clipped. An opened RPE row scrolls off with the table. |
+| P8 | Calendar opens on Month on a phone; week view as a list by day | M | `CalendarScreen.jsx`, `CalendarWeek.jsx` | Year chart shows 6 weeks at a time. |
+| P9 | Readiness report preview fits the width | S | `ReportsScreen.jsx` | Shows the left half of the page now. |
+
 ## Design direction: "varsity, but quiet"
 
 Keep navy, gold and Oswald headlines. Fewer choices, repeated exactly. Best existing examples:
