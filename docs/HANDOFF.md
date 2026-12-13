@@ -5701,7 +5701,33 @@ regenerate the link in SportsYou because the old one was shared in chat. Tests: 
 
 The Archive block and Delete block controls use a transparent background and subtler border treatment so they draw less attention beside the block title. The existing labels, 32 px height, placement, confirmation prompts and actions are unchanged. Delete remains red for destructive-action clarity. No database change. No layout change.
 
-## 211. Next up
+## 211. Fewer repeat downloads (v6.4.2)
+
+From 12/7 to 12/11 the fetch brake tripped 14 times (`programs:today` 6, `programs:all` 2, `athletes` 2,
+`weigh_ins:full` 1, shared settings 3). Nothing crashed; ordinary use was asking for the same data again seconds
+later. `tests/repeat-downloads.js` reproduces the program and shared-setting trips on v6.4.1.
+
+- **The pieces** are in `utils/fetchBrake.js`: `REUSE_MS` (1 minute), `JOIN_MS` (10 s: don't wait on a request stuck
+  on bad WiFi) and `noteUserRefresh()`, called by pull to refresh and Force Sync. Brake limits are unchanged.
+- **Rack programs** (`useTodaysWorkouts.js`): the "last loaded" time belonged to each screen, so every open
+  downloaded. One copy per page now. Opening the screen, the 10-minute refresh and coming back to it reuse or join;
+  `refresh` (a coach's save on the rack) always downloads. Not reused: an empty list (the sign-in may have lapsed), one
+  with older programs missing after a failed read, or when another tab replaced the copy on the device.
+- **Shared settings** (`sharedValue.js`): one read per key a minute, also for a setting nobody has saved yet (no row:
+  `season_plan_days` today). A save still reads the row first. A save is shown on every open screen using that key, and
+  a slow read sent before it can no longer put the old value back.
+- **All programs with days** (`usePrograms.js`, `loadFull`): one copy for Programs home, Periodization and the Calendar.
+  Saves go through `write()`, which applies the change to the copy once the database has it and drops the copy if the
+  save failed. A load waits for saves on their way (5 s at most). The programs list, read on every open, shows when
+  another device changed something; the copy is then downloaded again. Any new save to `programs` must use `write()`.
+- **What can be older than before:** another device's change to rack programs or shared settings, by up to a minute.
+- **Not changed:** the roster and weigh-in trips (3) look like repeated refreshes by hand, which should download.
+  Those can still show up in `app_errors`.
+- **Seen, not changed:** a fifth rack pencil save within a minute is over the `programs:today` limit, so that tablet
+  shows the fourth until the next refresh (10 minutes). The save itself is safe. A single catch-up 20 s later, as the
+  roster does, would close it.
+
+## 212. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

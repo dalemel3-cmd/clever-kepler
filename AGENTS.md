@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v6.4.1, 2026-12-12**. Read this whole file before
+Current as of **v6.4.2, 2026-12-13**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -117,7 +117,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 
 ## 4. Tests
 
-122 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
+132 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
 
 - **All of them:** `npm test` (`tests/run-all.mjs`; needs the preview server below). Options:
   `-- --jobs 3`, `-- --shard 2/4`, or name filters (`-- usage-guards auth`). A failed file
@@ -159,7 +159,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
   - **GPS:** `gps`, `gps-data`, `swc`.
   - **Clean Navy:** `today-clean`, `teams-clean`, `weigh-in-clean`, `theme-toggle`, `theme-tokens`, `clean-navy-remaining`, `a11y-clean`.
   - **Navigation:** `nav-clean`, `nav-cleanup`, `tap-targets`, `icon-font-subset`.
-  - **Usage guards & backups:** `usage-guards`, `save-no-refetch`, `full-backup`.
+  - **Usage guards & backups:** `usage-guards`, `repeat-downloads`, `save-no-refetch`, `full-backup`.
   - **Reports:** `readiness-report`, `perf-readiness`, `print-leaderboard`, `progress-card`,
     `body-weight-report`.
 
@@ -177,7 +177,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§209**, and **§210 is Next up**.
+   numbered section is currently **§211**, and **§212 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -322,6 +322,9 @@ They inject `@page` only while open, and are sized for US Letter.
     separately (`reports/rpeHistory.js`), because the app only holds `dataWindowDays`.
 - **Usage:**
   - Fetch brakes on every bulk load.
+  - Automatic loads of rack programs, shared settings and the full programs list reuse a download
+    under a minute old (v6.4.2, HANDOFF §211). A save, pull to refresh or Force Sync must end that
+    early: program saves go through `write()` in `usePrograms.js`, refreshes call `noteUserRefresh()`.
   - Any read that can pass 1,000 rows goes through `fetchAllRows()`. Supabase returns at
     most 1,000 rows per request, silently.
   - New Material icons must be added to `icon_names` in `index.html`
@@ -373,6 +376,8 @@ They inject `@page` only while open, and are sized for US Letter.
 
 ## 11. Open items / next up (most useful first)
 
+**Done in v6.4.2:** screens reuse what was downloaded in the last minute instead of downloading it again (rack programs, shared settings, all programs), after 14 fetch-brake trips on 12/7–12/11. No layout or data changes.
+
 **Done in v6.4.1:** Archive block and Delete block controls on Programs home are now visually quieter while keeping their labels, hit areas and actions. No layout or data changes. The existing open items below are unchanged.
 
 Done in v5.14.0 (from Antigravity): completed vs prescribed volume and a Completed workouts
@@ -383,7 +388,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
    per-week planned intensity (hollow dot), actual intensity from logged sets ÷ max, or time
    under tension for capacity blocks. Waiting on the owner's choice.
 2. Optional: split front and back squat in the Periodization main lifts (offered, not asked).
-3. Older open items are in `docs/HANDOFF.md` §210 (Next up): leaked-password protection,
+3. Older open items are in `docs/HANDOFF.md` §212 (Next up): leaked-password protection,
    grades for athletes missing them, the Cheer & Dance jump technique, PPS/RSI test types, and a nicer Vercel domain.
 4. Sustainability: deactivate Supabase's legacy anon key now that the publishable key is in
    use. The owner may move to Supabase Pro: the Free plan pauses after about 7 days of
@@ -410,7 +415,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
 
 ## 13. Docs index
 
-- `docs/HANDOFF.md`: full change history (§1–§203) and the live Next-up list (§204).
+- `docs/HANDOFF.md`: full change history (§1–§211) and the live Next-up list (§212).
 - `docs/OPS.md`: the operations playbook (agent team, cadence, budgets, rules).
 - `.claude/agents/`: the agent role briefs (`hpd-qa`, `hpd-reliability`, `hpd-performance`,
   `hpd-reviewer`).

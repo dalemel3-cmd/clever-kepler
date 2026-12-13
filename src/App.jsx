@@ -7,7 +7,7 @@ import { IDLE_MS as COACH_IDLE_MS, verifyPin as verifyCoachPin } from './feature
 import { Users, Plus, CheckCircle, RefreshCw, Grid, Activity, Settings, Dumbbell } from 'lucide-react';
 import { supabase, clearSignedInBefore } from './supabaseClient';
 import { reportDataError } from './errorReporting';
-import { allowFetch, fetchAllRows } from './utils/fetchBrake';
+import { allowFetch, fetchAllRows, noteUserRefresh } from './utils/fetchBrake';
 import { fetchSharedLiftTypes, saveSharedLiftTypes, adoptDecision, cleanLiftTypes, sameList, cachedSharedLiftTypes } from './utils/sharedLiftTypes';
 import './styles.css';
 import { AppSidebar } from './components/AppSidebar';
@@ -1079,6 +1079,7 @@ export default function App() {
 
   const handleForceSync = async () => {
     setSyncStatus('SYNCING CLOUD DATA...');
+    noteUserRefresh(); // programs and shared settings download again too, next time they're opened
     await fetchAthletes();
     await fetchReportData();
     setSyncStatus('ALL CLOUD DATA SYNCED CLEANLY!');
@@ -1774,6 +1775,7 @@ export default function App() {
   const handleManualCloudRefresh = async () => {
     if (isRefreshing) return;
     setIsRefreshing(true);
+    noteUserRefresh(); // as in handleForceSync
     try {
       if (typeof fetchAthletes === 'function') await fetchAthletes();
       if (typeof fetchReportData === 'function') await fetchReportData(true);

@@ -97,8 +97,10 @@ await page.getByTestId('cal-week-edit').click(); await page.waitForTimeout(1500)
 const onPrograms = await page.evaluate(() => location.hash);
 check('Edit in week builder opens Programs', onPrograms === '#programs', onPrograms);
 check('with that program open in the builder', await page.getByTestId('pb-day').count() >= 1 && /Hang clean/.test(await page.locator('main').innerText()), (await page.locator('main').innerText()).slice(0, 200));
-programQueries.length = 0; // count from this fresh load
+programQueries.length = 0;
 await page.goto(`${APP}/#calendar`); await page.waitForTimeout(1500);
+check('back from Programs within a minute: the copy just downloaded is reused (v6.4.2)', programQueries.length === 0 && await page.getByTestId('calendar-week').count() === 1, JSON.stringify(programQueries));
+await page.reload(); await page.waitForTimeout(2000); // count from this fresh load
 
 console.log('\n[E] Week navigation');
 const t0 = await page.getByTestId('cal-week-title').innerText();

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../supabaseClient';
-import { allowFetch } from '../../utils/fetchBrake';
+import { allowFetch, isWithin, userRefreshes, REUSE_MS, JOIN_MS } from '../../utils/fetchBrake';
 
 // The Program Builder (web) - nothing here is cached on the device (docs/HANDOFF.md
 // §120-121). The rack tablets load only today's programs, separately, through
@@ -22,21 +22,95 @@ const byUpdated = (a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at 
 // In-memory session cache so switching sub-tabs or re-opening a program is instant (0ms)
 // without writing to localStorage in cloud mode.
 let memList = null;
+let listAt = 0; // when the newest list from the database was asked for
 let memMode = 'loading';
 const memFull = new Map();
 // Bumped on every change to the list (save, archive, delete, import), so a screen that
 // keeps its own copy of the programs - the Calendar's Month view - knows to reload.
 let version = 0;
-export const programsVersion = () => version;
+// Goes up when a save from this page is sent and again when it settles, so nothing
+// downloaded before or during a save is taken for the programs as they are after it.
+let writes = 0;
+export const programWrites = () => writes;
+export const programsVersion = () => version + writes;
+
+// One full copy (every program with its days) for Programs home, Periodization and the
+// Calendar (v6.4.2). Each used to download the whole table when it opened, and Programs
+// home again after every edit. Now a copy under a minute old is reused, requests made
+// together share one download, and a save this page made is applied to the copy once the
+// database has it, instead of downloading everything again.
+const SETTLE_MS = 5000;
+let full = null;    // { rows, at, refreshes }
+let flight = null;  // the download on its way: { at, stamp, promise }
+let pending = null; // resolves once the saves on their way have settled
+const stampNow = () => `${writes}|${userRefreshes()}`;
+const ms = (t) => (t ? Date.parse(t) : 0);
+// The programs list is read every time Programs opens. When it is the newer of the two and
+// shows something the full copy doesn't have (another device saved, archived or deleted), the
+// copy is out of date.
+const upToDate = ({ rows, at }) => {
+  if (!memList || listAt < at) return true;
+  if (rows.length !== memList.length) return false;
+  const have = new Map(rows.map(r => [r.id, r]));
+  return memList.every(p => { const r = have.get(p.id); return !!r && ms(r.updated_at) === ms(p.updated_at) && ms(r.archived_at) === ms(p.archived_at); });
+};
+// An empty copy is never reused: an empty answer can also mean the sign-in had lapsed.
+const reusable = () => !!full && full.rows.length > 0 && full.refreshes === userRefreshes() && isWithin(full.at, REUSE_MS) && upToDate(full);
+const joinable = () => !!flight && flight.stamp === stampNow() && isWithin(flight.at, JOIN_MS);
+
+function downloadAll() {
+  if (!allowFetch('programs:all', { max: 6, windowMs: 60000 })) return { ok: false, error: new Error('Too many reloads') };
+  const f = { at: Date.now(), stamp: stampNow(), promise: null };
+  flight = f;
+  f.promise = (async () => {
+    try {
+      const { data, error } = await supabase.from('programs').select('id,name,week_label,phase,sport,days,archived_at,updated_at');
+      if (error) return { ok: false, error };
+      const rows = data || [];
+      if (f.stamp === stampNow() && !(full && full.at > f.at)) full = { rows, at: f.at, refreshes: userRefreshes() };
+      return { ok: true, rows, at: f.at };
+    } finally { if (flight === f) flight = null; }
+  })();
+  return f.promise;
+}
+async function loadFull() {
+  // Saves on their way first (not for long: one can hang on bad WiFi), so what comes back
+  // includes them and a burst of edits needs no download of its own.
+  const from = Date.now();
+  while (pending && isWithin(from, SETTLE_MS)) await Promise.race([pending, new Promise(r => setTimeout(r, SETTLE_MS))]);
+  if (reusable()) return { ok: true, rows: full.rows, at: full.at };
+  if (joinable()) {
+    const res = await flight.promise;
+    if (!res.ok || upToDate(res)) return res;
+    // It was sent before a change the list now shows: once more (shared again).
+    if (joinable()) return flight.promise;
+  }
+  return downloadAll();
+}
+// Sends one save and applies it to the full copy (`change`) when the database has it. A
+// failed save drops the copy, because what the database holds is then unknown.
+function write(send, change) {
+  writes++;
+  const run = (async () => {
+    let ok = false;
+    try { const res = await send(); ok = !res.error; return res; } finally {
+      writes++;
+      full = ok && full ? { ...full, rows: change(full.rows) } : null;
+    }
+  })();
+  const all = Promise.allSettled([pending, run]).then(() => { if (pending === all) pending = null; });
+  pending = all;
+  return run;
+}
+const putRows = (next) => (rows) => { const ids = new Set(next.map(r => r.id)); return [...next, ...rows.filter(r => !ids.has(r.id))]; };
+const dropRows = (ids) => (rows) => { const gone = new Set(ids); return rows.filter(r => !gone.has(r.id)); };
 
 // Every program with its days, without mounting the hook (which also fetches the list).
-// For the Calendar's Month view (v5.18.1). Same brake as loadAll.
+// For the Calendar's Month view (v5.18.1). `at` is when the rows were downloaded.
 export async function loadAllPrograms() {
   if (memMode === 'local') return { ok: true, rows: readFallback() };
-  if (!allowFetch('programs:all', { max: 6, windowMs: 60000 })) return { ok: false, error: new Error('Too many reloads') };
-  const { data, error } = await supabase.from('programs').select('id,name,week_label,phase,sport,days,archived_at,updated_at');
-  if (error) return isMissingTable(error) ? { ok: true, rows: readFallback() } : { ok: false, error };
-  return { ok: true, rows: data || [] };
+  const res = await loadFull();
+  return !res.ok && isMissingTable(res.error) ? { ok: true, rows: readFallback() } : res;
 }
 
 // Fresh read and write of one program without mounting the hook (v5.27.1), for the rack
@@ -52,7 +126,7 @@ export async function upsertProgram(program) {
   const row = toRow(program);
   const local = () => { writeFallback([row, ...readFallback().filter(p => p.id !== row.id)]); return { ok: true, local: true, row }; };
   if (memMode === 'local') return local();
-  const { error } = await supabase.from('programs').upsert(row);
+  const { error } = await write(() => supabase.from('programs').upsert(row), putRows([row]));
   if (error) return isMissingTable(error) ? local() : { ok: false, error };
   memFull.set(row.id, row);
   if (memList) { memList = [summary(row), ...memList.filter(p => p.id !== row.id)].sort(byUpdated); version++; }
@@ -82,6 +156,7 @@ export function usePrograms() {
   const refresh = useCallback(async () => {
     try {
       if (!allowFetch('programs:list', { max: 6, windowMs: 60000 })) return;
+      const askedAt = Date.now();
       const { data, error } = await supabase.from('programs').select(LIST_COLS).order('updated_at', { ascending: false });
       if (!mounted.current) return;
       if (error) {
@@ -94,6 +169,7 @@ export function usePrograms() {
         const { error: upErr } = await supabase.from('programs').upsert(pending.map(toRow));
         if (!upErr) { writeFallback([]); return refresh(); }
       }
+      listAt = askedAt;
       updateList(data || []);
       updateMode('cloud');
     } catch { if (mounted.current) updateMode('error'); }
@@ -129,7 +205,7 @@ export function usePrograms() {
     const prevFull = memFull.get(row.id);
     memFull.set(row.id, row);
     updateList(prev => [summary(row), ...prev.filter(p => p.id !== row.id)].sort(byUpdated));
-    const { error } = await supabase.from('programs').upsert(row);
+    const { error } = await write(() => supabase.from('programs').upsert(row), putRows([row]));
     if (error) {
       if (isMissingTable(error)) {
         updateMode('local');
@@ -155,7 +231,7 @@ export function usePrograms() {
     const prevFull = memFull.get(id);
     memFull.delete(id);
     updateList(prev => prev.filter(p => p.id !== id));
-    const { error } = await supabase.from('programs').delete().eq('id', id);
+    const { error } = await write(() => supabase.from('programs').delete().eq('id', id), dropRows([id]));
     if (error) {
       if (prevFull) memFull.set(id, prevFull);
       updateList(prevList);
@@ -174,7 +250,7 @@ export function usePrograms() {
     const prevFull = ids.map(id => [id, memFull.get(id)]);
     ids.forEach(id => memFull.delete(id));
     updateList(prev => prev.filter(p => !gone.has(p.id)));
-    const { error } = await supabase.from('programs').delete().in('id', ids);
+    const { error } = await write(() => supabase.from('programs').delete().in('id', ids), dropRows(ids));
     if (error) {
       prevFull.forEach(([id, v]) => { if (v) memFull.set(id, v); });
       updateList(prevList);
@@ -192,7 +268,7 @@ export function usePrograms() {
     const prevFull = ids.map(id => [id, memFull.get(id)]);
     ids.forEach(id => { const f = memFull.get(id); if (f) memFull.set(id, { ...f, archived_at: at }); });
     updateList(prev => prev.map(p => (hit.has(p.id) ? { ...p, archived_at: at } : p)));
-    const { error } = await supabase.from('programs').update({ archived_at: at }).in('id', ids);
+    const { error } = await write(() => supabase.from('programs').update({ archived_at: at }).in('id', ids), (rows) => rows.map(p => (hit.has(p.id) ? { ...p, archived_at: at } : p)));
     if (error) {
       prevFull.forEach(([id, v]) => { if (v) memFull.set(id, v); });
       updateList(prevList);
@@ -205,10 +281,7 @@ export function usePrograms() {
   // weeks are the point). Web-only; a few KB per program.
   const loadAll = useCallback(async () => {
     if (mode === 'local') return { ok: true, rows: readFallback() };
-    if (!allowFetch('programs:all', { max: 6, windowMs: 60000 })) return { ok: false, error: new Error('Too many reloads') };
-    const { data, error } = await supabase.from('programs').select('id,name,week_label,phase,sport,days,archived_at,updated_at');
-    if (error) return { ok: false, error };
-    return { ok: true, rows: data || [] };
+    return loadFull();
   }, [mode]);
 
   // Spreadsheet import (v5.11.0): several new programs in one request.
@@ -221,7 +294,7 @@ export function usePrograms() {
       updateList(next.map(summary).sort(byUpdated));
       return { ok: true, local: true, count: rows.length };
     }
-    const { error } = await supabase.from('programs').insert(rows);
+    const { error } = await write(() => supabase.from('programs').insert(rows), putRows(rows));
     if (error) return { ok: false, error };
     rows.forEach(r => memFull.set(r.id, r));
     updateList(prev => [...rows.map(summary), ...prev].sort(byUpdated));
