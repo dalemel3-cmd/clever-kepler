@@ -11,6 +11,8 @@ import {
 } from './seasonPlan';
 import { EMPTY_EXTRA, cleanExtra, mergeExtra, setWeekExtra, setRangeExtra, setSeason, setColour, colourWith, markAt, setMarkAt, MARK_NEXT, MARK_COLOUR, MARK_LABEL, DAY_SHORT, SEASONS } from './seasonExtra';
 import { PageTitle } from '../../components/PageTitle';
+import { FilterMore } from '../../components/DeepDiveUi';
+import { isPhone } from '../../utils/useIsPhone';
 
 // Rows the chart can show (v6.2.0): a coach hides the ones they don't use. Kept on this device.
 const ROW_KEYS = [['ha', 'Home / away'], ['game', 'Game'], ['period', 'Period'], ['phase', 'Phase'], ['block', 'Block'], ['em', 'Emphasis'], ['pct', '% range'], ['micro', 'Week number'], ['days', 'Training days'], ['ready', 'Readiness'], ['test', 'Testing'], ['screen', 'Screening'], ['recovery', 'Recovery'], ['focus', 'Training focus'], ['load', 'Workload']];
@@ -29,7 +31,7 @@ const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 
 export default function CalendarScreen({ athletes = [], reportData = [], settings = {}, sportsList = [], showToast, onOpenProgram }) {
   const [shared, save] = useSharedValue('season_plans', cleanSeasonPlans, EMPTY_PLANS);
-  const [view, setView] = React.useState(() => { try { const v = localStorage.getItem('hpd_cal_view'); return v === 'month' || v === 'week' ? v : 'year'; } catch { return 'year'; } });
+  const [view, setView] = React.useState(() => { try { const v = localStorage.getItem('hpd_cal_view'); return ['year', 'month', 'week'].includes(v) ? v : isPhone() ? 'month' : 'year'; } catch { return 'year'; } });
   const pickView = (v) => { setView(v); try { localStorage.setItem('hpd_cal_view', v); } catch { /* ignore */ } };
   const teams = React.useMemo(() => {
     const withAthletes = sportsList.filter(sp => athletes.some(a => (a.sport || '').toLowerCase() === sp.toLowerCase()));
@@ -257,7 +259,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
 
   const label = 'text-sm text-on-surface-variant';
   const viewTabs = (
-    <div role="tablist" aria-label="Calendar view" className="flex p-1 rounded-xl bg-surface-container">
+    <div role="tablist" aria-label="Calendar view" className="cal-tabs flex p-1 rounded-xl bg-surface-container">
       {[['year', 'Year'], ['month', 'Month'], ['week', 'Week']].map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => pickView(k)} className={`h-9 px-4 rounded-lg font-semibold ${view === k ? 'bg-[var(--navy-700)] text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{l}</button>
       ))}
@@ -273,21 +275,22 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   const head = (
     <header className="page-head no-print">
       <PageTitle eyebrow="Programs" sub={current ? `${current}${plan ? ` · ${fmt(weekStart(plan, 0), { month: 'short', day: 'numeric', year: 'numeric' })} – ${fmt(new Date(weekStart(plan, n - 1).getTime() + 6 * 86400000), { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}` : 'No teams yet'}>Calendar</PageTitle>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="filters cal-filters">
         {viewTabs}
         <label className="sr-only" htmlFor="cal-team">Team</label>
         <select id="cal-team" data-testid="cal-team" value={current} onChange={e => switchTeam(e.target.value)} className="h-11 px-3 rounded-xl bg-surface-container border border-[var(--navy-600)] text-on-surface font-semibold">
           {teams.map(t => <option key={t} value={t}>{t}{shared.plans[t] ? '' : ' (no plan yet)'}</option>)}
         </select>
-        {plan && <button type="button" onClick={() => setSetup({ start: plan.start, weeks: n })} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Dates & length</button>}
+        {plan && <FilterMore />}
+        {plan && <button type="button" onClick={() => setSetup({ start: plan.start, weeks: n })} className="filter-extra h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Dates & length</button>}
         {plan && status && <span data-testid="cal-status" className="text-sm text-on-surface-variant" aria-live="polite">{status}</span>}
         {plan && (
-          <div role="group" aria-label="Season" className="flex p-1 rounded-xl bg-surface-container">
+          <div role="group" aria-label="Season" className="cal-tabs flex p-1 rounded-xl bg-surface-container">
             {SEASONS.map(([k, l]) => <button key={k} type="button" data-testid={`cal-season-${k}`} aria-pressed={(plan.season || 'off') === k} onClick={() => editExtra(e => setSeason(e, current, k))} className={`h-9 px-3 rounded-lg font-semibold ${(plan.season || 'off') === k ? 'bg-[var(--navy-700)] text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{l}</button>)}
           </div>
         )}
-        {plan && <button type="button" data-testid="cal-rows-btn" aria-expanded={rowsOpen} onClick={() => setRowsOpen(v => !v)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Rows & view</button>}
-        {plan && <button type="button" data-testid="cal-print-open" onClick={() => setPrinting(true)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print</button>}
+        {plan && <button type="button" data-testid="cal-rows-btn" aria-expanded={rowsOpen} onClick={() => setRowsOpen(v => !v)} className="filter-extra h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Rows & view</button>}
+        {plan && <button type="button" data-testid="cal-print-open" onClick={() => setPrinting(true)} className="filter-extra h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print</button>}
       </div>
     </header>
   );
@@ -415,9 +418,9 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
       <a href="#cal-week-panel" className="sr-only focus:not-sr-only focus:self-start text-primary font-semibold no-print">Skip to the selected week</a>
       {scroll.can && (
         <div className="flex flex-wrap items-center gap-2 no-print" data-testid="cal-scroll-controls">
-          <button type="button" onClick={() => scrollWeeks(-1)} disabled={scroll.left === 0} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-on-surface font-semibold disabled:opacity-40">‹ Earlier weeks</button>
+          <button type="button" onClick={() => scrollWeeks(-1)} disabled={scroll.left === 0} className="h-10 px-3 max-md:px-2.5 max-md:text-sm rounded-lg border border-[var(--navy-600)] text-on-surface font-semibold disabled:opacity-40">‹ Earlier weeks</button>
           {todayIdx >= 0 && todayIdx < n && <button type="button" onClick={() => goToThisWeek(true)} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-primary font-semibold">This week</button>}
-          <button type="button" onClick={() => scrollWeeks(1)} disabled={scroll.left === 'end'} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-on-surface font-semibold disabled:opacity-40">Later weeks ›</button>
+          <button type="button" onClick={() => scrollWeeks(1)} disabled={scroll.left === 'end'} className="h-10 px-3 max-md:px-2.5 max-md:text-sm rounded-lg border border-[var(--navy-600)] text-on-surface font-semibold disabled:opacity-40">Later weeks ›</button>
           <span className="text-[13px] text-on-surface-variant">or swipe / drag the bar below sideways</span>
         </div>
       )}

@@ -42,6 +42,18 @@ export function Tile({ value, text, tone }) {
   );
 }
 
+// Phones only (v6.4.4). In a `.filters` row, the controls marked `filter-extra` wait behind
+// this button; on a wider screen the button is gone and they show as always.
+export function FilterMore() {
+  const [open, setOpen] = React.useState(false);
+  return <button type="button" className="filter-more-btn" data-testid="filter-more" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Fewer options' : 'More options'}</button>;
+}
+
+// Phones only: the table under it has more columns than fit.
+export function SwipeHint() {
+  return <p className="swipe-hint">Swipe the table sideways for more columns</p>;
+}
+
 // Tiny weekly trend line (oldest -> newest). Null values are skipped, not drawn as 0.
 // `trend` (speed, v5.15.0): scale to the values' own range rather than from zero, and
 // draw a dashed least-squares line, so times getting faster read as a line sloping down.
@@ -74,14 +86,16 @@ export function Sparkline({ values, color = 'var(--chart-violet)', ariaLabel, tr
 // The table scrolls sideways on narrow screens; an expanded detail row is pinned to
 // the visible width so its charts aren't stretched off-screen with the columns.
 export function useVisibleWidth() {
-  const ref = React.useRef(null);
   const [width, setWidth] = React.useState(null);
-  React.useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
+  // A callback ref, not an effect: the table often appears after the screen does (data still
+  // loading), and an effect run once on opening never saw it (v6.4.4).
+  const observer = React.useRef(null);
+  const ref = React.useCallback((el) => {
+    observer.current?.disconnect();
+    observer.current = null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    observer.current = new ResizeObserver(() => setWidth(el.clientWidth));
+    observer.current.observe(el);
   }, []);
   return [ref, width];
 }

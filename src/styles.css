@@ -483,6 +483,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
     width: 22px;
     height: 22px;
     flex: none;
+    accent-color: var(--color-accent);
   }
   label:has(> input[type="checkbox"]) {
     min-height: 44px;
@@ -779,4 +780,39 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .exlib-grid { grid-template-columns: minmax(0, 1fr) auto; }
   .exlib-head, .exlib-grid .exlib-wide { display: none; }
   .exlib-sub { display: block; font-size: 13px; font-weight: 400; color: var(--color-text-muted); }
+}
+
+/* v6.4.4 phones: filters two to a row with the rest behind "More options", tables that keep
+   the athlete's name in view, and team chips in one swipe row. */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cal-filters { gap: 8px; }
+.deep-scroll { overflow-x: auto; }
+.filter-more-btn, .swipe-hint { display: none; }
+@media (max-width: 767px) {
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .filters > *, .filters .sesoi-btn { width: 100%; min-width: 0; justify-content: center; }
+  .filters > select, .filters > button, .filters .sesoi-btn { min-height: 44px; }
+  .filters > .cal-tabs, .filters > .filter-wide { grid-column: 1 / -1; }
+  .filters > .sr-only { width: 1px; }
+  .cal-tabs { width: 100%; }
+  .cal-tabs > button { flex: 1; height: 40px; }
+  .cal-nav > .cal-tabs { order: 1; }
+  .cal-nav > button:last-child { margin-left: auto; }
+  .filter-more-btn[aria-expanded="false"]:nth-child(odd) { grid-column: 1 / -1; }
+  .filter-more-btn { display: block; border-radius: 10px; border: 1px solid var(--color-border); background: transparent; color: var(--gold-text); font-size: 14px; font-weight: 600; }
+  .filters:not(:has(> .filter-more-btn[aria-expanded="true"])) > .filter-extra { display: none; }
+  .swipe-hint { display: block; margin: 0; font-size: 13px; color: var(--color-text-muted); }
+  .deep-scroll .row-initials { display: none !important; }
+  .deep-scroll > table > thead > tr > th:first-child,
+  .deep-scroll > table > tbody > tr > td:first-child:not([colspan]) {
+    position: sticky; left: 0; z-index: 1; min-width: 128px; max-width: 148px; white-space: normal !important;
+    background: var(--color-surface); box-shadow: 1px 0 0 var(--color-border);
+  }
+  .chip-row { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .chip-row > button { flex-shrink: 0; min-height: 44px; }
+  .chip-row > span { display: none; }
+  .ath-status { white-space: normal; }
+  .rr-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin-left: 0; }
+  .rr-buttons > button { min-height: 44px; justify-content: center; }
+  .rr-buttons > button:last-child { grid-column: 1 / -1; }
 }

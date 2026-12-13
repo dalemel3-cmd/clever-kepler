@@ -6,7 +6,7 @@ import { label, th, td } from './DeepDiveUi';
 // `onSave(patch)` resolves { ok }.
 const btn = { height: '44px', padding: '0 14px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.15)', background: 'transparent', color: 'var(--color-text-muted)', fontWeight: 800, fontSize: '12px', textTransform: 'uppercase', cursor: 'pointer' };
 
-export default function SesoiPanel({ items, values, onSave }) {
+export default function SesoiPanel({ items, values, onSave, className = '' }) {
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState({});
   const [orig, setOrig] = React.useState({}); // what the boxes showed when opened: only changed ones are saved
@@ -25,8 +25,8 @@ export default function SesoiPanel({ items, values, onSave }) {
     setMsg(res.ok ? { ok: true, text: 'Saved for every device.' } : { ok: false, text: "Couldn't save. Check the connection and try again." });
   };
   return (
-    <div>
-      <button type="button" style={btn} onClick={start} aria-expanded={open}>SWC / SESOI</button>
+    <div className={`${className} ${open ? 'filter-wide' : ''}`}>
+      <button type="button" className="sesoi-btn" style={btn} onClick={start} aria-expanded={open}>SWC / SESOI</button>
       {open && (
         <div data-testid="sesoi-panel" style={{ marginTop: '10px', padding: '14px 16px', borderRadius: '10px', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', border: '1px solid rgb(var(--tint) / 0.08)', display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '640px' }}>
           <div style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--color-text-muted)' }}>

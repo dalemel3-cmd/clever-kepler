@@ -5,7 +5,7 @@ import { supabase } from '../../supabaseClient';
 import { reportDataError } from '../../errorReporting';
 import { allowFetch, fetchAllRows } from '../../utils/fetchBrake';
 import { getCentralDateString } from '../../utils/athleteData';
-import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt as fmt1, Tile, Sparkline, Chip } from '../../components/DeepDiveUi';
+import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt as fmt1, Tile, Sparkline, Chip, SwipeHint } from '../../components/DeepDiveUi';
 import { parseTitan, buildImport, weeklyTotals, recentAverage, weekStart, windowDays, seriesFor, teamAverage, compact, acuteChronic, meanOf, priorValues } from './gpsData';
 import { baselineOf, changeVs } from '../../utils/swc';
 import { useSharedSesoi } from '../../utils/sharedSesoi';
@@ -269,7 +269,8 @@ function AcuteChronicView({ sessions, roster, end, spike, loadedFrom }) {
         <Tile value={ready.length - spikes - low} text="In range" tone="ok" />
         <Tile value={rows.filter(r => r.building).length} text="Building (under 3 weeks of data)" />
       </div>
-      <div style={{ overflowX: 'auto' }}>
+      <SwipeHint />
+      <div className="deep-scroll">
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
@@ -452,7 +453,7 @@ export default function GpsScreen({ athletes, settings = {} }) {
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div className="page-head">
         <PageTitle eyebrow="Performance" sub={<>{SPORT} · Titan{dayNow ? ` · ${longDate(dayNow)}` : ''}</>}>GPS</PageTitle>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="filters">
           <select aria-label="Day" value={dayNow} onChange={e => { setDay(e.target.value); setOpenId(null); setGameMsg(''); }} className="input-glass" style={sel} disabled={!days.length}>
             {days.length === 0 && <option value="">No days yet</option>}
             {days.map(d => <option key={d} value={d} style={optionStyle}>{longDate(d)}{games.has(d) ? ' · Game' : ''}</option>)}
@@ -540,7 +541,9 @@ export default function GpsScreen({ athletes, settings = {} }) {
         ) : dayRows.length === 0 ? (
           <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-text-muted)' }}>No GPS data yet. Use Upload Titan CSV to add a session.</div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <>
+          <SwipeHint />
+          <div className="deep-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
@@ -567,6 +570,7 @@ export default function GpsScreen({ athletes, settings = {} }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
         <div style={{ ...label, textTransform: 'none', letterSpacing: 0, fontWeight: 600 }}>
           Units as exported by Titan: yards, mph. Accels and decels are high-speed (4–8 m/s²). Speed band is 12.5–22.4 mph; personal band is 80% or faster of the athlete's own top mph. Vs usual compares the chosen day with the athlete's own average of the 28 days before it (with Usual: game vs practice, only earlier game days for a game day and only practices for a practice; ★ marks game days); it only shows a change bigger than both the SWC (0.2 × their spread) and your SESOI (SWC / SESOI button). The 28-day trend line shows the number the table is sorted by, one point per team session day (the dot is the athlete's latest); tap a row for full charts, or switch to Trends for the whole team by day.

@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Search, ListPlus } from 'lucide-react';
 import RpeTeamEntryPanel from './RpeTeamEntryPanel';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts';
 import { initialsFor } from '../../utils/athleteData';
-import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle } from '../../components/DeepDiveUi';
+import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle, SwipeHint } from '../../components/DeepDiveUi';
 import { buildRpeRows, flagsFor, sessionLoad } from './rpeMetrics';
 import { PageTitle } from '../../components/PageTitle';
 
@@ -145,7 +145,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
       {teamOpen && <RpeTeamEntryPanel athletes={athletes} reportData={reportData} settings={settings} addRpeSessions={addRpeSessions} onClose={() => setTeamOpen(false)} />}
       <div className="page-head">
         <PageTitle eyebrow="Performance" sub={<>Per-athlete training load · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Session RPE</PageTitle>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="filters">
           <select aria-label="Sport filter" value={sport} onChange={e => setSport(e.target.value)} className="input-glass" style={selectStyle}>
             <option value="ALL" style={optionStyle}>All Sports</option>
             {sports.map(s => <option key={s} value={s} style={optionStyle}>{s}</option>)}
@@ -188,7 +188,9 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
             {query ? `No athletes match "${query}".` : 'No session RPE logged for this group yet.'}
           </div>
         ) : (
-          <div ref={scrollRef} style={{ overflowX: 'auto' }}>
+          <>
+          <SwipeHint />
+          <div ref={scrollRef} className="deep-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
@@ -220,7 +222,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
                       >
                         <td style={td}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(167, 139, 250, 0.18)', color: 'var(--chart-violet)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
+                            <span className="row-initials" style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(167, 139, 250, 0.18)', color: 'var(--chart-violet)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                               <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>{r.athlete.name}</span>
                               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{r.athlete.sport || 'No sport'} · last {shortDate(r.lastSession)}</span>
@@ -255,6 +257,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
               </tbody>
             </table>
           </div>
+          </>
         )}
         <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
           Load = RPE{settings.rpeTrackDuration !== false ? ' × minutes' : ''} (AU). A:C = past 7 days ÷ chronic weekly average ({settings.rpeChronicWeeks || 4} weeks); needs 2+ weeks of history.

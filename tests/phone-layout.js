@@ -1,0 +1,116 @@
+// Run with:  node tests/phone-layout.js   (preview on :4173; Supabase stubbed)
+// v6.4.4 phone pass (docs/HANDOFF.md §212): the keypad's Save stays on screen, the open tab
+// scrolls into view, filters fold behind "More options", tables keep the name in place, the
+// calendar opens on Month and lists the week by day, and the report preview fits the screen.
+import { chromium } from 'playwright';
+import { stubAuth, isAuthRoute, fulfillAuth } from './lib/auth-stub.js';
+const LAUNCH_OPTS = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
+const APP = process.env.APP_URL || 'http://127.0.0.1:4173';
+const SUPA = '**/cwfpjlomlvkburugolky.supabase.co/**';
+const uuid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; console.log(`  FAIL  ${name}${detail ? ` -> ${detail}` : ''}`); } };
+
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const centralToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const monday = new Date(`${centralToday}T12:00:00`); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+const day = (n) => { const d = new Date(monday); d.setDate(d.getDate() + n); return ymd(d); };
+const ago = (d) => new Date(Date.now() - d * 864e5 - 36e5).toISOString();
+const athletes = Array.from({ length: 8 }, (_, i) => ({ id: uuid(i + 1), name: `Football Kid0${i + 1}`, sport: 'Football', team: 'Varsity', position: 'WR', baseline_weight: 180 }));
+let id = 100;
+const weighIns = athletes.flatMap(a => [
+  { id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 180, sleep_hrs: 8, is_baseline: true, session_type: 'morning', created_at: ago(20) },
+  { id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 177.3, sleep_hrs: 8, is_baseline: false, session_type: 'morning', created_at: ago(1) },
+  ...[1, 4, 9, 16].map(d => ({ id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 0, sleep_hrs: null, rpe: 6, session_minutes: 60, session_label: 'Practice', session_type: 'rpe', is_baseline: false, created_at: ago(d) })),
+]);
+const programs = [{ id: uuid(500), name: 'FB Winter', week_label: 'Week 1', phase: '', sport: 'Football', archived_at: null, updated_at: new Date().toISOString(), max_map: {},
+  days: [{ id: 'd1', date: day(0), focus: 'Lower strength', blocks: [{ id: 'b1', code: '1a', name: 'Back Squat', rx: '', maxKey: 'squat', sets: [{ reps: '5', pct: '70' }] }] }] }];
+
+const browser = await chromium.launch(LAUNCH_OPTS);
+async function open(hash, { w = 390, h = 844, touch = true } = {}) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' })).newPage();
+  page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
+  await stubAuth(page);
+  await page.addInitScript(() => localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true, enableRpe: true, enableSpeedPower: true })));
+  await page.route(SUPA, async (route) => {
+    const req = route.request(); const url = req.url(); const m = req.method();
+    const hd = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+    const send = (v) => route.fulfill({ status: 200, headers: hd, body: JSON.stringify(v) });
+    if (m === 'OPTIONS') return route.fulfill({ status: 200, headers: { ...hd, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (url.includes('/realtime/')) return route.abort();
+    if (isAuthRoute(url)) return fulfillAuth(route, url, hd);
+    if (url.includes('/rest/v1/coaches')) return send([{ approved: true }]);
+    if (url.includes('/rest/v1/shared_settings')) return send(null);
+    if (url.includes('/rest/v1/athletes')) return send(athletes);
+    if (url.includes('/rest/v1/weigh_ins')) return send(weighIns);
+    if (url.includes('/rest/v1/programs')) return send(programs);
+    return send([]);
+  });
+  await page.goto(`${APP}/#${hash}`); await page.waitForTimeout(2000);
+  return page;
+}
+const noSideScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+{ // Keypad, on a small phone
+  const p = await open('entry', { w: 375, h: 553 });
+  await p.getByText('Football Kid01').first().click(); await p.waitForTimeout(600);
+  const ok = await p.evaluate(() => {
+    const b = document.querySelector('.pad-foot button:last-of-type'); if (!b) return 'no footer button';
+    const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return r.bottom <= window.innerHeight && (hit === b || b.contains(hit)) ? '' : `bottom ${r.bottom} of ${window.innerHeight}, over it: ${hit?.className}`;
+  });
+  check('keypad: Save is on screen and uncovered without scrolling', ok === '', ok);
+  check('keypad: no page errors', p.errors.length === 0, p.errors.join()); await p.context().close();
+}
+{ // Tabs + filters + tables
+  const p = await open('power');
+  const t = await p.evaluate(() => [...document.querySelectorAll('a,button')].filter(e => /^Jumps & Sprints$/.test(e.innerText?.trim())).map(e => e.getBoundingClientRect()).filter(r => r.width).some(r => r.left >= 0 && r.right <= window.innerWidth));
+  check('tabs: the open tab is in view', t);
+  check('filters: secondary buttons start folded away', !(await p.getByTestId('pr-open').isVisible()));
+  await p.getByTestId('filter-more').click();
+  check('filters: More options shows them', await p.getByTestId('pr-open').isVisible());
+  check('power: the page does not scroll sideways', await noSideScroll(p)); await p.context().close();
+}
+{
+  const p = await open('rpe');
+  await p.evaluate(() => { document.querySelector('.deep-scroll').scrollLeft = 150; }); await p.waitForTimeout(200);
+  const r = await p.evaluate(() => { const s = document.querySelector('.deep-scroll'); const c = s.querySelector('tbody td'); return { left: s.getBoundingClientRect().left, cell: c.getBoundingClientRect().left, moved: s.scrollLeft }; });
+  check('table: the name column stays put while the rest swipes', r.moved > 50 && Math.abs(r.left - r.cell) <= 1, JSON.stringify(r));
+  await p.locator('.deep-scroll tbody tr').first().click(); await p.waitForTimeout(500);
+  const d = await p.evaluate(() => { const s = document.querySelector('.deep-scroll').getBoundingClientRect(); const e = document.querySelector('.deep-scroll td[colspan] > div').getBoundingClientRect(); return { s: [s.left, s.right], e: [e.left, e.right] }; });
+  check('table: an opened row fits the screen even after swiping', Math.abs(d.s[0] - d.e[0]) <= 1 && d.e[1] <= d.s[1] + 1, JSON.stringify(d)); await p.context().close();
+}
+{
+  const p = await open('athletes');
+  const s = await p.locator('.ath-status').first().evaluate(e => ({ text: e.innerText, cut: e.scrollWidth > e.clientWidth + 1 }));
+  check('athletes: the status reads in full', /from baseline/.test(s.text) && !s.cut, JSON.stringify(s)); await p.context().close();
+}
+{ // Calendar
+  const p = await open('calendar');
+  check('calendar: opens on Month on a phone', await p.getByTestId('calendar-month').isVisible());
+  await p.getByRole('tab', { name: 'Week' }).click(); await p.waitForTimeout(500);
+  check('week: a list of seven days, no grid', await p.getByTestId('cal-day').count() === 7 && await p.getByTestId('cal-week-cell').count() === 0);
+  await p.getByTestId('cal-day-item').first().click();
+  check('week: tapping an entry opens its exercises in place', /Back Squat/.test(await p.getByTestId('cal-week-panel').innerText()));
+  check('week: the page does not scroll sideways', await noSideScroll(p));
+  await p.getByRole('tab', { name: 'Year' }).click(); await p.reload(); await p.waitForTimeout(1800);
+  check('calendar: a view the coach picked is remembered', await p.getByRole('tab', { name: 'Year' }).getAttribute('aria-selected') === 'true');
+  check('calendar: no page errors', p.errors.length === 0, p.errors.join()); await p.context().close();
+}
+{ // Report
+  const p = await open('reports'); const sheet = p.getByTestId('rr-preview-sheet');
+  const fits = () => sheet.evaluate(e => e.scrollWidth <= e.clientWidth + 1);
+  check('report: the preview fits the phone', await fits());
+  await p.getByTestId('rr-full-size').click();
+  check('report: Full size shows it at paper size', !(await fits())); await p.context().close();
+}
+{ // A computer is unchanged
+  const p = await open('calendar', { w: 1440, h: 900, touch: false });
+  check('computer: calendar still opens on Year', await p.getByRole('tab', { name: 'Year' }).getAttribute('aria-selected') === 'true');
+  await p.goto(`${APP}/#power`); await p.waitForTimeout(1200);
+  check('computer: every filter shows, no More options', await p.getByTestId('pr-open').isVisible() && !(await p.getByTestId('filter-more').isVisible()));
+  await p.goto(`${APP}/#reports`); await p.waitForTimeout(1200);
+  check('computer: no shrink control on the report', await p.getByTestId('rr-full-size').count() === 0); await p.context().close();
+}
+console.log(`\n${pass} passed, ${fail} failed`);
+await browser.close(); process.exit(fail ? 1 : 0);

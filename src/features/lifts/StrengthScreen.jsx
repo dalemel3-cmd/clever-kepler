@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronDown, ChevronUp, Search, Pencil } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { initialsFor } from '../../utils/athleteData';
-import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle } from '../../components/DeepDiveUi';
+import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle, SwipeHint } from '../../components/DeepDiveUi';
 import { estimate1RM, round5 } from './liftRanking';
 import { buildStrengthRows, strengthFlags, latestBodyWeights, prHistory } from './liftMetrics';
 import { PageTitle } from '../../components/PageTitle';
@@ -207,7 +207,7 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div className="page-head">
         <PageTitle eyebrow="Performance" sub={<>{lift} progress per athlete · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Strength</PageTitle>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="filters">
           <select aria-label="Lift" value={lift} onChange={e => { setLift(e.target.value); setOpenId(null); }} className="input-glass" style={selectStyle}>
             {liftTypes.map(l => <option key={l} value={l} style={optionStyle}>{l}</option>)}
           </select>
@@ -249,7 +249,9 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
             {query ? `No athletes match "${query}".` : `No ${lift} sets logged for this group yet.`}
           </div>
         ) : (
-          <div ref={scrollRef} style={{ overflowX: 'auto' }}>
+          <>
+          <SwipeHint />
+          <div ref={scrollRef} className="deep-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
@@ -280,7 +282,7 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
                       >
                         <td style={td}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(96, 165, 250, 0.18)', color: 'var(--chart-blue-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
+                            <span className="row-initials" style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(96, 165, 250, 0.18)', color: 'var(--chart-blue-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                               <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>{r.athlete.name}</span>
                               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{r.athlete.sport || 'No sport'} · last {shortDate(r.lastSet.created_at)}</span>
@@ -314,6 +316,7 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
               </tbody>
             </table>
           </div>
+          </>
         )}
         <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
           PR = best estimated 1RM ever logged (Epley: weight × (1 + reps ÷ 30)), the same number the Lift Tracker leaderboard ranks by.

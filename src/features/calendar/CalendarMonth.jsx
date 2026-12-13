@@ -93,7 +93,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
     <div data-testid="calendar-month" className="flex flex-col gap-4 pb-space-xl" style={{ maxWidth: '1600px' }}>
       <header className="page-head no-print">
         <PageTitle eyebrow="Calendar" sub={shown.length === allTeams.length ? 'All teams' : `${shown.length} of ${allTeams.length} teams`} data-testid="cal-month-title">{monthName}</PageTitle>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="cal-nav flex flex-wrap items-center gap-2">
           <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">‹</button>
           <button type="button" onClick={() => { setMonth(today.slice(0, 7)); setPicked(today); }} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-primary font-semibold">Today</button>
           <button type="button" aria-label="Next month" onClick={() => shift(1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">›</button>
@@ -102,7 +102,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
         </div>
       </header>
 
-      <div role="group" aria-label="Teams shown" className="flex flex-wrap items-center gap-1.5 no-print">
+      <div role="group" aria-label="Teams shown" className="chip-row flex flex-wrap items-center gap-1.5 no-print">
         {allTeams.map(t => (
           <button key={t} type="button" aria-pressed={!off[t]} onClick={() => toggle(t)} data-testid="cal-team-chip"
             className={`h-9 px-3 rounded-full inline-flex items-center gap-2 text-sm font-semibold ${off[t] ? 'border border-dashed border-[var(--navy-600)] text-[var(--neutral-550)]' : 'bg-[var(--navy-700)] border border-[var(--navy-600)] text-on-surface'}`}>

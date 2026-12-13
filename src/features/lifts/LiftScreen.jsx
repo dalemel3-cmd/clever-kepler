@@ -1071,7 +1071,7 @@ export default function LiftScreen({
                 onClick={() => setView('leaderboard')}
                 className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'leaderboard' ? 'bg-primary text-[var(--on-accent)] hover:bg-primary-hover' : 'bg-transparent border border-[var(--navy-600)] text-on-surface hover:bg-surface-container-high'}`}
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-lg text-primary">military_tech</span>
+                <span aria-hidden="true" className={`material-symbols-outlined text-lg ${view === 'leaderboard' ? '' : 'text-primary'}`}>military_tech</span>
                 <span>Leaderboard</span>
               </button>
               <button onClick={() => setTeamLogOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Team Log: enter one lift for a whole team at once" aria-label="Team log: mass-enter a lift">

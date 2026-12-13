@@ -7,6 +7,10 @@ const ProgressCard = React.lazy(() => import('./ProgressCard'));
 const BodyWeightReport = React.lazy(() => import('./BodyWeightReport'));
 import { buildReadinessReport } from './readinessData';
 import { PageTitle } from '../../components/PageTitle';
+import { useVisibleWidth } from '../../components/DeepDiveUi';
+import useIsPhone from '../../utils/useIsPhone';
+
+const SHEET_WIDTH = 680; // the report's width on paper
 
 // Reports tab = the Readiness Report (design handoff Part 2, docs/HANDOFF.md §107). The
 // on-screen preview is the same document that prints. Export PDF renders it into a portal
@@ -74,6 +78,13 @@ export default function ReportsScreen({
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
+  // On a phone the preview is drawn at paper width and zoomed out to fit (v6.4.4). Printing
+  // uses its own copy, so the paper is not affected.
+  const phone = useIsPhone();
+  const [sheetRef, sheetWidth] = useVisibleWidth();
+  const [fullSize, setFullSize] = React.useState(false);
+  const fit = phone && sheetWidth ? Math.min(1, (sheetWidth - 24) / SHEET_WIDTH) : 1;
+
   const doc = <ReadinessReport data={data} scopeLabel={scopeLabel} include={include} />;
 
   return (
@@ -88,7 +99,7 @@ export default function ReportsScreen({
             {sportsList.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
-        <div className="ml-auto flex flex-wrap justify-end gap-2">
+        <div className="rr-buttons ml-auto flex flex-wrap justify-end gap-2">
           <button data-testid="bw-open" onClick={() => setBodyWeightOpen(true)} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline bg-transparent text-sm font-semibold text-on-surface hover:bg-surface-container-high">Body weight</button>
           {settings.enableSpeedPower && <button data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfOpen(true); }} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline bg-transparent text-sm font-semibold text-on-surface hover:bg-surface-container-high">Perf vs readiness</button>}
           <button data-testid="pc-report-open" onClick={() => { ensureReportWindow?.(90); setProgressCardsOpen(true); }} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline bg-transparent text-sm font-semibold text-on-surface hover:bg-surface-container-high">Progress cards</button>
@@ -110,8 +121,14 @@ export default function ReportsScreen({
         </div>
       </div>
       {reportLoading && <p className="text-sm text-on-surface-variant">Loading report data…</p>}
-      <div data-testid="rr-preview-sheet" className="bg-white shadow-sm border border-slate-200 rounded-xl overflow-x-auto" style={{ padding: '0.5in' }}>
-        <div style={{ minWidth: 680 }}>{doc}</div>
+      {fit < 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-on-surface-variant">{fullSize ? 'Full size. Swipe sideways to see it all.' : 'Shrunk to fit your phone. It prints full size.'}</span>
+          <button type="button" data-testid="rr-full-size" onClick={() => setFullSize(f => !f)} className="h-11 px-3.5 shrink-0 rounded-xl border border-outline text-sm font-semibold text-on-surface">{fullSize ? 'Fit to screen' : 'Full size'}</button>
+        </div>
+      )}
+      <div ref={sheetRef} data-testid="rr-preview-sheet" className="bg-white shadow-sm border border-slate-200 rounded-xl overflow-x-auto" style={{ padding: phone ? '12px' : '0.5in' }}>
+        <div style={fit < 1 && !fullSize ? { width: SHEET_WIDTH, zoom: fit } : { minWidth: SHEET_WIDTH }}>{doc}</div>
       </div>
       {perfOpen && (
         <React.Suspense fallback={null}>

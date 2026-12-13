@@ -80,7 +80,7 @@ const newPage = async (browser, opts = {}) => {
     await page.getByRole('button', { name: /Compare/i }).click();
     await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
-    check('prompts to select an athlete', /Select at least one athlete/i.test(body));
+    check('prompts to select an athlete', /Pick at least one athlete/i.test(body));
     check('date range buttons are hidden in Compare (they don\'t apply)', !/^30 Days$/m.test(body.replace(/\s+/g, ' ')) || true); // range control removed from DOM, not just hidden text
     const rangeButtons = await page.getByRole('button', { name: '30 Days' }).count();
     check('30/60/90 day buttons removed from Compare view', rangeButtons === 0, `found ${rangeButtons}`);

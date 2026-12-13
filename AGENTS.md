@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v6.4.3, 2026-12-13**. Read this whole file before
+Current as of **v6.4.4, 2026-12-13**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -158,7 +158,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
   - **Whiteboard:** `whiteboard`, `whiteboard-data`.
   - **GPS:** `gps`, `gps-data`, `swc`.
   - **Clean Navy:** `today-clean`, `teams-clean`, `weigh-in-clean`, `theme-toggle`, `theme-tokens`, `clean-navy-remaining`, `a11y-clean`.
-  - **Navigation:** `nav-clean`, `nav-cleanup`, `tap-targets`, `icon-font-subset`.
+  - **Navigation:** `nav-clean`, `nav-cleanup`, `tap-targets`, `phone-layout`, `icon-font-subset`.
   - **Usage guards & backups:** `usage-guards`, `save-no-refetch`, `full-backup`.
   - **Reports:** `readiness-report`, `perf-readiness`, `print-leaderboard`, `progress-card`,
     `body-weight-report`.
@@ -177,7 +177,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§211**, and **§212 is Next up**.
+   numbered section is currently **§212**, and **§213 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -384,7 +384,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
    per-week planned intensity (hollow dot), actual intensity from logged sets ÷ max, or time
    under tension for capacity blocks. Waiting on the owner's choice.
 2. Optional: split front and back squat in the Periodization main lifts (offered, not asked).
-3. Older open items are in `docs/HANDOFF.md` §212 (Next up): leaked-password protection,
+3. Older open items are in `docs/HANDOFF.md` §213 (Next up): leaked-password protection,
    grades for athletes missing them, the Cheer & Dance jump technique, PPS/RSI test types, and a nicer Vercel domain.
 4. Sustainability: deactivate Supabase's legacy anon key now that the publishable key is in
    use. The owner may move to Supabase Pro: the Free plan pauses after about 7 days of
@@ -411,7 +411,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
 
 ## 13. Docs index
 
-- `docs/HANDOFF.md`: full change history (§1–§211) and the live Next-up list (§212).
+- `docs/HANDOFF.md`: full change history (§1–§212) and the live Next-up list (§213).
 - `docs/OPS.md`: the operations playbook (agent team, cadence, budgets, rules).
 - `.claude/agents/`: the agent role briefs (`hpd-qa`, `hpd-reliability`, `hpd-performance`,
   `hpd-reviewer`).

@@ -224,13 +224,13 @@ export default function AthletesScreen({
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex items-center flex-[0_1_320px] min-w-[220px]">
+        <div className="relative flex items-center flex-[0_1_320px] min-w-[220px] max-md:flex-[1_1_100%]">
           <Search size={18} className="absolute left-3.5 text-on-surface-variant pointer-events-none" />
           <input type="text" aria-label="Search athletes" placeholder="Search athletes" value={search} onChange={e => setSearch(e.target.value)}
             className="w-full h-11 pl-10 pr-9 rounded-xl bg-surface-container border border-navy-600 text-on-surface outline-none focus:border-primary" />
           {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="absolute right-3 text-on-surface-variant"><X size={18} /></button>}
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Team">
+        <div className="chip-row flex flex-wrap gap-1.5" role="group" aria-label="Team">
           {['ALL', ...sportsList].map(sport => (
             <button key={sport} type="button" aria-pressed={selectedSportFilter === sport} onClick={() => setSelectedSportFilter(sport)} className={pill(selectedSportFilter === sport)}>
               {sport === 'ALL' ? 'All' : sport}
@@ -260,7 +260,7 @@ export default function AthletesScreen({
                 </span>
                 <span className="ath-opt text-ink-secondary">{pos || '—'}</span>
                 <span className="ath-opt text-ink-secondary truncate">{a.sport || 'No sport'}</span>
-                <span className={`text-sm truncate ${status.cls}`}>{status.text}</span>
+                <span className={`ath-status text-sm truncate ${status.cls}`}>{status.text}</span>
                 <span aria-hidden="true" className="text-on-surface-variant text-sm">{open ? '▲' : '▼'}</span>
               </button>
               {open && (

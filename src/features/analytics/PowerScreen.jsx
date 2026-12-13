@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from 'recharts';
 import { initialsFor, getCentralDateString } from '../../utils/athleteData';
-import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle } from '../../components/DeepDiveUi';
+import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle, SwipeHint, FilterMore } from '../../components/DeepDiveUi';
 import { TEST_TYPES, TEST_TYPE_BY_KEY, VARIANT_LABEL, UNTAGGED_VARIANT_LABEL, formatMetric } from './testVariants';
 import { buildPowerRows, powerFlags, variantsFor, variantOf, pbHistory, isAsc } from './powerMetrics';
 import { trendSeries } from '../../utils/trendLine';
@@ -196,7 +196,7 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div className="page-head">
         <PageTitle eyebrow="Performance" sub={<>{tt?.label} · {variantName(variant)} · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Jumps &amp; Sprints</PageTitle>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="filters">
           <select aria-label="Test" value={testKey} onChange={e => { setTestKey(e.target.value); setVariantPick(null); setOpenId(null); }} className="input-glass" style={selectStyle}>
             {TEST_TYPES.map(x => <option key={x.key} value={x.key} style={optionStyle}>{x.label}</option>)}
           </select>
@@ -215,11 +215,12 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
           <select aria-label="Sort" value={sortBy} onChange={e => setSortBy(e.target.value)} className="input-glass" style={selectStyle}>
             {SORTS.map(s => <option key={s.id} value={s.id} style={optionStyle}>Sort: {s.label}</option>)}
           </select>
-          <SesoiPanel items={TEST_TYPES.map(t => ({ key: t.key, label: t.label, unit: t.unit }))} values={sesoi} onSave={saveSesoi} />
-          <button type="button" onClick={() => setPrintLbOpen(true)} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--ink-soft)', cursor: 'pointer' }}>
+          <FilterMore />
+          <SesoiPanel className="filter-extra" items={TEST_TYPES.map(t => ({ key: t.key, label: t.label, unit: t.unit }))} values={sesoi} onSave={saveSesoi} />
+          <button type="button" className="filter-extra" onClick={() => setPrintLbOpen(true)} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--ink-soft)', cursor: 'pointer' }}>
             Printable leaderboard
           </button>
-          <button type="button" data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfReadyOpen(true); }} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--ink-soft)', cursor: 'pointer' }}>
+          <button type="button" className="filter-extra" data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfReadyOpen(true); }} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--ink-soft)', cursor: 'pointer' }}>
             Perf vs readiness
           </button>
         </div>
@@ -275,7 +276,9 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
             {query ? `No athletes match "${query}".` : `No ${tt?.label || ''} results for this group yet.`}
           </div>
         ) : (
-          <div ref={scrollRef} style={{ overflowX: 'auto' }}>
+          <>
+          <SwipeHint />
+          <div ref={scrollRef} className="deep-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
@@ -307,7 +310,7 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
                       >
                         <td style={td}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(52, 211, 153, 0.18)', color: 'var(--status-done-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
+                            <span className="row-initials" style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(52, 211, 153, 0.18)', color: 'var(--status-done-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                               <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>{r.athlete.name}</span>
                               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{r.athlete.sport || 'No sport'} · last {shortDate(r.latestResult.created_at)}</span>
@@ -342,6 +345,7 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
               </tbody>
             </table>
           </div>
+          </>
         )}
         <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
           PB = best result ever for this test and technique ({isAsc(testKey) ? 'lowest time' : 'highest'}), the same number the Speed &amp; Power leaderboard and Profile show.

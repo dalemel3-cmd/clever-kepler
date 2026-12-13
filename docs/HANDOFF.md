@@ -5726,7 +5726,31 @@ edits"). Rack iPads are 11-inch and mainly upright; the rack fix had to work bot
 
 After release each rack iPad needs one reload. No database change.
 
-## 212. Next up
+## 212. Phone pass: nine items (v6.4.4)
+
+The owner asked for a look over the mobile side and approved all nine items (P1 to P9 in
+`docs/design/UI-BACKLOG.md`) on 2026-12-13. Phone rules sit under `max-width: 767px` in
+`styles.css`; a computer keeps its layout. Two changes reach the iPads too: the keypad's Save
+sits outside the scrolling part, and checkboxes are 22 px inside a 44 px tall label.
+
+- **Keypad.** `.pad-modal` / `.pad-body` / `.pad-foot` in `EntryScreen.jsx`. The bottom menu hides
+  while it is open.
+- **Tabs.** `SubTabs.jsx` centres the open tab (v6.4.3 put the tabs in one swipe row, which could
+  open with the current one out of sight).
+- **Filters.** `.filters` is two to a row on a phone. `FilterMore` (in `DeepDiveUi.jsx`) shows or
+  hides its neighbours marked `filter-extra`. `.chip-row` is one swipe row.
+- **Tables.** `.deep-scroll` keeps the first column in place on a phone. `useVisibleWidth()` was
+  an effect that ran once, before the table existed, so an opened row was as wide as the whole
+  table; it is now a callback ref (fixes computers and iPads too).
+- **Calendar.** `utils/useIsPhone.js`. With no saved choice a phone opens on Month. Week on a phone
+  is a list of days, with each team's plan and load at the bottom.
+- **Readiness preview.** Drawn 680 px wide and zoomed to fit; Full size switches back. Printing
+  uses its own copy and is unchanged.
+
+New test: `tests/phone-layout.js`. `tap-targets` accepts a small checkbox inside a 44 px label. No
+database change.
+
+## 213. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
