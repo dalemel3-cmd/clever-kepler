@@ -46,7 +46,7 @@ export default function ProgramImportPanel({ fileName, result: rowResult, grid =
   React.useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Upload programs" data-testid="pb-import" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgb(var(--scrim) / calc(0.85 * var(--scrim-k)))', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '24px 16px', overflowY: 'auto' }}>
+    <div role="dialog" aria-modal="true" aria-label="Upload programs" data-testid="pb-import" className="safe-pop" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgb(var(--scrim) / calc(0.85 * var(--scrim-k)))', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '24px 16px', overflowY: 'auto' }}>
       <div className="card-glass" style={{ width: '100%', maxWidth: '760px', padding: '20px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '14px', background: 'var(--navy-930)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'flex-start' }}>
           <div>

@@ -71,9 +71,9 @@ const newPage = async (browser) => {
     const btn = page.getByLabel('Export lifts to CSV');
     check('the export control exists', await btn.count() > 0);
     // The icon is a Material Symbols ligature, so its glyph name ("download") is DOM
-    // text - ignore aria-hidden icon spans and require no other text.
+    // text - ignore aria-hidden icon spans, and the label only the phone menu shows.
     check('it carries no visible text label', await btn.evaluate(el => [...el.childNodes].every(n =>
-      (n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true') || !(n.textContent || '').trim())));
+      (n.nodeType === 1 && (n.getAttribute('aria-hidden') === 'true' || getComputedStyle(n).display === 'none')) || !(n.textContent || '').trim())));
     check('it is not styled as an accent call-to-action (no gold fill)',
       await btn.evaluate(el => getComputedStyle(el).backgroundColor !== 'rgb(184, 156, 91)'));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));

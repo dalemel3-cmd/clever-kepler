@@ -29,7 +29,7 @@ export default function AddAthleteDialog({ athletes, rackIds, multi, onToggleMul
   const field = 'w-full min-h-[48px] rounded-xl border border-[var(--sr-neutral-300)] bg-white px-3 text-base font-semibold text-[var(--sr-navy-900)]';
 
   return (
-    <div className="shiloh-rack fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Add athlete" data-testid="add-athlete-dialog">
+    <div className="safe-pop shiloh-rack fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Add athlete" data-testid="add-athlete-dialog">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/40 border-0 cursor-default" />
       <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl p-6 flex flex-col gap-4 text-[var(--sr-navy-900)]">
         <div className="flex items-center justify-between">

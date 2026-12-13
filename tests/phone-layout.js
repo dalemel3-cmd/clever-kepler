@@ -16,7 +16,7 @@ const centralToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chica
 const monday = new Date(`${centralToday}T12:00:00`); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
 const day = (n) => { const d = new Date(monday); d.setDate(d.getDate() + n); return ymd(d); };
 const ago = (d) => new Date(Date.now() - d * 864e5 - 36e5).toISOString();
-const athletes = Array.from({ length: 8 }, (_, i) => ({ id: uuid(i + 1), name: `Football Kid0${i + 1}`, sport: 'Football', team: 'Varsity', position: 'WR', baseline_weight: 180 }));
+const athletes = Array.from({ length: 30 }, (_, i) => ({ id: uuid(i + 1), name: `Football Kid${String(i + 1).padStart(2, '0')}`, sport: 'Football', team: 'Varsity', position: 'WR', baseline_weight: 180 }));
 let id = 100;
 const weighIns = athletes.flatMap(a => [
   { id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 180, sleep_hrs: 8, is_baseline: true, session_type: 'morning', created_at: ago(20) },
@@ -27,7 +27,7 @@ const programs = [{ id: uuid(500), name: 'FB Winter', week_label: 'Week 1', phas
   days: [{ id: 'd1', date: day(0), focus: 'Lower strength', blocks: [{ id: 'b1', code: '1a', name: 'Back Squat', rx: '', maxKey: 'squat', sets: [{ reps: '5', pct: '70' }] }] }] }];
 
 const browser = await chromium.launch(LAUNCH_OPTS);
-async function open(hash, { w = 390, h = 844, touch = true } = {}) {
+async function open(hash, { w = 390, h = 844, touch = true, safe = null } = {}) {
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' })).newPage();
   page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
   await stubAuth(page);
@@ -46,6 +46,7 @@ async function open(hash, { w = 390, h = 844, touch = true } = {}) {
     if (url.includes('/rest/v1/programs')) return send(programs);
     return send([]);
   });
+  if (safe) { const c = await page.context().newCDPSession(page); await c.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0, left: 0, right: 0, ...safe } }); }
   await page.goto(`${APP}/#${hash}`); await page.waitForTimeout(2000);
   return page;
 }
@@ -103,6 +104,37 @@ const noSideScroll = (p) => p.evaluate(() => document.documentElement.scrollWidt
   check('report: the preview fits the phone', await fits());
   await p.getByTestId('rr-full-size').click();
   check('report: Full size shows it at paper size', !(await fits())); await p.context().close();
+}
+// v6.4.6: an installed app on an iPhone 15 Pro Max. The top 59 px (clock, Dynamic Island) and
+// bottom 34 px (home bar) belong to iOS: nothing to tap may sit there.
+const IPHONE = { w: 430, h: 932, safe: { top: 59, bottom: 34 } };
+const underClock = (p) => p.evaluate(() => [...document.querySelectorAll('button,a[href],input,select')].filter(e => {
+  const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.top + r.height / 2 >= 58 || r.bottom <= 0) return false;
+  const hit = document.elementFromPoint(r.left + r.width / 2, Math.max(1, r.top + r.height / 2)); return hit && (hit === e || e.contains(hit));
+}).map(e => `${(e.getAttribute('aria-label') || e.innerText || '').slice(0, 20)} @${Math.round(e.getBoundingClientRect().top)}`).join(', '));
+for (const screen of ['dashboard', 'entry', 'groups', 'calendar', 'analytics', 'reports', 'settings']) {
+  const p = await open(screen, IPHONE); const bad = await underClock(p);
+  check(`iPhone: nothing to tap under the clock (${screen})`, bad === '' && await noSideScroll(p), bad); await p.context().close();
+}
+{
+  const p = await open('lifts', IPHONE);
+  await p.evaluate(() => { document.querySelector('[data-scroll-root]').scrollTop = 300; }); await p.waitForTimeout(300);
+  const find = await p.getByPlaceholder('Search athlete by name...').boundingBox();
+  check('Lift Tracker: search stays pinned below the clock', find.y >= 59 && find.y < 90, JSON.stringify(find));
+  check('Lift Tracker: nothing to tap under the clock', await underClock(p) === '', await underClock(p));
+  const row = await p.locator('.roster-row').nth(6).boundingBox();
+  check('Lift Tracker: rows are compact', row.height <= 62, String(row.height));
+  await p.locator('.roster-row').nth(7).click(); await p.waitForTimeout(500);
+  const form = p.getByTestId('lift-form');
+  await form.getByLabel('Weight in pounds').fill('225'); await form.getByLabel('Reps', { exact: true }).fill('3');
+  const save = await form.locator('[data-part="save"]').boundingBox(); const top = await form.boundingBox();
+  check('Log set: weight, reps and Log lift all sit above the keyboard', top.y >= 59 && save.y + save.height < 932 - 336, JSON.stringify({ top, save }));
+  check('Log set: no page errors', p.errors.length === 0, p.errors.join()); await p.context().close();
+}
+{
+  const p = await open('entry', IPHONE); await p.getByText('Football Kid01').first().click(); await p.waitForTimeout(600);
+  const b = await p.locator('.pad-foot button').last().boundingBox();
+  check('iPhone keypad: Save clears the home bar', b.y + b.height <= 932 - 34, JSON.stringify(b)); await p.context().close();
 }
 { // Upright 11-inch iPad
   const p = await open('reports', { w: 820, h: 1180 }); const sheet = p.getByTestId('rr-preview-sheet');

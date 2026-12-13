@@ -10,7 +10,7 @@ export function InstallModal({
   settings,
 }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgb(var(--scrim) / calc(0.95 * var(--scrim-k)))', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+    <div className="safe-pop" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgb(var(--scrim) / calc(0.95 * var(--scrim-k)))', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <div className="card-glass glow-card animate-slide-up" style={{ width: '100%', maxWidth: '520px', padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid var(--color-accent)', boxShadow: '0 8px 32px rgba(184, 156, 91, 0.2)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

@@ -68,7 +68,7 @@ export function AppSidebar({ cloudStatus, screen, setScreen, getDailyAlerts, col
 
   return (
     <aside className={`hidden md:flex fixed left-0 top-0 h-full ${collapsed ? 'w-20 overflow-visible' : 'w-64 overflow-y-auto overflow-x-hidden'} bg-[var(--navy-925)] border-r border-[var(--navy-800)] z-50 flex-col justify-between transition-[width] duration-200`}>
-      <div className={`flex flex-col ${collapsed ? 'px-2 pt-4' : 'px-3 pt-[22px]'}`}>
+      <div className={`flex flex-col ${collapsed ? 'px-2 pt-4' : 'px-3 pt-[22px]'}`} style={{ marginTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className={`flex items-start ${collapsed ? 'justify-center pb-4' : 'justify-between px-2 pb-[22px]'}`}>
           {!collapsed && (
             <div>

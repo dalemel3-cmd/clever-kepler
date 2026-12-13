@@ -5781,7 +5781,27 @@ before release) the readiness preview fits and the Athletes status wraps instead
 New test: `tests/phone-layout.js`. `tap-targets` accepts a small checkbox inside a 44 px label. No
 database change.
 
-## 214. Next up
+## 214. iPhone fixes: safe areas and the Lift Tracker (v6.4.6)
+
+The owner (iPhone 15 Pro Max, installed app) could only tap some tabs with the phone sideways, and
+the Lift Tracker, the screen that matters most on the phone, was cut off with boxes too big.
+
+- **Cause.** The app asks iOS to draw under the status bar (`viewport-fit=cover`,
+  `black-translucent`), but pages and pop-ups left no room for it. iOS keeps taps in the top 59 px.
+  v6.4.5 was checked at phone sizes without those insets.
+- **Safe areas.** `--safe-t` / `--safe-b` in `styles.css`. `.app-page` (main) starts below the clock;
+  `.status-strip` is the dark band behind it. A new pop-up must use `.modal-overlay` or `.safe-pop`
+  (centred box) or `.safe-page` (full-page print preview).
+- **Lift Tracker, phone.** `.lift-tools`, `.lift-find` (pinned), `.lift-row` (two lines), and
+  `.lift-form` (pinned to the top, `data-part` marks its pieces). The kiosk's `.rack-dock` allows for
+  the home bar.
+- **Also.** The kiosk button moved into the tab row on Weigh-in (`SubTabs` `onKiosk`); on Lifts it is
+  under the ••• button. Print previews are zoomed to the phone's width on screen only.
+
+Test: `tests/phone-layout.js` sets the iPhone's real insets with `Emulation.setSafeAreaInsetsOverride`.
+Use that for any phone check. No database change.
+
+## 215. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

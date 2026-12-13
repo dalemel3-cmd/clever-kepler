@@ -321,7 +321,7 @@ export default function ProgressCard({ athlete, athletes = [], liftLogs = [], pe
   }, [onClose]);
 
   return createPortal(
-    <div className="pc-print-root" role="dialog" aria-modal="true" aria-label="Progress card" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
+    <div className="pc-print-root safe-page" role="dialog" aria-modal="true" aria-label="Progress card" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
       <style>{`
         @media print {
           @page { size: letter; margin: 0.5in; }

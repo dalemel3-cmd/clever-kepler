@@ -143,7 +143,7 @@ export default function PlateLoaderSheet({
   return (
     <div
       data-testid="plate-loader-modal"
-      className="shiloh-rack fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
+      className="safe-pop shiloh-rack fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
       style={{ background: 'oklch(0.19 0.03 258 / 0.55)' }}
       onClick={onClose}
     >

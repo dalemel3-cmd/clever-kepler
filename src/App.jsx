@@ -2952,6 +2952,7 @@ export default function App() {
 
   return (
     <div className="app-layout">
+      {!isKioskMode && <div className="status-strip always-dark" aria-hidden="true" />}
       {coachPinOpen && (
         <CoachPinModal
           hasPin={!!settings.kioskPin}
@@ -3012,7 +3013,7 @@ export default function App() {
           sidebarCollapsed={sidebarCollapsed}
           onActivateKioskMode={handleActivateKioskMode}
         />
-        <main data-scroll-root style={isKioskMode ? { paddingTop: 'calc(56px + max(env(safe-area-inset-top, 0px), 20px))' } : undefined} className={`relative ${isKioskMode ? '' : 'pt-2 md:pt-7'} w-full px-space-lg ${isKioskMode && screen === 'lifts' ? 'bg-[oklch(0.985_0.002_258)]' : 'bg-surface'} h-screen overflow-y-auto overflow-x-hidden pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-space-xl`} ref={scrollAreaRef} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+        <main data-scroll-root style={isKioskMode ? { paddingTop: 'calc(56px + max(env(safe-area-inset-top, 0px), 20px))' } : undefined} className={`relative ${isKioskMode ? '' : 'app-page pt-2 md:pt-7'} w-full px-space-lg ${isKioskMode && screen === 'lifts' ? 'bg-[oklch(0.985_0.002_258)]' : 'bg-surface'} h-screen overflow-y-auto overflow-x-hidden pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-space-xl`} ref={scrollAreaRef} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
 
           {(pullProgress > 10 || isRefreshing || showRefreshCelebration) && (
             <div style={{ position: 'sticky', top: 0, left: '50%', transform: 'translateX(0)', zIndex: 10000, display: 'flex', justifyContent: 'center', pointerEvents: 'none', paddingBottom: '8px', paddingTop: '4px' }}>
@@ -3039,7 +3040,7 @@ export default function App() {
             </div>
           )}
           <div style={{ maxWidth: pageWidthFor(screen), width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            {!isKioskMode && <SubTabs screen={screen} setScreen={setScreen} settings={settings} />}
+            {!isKioskMode && <SubTabs screen={screen} setScreen={setScreen} settings={settings} onKiosk={screen === 'entry' ? handleActivateKioskMode : undefined} />}
             <Suspense fallback={<ScreenLoadingFallback />}>
             {screen === 'dashboard' && (
               <DashboardScreen

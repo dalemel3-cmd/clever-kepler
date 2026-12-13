@@ -704,7 +704,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       {askNode}
       <input ref={fileRef} data-testid="pb-upload-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls" onChange={onFile} style={{ display: 'none' }} />
       {bump && (
-        <div data-testid="pb-bump" role="dialog" aria-label="Next week" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgb(var(--scrim) / calc(0.7 * var(--scrim-k)))', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={() => setBump(null)}>
+        <div data-testid="pb-bump" className="safe-pop" role="dialog" aria-label="Next week" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgb(var(--scrim) / calc(0.7 * var(--scrim-k)))', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={() => setBump(null)}>
           <div className="card-glass" style={{ padding: '20px', borderRadius: '16px', maxWidth: '420px', width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }} onClick={e => e.stopPropagation()}>
             <div style={{ fontWeight: 800, fontSize: '16px' }}>Start next week</div>
             <div style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>Copies the week and moves the dates 7 days. Bump every % of max by:</div>

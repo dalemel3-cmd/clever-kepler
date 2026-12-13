@@ -23,7 +23,7 @@ function PrintShell({ label, onClose, children }) {
     return () => { document.body.classList.remove('cal-printing'); window.removeEventListener('keydown', onKey); root?.removeAttribute('inert'); if (opener && typeof opener.focus === 'function') opener.focus(); };
   }, [onClose]);
   return createPortal(
-    <div className="cal-print-root" role="dialog" aria-modal="true" aria-label={label} data-testid="cal-print">
+    <div className="cal-print-root safe-page" role="dialog" aria-modal="true" aria-label={label} data-testid="cal-print">
       <style>{`
         .cal-print-root { position: fixed; inset: 0; z-index: 10000; background: #0b1220; overflow-y: auto; }
         .cal-print-controls { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: rgba(3,10,20,.96); border-bottom: 1px solid rgba(255,255,255,.1); color: #e8ecf4; font-family: Manrope, system-ui, sans-serif; }

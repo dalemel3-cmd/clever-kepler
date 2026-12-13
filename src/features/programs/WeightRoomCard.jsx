@@ -258,7 +258,7 @@ export default function WeightRoomCard({ program: programIn, programs = [], athl
   }, [handleClose]);
 
   return createPortal(
-    <div className="wr-print-root" role="dialog" aria-modal="true" aria-label="Weight room cards" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
+    <div className="wr-print-root safe-page" role="dialog" aria-modal="true" aria-label="Weight room cards" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
       <style>{`
         @media print {
           @page { size: letter landscape; margin: 0.4in; }

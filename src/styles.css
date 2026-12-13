@@ -815,3 +815,116 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .rr-buttons > button { min-height: 44px; justify-content: center; }
   .rr-buttons > button:last-child { grid-column: 1 / -1; }
 }
+
+/* v6.4.6 Safe areas. The installed app draws under the phone's clock, Dynamic Island and home
+   bar, and iOS keeps taps there for itself. Every page starts below them; every pop-up and
+   print preview stays inside them. Kiosk screens have their own header and handle it there. */
+:root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); }
+.app-page { margin-top: var(--safe-t); height: calc(100vh - var(--safe-t)) !important; height: calc(100dvh - var(--safe-t)) !important; }
+.status-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); background: var(--navy-950); z-index: 60; pointer-events: none; }
+@media screen {
+  .modal-overlay, .safe-pop { padding-top: max(16px, calc(var(--safe-t) + 8px)) !important; padding-bottom: max(16px, calc(var(--safe-b) + 8px)) !important; }
+  .modal-overlay > * { max-height: calc(100dvh - max(16px, var(--safe-t) + 8px) - max(16px, var(--safe-b) + 8px)) !important; }
+  .safe-page { top: var(--safe-t) !important; }
+}
+
+/* v6.4.6 Phone: less header, so each screen's own content starts higher. */
+.lift-tools { gap: 8px; }
+.tool-name, .sub-tabs-kiosk { display: none; }
+@media (max-width: 767px) {
+  .page-head { gap: 10px; }
+  .page-eyebrow { display: none; }
+  .page-title h1 { font-size: 28px; margin: 0; }
+  .page-sub { font-size: 13px; line-height: 18px; min-height: 18px; }
+  .sub-tabs-bar { display: flex; align-items: center; }
+  .sub-tabs-bar .sub-tabs { flex: 1; min-width: 0; margin-right: 0; }
+  .sub-tabs-kiosk { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -8px; border: 0; background: transparent; color: var(--color-text-muted); }
+  .bottom-nav { height: calc(58px + var(--safe-b)); }
+  .app-page { padding-top: 0 !important; padding-bottom: calc(66px + var(--safe-b)) !important; }
+
+  /* Lift Tracker */
+  .lift-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; }
+  .lift-tools > button { padding: 0 10px; gap: 6px; }
+  .lift-tools .tool-name { display: inline; font-size: 14px; font-weight: 600; color: var(--color-text); }
+  .lift-tools .filter-extra:nth-child(2n) { grid-column: 1; }
+  .lift-tools .filter-extra:nth-child(2n+1) { grid-column: 2 / -1; }
+  .filter-more-btn.icon { grid-column: auto !important; color: var(--color-text-muted); font-size: 13px; letter-spacing: 1px; }
+  .lift-find { margin: 8px -12px 0; padding: 8px 12px 4px; gap: 2px; border-radius: 0; background: var(--navy-950); }
+  .lift-page { overflow: visible; height: auto; }
+  .lift-find input { height: 44px; padding-top: 0; padding-bottom: 0; background: var(--color-surface) !important; border: 1px solid var(--navy-600); }
+  /* Drawn 34px tall inside a 44px tap area. */
+  .lift-find .sport-pill { padding: 0; border: 0; background: none; font-size: 13px; }
+  .lift-find .sport-pill > span { display: block; min-width: 44px; padding: 7px 12px; border: 1px solid var(--navy-600); border-radius: 10px; line-height: 18px; }
+  .lift-find .sport-pill[aria-pressed="true"] > span { border-color: var(--color-accent); background: var(--navy-800); }
+  .lift-find > div:nth-child(2) > span:first-child { display: none; }
+  .lift-roster { margin-top: 4px; }
+  .lift-roster-head, .lift-row.lift-head { display: none; }
+  .lift-row { padding: 6px 4px 6px 12px; gap: 0 8px; }
+  .lift-who { flex-direction: row; align-items: baseline; gap: 7px; }
+  .lift-who > :first-child { flex: none; max-width: 100%; }
+  .lift-who > :last-child { min-width: 0; }
+  .lift-row > :nth-child(1) { align-items: flex-start; }
+  .lift-row > :nth-child(1) > :first-child { margin-bottom: -18px; margin-top: 3px; }
+  .lift-row > :nth-child(4) { padding-left: 48px; }
+  .lift-last { flex-direction: row; align-items: baseline; gap: 6px; }
+  .lift-last span { font-size: 14px; line-height: 19px; }
+  .lift-last > div { flex: none; white-space: nowrap; }
+  .lift-log { border: 0; background: none; padding: 0 8px; }
+  .lift-log > span { display: block; padding: 7px 12px; border: 1px solid var(--navy-600); border-radius: 9px; font-size: 13px; line-height: 18px; }
+
+  /* The weigh-in pad fills the screen and keeps its own safe-area padding. */
+  .pad-modal { padding: 0 !important; }
+  .drag-bar { display: none; }
+  .ath-card { min-height: 58px; padding: 9px 12px; gap: 0; border-radius: 12px; }
+  .ath-card > :first-child > :first-child > :first-child { width: 34px; height: 34px; margin-bottom: -18px; }
+  .ath-card > :last-child { padding-left: 46px; font-size: 13px; line-height: 17px; }
+  .today-strip .today-unit { display: inline-block; vertical-align: baseline; font-size: 14px; line-height: 17px; }
+
+  /* Lift kiosk's own logger: smaller numbers, so "lbs" doesn't run into the + button. */
+  .rack-dock { gap: 8px; padding: 8px 12px; }
+  .rack-dock input { width: 46px !important; font-size: 24px !important; }
+  .rack-dock .grid { gap: 8px; }
+  .rack-dock .grid > div { padding: 0 4px; min-height: 52px; }
+  .rack-dock label span { font-size: 12px; }
+}
+
+/* Phones, upright or sideways. */
+@media (max-width: 767px), (max-height: 500px) {
+  /* Log a set: pinned to the top, so weight, reps and the button stay above the keyboard. */
+  .lift-sheet { align-items: flex-start !important; padding-left: 8px !important; padding-right: 8px !important; }
+  .lift-form { padding: 14px !important; gap: 12px !important; }
+  .lift-form h3 { font-size: 20px !important; line-height: 24px; }
+  .lift-form [data-part="back"] { display: none !important; }
+  .lift-form [data-part="lifts"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+  .lift-form [data-part="lifts"] > * { flex: none; padding: 0 14px; }
+  .lift-form [data-part="lifts"] > select { width: 160px; }
+  .lift-form label { margin-bottom: 4px; }
+  .lift-form .num-head { min-height: 0; margin-bottom: 4px; }
+  .lift-form [data-part="numbers"] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; }
+  .lift-form [data-part="numbers"] .flex.gap-2 { gap: 4px; }
+  .lift-form [data-part="numbers"] input { padding: 0 2px; appearance: textfield; -moz-appearance: textfield; font-size: 22px !important; }
+  .lift-form [data-part="numbers"] input::-webkit-inner-spin-button { display: none; }
+  .lift-form [data-part="save"] { min-height: 48px; font-size: 17px; }
+  .lift-form [data-part="today"] { order: 1; }
+  .lift-form [data-part="recent"] { order: 2; }
+  .lift-form [data-part="recent"] .max-h-48 { max-height: none; }
+  .lift-form .recent-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 78px 44px; padding: 0 0 0 10px; }
+  .lift-form .recent-row > :nth-child(3) { text-align: right; }
+  .lift-form .recent-row > button { display: grid; place-items: center; }
+  .lift-form [data-part="recent"] > .flex { gap: 4px; }
+  .lift-sheet > [data-part="who"] { padding: 14px; }
+}
+
+/* v6.4.6 Print previews on a phone: the page is shrunk to the screen's width, the option chips
+   wrap, and the options scroll away with the page. Printing is untouched. */
+@media screen and (max-width: 767px) {
+  .bw-sheet, .pr-sheet { width: 816px; max-width: none !important; zoom: 0.44; }
+  .cal-print-pages { padding: 12px 0 !important; }
+  .cal-page { zoom: 0.37; }
+  .safe-page > [class*="-controls"] { position: static !important; padding: 10px 12px !important; }
+  .safe-page > [class*="-controls"] div { flex-wrap: wrap; min-width: 0; }
+}
+@media screen and (max-width: 385px) {
+  .bw-sheet, .pr-sheet { zoom: 0.42; }
+  .cal-page { zoom: 0.35; }
+}

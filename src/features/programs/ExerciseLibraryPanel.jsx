@@ -44,7 +44,7 @@ function ExerciseForm({ item, onSave, onArchive, onClose, taken }) {
     if (!res.ok) setErr("Couldn't save - check the connection and try again.");
   };
   return (
-    <div role="dialog" aria-modal="true" aria-label={item ? 'Edit exercise' : 'Create a new exercise'} data-testid="exlib-form" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgb(var(--scrim) / calc(0.78 * var(--scrim-k)))', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 16px', overflowY: 'auto' }}>
+    <div role="dialog" aria-modal="true" aria-label={item ? 'Edit exercise' : 'Create a new exercise'} data-testid="exlib-form" className="safe-pop" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgb(var(--scrim) / calc(0.78 * var(--scrim-k)))', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 16px', overflowY: 'auto' }}>
       <div className="card-glass" style={{ width: 'min(760px, 100%)', padding: '22px 26px', borderRadius: '18px', display: 'flex', flexDirection: 'column', gap: '14px', background: 'var(--navy-930)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, textTransform: 'uppercase' }}>{item ? 'Edit exercise' : 'Create a new exercise'}</h2>

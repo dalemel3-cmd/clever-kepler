@@ -1005,7 +1005,7 @@ export default function WorkoutPanel({
         )}
       </div>
       {pop && createPortal(
-        <div className="shiloh-rack fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-label={`${pop.b.name} set ${pop.s.k + 1}`} data-testid="wo-pop" onClick={() => setPop(null)}>
+        <div className="safe-pop shiloh-rack fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-label={`${pop.b.name} set ${pop.s.k + 1}`} data-testid="wo-pop" onClick={() => setPop(null)}>
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-[var(--sr-shadow-md)] flex flex-col gap-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

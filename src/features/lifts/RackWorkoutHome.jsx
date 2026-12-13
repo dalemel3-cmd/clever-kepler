@@ -116,7 +116,7 @@ export function RackDock({ lifts, lift, onLift, weight, onWeight, reps, onReps, 
   const box = 'min-h-[56px] rounded-xl bg-[var(--sr-neutral-100)] flex items-center justify-between gap-1 px-2';
   const btn = 'w-11 h-11 rounded-full flex items-center justify-center bg-white border border-[var(--sr-neutral-300)] text-[var(--sr-navy-900)] cursor-pointer';
   return (
-    <div data-testid="rack-dock" className="shiloh-rack fixed left-0 right-0 bottom-16 z-30 bg-white border-t border-[var(--sr-neutral-200)] px-4 pt-3 pb-3 flex flex-col gap-3">
+    <div data-testid="rack-dock" style={{ bottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }} className="rack-dock shiloh-rack fixed left-0 right-0 z-30 bg-white border-t border-[var(--sr-neutral-200)] px-4 pt-3 pb-3 flex flex-col gap-3">
       {message && <div role="status" data-testid="rack-dock-msg" className="text-sm font-semibold text-[var(--sr-navy-900)]">{message}</div>}
       <select data-testid="rack-dock-lift" aria-label="Exercise" value={lift} onChange={e => onLift(e.target.value)}
         className="text-2xl font-semibold text-[var(--sr-neutral-700)] bg-transparent border-0 w-fit max-w-full cursor-pointer">

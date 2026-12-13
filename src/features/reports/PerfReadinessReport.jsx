@@ -234,7 +234,7 @@ export default function PerfReadinessReport({ athletes, reportData, performanceT
   };
 
   return createPortal(
-    <div className="pr-print-root" role="dialog" aria-modal="true" aria-label="Performance vs readiness" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
+    <div className="pr-print-root safe-page" role="dialog" aria-modal="true" aria-label="Performance vs readiness" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
       <style>{`
         @media print {
           @page { size: letter; margin: 0.5in; }

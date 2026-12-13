@@ -30,7 +30,7 @@ export default function CoachPinModal({ hasPin, onVerify, onClose }) {
   };
 
   return createPortal(
-    <div className="shiloh-rack fixed inset-0 z-50 flex items-center justify-center bg-[oklch(0.19_0.03_258_/_0.55)]" role="dialog" aria-modal="true" aria-label="Coach unlock" data-testid="coach-pin-modal">
+    <div className="safe-pop shiloh-rack fixed inset-0 z-50 flex items-center justify-center bg-[oklch(0.19_0.03_258_/_0.55)]" role="dialog" aria-modal="true" aria-label="Coach unlock" data-testid="coach-pin-modal">
       <div className="sr-card w-[360px] max-w-[92vw] p-6 flex flex-col items-center gap-4 relative">
         <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 text-[var(--sr-neutral-500)] cursor-pointer"><X size={20} /></button>
         <h2 className="sr-display text-2xl font-bold uppercase text-[var(--sr-navy-900)] m-0">Coach unlock</h2>

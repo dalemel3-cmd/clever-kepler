@@ -44,9 +44,10 @@ export function Tile({ value, text, tone }) {
 
 // Phones only (v6.4.5). In a `.filters` row, the controls marked `filter-extra` wait behind
 // this button; on a wider screen the button is gone and they show as always.
-export function FilterMore() {
+export function FilterMore({ icon = false }) {
   const [open, setOpen] = React.useState(false);
-  return <button type="button" className="filter-more-btn" data-testid="filter-more" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Fewer options' : 'More options'}</button>;
+  const text = open ? 'Fewer options' : 'More options';
+  return <button type="button" className={`filter-more-btn ${icon ? 'icon' : ''}`} data-testid="filter-more" aria-label={icon ? text : undefined} aria-expanded={open} onClick={() => setOpen(o => !o)}>{icon ? (open ? '✕' : '•••') : text}</button>;
 }
 
 // Phones only: the table under it has more columns than fit.

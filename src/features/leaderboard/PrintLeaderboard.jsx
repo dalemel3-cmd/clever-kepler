@@ -268,7 +268,7 @@ export default function PrintLeaderboard({ athletes, liftLogs, performanceTests,
   };
 
   return createPortal(
-    <div className="lb-print-root" role="dialog" aria-modal="true" aria-label="Printable leaderboard" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
+    <div className="lb-print-root safe-page" role="dialog" aria-modal="true" aria-label="Printable leaderboard" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
       <style>{`
         @media print {
           @page { size: letter; margin: 0; }

@@ -126,7 +126,7 @@ export function DragScrollBar({ drag, className = '' }) {
   };
 
   return (
-    <div className={`relative h-1.5 rounded-full bg-surface-container-high ${className}`}>
+    <div className={`drag-bar relative h-1.5 rounded-full bg-surface-container-high ${className}`}>
       <div
         className="absolute top-0 h-1.5 rounded-full bg-[var(--gold-600)]/60 hover:bg-[var(--gold-600)] cursor-grab active:cursor-grabbing transition-colors"
         style={{ width: `${thumbWidthPct}%`, left: `${thumbLeftPct}%` }}

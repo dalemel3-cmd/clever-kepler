@@ -326,7 +326,7 @@ export default function EntryScreen({
 
         {/* Modal replacing old modal logic */}
         {entryAthleteId && selectedAthlete && (
-          <div className="pad-modal fixed inset-0 scrim z-50 flex items-center justify-center p-4">
+          <div className="pad-modal safe-pop fixed inset-0 scrim z-50 flex items-center justify-center p-4">
             <div className="bg-surface-card border border-navy-700 rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200">
               {/* Modal Header */}
               <div className="pad-head border-b border-navy-700 p-6 flex items-center justify-between">
@@ -473,7 +473,7 @@ export default function EntryScreen({
         {/* Add Guest / Trial Athlete Modal */}
         {isAddingAthlete && (
           <div
-            className="fixed inset-0 scrim z-[10001] flex items-center justify-center p-4 overflow-y-auto"
+            className="safe-pop fixed inset-0 scrim z-[10001] flex items-center justify-center p-4 overflow-y-auto"
             onClick={(e) => { if (e.target === e.currentTarget) setIsAddingAthlete(false); }}
           >
             <div className="bg-navy-940 border border-gold-500/40 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col gap-5 p-7 animate-in fade-in zoom-in-95 duration-200">

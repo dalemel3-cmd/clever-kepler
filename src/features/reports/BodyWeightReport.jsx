@@ -219,7 +219,7 @@ export default function BodyWeightReport({ athletes, reportData, settings, initi
   };
 
   return createPortal(
-    <div className="bw-print-root" role="dialog" aria-modal="true" aria-label="Body weight report" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
+    <div className="bw-print-root safe-page" role="dialog" aria-modal="true" aria-label="Body weight report" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0b1220', overflowY: 'auto' }}>
       <style>{`
         @media print {
           @page { size: letter; margin: 0.5in; }
