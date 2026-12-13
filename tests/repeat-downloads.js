@@ -22,7 +22,7 @@ const browser = await chromium.launch(LAUNCH_OPTS);
 async function open(programs) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
-  const db = { programs, shared: {}, n: {}, brake: [], gate: {}, failSaves: false, emptyRack: false };
+  const db = { programs, shared: {}, n: {}, brake: [], gate: {}, failSaves: false, emptyRack: false, lapsed: false };
   const hit = (k) => { db.n[k] = (db.n[k] || 0) + 1; };
   await stubAuth(page);
   await page.addInitScript(() => {
@@ -35,6 +35,7 @@ async function open(programs) {
     const json = (body, status = 200) => route.fulfill({ status, headers: h, body: JSON.stringify(body) }).catch(() => {});
     if (m === 'OPTIONS') return route.fulfill({ status: 200, headers: { ...h, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (url.includes('/realtime/')) return route.abort();
+    if (db.lapsed && url.includes('/auth/v1/token')) return json({ message: 'unavailable' }, 503);
     if (isAuthRoute(url)) return fulfillAuth(route, url, h);
     if (url.includes('/rest/v1/coaches')) return json([{ approved: true }]);
     if (url.includes('/rest/v1/app_errors')) { for (const r of [].concat(req.postDataJSON() || [])) if (r.source === 'fetch-brake') db.brake.push(r.message); return json([], 201); }
@@ -43,7 +44,9 @@ async function open(programs) {
     const answer = async (key, body) => { hit(key); const text = JSON.parse(JSON.stringify(body)); const g = db.gate[key]; if (g) { delete db.gate[key]; await g; } return json(text); };
     if (url.includes('/rpc/programs_for_tablets')) return answer('rack', db.emptyRack ? [] : db.programs.filter(p => !p.archived_at));
     if (url.includes('/rest/v1/shared_settings')) {
-      if (m === 'GET') { const k = url.match(/key=eq\.([^&]+)/)?.[1]; return answer(`shared:${k}`, db.shared[k] ? { value: db.shared[k] } : null); }
+      // Like the real one: no sign-in, no rows (not an error).
+      const known = /test-access-token/.test(req.headers().authorization || '') && !db.lapsed;
+      if (m === 'GET') { const k = url.match(/key=eq\.([^&]+)/)?.[1]; if (!known) return answer(`shared:${k}`, null); return answer(`shared:${k}`, db.shared[k] ? { value: db.shared[k] } : null); }
       hit('shared:save'); if (db.failSaves) return json({ message: 'down' }, 500);
       const b = [].concat(req.postDataJSON())[0]; db.shared[b.key] = b.value; return json([], 201);
     }
@@ -170,11 +173,6 @@ console.log('\n[B] Shared settings');
   db.failSaves = true; await warm().click(); await page.waitForTimeout(500); db.failSaves = false;
   const n5 = gets(); await go('athletes', 150); await go('whiteboard', 600);
   check('after a failed save it reads the database again', gets() === n5 + 1 && await warm().isChecked() === was, `${n5} -> ${gets()}`);
-  // Nothing came back for a setting this device has: the sign-in may have lapsed, so ask again.
-  await go('athletes', 150); await t.later(61); const keep = db.shared.whiteboard; delete db.shared.whiteboard;
-  await go('whiteboard'); await go('athletes', 150); db.shared.whiteboard = keep;
-  const n7 = gets(); await go('whiteboard', 600);
-  check('a setting that went missing is asked again', gets() === n7 + 1 && await warm().isChecked() === was, `${n7} -> ${gets()}`);
   const n6 = gets(); await t.forceSync(); await go('whiteboard', 600);
   check('after Force Sync it reads the database again', gets() === n6 + 1, `${n6} -> ${gets()}`);
   await t.close();
@@ -189,7 +187,36 @@ console.log('\n[B] Shared settings');
   check('a slow read landing after a save does not undo it on screen', await s.page.getByTestId('board-toggle-warm').isChecked() === !w0);
   await s.go('athletes', 150); await s.go('whiteboard', 500);
   check('...or on the device', await s.page.getByTestId('board-toggle-warm').isChecked() === !w0);
+
+  // Two saves of one setting, the second from a screen opened while the first is still reading.
+  const box = s.page.getByTestId('board-toggle-warm'); const w1 = await box.isChecked();
+  const go1 = s.hold('shared:whiteboard'); await box.click(); await s.page.waitForTimeout(150);
+  await s.go('athletes', 150); await s.go('whiteboard', 400);
+  await s.page.getByTestId('board-add-team').click(); await s.page.getByTestId('board-team-select').first().selectOption('Football');
+  await s.page.waitForTimeout(400); go1(); await s.page.waitForTimeout(700);
+  const saved = s.db.shared.whiteboard;
+  check('two quick saves of one setting from two screens both land', saved.view.warm === !w1 && saved.show?.length === 1, JSON.stringify(saved));
+  check('...and both show', await box.isChecked() === !w1 && await s.page.getByTestId('board-team-select').first().inputValue() === 'Football');
   await s.close();
+
+  // The sign-in lapses on bad WiFi and can't renew: the database then answers "no such row".
+  const q = await open([program(1, 'Fall Block')]);
+  q.db.shared.whiteboard = { teams: { Football: { racks: [], note: 'Heavy day' } }, view: { warm: false } };
+  const board = q.page.getByTestId('board-toggle-warm');
+  const device = () => q.page.evaluate(() => localStorage.getItem('hpd_shared_whiteboard') || '');
+  await q.go('whiteboard', 600); const b0 = await board.isChecked(); const had = await device();
+  await q.go('athletes', 150); await q.later(61); q.db.lapsed = true;
+  await q.page.evaluate(() => { const a = JSON.parse(localStorage.getItem('hpd_auth')); a.expires_at = Math.floor(Date.now() / 1000) - 60; localStorage.setItem('hpd_auth', JSON.stringify(a)); });
+  // The renewal keeps trying for 30 s; the clock is moved on so it gives up.
+  const giveUp = async () => { await q.page.waitForTimeout(250); await q.later(40); await q.page.waitForTimeout(1500); };
+  await q.go('whiteboard'); await giveUp();
+  check('with the sign-in lapsed, the setting on the device and on screen stays', /Heavy day/.test(had) && await device() === had && await board.isChecked() === b0, await device());
+  await board.click(); await giveUp();
+  check('...and a save does not start from an empty setting', /Heavy day/.test(JSON.stringify(q.db.shared.whiteboard)) && await device() === had, `${JSON.stringify(q.db.shared.whiteboard)} ${await device()}`);
+  q.db.lapsed = false; q.db.shared.whiteboard = { ...q.db.shared.whiteboard, view: { ...q.db.shared.whiteboard.view, warm: !b0 } };
+  await q.go('athletes', 150); await q.later(61); await q.go('whiteboard', 900);
+  check('...and once it renews, the setting is read again', await board.isChecked() === !b0 && /Heavy day/.test(await device()), await device());
+  await q.close();
 }
 
 console.log('\n[C] Programs with their days');
@@ -248,6 +275,9 @@ console.log('\n[C] Programs with their days');
   const s = await open([program(1, 'Fall Block')]);
   await s.go('dashboard', 900); await s.go('programs', 900);
   check('Today and Programs share one full download', s.count('all') === 1, String(s.count('all')));
+  // Today and the Calendar keep their copy for 5 minutes: a refresh by hand ends that too.
+  await s.go('dashboard', 900); await s.forceSync(); const c = s.count('all'); await s.go('dashboard', 900);
+  check('after Force Sync, Today downloads the programs again', c === 1 && s.count('all') === 2, `${c} -> ${s.count('all')}`);
   await s.close();
 }
 console.log(`\n${pass} passed, ${fail} failed`);

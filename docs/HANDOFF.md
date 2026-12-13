@@ -5740,11 +5740,15 @@ later. `tests/repeat-downloads.js` reproduces the program and shared-setting tri
   with older programs missing after a failed read, or when another tab replaced the copy on the device.
 - **Shared settings** (`sharedValue.js`): one read per key a minute, also for a setting nobody has saved yet (no row:
   `season_plan_days` today). A save still reads the row first. A save is shown on every open screen using that key, and
-  a slow read sent before it can no longer put the old value back.
+  a slow read sent before it can no longer put the old value back. Saves of one key queue across screens (they queued
+  per screen, so two could overlap and lose an edit). With the sign-in lapsed the database answers "no row", not an
+  error; that used to replace the device's copy with an empty one, so nothing is read or saved until it renews.
 - **All programs with days** (`usePrograms.js`, `loadFull`): one copy for Programs home, Periodization and the Calendar.
   Saves go through `write()`, which applies the change to the copy once the database has it and drops the copy if the
-  save failed. A load waits for saves on their way (5 s at most). The programs list, read on every open, shows when
-  another device changed something; the copy is then downloaded again. Any new save to `programs` must use `write()`.
+  save failed or two overlapped. Pull to refresh and Force Sync also end the Calendar's and Today's own 5-minute copy,
+  which they didn't before. A load waits for saves on their way (5 s at most). The programs list, read on every open,
+  shows when another device changed something; the copy is then downloaded again. Any new save to `programs` must use
+  `write()`.
 - **What can be older than before:** another device's change to rack programs or shared settings, by up to a minute.
 - **Not changed:** the roster and weigh-in trips (3) look like repeated refreshes by hand, which should download.
   Those can still show up in `app_errors`.

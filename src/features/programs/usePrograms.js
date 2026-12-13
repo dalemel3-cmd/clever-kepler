@@ -32,7 +32,8 @@ let version = 0;
 // downloaded before or during a save is taken for the programs as they are after it.
 let writes = 0;
 export const programWrites = () => writes;
-export const programsVersion = () => version + writes;
+// For the Calendar's and Today's own copy: also old after a refresh by hand.
+export const programsVersion = () => version + writes + userRefreshes();
 
 // One full copy (every program with its days) for Programs home, Periodization and the
 // Calendar (v6.4.4). Each used to download the whole table when it opened, and Programs
@@ -43,6 +44,7 @@ const SETTLE_MS = 5000;
 let full = null;    // { rows, at, refreshes }
 let flight = null;  // the download on its way: { at, stamp, promise }
 let pending = null; // resolves once the saves on their way have settled
+let pendingAt = 0;  // when the first of them was sent
 const stampNow = () => `${writes}|${userRefreshes()}`;
 const ms = (t) => (t ? Date.parse(t) : 0);
 // The programs list is read every time Programs opens. When it is the newer of the two and
@@ -76,8 +78,7 @@ function downloadAll() {
 async function loadFull() {
   // Saves on their way first (not for long: one can hang on bad WiFi), so what comes back
   // includes them and a burst of edits needs no download of its own.
-  const from = Date.now();
-  while (pending && isWithin(from, SETTLE_MS)) await Promise.race([pending, new Promise(r => setTimeout(r, SETTLE_MS))]);
+  while (pending && isWithin(pendingAt, SETTLE_MS)) await Promise.race([pending, new Promise(r => setTimeout(r, pendingAt + SETTLE_MS - Date.now()))]);
   if (reusable()) return { ok: true, rows: full.rows, at: full.at };
   if (joinable()) {
     const res = await flight.promise;
@@ -87,15 +88,17 @@ async function loadFull() {
   }
   return downloadAll();
 }
-// Sends one save and applies it to the full copy (`change`) when the database has it. A
-// failed save drops the copy, because what the database holds is then unknown.
+// Sends one save and applies it to the full copy (`change`) when the database has it. A failed
+// save drops the copy, because what the database holds is then unknown. So do two saves that
+// overlap: their answers can come back in the other order.
 function write(send, change) {
-  writes++;
+  const mine = ++writes;
+  if (!pending) pendingAt = Date.now();
   const run = (async () => {
     let ok = false;
     try { const res = await send(); ok = !res.error; return res; } finally {
-      writes++;
-      full = ok && full ? { ...full, rows: change(full.rows) } : null;
+      const alone = ++writes === mine + 1;
+      full = ok && alone && full ? { ...full, rows: change(full.rows) } : null;
     }
   })();
   const all = Promise.allSettled([pending, run]).then(() => { if (pending === all) pending = null; });
@@ -166,7 +169,8 @@ export function usePrograms() {
       }
       const pending = readFallback();
       if (pending.length) {
-        const { error: upErr } = await supabase.from('programs').upsert(pending.map(toRow));
+        const up = pending.map(toRow);
+        const { error: upErr } = await write(() => supabase.from('programs').upsert(up), putRows(up));
         if (!upErr) { writeFallback([]); return refresh(); }
       }
       listAt = askedAt;

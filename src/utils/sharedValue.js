@@ -12,11 +12,12 @@ import { allowFetch, isWithin, userRefreshes, REUSE_MS, JOIN_MS } from './fetchB
 const known = new Map();
 const entryOf = (key) => {
   if (!known.has(key)) known.set(key, {
-    at: 0, stamp: '', text: null, // when the device copy last came from (or went to) the database, and that copy
+    at: 0, stamp: '', text: null, // when the device copy last came from (or went to) the database, and that copy (null: read it again)
     value: undefined,             // the newest value read or saved
     flight: null,                 // the read on its way: { at, stamp, promise }
     sent: 0, landed: 0,           // an older read landing late never replaces a newer one or a save
     saves: 0,                     // goes up when a save starts and again when it settles
+    chain: Promise.resolve(),     // saves run one after another, each reading the last one's result
     screens: new Set(),           // open screens, told about a save made by another one
   });
   return known.get(key);
@@ -25,8 +26,13 @@ const stampOf = (e) => `${e.saves}|${userRefreshes()}`;
 const onDevice = (cacheKey) => { try { return localStorage.getItem(cacheKey); } catch { return null; } };
 const keep = (cacheKey, text) => { try { localStorage.setItem(cacheKey, text); } catch { /* ignore */ } };
 // Only while the device still holds the copy this page put there: the TV board and other tabs
-// write it too, and what they wrote may be newer. `text` null = read it again.
+// write it too, and what they wrote may be newer.
 const reusable = (e, cacheKey) => e.text !== null && e.stamp === stampOf(e) && isWithin(e.at, REUSE_MS) && onDevice(cacheKey) === e.text;
+
+// With the sign-in lapsed (an iPad waking on bad WiFi, until it renews) the database answers
+// "no such row" instead of an error. Taken at its word, that wiped the device's copy, and a save
+// would start from nothing.
+const signedIn = async () => { const { data } = await supabase.auth.getSession(); return !!data?.session; };
 
 // Resolves { value }, or null if the read failed or was refused.
 function read(e, key, cacheKey, clean, empty) {
@@ -36,19 +42,15 @@ function read(e, key, cacheKey, clean, empty) {
   e.flight = f;
   f.promise = (async () => {
     try {
+      if (!(await signedIn())) return null;
       const { data, error } = await supabase.from('shared_settings').select('value').eq('key', key).maybeSingle();
       if (error) return null;
       if (n < e.landed) return { value: e.value };
       e.landed = n;
-      const found = clean(data?.value);
-      e.value = found ?? empty;
+      e.value = clean(data?.value) ?? empty;
       const text = JSON.stringify(e.value);
-      const had = onDevice(cacheKey);
       keep(cacheKey, text);
-      // No row: normal for a setting nobody has saved yet, but if the device had one, the
-      // sign-in may have lapsed, so that answer isn't relied on.
-      const lost = data?.value == null && had !== null && had !== text;
-      e.at = f.at; e.stamp = f.stamp; e.text = lost ? null : text;
+      e.at = f.at; e.stamp = f.stamp; e.text = text;
       return { value: e.value };
     } catch { return null; /* keep the cached copy */ } finally { if (e.flight === f) e.flight = null; }
   })();
@@ -57,7 +59,6 @@ function read(e, key, cacheKey, clean, empty) {
 
 // `key`, `clean` and `empty` are read once: pass fixed values (a function defined at module level).
 export function useSharedValue(key, clean, empty) {
-  const chain = React.useRef(Promise.resolve()); // saves run one after another, each reading the last one's result
   const cacheKey = `hpd_shared_${key}`;
   const [value, setValue] = React.useState(() => { try { return clean(JSON.parse(localStorage.getItem(cacheKey) || 'null')) ?? empty; } catch { return empty; } });
   React.useEffect(() => {
@@ -78,10 +79,11 @@ export function useSharedValue(key, clean, empty) {
   const run = React.useCallback(async (update) => {
     const e = entryOf(key);
     let saved = null;
-    const mine = ++e.saves;
+    e.saves++;
     try {
       let fresh;
       try {
+        if (!(await signedIn())) return { ok: false };
         const { data, error } = await supabase.from('shared_settings').select('value').eq('key', key).maybeSingle();
         if (error) return { ok: false };
         fresh = clean(data?.value) ?? empty;
@@ -94,22 +96,22 @@ export function useSharedValue(key, clean, empty) {
       saved = { next };
       return { ok: true };
     } finally {
-      const alone = ++e.saves === mine + 1; // no other save of this key overlapped
+      e.saves++;
       e.text = null; // a failed save: the database may hold either value, so read it next time
       if (saved) {
-        const text = JSON.stringify(saved.next);
         e.landed = ++e.sent; e.value = saved.next;
-        if (alone) { e.text = text; e.at = Date.now(); e.stamp = stampOf(e); }
-        keep(cacheKey, text);
+        e.text = JSON.stringify(saved.next); e.at = Date.now(); e.stamp = stampOf(e);
+        keep(cacheKey, e.text);
         e.screens.forEach(show => show(saved.next));
       }
     }
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = React.useCallback((update) => {
-    const p = chain.current.then(() => run(update));
-    chain.current = p.catch(() => {});
+    const e = entryOf(key);
+    const p = e.chain.then(() => run(update));
+    e.chain = p.catch(() => {});
     return p;
-  }, [run]);
+  }, [key, run]);
   return [value, save];
 }
 
