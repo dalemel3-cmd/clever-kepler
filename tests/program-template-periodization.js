@@ -164,6 +164,9 @@ const upload = [
   check('Download CSV: one program, template layout', ex.name === 'fall-block-week-1.csv' && /Fall Block,Week 1,Accumulation,Football,2026-09-07,1,Lower,,1a,Back Squat,,Squat,1,5,70/.test(ex.text) && /Box Jump,,,,,,,,3x 3/.test(ex.text), ex.text.slice(0, 400));
 
   // 4. Periodization
+  // Over a minute later: until then the overview reuses the copy Programs home downloaded, with the
+  // imports above added to it (v6.4.4), and this stub's programs never include those.
+  await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 61000; });
   const loadsBefore = allLoads.length;
   await page.getByTestId('pb-more').click();
   await page.getByTestId('pb-periodization').click(); await page.waitForTimeout(1200);

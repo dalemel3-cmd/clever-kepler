@@ -1,5 +1,5 @@
 // Run with:  node tests/phone-layout.js   (preview on :4173; Supabase stubbed)
-// v6.4.4 phone pass (docs/HANDOFF.md §212): the keypad's Save stays on screen, the open tab
+// v6.4.5 phone pass (docs/HANDOFF.md §213): the keypad's Save stays on screen, the open tab
 // scrolls into view, filters fold behind "More options", tables keep the name in place, the
 // calendar opens on Month and lists the week by day, and the report preview fits the screen.
 import { chromium } from 'playwright';

@@ -5726,7 +5726,37 @@ edits"). Rack iPads are 11-inch and mainly upright; the rack fix had to work bot
 
 After release each rack iPad needs one reload. No database change.
 
-## 212. Phone pass: nine items (v6.4.4)
+## 212. Fewer repeat downloads (v6.4.4)
+
+From 12/7 to 12/11 the fetch brake tripped 14 times (`programs:today` 6, `programs:all` 2, `athletes` 2,
+`weigh_ins:full` 1, shared settings 3). Nothing crashed; ordinary use was asking for the same data again seconds
+later. `tests/repeat-downloads.js` reproduces the program and shared-setting trips on v6.4.1.
+
+- **The pieces** are in `utils/fetchBrake.js`: `REUSE_MS` (1 minute), `JOIN_MS` (10 s: don't wait on a request stuck
+  on bad WiFi) and `noteUserRefresh()`, called by pull to refresh and Force Sync. Brake limits are unchanged.
+- **Rack programs** (`useTodaysWorkouts.js`): the "last loaded" time belonged to each screen, so every open
+  downloaded. One copy per page now. Opening the screen, the 10-minute refresh and coming back to it reuse or join;
+  `refresh` (a coach's save on the rack) always downloads. Not reused: an empty list (the sign-in may have lapsed), one
+  with older programs missing after a failed read, or when another tab replaced the copy on the device.
+- **Shared settings** (`sharedValue.js`): one read per key a minute, also for a setting nobody has saved yet (no row:
+  `season_plan_days` today). A save still reads the row first. A save is shown on every open screen using that key, and
+  a slow read sent before it can no longer put the old value back. Saves of one key queue across screens (they queued
+  per screen, so two could overlap and lose an edit). With the sign-in lapsed the database answers "no row", not an
+  error; that used to replace the device's copy with an empty one, so nothing is read or saved until it renews.
+- **All programs with days** (`usePrograms.js`, `loadFull`): one copy for Programs home, Periodization and the Calendar.
+  Saves go through `write()`, which applies the change to the copy once the database has it and drops the copy if the
+  save failed or two overlapped. Pull to refresh and Force Sync also end the Calendar's and Today's own 5-minute copy,
+  which they didn't before. A load waits for saves on their way (5 s at most). The programs list, read on every open,
+  shows when another device changed something; the copy is then downloaded again. Any new save to `programs` must use
+  `write()`.
+- **What can be older than before:** another device's change to rack programs or shared settings, by up to a minute.
+- **Not changed:** the roster and weigh-in trips (3) look like repeated refreshes by hand, which should download.
+  Those can still show up in `app_errors`.
+- **Seen, not changed:** a fifth rack pencil save within a minute is over the `programs:today` limit, so that tablet
+  shows the fourth until the next refresh (10 minutes). The save itself is safe. A single catch-up 20 s later, as the
+  roster does, would close it.
+
+## 213. Phone pass: nine items (v6.4.5)
 
 The owner asked for a look over the mobile side and approved all nine items (P1 to P9 in
 `docs/design/UI-BACKLOG.md`) on 2026-12-13. Phone rules sit under `max-width: 767px` in
@@ -5751,7 +5781,7 @@ before release) the readiness preview fits and the Athletes status wraps instead
 New test: `tests/phone-layout.js`. `tap-targets` accepts a small checkbox inside a 44 px label. No
 database change.
 
-## 213. Next up
+## 214. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

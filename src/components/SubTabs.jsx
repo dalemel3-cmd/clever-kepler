@@ -6,7 +6,7 @@ import { groupForScreen, groupScreens } from '../navigation';
 // v5.21.0: only on phones; from tablet width up the sidebar lists the screens.
 export function SubTabs({ screen, setScreen, settings }) {
   const row = React.useRef(null);
-  // The open tab can sit past the edge of a phone: bring it to the middle of the row (v6.4.4).
+  // The open tab can sit past the edge of a phone: bring it to the middle of the row (v6.4.5).
   React.useEffect(() => {
     const el = row.current; const on = el?.querySelector('.on');
     if (on) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;

@@ -134,7 +134,7 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
     </>
   );
 
-  // Phones (v6.4.4): the week as a list of days, so nothing needs a sideways swipe.
+  // Phones (v6.4.5): the week as a list of days, so nothing needs a sideways swipe.
   const dayList = (
     <section aria-label="Week by day" data-testid="cal-week-list" className="flex flex-col gap-3 no-print">
       {allTeams.length === 0 && <p className="m-0 p-4 text-on-surface-variant">No teams yet.</p>}

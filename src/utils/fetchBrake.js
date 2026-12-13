@@ -25,6 +25,20 @@ export function allowFetch(key, { max = 6, windowMs = 60000 } = {}) {
   return true;
 }
 
+// Short de-duplication (v6.4.4). The brake above is the emergency stop; this keeps ordinary
+// use from reaching it. Rack programs, shared settings and the full programs list used to
+// download again every time a screen opened, even seconds after the last time. An automatic
+// load now reuses a download this page made under REUSE_MS ago, and joins one already on its
+// way (up to JOIN_MS old: one stuck on bad WiFi isn't waited on). Every user of these must
+// drop its copy on a save and on userRefreshes() changing.
+export const REUSE_MS = 60 * 1000;
+export const JOIN_MS = 10 * 1000;
+export const isWithin = (at, ms) => { const age = Date.now() - at; return age >= 0 && age < ms; };
+// Goes up when someone asks for fresh data by hand (pull to refresh, Force Sync).
+let refreshes = 0;
+export const userRefreshes = () => refreshes;
+export const noteUserRefresh = () => { refreshes += 1; };
+
 // PostgREST returns at most 1,000 rows per request (Supabase's max-rows), and a longer
 // result comes back cut short with no error. By 2026-11 lift_logs (1,218) and
 // performance_tests (1,492) had passed it, so the daily full refresh quietly dropped the

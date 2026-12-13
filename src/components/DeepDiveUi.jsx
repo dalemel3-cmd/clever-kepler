@@ -42,7 +42,7 @@ export function Tile({ value, text, tone }) {
   );
 }
 
-// Phones only (v6.4.4). In a `.filters` row, the controls marked `filter-extra` wait behind
+// Phones only (v6.4.5). In a `.filters` row, the controls marked `filter-extra` wait behind
 // this button; on a wider screen the button is gone and they show as always.
 export function FilterMore() {
   const [open, setOpen] = React.useState(false);
@@ -88,7 +88,7 @@ export function Sparkline({ values, color = 'var(--chart-violet)', ariaLabel, tr
 export function useVisibleWidth() {
   const [width, setWidth] = React.useState(null);
   // A callback ref, not an effect: the table often appears after the screen does (data still
-  // loading), and an effect run once on opening never saw it (v6.4.4).
+  // loading), and an effect run once on opening never saw it (v6.4.5).
   const observer = React.useRef(null);
   const ref = React.useCallback((el) => {
     observer.current?.disconnect();

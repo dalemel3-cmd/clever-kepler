@@ -455,7 +455,7 @@ export default function EntryScreen({
               </div>
 
               </div>
-              {/* Outside the scrolling part, so Save is always on screen (v6.4.4). */}
+              {/* Outside the scrolling part, so Save is always on screen (v6.4.5). */}
               <div className="pad-foot px-6 pb-6 pt-2">
                 <button
                   className="w-full min-h-[52px] rounded-xl bg-gold-500 hover:bg-gold-300 text-on-primary text-[16px] font-bold flex items-center justify-center gap-2 shadow-xl active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"

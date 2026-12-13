@@ -78,7 +78,7 @@ export default function ReportsScreen({
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
-  // On a phone or an upright iPad the preview is drawn at paper width and zoomed out to fit (v6.4.4). Printing
+  // On a phone or an upright iPad the preview is drawn at paper width and zoomed out to fit (v6.4.5). Printing
   // uses its own copy, so the paper is not affected.
   const phone = useIsPhone();
   const [sheetRef, sheetWidth] = useVisibleWidth();

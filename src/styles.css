@@ -478,7 +478,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   [role="tab"] {
     min-width: 44px;
   }
-  /* The box itself stays a normal size; its label is the 44px target (v6.4.4). */
+  /* The box itself stays a normal size; its label is the 44px target (v6.4.5). */
   input[type="checkbox"] {
     width: 22px;
     height: 22px;
@@ -505,7 +505,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .teams-grid .teams-opt { display: none; }
   .teams-grid .teams-mob { display: block; }
 }
-/* v6.4.4 phones: one full-width row per team - name and attention, the check-in bar, then averages. */
+/* v6.4.5 phones: one full-width row per team - name and attention, the check-in bar, then averages. */
 @media (max-width: 767px) {
   .teams-head { display: none !important; }
   .teams-grid, .teams-grid-rpe { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "name attn" "in in" "sub sub"; gap: 6px 10px; padding-left: 16px; }
@@ -747,7 +747,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .settings-screen > .card-glass { padding: 22px !important; }
 }
 
-/* v6.4.4 Number pad. On a phone the weigh-in pad fills the screen, over the bottom menu. */
+/* v6.4.5 Number pad. On a phone the weigh-in pad fills the screen, over the bottom menu. */
 .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .numpad-key { height: 70px; }
 @media (max-width: 639px) {
@@ -782,7 +782,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .exlib-sub { display: block; font-size: 13px; font-weight: 400; color: var(--color-text-muted); }
 }
 
-/* v6.4.4 phones: filters two to a row with the rest behind "More options", tables that keep
+/* v6.4.5 phones: filters two to a row with the rest behind "More options", tables that keep
    the athlete's name in view, and team chips in one swipe row. */
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .cal-filters { gap: 8px; }

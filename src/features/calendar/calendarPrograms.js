@@ -18,7 +18,7 @@ export function useCalendarPrograms() {
     const v = programsVersion();
     loadAllPrograms().then(res => {
       if (!live) return;
-      if (res.ok) { cache = { at: Date.now(), rows: res.rows, version: v }; setRows(res.rows); setLoadError(''); }
+      if (res.ok) { cache = { at: res.at ?? Date.now(), rows: res.rows, version: v }; setRows(res.rows); setLoadError(''); }
       else setLoadError("Programs couldn't load, so sessions aren't shown. Games and testing still are.");
     });
     return () => { live = false; };

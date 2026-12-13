@@ -114,7 +114,7 @@ export function AppHeader({
         <div className="pointer-events-auto fixed flex items-center gap-space-sm" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 6px)', right: 'calc(env(safe-area-inset-right, 0px) + 12px)' }}>
           <PendingUploads count={pendingUploads} onRetry={onRetryUploads} />
           {/* Kiosk mode: just an icon, top right. On a phone only on the Log screens, where a
-              kiosk starts: it floats over the page and covered buttons everywhere else (v6.4.4). */}
+              kiosk starts: it floats over the page and covered buttons everywhere else (v6.4.5). */}
           <button type="button" data-testid="kiosk-icon" onClick={onActivateKioskMode} aria-label="Kiosk mode" title="Kiosk mode"
             className={`${screen === 'entry' || screen === 'lifts' ? '' : 'max-md:hidden'} kiosk-icon w-10 h-10 rounded-full flex items-center justify-center border border-[var(--navy-600)] bg-[var(--navy-925)]/90 text-[var(--ink-soft)] hover:bg-[var(--navy-900)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]`}>
             <span aria-hidden="true" className="material-symbols-outlined text-[20px]">bolt</span>
