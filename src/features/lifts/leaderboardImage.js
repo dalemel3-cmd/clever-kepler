@@ -52,7 +52,7 @@ function roundRect(ctx, x, y, w, h, r) {
 export async function renderLeaderboardPng({ rows, lift, sportLabel, rankLabel, valueLabel, periodLabel, limit = 10, logoSrc = '/logo1.png' }) {
   if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch { /* use fallbacks */ } }
   const display = '"Oswald", "Arial Narrow", Impact, sans-serif';
-  const body = '"Inter", "Helvetica Neue", Arial, sans-serif';
+  const body = '"Manrope", "Helvetica Neue", Arial, sans-serif';
   // Height follows the number of rows, so a 3-athlete board isn't mostly empty space;
   // never shorter than a square, so it still reads well as a post.
   const shownCount = Math.max(Math.min(rows.length, limit), 1);

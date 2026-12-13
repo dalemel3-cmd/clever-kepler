@@ -17,7 +17,7 @@ export const KioskNumpad = ({ value, onChange }) => {
           aria-label={k === 'DEL' ? 'Delete' : undefined}
           onClick={() => handleKey(k)}
           className="btn-primary no-print"
-          style={{ height: '70px', fontSize: '28px', fontFamily: 'var(--font-display)', fontWeight: 500, background: '#111c33', border: '1px solid #2c3b5c', borderRadius: '14px', color: '#e8ecf4', cursor: 'pointer', textTransform: 'none', letterSpacing: 0 }}
+          style={{ height: '70px', fontSize: '28px', fontFamily: 'var(--font-display)', fontWeight: 500, background: 'var(--navy-900)', border: '1px solid var(--navy-600)', borderRadius: '14px', color: 'var(--ink-soft)', cursor: 'pointer', textTransform: 'none', letterSpacing: 0 }}
         >
           {k === 'DEL' ? <X size={28} /> : k}
         </button>

@@ -16,7 +16,7 @@ const C = {
   success: 'oklch(0.58 0.11 152)', danger: 'oklch(0.55 0.16 25)',
 };
 const DISPLAY = "'Oswald', Impact, sans-serif";
-const BODY = "'Manrope', 'Inter', system-ui, sans-serif";
+const BODY = "'Manrope', system-ui, sans-serif";
 const PAGE_W = 816, PAGE_H = 1056;
 // Optional columns (toolbar toggles): pos, class, change vs first test, change vs last week.
 const colsFor = (show, top) => {

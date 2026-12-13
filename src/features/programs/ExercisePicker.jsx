@@ -55,12 +55,12 @@ export default function ExercisePicker({ value, options, onChange, onPick, onAdd
       />
       {showList && (
         <div id={`${id}-list`} role="listbox" aria-label="Exercises" data-testid="pb-ex-list" onMouseDown={e => e.preventDefault()}
-          style={{ position: 'absolute', left: 0, right: 0, top: 'calc(100% + 4px)', zIndex: 50, maxHeight: '320px', overflowY: 'auto', borderRadius: '10px', background: 'var(--navy-900, #0b1220)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 10px 24px rgba(0,0,0,0.5)' }}>
+          style={{ position: 'absolute', left: 0, right: 0, top: 'calc(100% + 4px)', zIndex: 50, maxHeight: '320px', overflowY: 'auto', borderRadius: '10px', background: 'var(--navy-930)', border: '1px solid rgb(var(--tint) / 0.18)', boxShadow: '0 10px 24px rgb(var(--well) / calc(0.5 * var(--well-k)))' }}>
           {rows.map((row, i) => (
             <div key={row.kind === 'add' ? '+add' : row.m.name} id={`${id}-${i}`} role="option" aria-selected={i === active}
               data-testid={row.kind === 'add' ? 'pb-ex-add' : 'pb-ex-option'}
               onMouseDown={e => e.preventDefault()} onClick={() => choose(row)} onMouseEnter={() => setActive(i)}
-              style={{ padding: '10px 12px', minHeight: '20px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '14px', background: i === active ? 'rgba(184,156,91,0.16)' : 'transparent', ...(row.kind === 'add' ? { borderTop: rows.length > 1 ? '1px solid rgba(255,255,255,0.12)' : 0, color: 'var(--color-accent)', fontWeight: 700 } : { color: 'var(--color-text)' }) }}>
+              style={{ padding: '10px 12px', minHeight: '20px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '14px', background: i === active ? 'rgba(184,156,91,0.16)' : 'transparent', ...(row.kind === 'add' ? { borderTop: rows.length > 1 ? '1px solid rgb(var(--tint) / 0.12)' : 0, color: 'var(--gold-text)', fontWeight: 700 } : { color: 'var(--color-text)' }) }}>
               {row.kind === 'add'
                 ? <span>{adding ? 'Adding…' : `+ Add exercise "${typed}"`}</span>
                 : <><span style={{ fontWeight: 600 }}>{row.m.name}</span>{row.m.maxKey && <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>% of {MAX_LABEL[row.m.maxKey]}</span>}</>}
@@ -68,7 +68,7 @@ export default function ExercisePicker({ value, options, onChange, onPick, onAdd
           ))}
         </div>
       )}
-      {note && <div role="status" data-testid="pb-ex-note" style={{ fontSize: '12px', marginTop: '4px', color: /^Added/.test(note) ? '#10b981' : '#f87171' }}>{note}</div>}
+      {note && <div role="status" data-testid="pb-ex-note" style={{ fontSize: '12px', marginTop: '4px', color: /^Added/.test(note) ? 'var(--status-success-deep)' : 'var(--status-error)' }}>{note}</div>}
     </div>
   );
 }

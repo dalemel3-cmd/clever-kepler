@@ -5701,7 +5701,32 @@ regenerate the link in SportsYou because the old one was shared in chat. Tests: 
 
 The Archive block and Delete block controls use a transparent background and subtler border treatment so they draw less attention beside the block title. The existing labels, 32 px height, placement, confirmation prompts and actions are unchanged. Delete remains red for destructive-action clarity. No database change. No layout change.
 
-## 211. Next up
+## 211. Design pass: the 13 backlog items (v6.4.3)
+
+The owner approved every item in `docs/design/UI-BACKLOG.md` on 2026-12-13 ("Approve all
+edits"). Rack iPads are 11-inch and mainly upright; the rack fix had to work both ways.
+
+- **Rack.** `wo-dock` is no longer sticky: it sat over the active set at 1080×810 and
+  1180×820 and took the tap meant for Log set. Finish Workout now sits at the end of the
+  workout. The remove × is 24 px drawn inside a 44 px tap area.
+- **Header.** `components/PageTitle.jsx` in a `.page-head`: one h1, eyebrow, subtitle. Programs
+  shows its title above the tabs.
+- **Today.** `features/dashboard/todaySchedule.jsx` gives the schedule to the page, which joins
+  it with weigh-ins in one "Teams today" list. `TodayScheduleCard.jsx` is gone.
+- **Light mode.** `html.theme-light` used to flip the page with a CSS filter. It now swaps the
+  tokens in `styles.css`. Rules: text on gold is `--on-accent`, gold *text* is `--gold-text`
+  (gold is too pale to read on white), see-through layers use `--tint`, shadows `--well`, and the
+  layer behind pop-ups `--scrim` / `.scrim`. `.always-dark` keeps a block dark (sign-in). Racks,
+  the TV and printouts keep their own colours.
+- **Questions.** `components/AskDialog.jsx` (`useAsk()`) replaces `window.confirm` / `prompt`.
+- **Pop-ups.** `.modal-overlay` had no position of its own, so Manual log entry, the confirm box
+  and Expired baselines opened beside the page. It is now `position: fixed; inset: 0`.
+- **Charts.** `utils/chartDate.js` for dates; straight lines; weight and jumps are blue.
+- **Type.** Inter removed. Manrope for text, Oswald for titles and big numbers.
+
+After release each rack iPad needs one reload. No database change.
+
+## 212. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

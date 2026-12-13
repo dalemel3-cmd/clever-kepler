@@ -8,7 +8,7 @@ import { sessionsFrom } from '../programs/periodization';
 import { useSportsYou } from '../calendar/useSportsYou';
 import { eventsOnDay, clockLabel } from '../calendar/icsParse';
 
-// What is on today (v6.4.0; part of the "Teams today" list since v6.5.0): each team's sessions,
+// What is on today (v6.4.0; part of the "Teams today" list since v6.4.3): each team's sessions,
 // games and testing, the season-plan week it is in, and the SportsYou calendar.
 const keyOf = (t) => String(t || '').trim().toLowerCase();
 export const EMPTY_SCHEDULE = { byTeam: new Map(), lifting: 0, events: [] };

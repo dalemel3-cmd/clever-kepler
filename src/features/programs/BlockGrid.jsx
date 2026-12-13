@@ -92,49 +92,49 @@ export default function BlockGrid({ block, load, save, onBack, onOpenWeek }) {
     <div data-testid="block-grid" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <header style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>
-          <button type="button" data-testid="bg-back" onClick={onBack} style={{ background: 'none', border: 'none', padding: 0, color: '#d9b866', fontSize: '13px', cursor: 'pointer', display: 'inline-flex', gap: '6px', alignItems: 'center' }}><ArrowLeft size={14} /> All programs</button>
+          <button type="button" data-testid="bg-back" onClick={onBack} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--gold-text)', fontSize: '13px', cursor: 'pointer', display: 'inline-flex', gap: '6px', alignItems: 'center' }}><ArrowLeft size={14} /> All programs</button>
           <PageTitle sub={[block.sport || 'Any team', rangeText(first, last), `${block.weeks.length} ${block.weeks.length === 1 ? 'week' : 'weeks'}`].filter(Boolean).join(' · ')}>{block.name}</PageTitle>
         </div>
         {full && maxDays > 1 && (
-          <div role="group" aria-label="Day" style={{ display: 'flex', border: '1px solid #2c3b5c', borderRadius: '10px', overflow: 'hidden' }}>
-            {dayLabels.map((l, i) => <button key={i} type="button" data-testid="bg-day" aria-pressed={i === day} onClick={() => { setDayIdx(i); setEditing(null); }} style={{ height: '40px', padding: '0 16px', border: 0, background: i === day ? '#1b2740' : 'transparent', color: i === day ? '#e8ecf4' : '#8d99b0', fontWeight: i === day ? 600 : 500, cursor: 'pointer' }}>{l}</button>)}
+          <div role="group" aria-label="Day" style={{ display: 'flex', border: '1px solid var(--navy-600)', borderRadius: '10px', overflow: 'hidden' }}>
+            {dayLabels.map((l, i) => <button key={i} type="button" data-testid="bg-day" aria-pressed={i === day} onClick={() => { setDayIdx(i); setEditing(null); }} style={{ height: '40px', padding: '0 16px', border: 0, background: i === day ? 'var(--navy-750)' : 'transparent', color: i === day ? 'var(--ink-soft)' : 'var(--neutral-400)', fontWeight: i === day ? 600 : 500, cursor: 'pointer' }}>{l}</button>)}
           </div>
         )}
       </header>
 
-      {failed && <div role="status" style={{ fontSize: '13px', color: '#ffb4ac' }}>Couldn't open this block - check the connection and try again.</div>}
-      {!full && !failed && <div style={{ fontSize: '13px', color: '#8d99b0' }}>Opening the block…</div>}
+      {failed && <div role="status" style={{ fontSize: '13px', color: 'var(--status-error-soft)' }}>Couldn't open this block - check the connection and try again.</div>}
+      {!full && !failed && <div style={{ fontSize: '13px', color: 'var(--neutral-400)' }}>Opening the block…</div>}
 
       {full && (
         <>
-          <section aria-label="Auto-fill" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', padding: '14px 16px', borderRadius: '12px', background: '#0f1a2e', border: '1px solid #1f2d4a' }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#8d99b0' }}>Auto-fill
+          <section aria-label="Auto-fill" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', padding: '14px 16px', borderRadius: '12px', background: 'var(--color-surface)', border: '1px solid var(--navy-680)' }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: 'var(--neutral-400)' }}>Auto-fill
               <select data-testid="bg-pick" className="input-glass" value={pickKey} onChange={e => setPick(e.target.value)} style={{ ...field, minWidth: '170px' }}>
-                {rows.map(r => <option key={r.k} value={r.k} style={{ background: '#0d172b', color: '#e8ecf4' }}>{r.name}</option>)}
+                {rows.map(r => <option key={r.k} value={r.k} style={{ background: 'var(--color-surface)', color: 'var(--ink-soft)' }}>{r.name}</option>)}
               </select>
             </label>
             {[['Start', 'start', 130], ['Each week', 'each', 90], ['Reps change', 'drop', 140], ['Deload', 'deload', 130]].map(([l, k, w]) => (
-              <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#8d99b0' }}>{l}
+              <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: 'var(--neutral-400)' }}>{l}
                 <input data-testid={`bg-${k}`} className="input-glass" value={form[k]} placeholder={k === 'deload' ? 'Week 4 @ 60%' : ''} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} style={{ ...field, width: `${w}px` }} />
               </label>
             ))}
             <button type="button" data-testid="bg-fill" className="btn-primary" disabled={busy || !rows.length} onClick={fill} style={{ height: '38px', padding: '0 16px', textTransform: 'none', fontWeight: 700 }}>Fill weeks</button>
-            <span style={{ fontSize: '12px', color: '#8d99b0', alignSelf: 'center' }}>Cells you changed by hand keep your numbers.</span>
+            <span style={{ fontSize: '12px', color: 'var(--neutral-400)', alignSelf: 'center' }}>Cells you changed by hand keep your numbers.</span>
           </section>
-          {msg && <div role="status" data-testid="bg-msg" style={{ fontSize: '13px', color: /^(Filled|Saved)/.test(msg) ? '#6fe0bd' : '#f0d28a' }}>{msg}</div>}
+          {msg && <div role="status" data-testid="bg-msg" style={{ fontSize: '13px', color: /^(Filled|Saved)/.test(msg) ? 'var(--status-done-text)' : 'var(--gold-text-soft)' }}>{msg}</div>}
 
-          <section aria-label="Weeks across" style={{ overflowX: 'auto', background: '#0a1324', border: '1px solid #1b2740', borderRadius: '14px', padding: '10px' }}>
-            {rows.length === 0 ? <div style={{ padding: '14px', fontSize: '13px', color: '#8d99b0' }}>No exercises on this day yet. Add them in the week builder.</div> : (
+          <section aria-label="Weeks across" style={{ overflowX: 'auto', background: 'var(--navy-925)', border: '1px solid var(--navy-750)', borderRadius: '14px', padding: '10px' }}>
+            {rows.length === 0 ? <div style={{ padding: '14px', fontSize: '13px', color: 'var(--neutral-400)' }}>No exercises on this day yet. Add them in the week builder.</div> : (
               <table style={{ width: '100%', minWidth: `${180 + weeks.length * 130}px`, borderCollapse: 'separate', borderSpacing: '4px', fontSize: '14px' }}>
                 <thead>
                   <tr>
-                    <th style={{ textAlign: 'left', padding: '8px', fontSize: '11px', letterSpacing: '0.08em', color: '#8d99b0' }}>EXERCISE</th>
+                    <th style={{ textAlign: 'left', padding: '8px', fontSize: '11px', letterSpacing: '0.08em', color: 'var(--neutral-400)' }}>EXERCISE</th>
                     {weeks.map((w, i) => {
                       const ds = datesOf(w);
                       return (
                         <th key={w.id} scope="col" style={{ padding: 0, textAlign: 'left' }}>
-                          <button type="button" data-testid="bg-week" onClick={() => onOpenWeek(block.weeks[i].p)} title="Open this week in the week builder" style={{ width: '100%', padding: '8px', borderRadius: '8px', border: 'none', textAlign: 'left', fontSize: '13px', fontWeight: 700, cursor: 'pointer', background: i === nowIdx ? '#1f2d4d' : 'transparent', color: i === nowIdx ? '#f0d28a' : '#e8ecf4' }}>
-                            {w.week_label || `Week ${i + 1}`}<br /><span style={{ fontWeight: 400, color: '#8d99b0' }}>{ds[0] ? shortDate(ds[0]) : ''}</span>
+                          <button type="button" data-testid="bg-week" onClick={() => onOpenWeek(block.weeks[i].p)} title="Open this week in the week builder" style={{ width: '100%', padding: '8px', borderRadius: '8px', border: 'none', textAlign: 'left', fontSize: '13px', fontWeight: 700, cursor: 'pointer', background: i === nowIdx ? 'var(--navy-680)' : 'transparent', color: i === nowIdx ? 'var(--gold-text-soft)' : 'var(--ink-soft)' }}>
+                            {w.week_label || `Week ${i + 1}`}<br /><span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{ds[0] ? shortDate(ds[0]) : ''}</span>
                           </button>
                         </th>
                       );
@@ -144,20 +144,20 @@ export default function BlockGrid({ block, load, save, onBack, onOpenWeek }) {
                 <tbody>
                   {rows.map(r => (
                     <tr key={r.k}>
-                      <th scope="row" style={{ textAlign: 'left', padding: '10px 8px', fontWeight: 600, whiteSpace: 'nowrap' }}><span style={{ color: '#d9b866', fontSize: '12px', marginRight: '8px' }}>{r.code}</span>{r.name}</th>
+                      <th scope="row" style={{ textAlign: 'left', padding: '10px 8px', fontWeight: 600, whiteSpace: 'nowrap' }}><span style={{ color: 'var(--gold-text)', fontSize: '12px', marginRight: '8px' }}>{r.code}</span>{r.name}</th>
                       {weeks.map((w, i) => {
                         const bi = blockByName(w, day, r.k);
                         const b = bi >= 0 ? w.days[day].blocks[bi] : null;
                         const isEd = editing && editing.w === i && editing.k === r.k;
                         const deload = deloadWeek === i + 1;
-                        const style = { padding: 0, borderRadius: '8px', background: deload ? '#0d1626' : '#111d33', border: `1px solid ${i === nowIdx ? '#3c4f78' : '#1f2d4a'}`, color: deload ? '#8d99b0' : '#e8ecf4' };
+                        const style = { padding: 0, borderRadius: '8px', background: deload ? 'var(--navy-940)' : 'var(--navy-890)', border: `1px solid ${i === nowIdx ? '#3c4f78' : 'var(--navy-680)'}`, color: deload ? 'var(--neutral-400)' : 'var(--ink-soft)' };
                         return (
                           <td key={w.id} style={style}>
-                            {!b ? <span style={{ display: 'block', padding: '12px 10px', color: '#5d6b86' }}>—</span> : isEd ? (
+                            {!b ? <span style={{ display: 'block', padding: '12px 10px', color: 'var(--neutral-400)' }}>—</span> : isEd ? (
                               <input autoFocus data-testid="bg-cell-input" defaultValue={cellOf(b)} aria-label={`${r.name}, ${w.week_label || ''}`} onBlur={e => commit(i, r.k, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { cancel.current = true; e.currentTarget.blur(); } }} className="input-glass" style={{ width: '100%', height: '42px', padding: '0 10px', borderRadius: '8px', boxSizing: 'border-box', fontSize: '14px' }} />
                             ) : (
                               <button type="button" data-testid="bg-cell" onClick={() => { setMsg(''); setEditing({ w: i, k: r.k }); }} style={{ width: '100%', minHeight: '44px', padding: '12px 10px', border: 'none', background: 'transparent', color: 'inherit', textAlign: 'left', whiteSpace: 'nowrap', cursor: 'text', fontSize: '14px' }}>
-                                {cellOf(b) || 'Add'}{b.hand && <span title="Changed by hand" data-testid="bg-hand" style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: '#d9b866', marginLeft: '6px', verticalAlign: 'middle' }} />}
+                                {cellOf(b) || 'Add'}{b.hand && <span title="Changed by hand" data-testid="bg-hand" style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: 'var(--color-accent)', marginLeft: '6px', verticalAlign: 'middle' }} />}
                               </button>
                             )}
                           </td>
@@ -169,7 +169,7 @@ export default function BlockGrid({ block, load, save, onBack, onOpenWeek }) {
               </table>
             )}
           </section>
-          <div style={{ fontSize: '13px', color: '#8d99b0' }}>Click any cell to edit that week by hand. Click a week to open it in the week builder.</div>
+          <div style={{ fontSize: '13px', color: 'var(--neutral-400)' }}>Click any cell to edit that week by hand. Click a week to open it in the week builder.</div>
         </>
       )}
     </div>

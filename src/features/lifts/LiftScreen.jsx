@@ -701,11 +701,11 @@ export default function LiftScreen({
           <div style={{ height: '110px' }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={todaysSetsForLift} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
-                <XAxis dataKey="set" stroke="rgba(255,255,255,0.3)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(s) => `Set ${s}`} />
+                <XAxis dataKey="set" stroke="rgb(var(--tint) / 0.3)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(s) => `Set ${s}`} />
                 <YAxis hide domain={[0, (max) => Math.ceil((max || 1) * 1.15)]} />
                 <Bar dataKey="weight" radius={[6, 6, 0, 0]}>
                   {todaysSetsForLift.map((s, i) => (
-                    <Cell key={i} fill={i === todaysSetsForLift.length - 1 ? '#d9b866' : '#60a5fa'} fillOpacity={0.9} />
+                    <Cell key={i} fill={i === todaysSetsForLift.length - 1 ? 'var(--color-accent)' : 'var(--chart-blue)'} fillOpacity={0.9} />
                   ))}
                 </Bar>
               </BarChart>
@@ -1022,7 +1022,7 @@ export default function LiftScreen({
                           aria-label={`Remove ${athlete.name} from your rack`}
                           className="group/x absolute -top-3.5 -right-1.5 w-11 h-11 p-0 border-0 bg-transparent flex items-center justify-center cursor-pointer"
                         >
-                          {/* 44 px to tap, 24 px to look at: a full-size circle hid the initials on iPads (v6.5.0). */}
+                          {/* 44 px to tap, 24 px to look at: a full-size circle hid the initials on iPads (v6.4.3). */}
                           <span aria-hidden="true" style={{ borderRadius: '9999px' }} className="w-6 h-6 bg-[var(--sr-neutral-100)] group-hover/x:bg-[var(--sr-danger-bg)] text-[var(--sr-neutral-700)] group-hover/x:text-[var(--sr-danger)] border border-[var(--sr-neutral-300)] flex items-center justify-center transition-colors"><X size={12} /></span>
                         </button>
                       </div>
@@ -1062,27 +1062,27 @@ export default function LiftScreen({
               <button
                 data-testid="log-a-lift"
                 onClick={() => { setView('log'); setPickQ(''); setPickWho(true); }}
-                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'log' ? 'bg-primary text-[#0b1220] hover:bg-primary-hover' : 'bg-transparent border border-[#2c3b5c] text-on-surface hover:bg-surface-container-high'}`}
+                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'log' ? 'bg-primary text-[var(--on-accent)] hover:bg-primary-hover' : 'bg-transparent border border-[var(--navy-600)] text-on-surface hover:bg-surface-container-high'}`}
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">add</span>
                 <span>Log a lift</span>
               </button>
               <button
                 onClick={() => setView('leaderboard')}
-                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'leaderboard' ? 'bg-primary text-[#0b1220] hover:bg-primary-hover' : 'bg-transparent border border-[#2c3b5c] text-on-surface hover:bg-surface-container-high'}`}
+                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'leaderboard' ? 'bg-primary text-[var(--on-accent)] hover:bg-primary-hover' : 'bg-transparent border border-[var(--navy-600)] text-on-surface hover:bg-surface-container-high'}`}
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-lg text-primary">military_tech</span>
                 <span>Leaderboard</span>
               </button>
-              <button onClick={() => setTeamLogOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Team Log: enter one lift for a whole team at once" aria-label="Team log: mass-enter a lift">
+              <button onClick={() => setTeamLogOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Team Log: enter one lift for a whole team at once" aria-label="Team log: mass-enter a lift">
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">group_add</span>
               </button>
-              <button onClick={() => setExportOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Export CSV Data" aria-label="Export lifts to CSV">
+              <button onClick={() => setExportOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Export CSV Data" aria-label="Export lifts to CSV">
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">download</span>
               </button>
               <button
                 onClick={openBulkEdit}
-                className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+                className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
                 title="Bulk Edit: reassign a day's mislabeled lift type across every matching set at once"
                 aria-label="Bulk edit lift type"
               >
@@ -1091,7 +1091,7 @@ export default function LiftScreen({
               {onActivateLiftKioskMode && (
                 <button
                   onClick={onActivateLiftKioskMode}
-                  className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent text-on-surface hover:bg-surface-container-high transition-colors"
+                  className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent text-on-surface hover:bg-surface-container-high transition-colors"
                   title="Lift Kiosk Mode: hand the device to athletes to log their own sets"
                   aria-label="Activate Lift Kiosk Mode"
                 >
@@ -1201,7 +1201,7 @@ export default function LiftScreen({
                       onClick={() => setSportFilter(sport)}
                       className={isKioskMode
                         ? `sport-pill shrink-0 min-h-[44px] min-w-[44px] px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
-                        : `sport-pill shrink-0 min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[#16213a] text-[#f0d28a] border-[#d9b866]' : 'bg-transparent text-on-surface-variant border-[#2c3b5c] hover:bg-surface-container-high hover:text-on-surface'}`}
+                        : `sport-pill shrink-0 min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[var(--navy-800)] text-[var(--gold-text-soft)] border-[var(--color-accent)]' : 'bg-transparent text-on-surface-variant border-[var(--navy-600)] hover:bg-surface-container-high hover:text-on-surface'}`}
                     >
                       {sport === 'ALL' ? 'All' : sport}
                     </button>
@@ -1325,9 +1325,9 @@ export default function LiftScreen({
             )}
 
             {!isKioskMode && filteredAthletes.length > 0 && (
-              <div className="bg-[#0d172b] rounded-2xl overflow-hidden">
+              <div className="bg-[var(--color-surface)] rounded-2xl overflow-hidden">
                 {/* Table Header Bar */}
-                <div className="lift-row lift-head px-space-md py-3 border-b border-[#1e2b47] text-on-surface-variant text-[14px]">
+                <div className="lift-row lift-head px-space-md py-3 border-b border-[var(--navy-700)] text-on-surface-variant text-[14px]">
                   <div>Athlete</div>
                   <div className="lift-wide">Body weight</div>
                   <div className="lift-wide">Status</div>
@@ -1390,7 +1390,7 @@ export default function LiftScreen({
                         <div className="flex items-center justify-end gap-1.5">
                           <button 
                             onClick={(e) => { e.stopPropagation(); openEntry(a.id); }}
-                            className="min-h-[40px] px-4 whitespace-nowrap rounded-[10px] border border-[#2c3b5c] bg-transparent text-primary hover:bg-surface-container-high font-semibold text-[14px] transition-colors"
+                            className="min-h-[40px] px-4 whitespace-nowrap rounded-[10px] border border-[var(--navy-600)] bg-transparent text-primary hover:bg-surface-container-high font-semibold text-[14px] transition-colors"
                           >
                             Log set
                           </button>
@@ -1549,7 +1549,7 @@ export default function LiftScreen({
                     {[leaderboardRows[1], leaderboardRows[0], leaderboardRows[2]].map((row, col) => {
                       const rank = col === 1 ? 1 : col === 0 ? 2 : 3;
                       const isGold = rank === 1;
-                      const podiumColor = rank === 1 ? 'text-primary' : rank === 2 ? 'text-[#94a3b8]' : 'text-[#b45309]';
+                      const podiumColor = rank === 1 ? 'text-primary' : rank === 2 ? 'text-[var(--neutral-400)]' : 'text-[#b45309]';
                       const podiumBg = rank === 1 ? 'bg-primary-container/10 border-primary/40' : 'bg-surface-container border-surface-container-highest';
                       
                       return (
@@ -1558,7 +1558,7 @@ export default function LiftScreen({
                           onClick={() => openProfile(row.athlete_id)}
                           className={`cursor-pointer rounded-xl flex flex-col items-center gap-1 text-center border p-3 transition-transform hover:-translate-y-1 ${podiumBg} ${isGold ? '-translate-y-2' : ''}`}
                         >
-                          <span className={`w-6 h-6 rounded-full flex items-center justify-center font-display text-xs font-bold ${rank === 1 ? 'bg-primary text-on-primary' : rank === 2 ? 'bg-[#94a3b8] text-surface' : 'bg-[#b45309] text-surface'}`}>
+                          <span className={`w-6 h-6 rounded-full flex items-center justify-center font-display text-xs font-bold ${rank === 1 ? 'bg-primary text-on-primary' : rank === 2 ? 'bg-[var(--neutral-400)] text-surface' : 'bg-[#b45309] text-surface'}`}>
                             {rank}
                           </span>
                           <div className="w-10 h-10 rounded bg-surface-container-highest flex items-center justify-center font-headline-md text-headline-md mt-2 text-on-surface">
@@ -1613,12 +1613,12 @@ export default function LiftScreen({
           pinned inline at the top of the screen - see entryPanelInner above. */}
       {pickWho && !isKioskMode && createPortal(
         <div className="modal-overlay animate-fade-in" role="dialog" aria-modal="true" aria-label="Who is this lift for?" data-testid="log-who"
-          style={{ position: 'fixed', inset: 0, zIndex: 2500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgba(5, 11, 20, 0.9)' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 2500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgb(var(--scrim) / calc(0.9 * var(--scrim-k)))' }}
           onClick={(e) => { if (e.target === e.currentTarget) setPickWho(false); }}>
           <div className="bg-surface-container-low rounded-2xl p-5 flex flex-col gap-3 w-full" style={{ maxWidth: '480px', maxHeight: '80vh' }}>
             <div className="flex items-center justify-between gap-3">
               <h2 className="m-0 text-xl font-semibold text-on-surface">Who is this lift for?</h2>
-              <button type="button" aria-label="Close" onClick={() => setPickWho(false)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface">✕</button>
+              <button type="button" aria-label="Close" onClick={() => setPickWho(false)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface">✕</button>
             </div>
             <input autoFocus data-testid="log-who-search" value={pickQ} onChange={e => setPickQ(e.target.value)} placeholder="Search athlete by name..." aria-label="Search athlete"
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
@@ -1638,7 +1638,7 @@ export default function LiftScreen({
       {selectedAthlete && !isKioskMode && createPortal(
         <div
           className="modal-overlay animate-fade-in"
-          style={{ position: 'fixed', inset: 0, zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgba(5, 11, 20, 0.9)', overflowY: 'auto' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgb(var(--scrim) / calc(0.9 * var(--scrim-k)))', overflowY: 'auto' }}
           onClick={(e) => { if (e.target === e.currentTarget) closeEntry(); }}
         >
           <div className="card-glass glow-card animate-slide-up bg-surface-container-low shadow-lg" style={{ width: '100%', maxWidth: '480px', maxHeight: '90vh', overflowY: 'auto', borderRadius: '16px', border: '1px solid rgba(255, 193, 116, 0.4)', padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -1687,7 +1687,7 @@ export default function LiftScreen({
       {bulkEditOpen && createPortal(
         <div
           className="modal-overlay animate-fade-in"
-          style={{ position: 'fixed', inset: 0, zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgba(5, 11, 20, 0.9)', overflowY: 'auto' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgb(var(--scrim) / calc(0.9 * var(--scrim-k)))', overflowY: 'auto' }}
           onClick={(e) => { if (e.target === e.currentTarget) closeBulkEdit(); }}
         >
           <div className="card-glass glow-card animate-slide-up bg-surface-container-low shadow-lg" style={{ width: '100%', maxWidth: '480px', maxHeight: '90vh', overflowY: 'auto', borderRadius: '16px', border: '1px solid rgba(255, 193, 116, 0.4)', padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -1799,7 +1799,7 @@ export default function LiftScreen({
                         <input type="checkbox" checked={on} onChange={() => setBulkSkip(prev => { const n = new Set(prev); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n; })} />
                         <span className="flex-1 min-w-0">
                           <span className="block font-body-md text-body-md text-on-surface">{g.name}</span>
-                          {hint && <span className="block font-label-sm text-label-sm" style={{ color: '#fbbf24' }}>{hint}</span>}
+                          {hint && <span className="block font-label-sm text-label-sm" style={{ color: 'var(--status-warning)' }}>{hint}</span>}
                         </span>
                         <span className="font-label-sm text-label-sm text-on-surface-variant">{g.sport}</span>
                         <span className="font-label-md text-label-md text-on-surface text-right">{sets}</span>

@@ -108,9 +108,9 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
       <header className="page-head no-print">
         <PageTitle eyebrow="Calendar" sub={`All teams · ${range}`} data-testid="cal-week-title">{title}</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" aria-label="Previous week" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface text-lg">‹</button>
-          <button type="button" onClick={() => { setMonday(mondayOf(today)); setPicked(null); }} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-primary font-semibold">This week</button>
-          <button type="button" aria-label="Next week" onClick={() => shift(1)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface text-lg">›</button>
+          <button type="button" aria-label="Previous week" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">‹</button>
+          <button type="button" onClick={() => { setMonday(mondayOf(today)); setPicked(null); }} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-primary font-semibold">This week</button>
+          <button type="button" aria-label="Next week" onClick={() => shift(1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">›</button>
           {viewTabs}
           <button type="button" data-testid="cal-print-open" onClick={() => setPrinting(true)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print week</button>
         </div>
@@ -121,7 +121,7 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
       <section aria-label="Week by team" className="rounded-2xl bg-surface-container overflow-hidden no-print">
         <div className="cal-scroll overflow-x-auto">
           <div style={{ minWidth: '980px' }}>
-            <div className="cal-week-grid border-b border-[#1b2740] text-[12px] text-[#8994a8]" aria-hidden="true">
+            <div className="cal-week-grid border-b border-[var(--navy-750)] text-[12px] text-[var(--neutral-400)]" aria-hidden="true">
               <span className="px-3.5 py-2.5">Team</span>
               {days.map((d, i) => <span key={d} className={`px-2.5 py-2.5 ${d === today ? 'text-primary font-bold' : ''}`}>{DOW[i]} {Number(d.slice(8))}</span>)}
             </div>
@@ -129,15 +129,15 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
             {allTeams.map(t => {
               const s = summaryOf(t);
               return (
-                <div key={t} data-testid="cal-week-row" data-team={t} className="cal-week-grid border-b border-[#16213a] last:border-b-0">
-                  <div className="px-3.5 py-3 border-r border-[#16213a] flex flex-col gap-1 min-w-0">
+                <div key={t} data-testid="cal-week-row" data-team={t} className="cal-week-grid border-b border-[var(--navy-800)] last:border-b-0">
+                  <div className="px-3.5 py-3 border-r border-[var(--navy-800)] flex flex-col gap-1 min-w-0">
                     <span className="flex items-center gap-2 font-semibold text-[15px] text-on-surface"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: colour[t] }} />{t}</span>
                     {s ? (
                       <>
                         <span className="text-[12px] text-on-surface-variant" data-testid="cal-week-meta">{s.meta}{s.recovery === 'R' ? ' · recovery' : s.recovery === 'U' ? ' · unload' : ''}</span>
-                        {(s.plan != null || s.act != null) && <span className="text-[12px] text-on-surface-variant" data-testid="cal-week-load">Load {s.plan ?? '–'} planned · <span style={s.act == null ? { color: '#6c778b' } : s.off ? { color: '#f0d28a', fontWeight: 600 } : undefined}>{s.act == null ? 'actual not yet' : `${s.act} actual`}</span></span>}
+                        {(s.plan != null || s.act != null) && <span className="text-[12px] text-on-surface-variant" data-testid="cal-week-load">Load {s.plan ?? '–'} planned · <span style={s.act == null ? { color: 'var(--neutral-550)' } : s.off ? { color: 'var(--gold-text-soft)', fontWeight: 600 } : undefined}>{s.act == null ? 'actual not yet' : `${s.act} actual`}</span></span>}
                       </>
-                    ) : <span className="text-[12px] text-[#6c778b]">No plan this week</span>}
+                    ) : <span className="text-[12px] text-[var(--neutral-550)]">No plan this week</span>}
                   </div>
                   {days.map((d, di) => {
                     const items = itemsOn(t, d);
@@ -146,12 +146,12 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
                     return (
                       <button key={d} type="button" data-testid="cal-week-cell" data-team={t} data-day={d} aria-label={label} aria-pressed={!!isPicked}
                         onClick={() => setPicked({ team: t, day: d })}
-                        className={`cal-week-cell text-left flex flex-col gap-1.5 p-2 border-r border-[#16213a] last:border-r-0 min-w-0 ${isPicked ? 'cal-day-picked' : ''} ${di >= 5 ? 'bg-[#0b1426]' : ''}`}
+                        className={`cal-week-cell text-left flex flex-col gap-1.5 p-2 border-r border-[var(--navy-800)] last:border-r-0 min-w-0 ${isPicked ? 'cal-day-picked' : ''} ${di >= 5 ? 'bg-[#0b1426]' : ''}`}
                         style={{ boxShadow: isPicked ? undefined : `inset 3px 0 0 ${colour[t]}` }}>
                         {items.map((it, k) => it.kind === 'session' ? (
-                          <span key={k} className="flex flex-col gap-0.5"><span className="font-semibold text-[13px] leading-tight text-on-surface">{it.text}</span><span className="text-[12px] text-[#8994a8]">{it.sub}</span></span>
+                          <span key={k} className="flex flex-col gap-0.5"><span className="font-semibold text-[13px] leading-tight text-on-surface">{it.text}</span><span className="text-[12px] text-[var(--neutral-400)]">{it.sub}</span></span>
                         ) : (
-                          <span key={k} className="self-start text-[11px] font-bold px-2 rounded-full" style={it.kind === 'game' ? { background: colour[t], color: '#0b1220' } : { background: '#3a3016', color: '#f0d28a' }}>{it.kind === 'game' ? `● ${it.text}` : `★ ${it.text}`}</span>
+                          <span key={k} className="self-start text-[11px] font-bold px-2 rounded-full" style={it.kind === 'game' ? { background: colour[t], color: 'var(--on-accent)' } : { background: 'var(--status-warn-badge)', color: 'var(--gold-text-soft)' }}>{it.kind === 'game' ? `● ${it.text}` : `★ ${it.text}`}</span>
                         ))}
                       </button>
                     );
@@ -169,18 +169,18 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
             <div className="text-[13px] text-on-surface-variant">{fmt(at(sel.day), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
             <h2 className="m-0 text-xl font-semibold text-on-surface">{sel.team}</h2>
             {selItems.length === 0 && <p className="m-0 text-on-surface-variant">Nothing planned for {sel.team} this day.</p>}
-            {selItems.filter(i => i.kind !== 'session').map((i, k) => <p key={k} className="m-0 text-[14px] text-[#c7cfdd]">{i.detail}</p>)}
+            {selItems.filter(i => i.kind !== 'session').map((i, k) => <p key={k} className="m-0 text-[14px] text-[var(--ink-secondary)]">{i.detail}</p>)}
             {selSessions.map((it, k) => {
               const s = it.session;
               return (
-                <div key={k} data-testid="cal-week-session" className="flex flex-col gap-1 pt-2 border-t border-[#16213a]">
+                <div key={k} data-testid="cal-week-session" className="flex flex-col gap-1 pt-2 border-t border-[var(--navy-800)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="m-0 text-lg font-semibold text-on-surface">{s.title}<span className="text-[13px] font-normal text-on-surface-variant">{s.program ? ` · ${s.program}` : ''}{s.weekLabel ? ` · ${s.weekLabel}` : ''}</span></h3>
-                    <button type="button" data-testid="cal-week-edit" onClick={() => onOpenProgram?.(s.programId)} className="h-10 px-4 rounded-lg bg-primary text-[#0b1220] font-bold">Edit in week builder →</button>
+                    <button type="button" data-testid="cal-week-edit" onClick={() => onOpenProgram?.(s.programId)} className="h-10 px-4 rounded-lg bg-primary text-[var(--on-accent)] font-bold">Edit in week builder →</button>
                   </div>
                   {s.blocks.length === 0 ? <p className="m-0 text-[14px] text-on-surface-variant">No exercises in this session yet.</p> : s.blocks.map((b, bi) => (
-                    <div key={bi} data-testid="cal-week-ex" className="grid gap-3 py-2 border-t border-[#16213a] text-[14px]" style={{ gridTemplateColumns: '44px 1fr auto' }}>
-                      <span className="font-bold text-primary">{b.code || ''}</span><span className="text-on-surface">{b.name}</span><span className="text-[#c7cfdd]">{rxText(b)}</span>
+                    <div key={bi} data-testid="cal-week-ex" className="grid gap-3 py-2 border-t border-[var(--navy-800)] text-[14px]" style={{ gridTemplateColumns: '44px 1fr auto' }}>
+                      <span className="font-bold text-primary">{b.code || ''}</span><span className="text-on-surface">{b.name}</span><span className="text-[var(--ink-secondary)]">{rxText(b)}</span>
                     </div>
                   ))}
                 </div>

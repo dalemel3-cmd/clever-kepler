@@ -2,7 +2,7 @@ import React from 'react';
 import { groupForScreen, groupScreens } from '../navigation';
 
 // Switcher between the screens of one merged tab (see navigation.js). One underlined row
-// that swipes sideways (v6.5.0): as wrapped pills it took up to three rows of a phone. Renders nothing for single-screen groups.
+// that swipes sideways (v6.4.3): as wrapped pills it took up to three rows of a phone. Renders nothing for single-screen groups.
 // v5.21.0: only on phones; from tablet width up the sidebar lists the screens.
 export function SubTabs({ screen, setScreen, settings }) {
   const group = groupForScreen(screen);

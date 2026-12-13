@@ -9,7 +9,7 @@ const box = {
 };
 
 const Stat = ({ n, label, tone }) => (
-  <div style={{ ...box, background: `${tone}14`, border: `1px solid ${tone}44`, flexDirection: 'column', alignItems: 'flex-start', gap: '2px', minWidth: '92px' }}>
+  <div style={{ ...box, background: `color-mix(in srgb, ${tone} 8%, transparent)`, border: `1px solid color-mix(in srgb, ${tone} 27%, transparent)`, flexDirection: 'column', alignItems: 'flex-start', gap: '2px', minWidth: '92px' }}>
     <span style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 800, color: tone, lineHeight: 1 }}>{n}</span>
     <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
   </div>
@@ -123,7 +123,7 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
   return (
     <div className="card-glass glow-card" style={card}>
       <div>
-        <span style={eyebrow('#60a5fa')}><Upload size={14} /> PLYOMAT IMPORT</span>
+        <span style={eyebrow('var(--chart-blue)')}><Upload size={14} /> PLYOMAT IMPORT</span>
         <h3 style={h3}>IMPORT JUMP RESULTS FROM PLYOMAT</h3>
         <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
           {mode === 'csv'
@@ -135,11 +135,11 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
       {typeof onApiSync === 'function' && (
         <div style={{ display: 'flex', gap: '6px' }}>
           <button type="button" onClick={() => { setMode('csv'); setError(''); setInfo(''); setPlan(null); }}
-            style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', border: mode === 'csv' ? '1px solid var(--color-accent)' : '1px solid rgba(255,255,255,0.15)', background: mode === 'csv' ? 'var(--color-accent)' : 'transparent', color: mode === 'csv' ? 'var(--navy-950)' : 'var(--color-text-muted)' }}>
+            style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', border: mode === 'csv' ? '1px solid var(--color-accent)' : '1px solid rgb(var(--tint) / 0.15)', background: mode === 'csv' ? 'var(--color-accent)' : 'transparent', color: mode === 'csv' ? 'var(--on-accent)' : 'var(--color-text-muted)' }}>
             UPLOAD CSV
           </button>
           <button type="button" onClick={() => { setMode('api'); setError(''); setInfo(''); setPlan(null); }}
-            style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', border: mode === 'api' ? '1px solid var(--color-accent)' : '1px solid rgba(255,255,255,0.15)', background: mode === 'api' ? 'var(--color-accent)' : 'transparent', color: mode === 'api' ? 'var(--navy-950)' : 'var(--color-text-muted)' }}>
+            style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', border: mode === 'api' ? '1px solid var(--color-accent)' : '1px solid rgb(var(--tint) / 0.15)', background: mode === 'api' ? 'var(--color-accent)' : 'transparent', color: mode === 'api' ? 'var(--on-accent)' : 'var(--color-text-muted)' }}>
             PLYOMAT SYNC
           </button>
         </div>
@@ -162,8 +162,8 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
           <button type="button" onClick={runApiSync} disabled={busy}
             style={{
               alignSelf: 'flex-start', height: '40px', padding: '0 20px', borderRadius: '10px', border: 'none',
-              background: busy ? 'rgba(96,165,250,0.3)' : 'linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)',
-              color: '#04203f', fontWeight: 800, fontSize: '13px',
+              background: busy ? 'rgba(184, 156, 91, 0.4)' : 'var(--color-accent)',
+              color: 'var(--on-accent)', fontWeight: 700, fontSize: '13px',
               cursor: busy ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: '7px',
             }}>
             <RefreshCw size={15} style={busy ? { animation: 'spin 1s linear infinite' } : undefined} /> {busy ? 'SYNCING…' : 'SYNC FROM PLYOMAT'}
@@ -177,19 +177,19 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
       )}
 
       {info && !error && (
-        <div style={{ ...box, background: 'rgba(251,191,36,0.12)', border: '1px solid rgba(251,191,36,0.4)', color: '#fbbf24' }}>
+        <div style={{ ...box, background: 'rgba(251,191,36,0.12)', border: '1px solid rgba(251,191,36,0.4)', color: 'var(--status-warning)' }}>
           <AlertTriangle size={15} /> {info}
         </div>
       )}
 
       {error && (
-        <div style={{ ...box, background: 'rgba(248,113,113,0.12)', border: '1px solid rgba(248,113,113,0.4)', color: '#f87171' }}>
+        <div style={{ ...box, background: 'rgba(248,113,113,0.12)', border: '1px solid rgba(248,113,113,0.4)', color: 'var(--status-error)' }}>
           <AlertTriangle size={15} /> {error}
         </div>
       )}
 
       {result && result.ok && (
-        <div style={{ ...box, background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.4)', color: '#34d399' }}>
+        <div style={{ ...box, background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.4)', color: 'var(--status-success)' }}>
           <CheckCircle size={15} /> Imported {result.testsWritten} result{result.testsWritten !== 1 ? 's' : ''}
           {result.athletesCreated > 0 ? ` and added ${result.athletesCreated} athlete${result.athletesCreated !== 1 ? 's' : ''} to the roster` : ''}.
         </div>
@@ -198,12 +198,12 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
       {plan && (
         <>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', borderTop: `1px solid ${gridColor}`, paddingTop: '14px' }}>
-            <Stat n={s.toImport} label="will import" tone="#34d399" />
-            <Stat n={s.athletesToCreate} label="new athletes" tone="#60a5fa" />
-            {s.needsReview > 0 && <Stat n={s.needsReview} label="need review" tone="#fbbf24" />}
+            <Stat n={s.toImport} label="will import" tone="var(--status-success)" />
+            <Stat n={s.athletesToCreate} label="new athletes" tone="var(--chart-blue)" />
+            {s.needsReview > 0 && <Stat n={s.needsReview} label="need review" tone="var(--status-warning)" />}
             {s.duplicates > 0 && <Stat n={s.duplicates} label="already in" tone="var(--color-text-muted)" />}
-            {s.unsupported > 0 && <Stat n={s.unsupported} label="unsupported" tone="#f87171" />}
-            {s.skipped > 0 && <Stat n={s.skipped} label="skipped" tone="#f87171" />}
+            {s.unsupported > 0 && <Stat n={s.unsupported} label="unsupported" tone="var(--status-error)" />}
+            {s.skipped > 0 && <Stat n={s.skipped} label="skipped" tone="var(--status-error)" />}
           </div>
 
           {s.duplicates > 0 && (
@@ -215,7 +215,7 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
 
           {plan.needsReview.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 800, color: '#fbbf24', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--status-warning)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <HelpCircle size={14} /> Same person, or different?
               </span>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
@@ -225,20 +225,20 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
               {plan.needsReview.map(r => {
                 const d = decisions[r.csvName];
                 return (
-                  <div key={r.csvName} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '9px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--white)' }}>{r.csvName}</span>
+                  <div key={r.csvName} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '9px 12px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.025)', border: '1px solid rgb(var(--tint) / 0.08)' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text)' }}>{r.csvName}</span>
                     <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
                       ({r.rowCount} result{r.rowCount !== 1 ? 's' : ''}, group &ldquo;{r.group}&rdquo;)
                     </span>
                     <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>vs roster</span>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-accent)' }}>{r.candidate.name}</span>
+                    <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--gold-text)' }}>{r.candidate.name}</span>
                     <div style={{ display: 'flex', gap: '6px', marginLeft: 'auto' }}>
                       <button type="button" onClick={() => setDecisions(p => ({ ...p, [r.csvName]: 'link' }))}
-                        style={{ padding: '5px 11px', borderRadius: '10px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(52,211,153,0.5)', background: d === 'link' ? '#34d399' : 'transparent', color: d === 'link' ? '#06281c' : '#34d399' }}>
+                        style={{ padding: '5px 11px', borderRadius: '10px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(52,211,153,0.5)', background: d === 'link' ? 'var(--status-success)' : 'transparent', color: d === 'link' ? 'var(--navy-950)' : 'var(--status-success)' }}>
                         SAME PERSON
                       </button>
                       <button type="button" onClick={() => setDecisions(p => ({ ...p, [r.csvName]: 'create' }))}
-                        style={{ padding: '5px 11px', borderRadius: '10px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(96,165,250,0.5)', background: d === 'create' ? '#60a5fa' : 'transparent', color: d === 'create' ? '#04203f' : '#60a5fa' }}>
+                        style={{ padding: '5px 11px', borderRadius: '10px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(96,165,250,0.5)', background: d === 'create' ? 'var(--chart-blue)' : 'transparent', color: d === 'create' ? 'var(--navy-950)' : 'var(--chart-blue)' }}>
                         DIFFERENT
                       </button>
                     </div>
@@ -250,7 +250,7 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
 
           {plan.newAthletes.length > 0 && (
             <details>
-              <summary style={{ fontSize: '12px', fontWeight: 800, color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <summary style={{ fontSize: '12px', fontWeight: 800, color: 'var(--chart-blue)', textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <UserPlus size={14} /> {plan.newAthletes.length} athletes will be added to the roster
               </summary>
               <div style={{ marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
@@ -265,7 +265,7 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
 
           {(plan.skipped.length > 0 || plan.unsupported.length > 0) && (
             <details>
-              <summary style={{ fontSize: '12px', fontWeight: 800, color: '#f87171', textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <summary style={{ fontSize: '12px', fontWeight: 800, color: 'var(--status-error)', textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <X size={14} /> {plan.skipped.length + plan.unsupported.length} rows will not be imported — see why
               </summary>
               <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '200px', overflowY: 'auto' }}>
@@ -287,14 +287,14 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
             <button type="button" onClick={confirm} disabled={busy || (s.toImport === 0 && decidedCount === 0)}
               style={{
                 height: '40px', padding: '0 20px', borderRadius: '10px', border: 'none',
-                background: busy ? 'rgba(96,165,250,0.3)' : 'linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)',
-                color: '#04203f', fontWeight: 800, fontSize: '13px',
+                background: busy ? 'rgba(184, 156, 91, 0.4)' : 'var(--color-accent)',
+                color: 'var(--on-accent)', fontWeight: 700, fontSize: '13px',
                 cursor: busy ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: '7px',
               }}>
               <Upload size={15} /> {busy ? 'IMPORTING…' : `IMPORT ${s.toImport} RESULT${s.toImport !== 1 ? 'S' : ''}`}
             </button>
             <button type="button" onClick={() => { setPlan(null); setFileName(''); setDecisions({}); }}
-              style={{ height: '40px', padding: '0 16px', borderRadius: '10px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: 'var(--color-text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
+              style={{ height: '40px', padding: '0 16px', borderRadius: '10px', background: 'transparent', border: '1px solid rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
               CANCEL
             </button>
           </div>

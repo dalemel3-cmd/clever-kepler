@@ -14,7 +14,7 @@ const C = {
   warningBg: 'oklch(0.95 0.05 75)',
 };
 const DISPLAY = "'Oswald', Impact, sans-serif";
-const BODY = "'Manrope', 'Inter', system-ui, sans-serif";
+const BODY = "'Manrope', system-ui, sans-serif";
 
 const pill = (bg, fg) => ({ padding: '3px 10px', borderRadius: 999, fontWeight: 700, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', background: bg, color: fg, whiteSpace: 'nowrap' });
 const th = (align = 'left', extra = {}) => ({ padding: '7px 10px', textAlign: align, fontWeight: 700, ...extra });

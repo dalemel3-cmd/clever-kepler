@@ -988,7 +988,7 @@ export default function WorkoutPanel({
 
       {/* Slim footer (v5.30.0): logging happens inside the tapped set's row, so this only holds the
           stand-alone lift button and, once every set is done, Finish Workout. It sits at the end of
-          the workout, not pinned: pinned, it covered Log set on an iPad held sideways (v6.5.0). */}
+          the workout, not pinned: pinned, it covered Log set on an iPad held sideways (v6.4.3). */}
       <div
         data-testid="wo-dock"
         className="px-4 py-2.5 rounded-xl bg-white border border-[var(--sr-neutral-300)] flex flex-wrap items-center justify-between gap-2.5"

@@ -21,13 +21,13 @@ export const CustomTooltip = ({ active, payload, label, units = {}, counts = {} 
     const countField = counts[name];
     const count = countField ? payload[0].payload?.[countField] : undefined;
     return (
-      <div style={{ background: 'rgba(6, 28, 65, 0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255, 255, 255, 0.1)', padding: '12px', borderRadius: '10px', color: '#fff', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }}>
-        <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.6)', marginBottom: '4px' }}>{label}</p>
-        <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: payload[0].color || 'var(--color-accent)' }}>
+      <div style={{ background: 'rgba(6, 28, 65, 0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgb(var(--tint) / 0.1)', padding: '12px', borderRadius: '10px', color: 'var(--color-text)', boxShadow: '0 4px 12px rgb(var(--well) / calc(0.5 * var(--well-k)))' }}>
+        <p style={{ margin: 0, fontSize: '12px', color: 'rgb(var(--tint) / 0.6)', marginBottom: '4px' }}>{label}</p>
+        <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: payload[0].color || 'var(--gold-text)' }}>
           {payload[0].value}{unit ? ` ${unit}` : ''}
         </p>
         {count != null && (
-          <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: 'rgba(255,255,255,0.55)' }}>
+          <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: 'rgb(var(--tint) / 0.55)' }}>
             {count} athlete{count !== 1 ? 's' : ''} weighed in this day
           </p>
         )}

@@ -165,7 +165,7 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
         {offlineNotice && (
           <div style={{
             padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, lineHeight: 1.5,
-            background: 'rgba(234, 179, 8, 0.15)', border: '1px solid rgba(234, 179, 8, 0.45)', color: '#fbbf24',
+            background: 'rgba(234, 179, 8, 0.15)', border: '1px solid rgba(234, 179, 8, 0.45)', color: 'var(--status-warning)',
             display: 'flex', gap: '10px', alignItems: 'flex-start',
           }}>
             <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '1px' }} />
@@ -231,7 +231,7 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
         {notice && (
           <div style={{
             padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, lineHeight: 1.5,
-            background: 'rgba(52, 211, 153, 0.12)', border: '1px solid rgba(52, 211, 153, 0.4)', color: '#6ee7b7',
+            background: 'rgba(52, 211, 153, 0.12)', border: '1px solid rgba(52, 211, 153, 0.4)', color: 'var(--status-done-text)',
           }}>
             {notice}
           </div>
@@ -240,7 +240,7 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
         {error && (
           <div role="alert" style={{
             padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600,
-            background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.45)', color: '#fca5a5',
+            background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.45)', color: 'var(--status-error-soft)',
           }}>
             {error}
           </div>
@@ -333,7 +333,7 @@ export function SetNewPassword({ email, onDone }) {
           <input id="new-password-confirm" type="password" autoComplete="new-password" className="input-glass" value={confirm} onChange={e => { setConfirm(e.target.value); setError(''); }} style={authField} />
         </div>
         {error && (
-          <div role="alert" style={{ padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.45)', color: '#fca5a5' }}>{error}</div>
+          <div role="alert" style={{ padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.45)', color: 'var(--status-error-soft)' }}>{error}</div>
         )}
         <button type="submit" disabled={busy} style={{ ...authButton, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1 }}>
           {busy ? 'Saving…' : 'Save password'}

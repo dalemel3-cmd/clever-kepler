@@ -224,12 +224,12 @@ export default function AnalyticsScreen({
   };
 
   const card = {
-    padding: '24px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.10)',
-    background: 'linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)',
+    padding: '24px', borderRadius: '16px', border: '1px solid rgb(var(--tint) / 0.10)',
+    background: 'var(--color-surface)',
     display: 'flex', flexDirection: 'column', gap: '16px',
   };
   const h3 = {
-    fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 800, color: 'var(--white)',
+    fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 800, color: 'var(--color-text)',
     textTransform: 'uppercase', margin: 0, letterSpacing: '0.03em',
   };
   const eyebrow = (color) => ({
@@ -237,7 +237,7 @@ export default function AnalyticsScreen({
     textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px',
   });
   const axis = { stroke: 'var(--color-text-muted)', fontSize: 11 };
-  const grid = 'rgba(255,255,255,0.06)';
+  const grid = 'rgb(var(--tint) / 0.06)';
 
   const hasAnyWeight = model.trend.some(d => d['Avg Weight'] != null);
   // "Full-team days only" (v5.13.1): on by default, remembered on the device.
@@ -262,7 +262,7 @@ export default function AnalyticsScreen({
       <div className="page-head">
         <PageTitle eyebrow="Performance" sub={<>{model.totals.athletes} athlete{model.totals.athletes !== 1 ? 's' : ''} &middot; {rangeDays === 'all' ? `all time (${reportDays} days${loadingAll ? ', loading full history…' : ''})` : `last ${rangeDays} days`}{sportFilter !== 'ALL' ? ` · ${sportFilter}` : ''}</>}>Analytics</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', background: 'rgba(0,0,0,0.35)', padding: '3px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)' }}>
+          <div style={{ display: 'flex', background: 'rgb(var(--well) / calc(0.35 * var(--well-k)))', padding: '3px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.1)' }}>
             {[
               { key: 'overview', label: 'Overview' },
               { key: 'compare', label: 'Compare', icon: <GitCompare size={13} /> },
@@ -275,7 +275,7 @@ export default function AnalyticsScreen({
                   minHeight: '40px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
                   fontWeight: 600, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '5px',
                   background: view === v.key ? 'var(--color-accent)' : 'transparent',
-                  color: view === v.key ? 'var(--navy-950)' : 'var(--color-text-muted)',
+                  color: view === v.key ? 'var(--on-accent)' : 'var(--color-text-muted)',
                 }}
               >
                 {v.icon}{v.label}
@@ -297,7 +297,7 @@ export default function AnalyticsScreen({
             {sports.map(s => <option key={s} value={s} style={{ background: 'var(--navy-900)', color: 'var(--color-text)' }}>{s}</option>)}
           </select>
           {view === 'overview' && (
-            <div style={{ display: 'flex', background: 'rgba(0,0,0,0.35)', padding: '3px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div style={{ display: 'flex', background: 'rgb(var(--well) / calc(0.35 * var(--well-k)))', padding: '3px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.1)' }}>
               {RANGES.map(r => (
                 <button
                   key={r.key}
@@ -307,7 +307,7 @@ export default function AnalyticsScreen({
                     minHeight: '40px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
                     fontWeight: 600, fontSize: '14px',
                     background: rangeDays === r.key ? 'var(--color-accent)' : 'transparent',
-                    color: rangeDays === r.key ? 'var(--navy-950)' : 'var(--color-text-muted)',
+                    color: rangeDays === r.key ? 'var(--on-accent)' : 'var(--color-text-muted)',
                   }}
                 >
                   {r.label}
@@ -330,9 +330,9 @@ export default function AnalyticsScreen({
             grid={grid}
           />
         ) : (
-          <div className="card-glass" style={{ ...card, border: '1px dashed rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.015)' }}>
+          <div className="card-glass" style={{ ...card, border: '1px dashed rgb(var(--tint) / 0.15)', background: 'rgb(var(--tint) / 0.015)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', flexShrink: 0 }}>
+              <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.05)', border: '1px solid rgb(var(--tint) / 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', flexShrink: 0 }}>
                 <Lock size={20} />
               </div>
               <div>
@@ -356,7 +356,7 @@ export default function AnalyticsScreen({
           { label: 'Total Session Load', value: model.totals.totalLoad ? model.totals.totalLoad.toLocaleString() : '—', icon: <Target size={14} /> },
           { label: 'Athletes In View', value: String(model.totals.athletes), icon: <Award size={14} /> },
         ].map(s => (
-          <div key={s.label} className="card-glass" style={{ padding: '18px 20px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <div key={s.label} className="card-glass" style={{ padding: '18px 20px', borderRadius: '16px', border: '1px solid rgb(var(--tint) / 0.08)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <span style={eyebrow('var(--color-text-muted)')}>{s.icon} {s.label}</span>
             <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 600, color: 'var(--color-text)' }}>{s.value}</span>
           </div>
@@ -367,7 +367,7 @@ export default function AnalyticsScreen({
       <div className="card-glass glow-card" style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
           <div style={{ minWidth: 0, flex: '1 1 320px' }}>
-            <span style={eyebrow('var(--color-accent)')}><TrendingUp size={14} /> TEAM TREND</span>
+            <span style={eyebrow('var(--gold-text)')}><TrendingUp size={14} /> TEAM TREND</span>
             <h3 style={h3}>AVERAGE BODY WEIGHT</h3>
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
               Morning weigh-ins only — post-practice sweat checks and RPE entries are excluded.
@@ -384,9 +384,9 @@ export default function AnalyticsScreen({
             style={{
               minHeight: '44px', padding: '0 14px', borderRadius: '10px', cursor: 'pointer', fontWeight: 800, fontSize: '12px',
               textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap',
-              border: `1px solid ${fullDaysOnly ? 'var(--color-accent)' : 'rgba(255,255,255,0.18)'}`,
+              border: `1px solid ${fullDaysOnly ? 'var(--color-accent)' : 'rgb(var(--tint) / 0.18)'}`,
               background: fullDaysOnly ? 'rgba(184,156,91,0.18)' : 'transparent',
-              color: fullDaysOnly ? 'var(--color-accent)' : 'var(--color-text-muted)',
+              color: fullDaysOnly ? 'var(--gold-text)' : 'var(--color-text-muted)',
             }}
           >
             {fullDaysOnly ? '✓ ' : ''}Full-team days only
@@ -447,7 +447,7 @@ export default function AnalyticsScreen({
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}
           >
             <div>
-              <span style={eyebrow('#60a5fa')}><Activity size={14} /> RECOVERY</span>
+              <span style={eyebrow('var(--chart-blue)')}><Activity size={14} /> RECOVERY</span>
               <h3 style={h3}>AVERAGE SLEEP</h3>
             </div>
             {sleepOpen ? <ChevronUp size={18} style={{ color: 'var(--color-text-muted)' }} /> : <ChevronDown size={18} style={{ color: 'var(--color-text-muted)' }} />}
@@ -466,7 +466,7 @@ export default function AnalyticsScreen({
                       stroke="rgba(184, 156, 91, 0.8)" strokeDasharray="4 4" strokeWidth={1.5}
                       label={{ value: `${Number(settings.sleepChartTargetHours).toFixed(1)}h Target`, position: 'insideTopLeft', fill: 'var(--color-accent)', fontSize: 11, fontWeight: 'bold' }}
                     />
-                    <Bar dataKey="Avg Sleep" fill="#60a5fa" radius={[5, 5, 0, 0]} fillOpacity={0.85} />
+                    <Bar dataKey="Avg Sleep" fill="var(--chart-blue)" radius={[5, 5, 0, 0]} fillOpacity={0.85} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -479,7 +479,7 @@ export default function AnalyticsScreen({
       {settings.enableRpe && (
         <div className="card-glass glow-card" style={card}>
           <div>
-            <span style={eyebrow('#a78bfa')}><Target size={14} /> INTERNAL LOAD</span>
+            <span style={eyebrow('var(--chart-violet)')}><Target size={14} /> INTERNAL LOAD</span>
             <h3 style={h3}>DAILY SESSION LOAD</h3>
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
               {settings.rpeTrackDuration ? 'RPE × session minutes, summed across the roster.' : 'RPE summed across the roster (duration tracking is off).'}
@@ -491,15 +491,15 @@ export default function AnalyticsScreen({
                 <AreaChart data={model.trend} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="analyticsLoad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#a78bfa" stopOpacity={0.5} />
-                      <stop offset="95%" stopColor="#a78bfa" stopOpacity={0} />
+                      <stop offset="5%" stopColor="var(--chart-violet)" stopOpacity={0.5} />
+                      <stop offset="95%" stopColor="var(--chart-violet)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
                   <XAxis dataKey="date" tick={axis} tickLine={false} axisLine={false} minTickGap={24} />
                   <YAxis tick={axis} tickLine={false} axisLine={false} width={52} />
                   <RechartsTooltip content={<CustomTooltip units={{ 'Session Load': '' }} />} />
-                  <Area type="linear" dataKey="Session Load" connectNulls stroke="#a78bfa" strokeWidth={3} fill="url(#analyticsLoad)" />
+                  <Area type="linear" dataKey="Session Load" connectNulls stroke="var(--chart-violet)" strokeWidth={3} fill="url(#analyticsLoad)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -512,7 +512,7 @@ export default function AnalyticsScreen({
         <Leaderboard
           title="TOP WEIGHT GAINS"
           eyebrowText="VS BASELINE"
-          color="#34d399"
+          color="var(--status-success)"
           icon={<Award size={14} />}
           rows={model.gains}
           emptyMsg="No athlete has both a baseline and a recent weigh-in."
@@ -520,13 +520,13 @@ export default function AnalyticsScreen({
           render={(r) => ({
             primary: `${r.delta > 0 ? '+' : ''}${r.delta} lbs`,
             secondary: `${r.baseline} → ${r.current} lbs`,
-            tone: r.delta >= 0 ? '#34d399' : '#f97316',
+            tone: r.delta >= 0 ? 'var(--status-success)' : 'var(--status-orange)',
           })}
         />
         <Leaderboard
           title="LARGEST DROPS"
           eyebrowText="VS BASELINE"
-          color="#f97316"
+          color="var(--status-orange)"
           icon={<TrendingUp size={14} />}
           rows={model.losses}
           emptyMsg="No athlete has both a baseline and a recent weigh-in."
@@ -534,7 +534,7 @@ export default function AnalyticsScreen({
           render={(r) => ({
             primary: `${r.delta > 0 ? '+' : ''}${r.delta} lbs`,
             secondary: `${r.baseline} → ${r.current} lbs`,
-            tone: r.delta < 0 ? '#f97316' : '#34d399',
+            tone: r.delta < 0 ? 'var(--status-orange)' : 'var(--status-success)',
           })}
         />
       </div>
@@ -543,7 +543,7 @@ export default function AnalyticsScreen({
         <Leaderboard
           title="HIGHEST TRAINING LOAD"
           eyebrowText="INTERNAL LOAD"
-          color="#a78bfa"
+          color="var(--chart-violet)"
           icon={<Zap size={14} />}
           rows={model.loads}
           emptyMsg="No RPE sessions logged in this window."
@@ -551,7 +551,7 @@ export default function AnalyticsScreen({
           render={(r) => ({
             primary: r.load.toLocaleString(),
             secondary: `${r.sessions} session${r.sessions !== 1 ? 's' : ''}`,
-            tone: '#a78bfa',
+            tone: 'var(--chart-violet)',
           })}
         />
       )}
@@ -587,9 +587,9 @@ export default function AnalyticsScreen({
           />
         </>
       ) : (
-        <div className="card-glass" style={{ ...card, border: '1px dashed rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.015)' }}>
+        <div className="card-glass" style={{ ...card, border: '1px dashed rgb(var(--tint) / 0.15)', background: 'rgb(var(--tint) / 0.015)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', flexShrink: 0 }}>
+            <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.05)', border: '1px solid rgb(var(--tint) / 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', flexShrink: 0 }}>
               <Lock size={20} />
             </div>
             <div>
@@ -612,12 +612,12 @@ export default function AnalyticsScreen({
 
 function Leaderboard({ title, eyebrowText, color, icon, rows, emptyMsg, render, onOpen }) {
   return (
-    <div className="card-glass glow-card" data-testid="leaderboard" data-board={title} style={{ padding: '24px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.10)', display: 'flex', flexDirection: 'column', gap: '14px', background: 'linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)' }}>
+    <div className="card-glass glow-card" data-testid="leaderboard" data-board={title} style={{ padding: '24px', borderRadius: '16px', border: '1px solid rgb(var(--tint) / 0.10)', display: 'flex', flexDirection: 'column', gap: '14px', background: 'linear-gradient(135deg, rgb(var(--tint) / 0.03) 0%, rgb(var(--tint) / 0.01) 100%)' }}>
       <div>
         <span style={{ fontSize: '11px', fontWeight: 800, color, letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
           {icon} {eyebrowText}
         </span>
-        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 800, color: 'var(--white)', textTransform: 'uppercase', margin: '4px 0 0 0', letterSpacing: '0.03em' }}>{title}</h3>
+        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 800, color: 'var(--color-text)', textTransform: 'uppercase', margin: '4px 0 0 0', letterSpacing: '0.03em' }}>{title}</h3>
       </div>
       {rows.length === 0 ? (
         <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '13px', fontWeight: 600 }}>{emptyMsg}</div>
@@ -629,11 +629,11 @@ function Leaderboard({ title, eyebrowText, color, icon, rows, emptyMsg, render, 
               <div
                 key={r.id}
                 onClick={() => onOpen(r.id)}
-                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.07)', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.025)', border: '1px solid rgb(var(--tint) / 0.07)', cursor: 'pointer' }}
               >
                 <span style={{ fontFamily: 'var(--font-display)', fontSize: '15px', fontWeight: 800, color: 'var(--color-text-muted)', width: '22px', flexShrink: 0 }}>{i + 1}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{r.name}</div>
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-text)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{r.name}</div>
                   <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{r.sport} · {v.secondary}</div>
                 </div>
                 <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: v.tone, flexShrink: 0 }}>{v.primary}</span>
@@ -703,7 +703,7 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
     <div className="card-glass glow-card" style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <span style={eyebrow('#fbbf24')}><Zap size={14} /> TEAM TREND</span>
+          <span style={eyebrow('var(--status-warning)')}><Zap size={14} /> TEAM TREND</span>
           <h3 style={h3}>AVERAGE {activeTest.label.toUpperCase()}</h3>
           <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
             Team average on each test day — not a per-athlete line, that's Compare.{speed ? ' Lower = faster; the dashed line is the trend.' : ''}
@@ -718,9 +718,9 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
               style={{
                 padding: '7px 14px', borderRadius: '10px', fontSize: '12px', fontWeight: 800,
                 textTransform: 'uppercase', letterSpacing: '0.03em', cursor: 'pointer',
-                border: testType === tt.key ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.12)',
+                border: testType === tt.key ? '1px solid var(--status-warning)' : '1px solid rgb(var(--tint) / 0.12)',
                 background: testType === tt.key ? 'rgba(251,191,36,0.15)' : 'transparent',
-                color: testType === tt.key ? '#fbbf24' : 'var(--color-text-muted)',
+                color: testType === tt.key ? 'var(--status-warning)' : 'var(--color-text-muted)',
               }}
             >
               {tt.label}
@@ -762,7 +762,7 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
               <YAxis tick={axis} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={speed ? (v) => String(Number(Number(v).toFixed(3))) : undefined} width={48} unit={activeTest.unit === 'sec' ? 's' : '"'} />
               <RechartsTooltip content={<CustomTooltip units={{ Avg: activeTest.unit === 'sec' ? 'sec' : 'in' }} />} />
               <Area type="linear" dataKey="Avg" connectNulls stroke="var(--chart-blue)" strokeWidth={3} fill="url(#jumpTrendFill)" />
-              {speed && trend.length > 1 && <Line className="trend-line" type="linear" dataKey="Trend" stroke="#cbd5e1" strokeWidth={1.5} strokeDasharray="6 4" dot={false} activeDot={false} tooltipType="none" legendType="none" isAnimationActive={false} />}
+              {speed && trend.length > 1 && <Line className="trend-line" type="linear" dataKey="Trend" stroke="var(--ink-secondary)" strokeWidth={1.5} strokeDasharray="6 4" dot={false} activeDot={false} tooltipType="none" legendType="none" isAnimationActive={false} />}
             </ComposedChart>
           </ResponsiveContainer>
         </div>

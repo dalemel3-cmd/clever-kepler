@@ -10,7 +10,7 @@ import { PHASES } from './methods';
 const lbl = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };
 const inp = { height: '40px', padding: '0 10px', fontSize: '14px', borderRadius: '10px', minWidth: 0, width: '100%' };
 const opt = { background: 'var(--navy-900)', color: 'var(--color-text)' };
-const chip = (on) => ({ height: '40px', minWidth: '52px', padding: '0 14px', borderRadius: '10px', fontSize: '14px', fontWeight: 800, cursor: 'pointer', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-border)'}`, background: on ? 'rgba(184,156,91,0.15)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-text)' });
+const chip = (on) => ({ height: '40px', minWidth: '52px', padding: '0 14px', borderRadius: '10px', fontSize: '14px', fontWeight: 800, cursor: 'pointer', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-border)'}`, background: on ? 'rgba(184,156,91,0.15)' : 'transparent', color: on ? 'var(--gold-text)' : 'var(--color-text)' });
 const card = { border: '1px solid var(--color-border)', borderRadius: '14px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' };
 
 const nextMonday = () => {
@@ -55,7 +55,7 @@ export default function GeneratorPanel({ options = [], sports = [], maxMap = {},
   return (
     <div data-testid="gen-panel" style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '980px' }}>
       <div style={card}>
-        <div style={{ ...lbl, color: 'var(--color-accent)' }}>1 · Block</div>
+        <div style={{ ...lbl, color: 'var(--gold-text)' }}>1 · Block</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}><span style={lbl}>Method</span>
             <select className="input-glass" style={inp} value="triphasic" onChange={() => {}} data-testid="gen-method"><option value="triphasic" style={opt}>Triphasic</option><option value="apre" style={opt} disabled>APRE (coming next)</option></select></label>
@@ -88,7 +88,7 @@ export default function GeneratorPanel({ options = [], sports = [], maxMap = {},
       </div>
 
       <div style={card}>
-        <div style={{ ...lbl, color: 'var(--color-accent)' }}>2 · Lifts</div>
+        <div style={{ ...lbl, color: 'var(--gold-text)' }}>2 · Lifts</div>
         {slots.map((s, i) => (
           <div key={s.key} data-testid={`gen-slot-${i}`} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end', paddingBottom: '10px', borderBottom: '1px solid var(--color-border)' }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '170px' }}><span style={lbl}>Main lift</span>
@@ -115,11 +115,11 @@ export default function GeneratorPanel({ options = [], sports = [], maxMap = {},
           </div>
         ))}
         <div><button type="button" className="btn-quiet" data-testid="gen-slot-add" disabled={slots.length >= 6} style={{ height: '40px', padding: '0 14px' }} onClick={() => setSlots(l => [...l, blank()])}><Plus size={14} /> Add lift</button></div>
-        {gen.warnings.map(w => <div key={w} data-testid="gen-warning" style={{ fontSize: '13px', color: '#f59e0b' }}>{w}</div>)}
+        {gen.warnings.map(w => <div key={w} data-testid="gen-warning" style={{ fontSize: '13px', color: 'var(--status-amber)' }}>{w}</div>)}
       </div>
 
       <div style={card}>
-        <div style={{ ...lbl, color: 'var(--color-accent)' }}>3 · Preview{first ? ` · ${first.name}` : ''}</div>
+        <div style={{ ...lbl, color: 'var(--gold-text)' }}>3 · Preview{first ? ` · ${first.name}` : ''}</div>
         <div style={{ overflowX: 'auto' }}>
           <table data-testid="gen-preview" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead><tr style={{ textAlign: 'left', color: 'var(--color-text-muted)' }}><th style={{ padding: '4px 8px' }}>Week</th><th>Phase</th><th>Tempo</th>{DAYS.map(d => <th key={d.key}>{d.label}</th>)}</tr></thead>

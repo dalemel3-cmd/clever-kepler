@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 const CLOUD_PILL = {
   live: { label: 'CLOUD LIVE', cls: 'bg-secondary-container border-secondary/30 text-secondary', dot: 'bg-secondary animate-pulse' },
   offline: { label: 'OFFLINE', cls: 'bg-error-container border-error/40 text-error', dot: 'bg-error' },
-  reconnecting: { label: 'RECONNECTING…', cls: 'bg-[#f59e0b]/10 border-[#f59e0b]/40 text-[#f59e0b]', dot: 'bg-[#f59e0b] animate-pulse' },
+  reconnecting: { label: 'RECONNECTING…', cls: 'bg-[var(--status-amber)]/10 border-[var(--status-amber)]/40 text-[var(--status-amber)]', dot: 'bg-[var(--status-amber)] animate-pulse' },
 };
 export const cloudPill = (status) => CLOUD_PILL[status] || CLOUD_PILL.reconnecting;
 
@@ -18,7 +18,7 @@ function PendingUploads({ count, onRetry }) {
       type="button"
       onClick={onRetry}
       title="Saved on this device. They upload automatically when the connection is back; tap to try now."
-      className="flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/40 font-label-sm text-label-sm whitespace-nowrap"
+      className="flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-[var(--status-amber)]/10 text-[var(--status-amber)] border border-[var(--status-amber)]/40 font-label-sm text-label-sm whitespace-nowrap"
     >
       <span aria-hidden="true" className="material-symbols-outlined text-sm">cloud_upload</span>
       <span>{count} waiting to upload</span>
@@ -67,14 +67,14 @@ export function AppHeader({
                 <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
               </svg>
               <span data-testid="kiosk-live-dot" aria-hidden="true"
-                className={`absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full border border-white ${!isOnline ? 'bg-error' : cloudStatus === 'live' ? 'bg-secondary' : 'bg-[#f59e0b] animate-pulse'}`} />
+                className={`absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full border border-white ${!isOnline ? 'bg-error' : cloudStatus === 'live' ? 'bg-secondary' : 'bg-[var(--status-amber)] animate-pulse'}`} />
             </button>
             {menuOpen && (
               <>
                 <button type="button" aria-label="Close settings" onClick={() => setMenuOpen(false)} className="fixed inset-0 cursor-default bg-transparent border-0" style={{ zIndex: -1 }} />
                 <div role="menu" data-testid="kiosk-menu" className="absolute left-0 top-12 w-64 rounded-2xl bg-white border border-[#d5dbe6] shadow-xl p-2 flex flex-col gap-1 text-[#111c33]">
                   <div className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#5b6578] flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${!isOnline ? 'bg-error' : cloudStatus === 'live' ? 'bg-secondary' : 'bg-[#f59e0b]'}`} />
+                    <span className={`w-2.5 h-2.5 rounded-full ${!isOnline ? 'bg-error' : cloudStatus === 'live' ? 'bg-secondary' : 'bg-[var(--status-amber)]'}`} />
                     {!isOnline ? 'Offline: saving on this device' : cloudStatus === 'live' ? 'Live' : 'Reconnecting'}
                   </div>
                   <button type="button" role="menuitem" data-testid="coach-lock"
@@ -115,7 +115,7 @@ export function AppHeader({
           <PendingUploads count={pendingUploads} onRetry={onRetryUploads} />
           {/* Kiosk mode: just an icon, top right (where the coach initials used to be). */}
           <button type="button" data-testid="kiosk-icon" onClick={onActivateKioskMode} aria-label="Kiosk mode" title="Kiosk mode"
-            className="w-10 h-10 rounded-full flex items-center justify-center border border-[#2c3b5c] bg-[#0a1324]/90 text-[#e8ecf4] hover:bg-[#111c33] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#d9b866]">
+            className="w-10 h-10 rounded-full flex items-center justify-center border border-[var(--navy-600)] bg-[var(--navy-925)]/90 text-[var(--ink-soft)] hover:bg-[var(--navy-900)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
             <span aria-hidden="true" className="material-symbols-outlined text-[20px]">bolt</span>
           </button>
         </div>

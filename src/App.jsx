@@ -54,7 +54,7 @@ const ProfilesScreen = lazy(SCREEN_LOADERS.ProfilesScreen = () => import('./feat
 const CalendarScreen = lazy(SCREEN_LOADERS.CalendarScreen = () => import('./features/calendar/CalendarScreen'));
 const SettingsScreen = lazy(SCREEN_LOADERS.SettingsScreen = () => import('./features/settings/SettingsScreen'));
 
-// Grey outlines in the shape of a screen while its code loads (v6.5.0).
+// Grey outlines in the shape of a screen while its code loads (v6.4.3).
 const ScreenLoadingFallback = () => (
   <div role="status" className="skel">
     <span className="sr-only">Loading...</span>
@@ -3014,21 +3014,21 @@ export default function App() {
 
           {(pullProgress > 10 || isRefreshing || showRefreshCelebration) && (
             <div style={{ position: 'sticky', top: 0, left: '50%', transform: 'translateX(0)', zIndex: 10000, display: 'flex', justifyContent: 'center', pointerEvents: 'none', paddingBottom: '8px', paddingTop: '4px' }}>
-              <div className="card-glass" style={{ background: 'rgba(13, 27, 46, 0.96)', border: showRefreshCelebration ? '1px solid #4ade80' : '1px solid var(--color-accent)', color: '#fff', padding: '8px 22px', borderRadius: '30px', display: 'flex', alignItems: 'center', gap: '10px', boxShadow: '0 8px 32px rgba(0,0,0,0.7)', backdropFilter: 'blur(12px)', transition: 'all 0.2s ease', transform: `translateY(${pullProgress > 0 ? Math.min(18, pullProgress / 5) : 8}px)` }}>
+              <div className="card-glass" style={{ background: 'var(--color-surface)', border: showRefreshCelebration ? '1px solid var(--status-success)' : '1px solid var(--color-accent)', color: 'var(--color-text)', padding: '8px 22px', borderRadius: '30px', display: 'flex', alignItems: 'center', gap: '10px', boxShadow: '0 8px 32px rgba(0,0,0,0.7)', backdropFilter: 'blur(12px)', transition: 'all 0.2s ease', transform: `translateY(${pullProgress > 0 ? Math.min(18, pullProgress / 5) : 8}px)` }}>
                 {isRefreshing ? (
                   <>
-                    <RefreshCw size={16} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-accent)' }} />
-                    <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Refreshing...</span>
+                    <RefreshCw size={16} style={{ animation: 'spin 1s linear infinite', color: 'var(--gold-text)' }} />
+                    <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--gold-text)' }}>Refreshing...</span>
                   </>
                 ) : showRefreshCelebration ? (
                   <>
-                    <CheckCircle size={16} style={{ color: '#4ade80' }} />
-                    <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.04em', color: '#4ade80' }}>Up to date</span>
+                    <CheckCircle size={16} style={{ color: 'var(--status-success)' }} />
+                    <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.04em', color: 'var(--status-success)' }}>Up to date</span>
                   </>
                 ) : (
                   <>
-                    <RefreshCw size={16} style={{ transform: `rotate(${pullProgress * 3.6}deg)`, color: pullProgress >= 75 ? '#4ade80' : 'var(--color-text-muted)', transition: 'transform 0.1s' }} />
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: pullProgress >= 75 ? '#4ade80' : 'var(--color-text-muted)' }}>
+                    <RefreshCw size={16} style={{ transform: `rotate(${pullProgress * 3.6}deg)`, color: pullProgress >= 75 ? 'var(--status-success)' : 'var(--color-text-muted)', transition: 'transform 0.1s' }} />
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: pullProgress >= 75 ? 'var(--status-success)' : 'var(--color-text-muted)' }}>
                       {pullProgress >= 75 ? 'Release to refresh live cloud data!' : `Pull down to refresh (${pullProgress}%)`}
                     </span>
                   </>

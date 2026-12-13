@@ -15,19 +15,19 @@ Size: S = part of a session, M = one session, L = several.
 
 | # | Item | Size | Status | Where | Notes |
 |---|---|---|---|---|---|
-| 1 | Rack: uncover "Log set", shrink the remove × | S | Proposed | `WorkoutPanel.jsx` (`wo-dock`), `LiftScreen.jsx` (remove button), `styles.css` (coarse-pointer 44 px rule) | Sticky dock covers the active set at 1080×810 and 1180×820; `elementFromPoint` on Log set returns the dock. Clear at 810×1080 and 1366×1024 on open. Finish Workout shares this dock: keep it easy to reach. The × grows to 44 px on touch and covers initials: keep the tap area, shrink the drawing. [Mockup](mockups/rack.jpg) |
-| 2 | Lift Tracker: readable text, upright iPad layout | S | Proposed | `LiftScreen.jsx` (19 uses of `text-outline`) | `text-outline` is a border colour (#2c3b5c), 1.4 to 1.6:1 as text. Use `text-on-surface-variant`. Below about 1024 px, body weight moves under the name and Status is dropped. [Laptop](mockups/lifts.jpg), [iPad](mockups/lipad.jpg) |
-| 3 | One shared page header | M | Proposed | New `components/PageHeader.jsx`, then each screen; top padding in `App.jsx` | Title top ranges 48 to 130 px, sizes 38/40/42/44. Target: 28 px top padding, eyebrow 13, title 40/600, one subtitle line, actions right, tabs always below. Whiteboard has no `h1`. |
-| 4 | Sign-in: centre it, use the logo | S | Proposed | `auth/LoginScreen.jsx`, `AuthGate.jsx`, `PendingApproval.jsx` | Wrapper lacks `width: 100%`, so it sits left at 820 and 1440. Check the waiting and loading pages too. Use `public/hp-logo.png`. [Mockup](mockups/login.jpg) |
-| 5 | Phone: one row of tabs, 2×2 numbers | S | Proposed | `SubTabs.jsx`, `AnalyticsScreen.jsx` | [Mockup](mockups/phone.jpg) |
-| 6 | Today on one screen | M | Proposed | `DashboardScreen.jsx`, `TodayScheduleCard.jsx` | Join schedule, season week and weigh-ins per team. Keep training load, hard counts, Log RPE, names when 3 or fewer are left, and game events. [Mockup](mockups/today.jpg) |
-| 7 | Real light mode | L | Proposed | `theme.js`, `styles.css`, tokens | Now `filter: invert(1) hue-rotate(180deg)` on `html`. Needs hex colours moved to tokens first. Match the rack palette. [Mockup](mockups/light.jpg) |
-| 8 | Charts: round axis numbers, "Nov 12" dates, straight lines | S | Proposed | `AnalyticsScreen.jsx` | Keep the speed-chart rule in AGENTS.md section 8. |
-| 9 | Centre the mini trend lines in table rows | S | Proposed | `DeepDiveUi.jsx` (`Sparkline`) | Strength, Jumps & Sprints, GPS. |
-| 10 | Week builder: cards fill the column | S | Proposed | `ProgramsScreen.jsx`, `ExerciseInline.jsx` | Pencil sits outside the card now. |
-| 11 | Whiteboard setup matches the app | S | Proposed | `TvSetupScreen.jsx` | The TV view itself stays white. |
-| 12 | Loading outlines, in-app pop-ups | M | Proposed | `App.jsx`, `ProgramsScreen.jsx` | Replace "Loading..." and `window.confirm` / `window.prompt`; `ConfirmDialog.jsx` exists. |
-| 13 | Trim text sizes, corners and fonts | Ongoing | Proposed | Any screen being worked on | Over 20 text sizes, about 15 corner values. Drop Inter once nothing uses it. |
+| 1 | Rack: uncover "Log set", shrink the remove × | S | In preview (v6.4.3) | `WorkoutPanel.jsx` (`wo-dock`), `LiftScreen.jsx` (remove button), `styles.css` (coarse-pointer 44 px rule) | Sticky dock covers the active set at 1080×810 and 1180×820; `elementFromPoint` on Log set returns the dock. Clear at 810×1080 and 1366×1024 on open. Finish Workout shares this dock: keep it easy to reach. The × grows to 44 px on touch and covers initials: keep the tap area, shrink the drawing. [Mockup](mockups/rack.jpg) |
+| 2 | Lift Tracker: readable text, upright iPad layout | S | In preview (v6.4.3) | `LiftScreen.jsx` (19 uses of `text-outline`) | `text-outline` is a border colour (#2c3b5c), 1.4 to 1.6:1 as text. Use `text-on-surface-variant`. Below about 1024 px, body weight moves under the name and Status is dropped. [Laptop](mockups/lifts.jpg), [iPad](mockups/lipad.jpg) |
+| 3 | One shared page header | M | In preview (v6.4.3) | New `components/PageTitle.jsx`, then each screen; top padding in `App.jsx` | Title top ranges 48 to 130 px, sizes 38/40/42/44. Target: 28 px top padding, eyebrow 13, title 40/600, one subtitle line, actions right, tabs always below. Whiteboard has no `h1`. |
+| 4 | Sign-in: centre it, use the logo | S | In preview (v6.4.3) | `auth/LoginScreen.jsx`, `AuthGate.jsx`, `PendingApproval.jsx` | Wrapper lacks `width: 100%`, so it sits left at 820 and 1440. Check the waiting and loading pages too. Use `public/hp-logo.png`. [Mockup](mockups/login.jpg) |
+| 5 | Phone: one row of tabs, 2×2 numbers | S | In preview (v6.4.3) | `SubTabs.jsx`, `AnalyticsScreen.jsx` | [Mockup](mockups/phone.jpg) |
+| 6 | Today on one screen | M | In preview (v6.4.3) | `DashboardScreen.jsx`, `TodayScheduleCard.jsx` | Join schedule, season week and weigh-ins per team. Keep training load, hard counts, Log RPE, names when 3 or fewer are left, and game events. [Mockup](mockups/today.jpg) |
+| 7 | Real light mode | L | In preview (v6.4.3) | `theme.js`, `styles.css`, tokens | Now `filter: invert(1) hue-rotate(180deg)` on `html`. Needs hex colours moved to tokens first. Match the rack palette. [Mockup](mockups/light.jpg) |
+| 8 | Charts: round axis numbers, "Nov 12" dates, straight lines | S | In preview (v6.4.3) | `AnalyticsScreen.jsx` | Keep the speed-chart rule in AGENTS.md section 8. |
+| 9 | Centre the mini trend lines in table rows | S | In preview (v6.4.3) | `DeepDiveUi.jsx` (`Sparkline`) | Strength, Jumps & Sprints, GPS. |
+| 10 | Week builder: cards fill the column | S | In preview (v6.4.3) | `ProgramsScreen.jsx`, `ExerciseInline.jsx` | Pencil sits outside the card now. |
+| 11 | Whiteboard setup matches the app | S | In preview (v6.4.3) | `TvSetupScreen.jsx` | The TV view itself stays white. |
+| 12 | Loading outlines, in-app pop-ups | M | In preview (v6.4.3) | `App.jsx`, `ProgramsScreen.jsx` | Replace "Loading..." and `window.confirm` / `window.prompt`; `ConfirmDialog.jsx` exists. |
+| 13 | Trim text sizes, corners and fonts | Ongoing | In preview (v6.4.3), continues | Any screen being worked on | Over 20 text sizes, about 15 corner values. Drop Inter once nothing uses it. |
 
 ## Design direction: "varsity, but quiet"
 
@@ -56,3 +56,5 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 
 - 2026-12-13: first review (17 screens, sign-in, rack, keypad). Nothing built. Waiting on the owner to
   pick from items 1 to 3.
+- 2026-12-13: the owner approved all 13. Rack iPads are 11-inch, mainly upright; the rack fix works both
+  ways. All built on `t3/ui-design-review` as v6.4.3, waiting on "push it".

@@ -15,7 +15,7 @@ const C = {
   success: 'oklch(0.58 0.11 152)', successDark: 'oklch(0.42 0.09 152)', successBg: 'oklch(0.95 0.03 152)', warningBg: 'oklch(0.95 0.05 75)',
 };
 const DISPLAY = "'Oswald', Impact, sans-serif";
-const BODY = "'Manrope', 'Inter', system-ui, sans-serif";
+const BODY = "'Manrope', system-ui, sans-serif";
 const th = (align = 'left') => ({ padding: '7px 8px', textAlign: align, fontWeight: 700 });
 const td = (align = 'left', extra = {}) => ({ padding: '6px 8px', textAlign: align, ...extra });
 const theadRow = { background: C.navy900, color: C.gold300, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase' };

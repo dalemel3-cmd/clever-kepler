@@ -1,6 +1,6 @@
 import React from 'react';
 
-// In-app "are you sure?" and "name this" boxes (v6.5.0), in place of the browser's own pop-ups.
+// In-app "are you sure?" and "name this" boxes (v6.4.3), in place of the browser's own pop-ups.
 // const [askNode, ask] = useAsk(); render {askNode} once, then:
 //   if (!(await ask({ title, message, action, danger }))) return;     -> true | false
 //   const name = await ask({ title, input: 'Starting text', action }); -> text | null

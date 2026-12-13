@@ -132,14 +132,14 @@ export default function DashboardScreen({
     };
   }, [athletes, reportData, allSports, settings.rpeHighThreshold, athletesRecordedToday]);
 
-  // Today on one screen (v6.5.0, owner-approved mockup docs/design/mockups/today.jpg): one gold
+  // Today on one screen (v6.4.3, owner-approved mockup docs/design/mockups/today.jpg): one gold
   // button, a strip of numbers, the 5 most serious alerts beside one row per team (what it
   // trains, its week, who has checked in), then training load. Teams active today come first;
   // names show only when 3 or fewer are left.
   const [allTeams, setAllTeams] = React.useState(false);
   const goProfile = (id) => { setSelectedProfileId(id); fetchProfileData(id); setProfileEntryScreen?.(null); setScreen('profiles'); };
   // Weight drops and load spikes are urgent; so is anything two days running.
-  const isUrgentAlert = (a) => /DEHYDRATION|LOAD SPIKE/i.test(a.type || '') || a.color === '#ef4444' || a.color === 'var(--status-error)' || a.streak >= 2;
+  const isUrgentAlert = (a) => /DEHYDRATION|LOAD SPIKE/i.test(a.type || '') || a.color === 'var(--status-error)' || a.streak >= 2;
   // Urgent first; an alert already acknowledged drops below a new one; then longer streaks.
   const isAck = (a) => alertStatusFor(a.alert_key) === 'acknowledged';
   const topAlerts = React.useMemo(() => [...unresolved].sort((a, b) => (isUrgentAlert(b) - isUrgentAlert(a)) || (isAck(a) - isAck(b)) || ((b.streak || 0) - (a.streak || 0))).slice(0, 5), [unresolved, alertStatusFor]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -187,7 +187,7 @@ export default function DashboardScreen({
       <header className="page-head">
         <PageTitle eyebrow={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}>{greeting}</PageTitle>
         <div className="flex flex-wrap items-center gap-2.5">
-          <button type="button" onClick={openPostPractice} className="h-12 px-2 sm:px-4 rounded-xl font-semibold text-primary hover:bg-surface-container-high transition-colors">Post-practice log</button>
+          <button type="button" onClick={openPostPractice} className="max-sm:order-last h-12 px-2 sm:px-4 rounded-xl font-semibold text-primary hover:bg-surface-container-high transition-colors">Post-practice log</button>
           {athletes.length > 0 && (
             isComplete
               ? <span className="h-12 px-5 rounded-xl inline-flex items-center gap-2 bg-surface-container text-status-success font-semibold"><CheckCircle size={18} /> Everyone has weighed in</span>

@@ -23,7 +23,7 @@ export default function PendingApproval({ email, onRecheck, rechecking }) {
           approve it before you can see athlete data.
         </p>
         <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-muted)', lineHeight: 1.6 }}>
-          Ask them to open <strong style={{ color: 'var(--color-accent)' }}>Settings → Coach Access</strong>{' '}
+          Ask them to open <strong style={{ color: 'var(--gold-text)' }}>Settings → Coach Access</strong>{' '}
           and approve you. Then tap below.
         </p>
 

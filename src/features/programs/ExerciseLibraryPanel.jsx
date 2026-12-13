@@ -10,7 +10,7 @@ const MAX_LABEL = { clean: 'Clean', bench: 'Bench', squat: 'Squat', dl: 'TBDL', 
 const inp = { height: '40px', padding: '0 10px', fontSize: '14px', borderRadius: '10px', minWidth: 0, width: '100%' };
 const lbl = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };
 const opt = { background: 'var(--navy-900)', color: 'var(--color-text)' };
-const btn = (primary) => ({ height: '40px', padding: '0 14px', borderRadius: '10px', fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', border: primary ? 'none' : '1px solid rgba(255,255,255,0.18)', background: primary ? 'var(--color-accent)' : 'transparent', color: primary ? '#030a14' : 'var(--color-text)' });
+const btn = (primary) => ({ height: '40px', padding: '0 14px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', border: primary ? 'none' : '1px solid rgb(var(--tint) / 0.18)', background: primary ? 'var(--color-accent)' : 'transparent', color: primary ? 'var(--on-accent)' : 'var(--color-text)' });
 
 function Sel({ label, value, onChange, list, hint }) {
   return (
@@ -44,8 +44,8 @@ function ExerciseForm({ item, onSave, onArchive, onClose, taken }) {
     if (!res.ok) setErr("Couldn't save - check the connection and try again.");
   };
   return (
-    <div role="dialog" aria-modal="true" aria-label={item ? 'Edit exercise' : 'Create a new exercise'} data-testid="exlib-form" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(3,10,20,0.78)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 16px', overflowY: 'auto' }}>
-      <div className="card-glass" style={{ width: 'min(760px, 100%)', padding: '22px 26px', borderRadius: '18px', display: 'flex', flexDirection: 'column', gap: '14px', background: 'var(--navy-900, #0b1220)' }}>
+    <div role="dialog" aria-modal="true" aria-label={item ? 'Edit exercise' : 'Create a new exercise'} data-testid="exlib-form" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgb(var(--scrim) / calc(0.78 * var(--scrim-k)))', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 16px', overflowY: 'auto' }}>
+      <div className="card-glass" style={{ width: 'min(760px, 100%)', padding: '22px 26px', borderRadius: '18px', display: 'flex', flexDirection: 'column', gap: '14px', background: 'var(--navy-930)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, textTransform: 'uppercase' }}>{item ? 'Edit exercise' : 'Create a new exercise'}</h2>
           <button type="button" aria-label="Close" onClick={onClose} style={{ ...btn(false), width: '40px', padding: 0, justifyContent: 'center' }}><X size={16} /></button>
@@ -69,12 +69,12 @@ function ExerciseForm({ item, onSave, onArchive, onClose, taken }) {
           </label>
         </div>
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={lbl}>Default variables</span><span style={{ fontSize: '12px', color: 'var(--color-accent)', fontWeight: 700 }}>{f.vars.length} of 4 chosen</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={lbl}>Default variables</span><span style={{ fontSize: '12px', color: 'var(--gold-text)', fontWeight: 700 }}>{f.vars.length} of 4 chosen</span></div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
             {VARIABLES.map(v => {
               const on = f.vars.includes(v);
               const locked = !on && f.vars.length >= 4;
-              return <button key={v} type="button" role="checkbox" aria-checked={on} data-testid="exlib-var" disabled={locked} onClick={() => toggleVar(v)} style={{ ...btn(false), height: '38px', textTransform: 'none', letterSpacing: 0, borderColor: on ? 'var(--color-accent)' : undefined, color: on ? 'var(--color-accent)' : locked ? 'var(--color-text-muted)' : 'var(--color-text)', background: on ? 'rgba(184,156,91,0.14)' : 'transparent', cursor: locked ? 'not-allowed' : 'pointer' }}>{on ? '✓ ' : ''}{v}</button>;
+              return <button key={v} type="button" role="checkbox" aria-checked={on} data-testid="exlib-var" disabled={locked} onClick={() => toggleVar(v)} style={{ ...btn(false), height: '38px', textTransform: 'none', letterSpacing: 0, borderColor: on ? 'var(--color-accent)' : undefined, color: on ? 'var(--gold-text)' : locked ? 'var(--color-text-muted)' : 'var(--color-text)', background: on ? 'rgba(184,156,91,0.14)' : 'transparent', cursor: locked ? 'not-allowed' : 'pointer' }}>{on ? '✓ ' : ''}{v}</button>;
             })}
           </div>
         </div>
@@ -83,7 +83,7 @@ function ExerciseForm({ item, onSave, onArchive, onClose, taken }) {
           <Sel label="Body segment" value={f.segment} onChange={v => set('segment', v)} list={SEGMENTS} hint="Used to group similar exercises" />
           <Sel label="Applied force" value={f.force} onChange={v => set('force', v)} list={FORCES} hint="What kind of force is applied" />
         </div>
-        {err && <div role="alert" style={{ fontSize: '13px', color: '#f87171' }}>{err}</div>}
+        {err && <div role="alert" style={{ fontSize: '13px', color: 'var(--status-error)' }}>{err}</div>}
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div>{item && <button type="button" data-testid="exlib-archive" style={btn(false)} onClick={() => onArchive(item)}>{item.archived ? 'Bring back' : 'Archive'}</button>}</div>
           <div style={{ display: 'flex', gap: '10px' }}>
@@ -132,20 +132,20 @@ export default function ExerciseLibraryPanel({ library, saveLibrary, programName
           <input type="search" data-testid="exlib-search" className="input-glass" placeholder="Search exercises" aria-label="Search exercises" value={q} onChange={e => setQ(e.target.value)} style={{ ...inp, paddingLeft: '32px' }} />
         </div>
         <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>{rows.length} exercise{rows.length === 1 ? '' : 's'}</span>
-        {(archivedCount > 0 || showArchived) && <button type="button" style={{ background: 'none', border: 'none', color: 'var(--color-accent)', fontWeight: 700, cursor: 'pointer', fontSize: '12px' }} onClick={() => setShowArchived(v => !v)}>{showArchived ? 'Back to the list' : `Archived (${archivedCount})`}</button>}
+        {(archivedCount > 0 || showArchived) && <button type="button" style={{ background: 'none', border: 'none', color: 'var(--gold-text)', fontWeight: 700, cursor: 'pointer', fontSize: '12px' }} onClick={() => setShowArchived(v => !v)}>{showArchived ? 'Back to the list' : `Archived (${archivedCount})`}</button>}
         <button type="button" data-testid="exlib-new" style={{ ...btn(true), marginLeft: 'auto' }} onClick={() => setForm({})}><Plus size={16} /> New exercise</button>
       </div>
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         {['', ...MOVEMENTS].map(m => <button key={m || 'all'} type="button" aria-pressed={move === m} onClick={() => setMove(m)} style={{ ...btn(move === m), height: '32px', textTransform: 'none', letterSpacing: 0, fontSize: '13px' }}>{m || 'All'}</button>)}
       </div>
-      {msg && <div role="status" style={{ fontSize: '13px', color: '#10b981' }}>{msg}</div>}
+      {msg && <div role="status" style={{ fontSize: '13px', color: 'var(--status-success-deep)' }}>{msg}</div>}
       <div className="card-glass" style={{ borderRadius: '14px', overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: cols, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: cols, borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
           <span style={{ ...th, paddingLeft: '16px' }}>Name</span><span style={th}>Movement</span><span style={th}>Equipment</span><span style={th}>Load</span><span style={th}>Collects</span><span />
         </div>
         {rows.length === 0 && <div style={{ padding: '18px', fontSize: '13px', color: 'var(--color-text-muted)' }}>{needle ? `No exercises match "${q}".` : 'Nothing here yet.'}</div>}
         {rows.map(e => (
-          <div key={e.name} data-testid="exlib-row" style={{ display: 'grid', gridTemplateColumns: cols, alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.06)', minHeight: '50px' }}>
+          <div key={e.name} data-testid="exlib-row" style={{ display: 'grid', gridTemplateColumns: cols, alignItems: 'center', borderBottom: '1px solid rgb(var(--tint) / 0.06)', minHeight: '50px' }}>
             <span style={{ padding: '8px 8px 8px 16px', fontWeight: 700, overflowWrap: 'anywhere' }}>{e.name}{e.sidedness && e.sidedness !== 'Bilateral' ? <span style={{ marginLeft: '8px', fontSize: '11px', fontWeight: 500, color: 'var(--color-text-muted)' }}>{e.sidedness.toLowerCase()}</span> : null}</span>
             <span style={{ padding: '8px', fontSize: '13px' }}>{e.movement || '-'}</span>
             <span style={{ padding: '8px', fontSize: '13px' }}>{e.equipment || '-'}</span>

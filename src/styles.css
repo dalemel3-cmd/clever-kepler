@@ -1,7 +1,9 @@
-/* Manrope / Oswald / Inter load once, from index.html. The @import that was here fetched
+/* Manrope and Oswald load once, from index.html. The @import that was here fetched
    them a second time and held up this stylesheet (v5.15.4). */
 
-:root {
+/* Dark is the default. `.always-dark` keeps a part of the page dark in light mode (sign-in). */
+:root, .always-dark {
+  color-scheme: dark;
   /* Colors */
   --navy-950: #060d1a;
   --navy-940: #0a1120;
@@ -39,7 +41,7 @@
   --ink-soft: #e8ecf4;
   
   --white: #ffffff;
-  --danger-fill: #c43c37; /* white text on red */
+  --danger-fill: #c43c37; --on-fill: #ffffff; /* text on red and on team or phase colours */
   --on-accent: #060d1a; /* text on gold: navy in both themes */
   
   /* Semantic Aliases */
@@ -72,6 +74,19 @@
   --chart-blue-deep: #3b82f6;
   --chart-navy-blue: #2f5aa8;
   --chart-purple: #c084fc;
+  --chart-violet: #a78bfa;
+  --chart-blue-soft: #93c5fd;
+
+  /* Roles that differ between dark and light */
+  --gold-text: #d9b866; /* gold words and icons; --color-accent is the button fill */
+  --gold-text-soft: #f0d28a;
+  --accent-hover: #f0d28a;
+  --tint: 255 255 255; /* faint fills and hairlines: rgb(var(--tint) / 0.06) */
+  --well: 0 0 0; /* sunken areas and shadows */
+  --well-k: 1;
+  --scrim: 3 10 20; /* behind pop-ups */
+  --scrim-k: 1;
+  --cal-r2: #8a7438; --cal-r3: #3a3626; --cal-home-bg: #6b5420; --cal-home-text: #ffe2a3;
 
   /* Typography */
   --font-display: 'Oswald', sans-serif;
@@ -89,6 +104,27 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+}
+
+/* v6.4.3 Light mode: the same roles with their own values (it used to be the dark theme run
+   through a colour-inverting filter). Every pair below is at least 4.5:1 for text. */
+html.theme-light {
+  color-scheme: light;
+  --navy-950: #f4f6fa; --navy-940: #f7f9fc; --navy-930: #ffffff; --navy-925: #ffffff; --navy-920: #ffffff; --navy-910: #f4f6fa;
+  --navy-900: #eaeff8; --navy-890: #eef2f9; --navy-880: #eef2f9; --navy-800: #e4ebf7; --navy-750: #dfe6f1; --navy-700: #e0e6f0; --navy-680: #d8e0ec;
+  --navy-600: #c9d2e1; --navy-550: #a9b5c9; --navy-500: #93a2bb; --navy-450: #7f90ad; --navy-400: #d3dbe8;
+  --gold-600: #a8873c; --gold-300: #7a5c14;
+  --neutral-900: #f4f6fa; --neutral-700: #d5dce8; --neutral-550: #5f6b80; --neutral-500: #5d6a82; --neutral-450: #5d6a82; --neutral-400: #5d6a82; --neutral-300: #4c5a73;
+  --ink-secondary: #34425e; --ink-soft: #1c2f52; --white: #061c41;
+  --color-surface: #ffffff;
+  --status-success: #0b7a55; --status-success-deep: #0b7a55; --status-done-text: #0b7a55;
+  --status-error: #b02825; --status-error-dot: #c0322f; --status-danger: #c0322f; --status-error-soft: #a32420; --status-error-pale: #8c1f1c;
+  --status-error-bg: #fdefee; --status-error-badge: #fbe3e1; --status-error-border: #f6d2cf;
+  --status-warning: #7a4f00; --status-amber: #7a4f00; --status-orange: #a8480c; --status-warn-bg: #fbf5e4; --status-warn-badge: #f7ecce;
+  --chart-blue: #1f57ad; --chart-blue-deep: #1d4fa3; --chart-navy-blue: #2f5aa8; --chart-purple: #7a3fc0; --chart-violet: #6d4fc9; --chart-blue-soft: #2563c4;
+  --gold-text: #6e5210; --gold-text-soft: #6e5210; --accent-hover: #cda94f;
+  --tint: 12 38 84; --well: 12 38 84; --well-k: 0.18; --scrim: 12 26 54; --scrim-k: 0.55;
+  --cal-r2: #e0cd9b; --cal-r3: #f3ead2; --cal-home-bg: #ecd9a6; --cal-home-text: #4d3a0c;
 }
 
 html, body {
@@ -130,7 +166,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   height: 4px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgb(var(--tint) / 0.15);
   border-radius: 4px;
 }
 
@@ -164,7 +200,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
 .btn-quiet:disabled { color: var(--neutral-500); cursor: not-allowed; }
 
 .input-glass {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgb(var(--tint) / 0.03);
   border: 1px solid var(--color-border);
   color: var(--color-text);
   border-radius: var(--radius-md);
@@ -257,7 +293,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   color: var(--color-text-muted);
   outline-offset: -3px;
 }
-.bottom-nav .bn-item.bn-active { color: var(--color-accent); }
+.bottom-nav .bn-item.bn-active { color: var(--gold-text); }
 .bottom-nav .bn-item.bn-active::before {
   content: '';
   position: absolute;
@@ -465,7 +501,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
 }
 .teams-mob { display: none; }
 
-/* v6.5.0 The top of every screen (components/PageTitle.jsx). */
+/* v6.4.3 The top of every screen (components/PageTitle.jsx). */
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .page-eyebrow, .page-sub { font-size: 14px; line-height: 20px; color: var(--color-text-muted); min-height: 20px; }
 .page-title h1 { margin: 2px 0; font-family: var(--font-display); font-size: clamp(30px, 6vw, 40px); font-weight: 600; line-height: 1.15; letter-spacing: 0.01em; text-transform: uppercase; color: var(--color-text); }
@@ -474,12 +510,12 @@ h1, h2, h3 { overflow-wrap: break-word; }
 @keyframes boot-logo { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .boot-logo { animation: none; } }
 
-/* v6.5.0 Programs > Whiteboard uses the rack's board picker; here it wears the app's colours. */
+/* v6.4.3 Programs > Whiteboard uses the rack's board picker; here it wears the app's colours. */
 .shiloh-rack.tv-setup-app { --sr-white: var(--color-surface); --sr-neutral-900: var(--color-text); --sr-neutral-700: var(--color-text-muted); --sr-neutral-500: var(--color-text-muted); --sr-neutral-300: var(--navy-600); --sr-neutral-200: var(--color-border); --sr-neutral-100: var(--navy-800); --sr-neutral-50: transparent; --sr-navy-900: var(--color-text); --sr-navy-100: var(--navy-700); --sr-navy-50: var(--navy-800); background: transparent; color: var(--color-text); }
 .shiloh-rack.tv-setup-app .sr-input { background: var(--navy-950); color: var(--color-text); }
 .shiloh-rack.tv-setup-app .sr-btn-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
 
-/* v6.5.0 Loading outlines. */
+/* v6.4.3 Loading outlines. */
 .skel { display: flex; flex-direction: column; gap: 16px; animation: skel 1.4s ease-in-out infinite; }
 .skel i { display: block; border-radius: 12px; background: var(--color-surface); }
 .skel-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
@@ -487,20 +523,24 @@ h1, h2, h3 { overflow-wrap: break-word; }
 @keyframes skel { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 
-/* v6.5.0 In-app questions (components/AskDialog.jsx). */
+/* v6.4.3 In-app questions (components/AskDialog.jsx). */
 .ask { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 24px; border-radius: 16px; border: 1px solid var(--navy-600); background: var(--color-surface); color: var(--color-text); }
-.ask::backdrop { background: rgba(3, 8, 18, 0.7); }
+.ask::backdrop { background: rgb(var(--scrim) / calc(0.7 * var(--scrim-k))); }
 .ask form { display: flex; flex-direction: column; gap: 12px; }
 .ask h2 { margin: 0; font-family: var(--font-body); font-size: 18px; font-weight: 700; line-height: 1.35; text-transform: none; letter-spacing: normal; overflow-wrap: anywhere; }
 .ask p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--color-text-muted); }
 .ask input { height: 48px; padding: 0 14px; font-size: 16px; border-radius: 12px; }
 .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .ask-actions button { min-height: 44px; padding: 0 18px; border-radius: 12px; font-family: var(--font-body); font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: normal; cursor: pointer; }
-.ask-danger { border: 0; background: var(--danger-fill); color: #fff; }
+.ask-danger { border: 0; background: var(--danger-fill); color: var(--on-fill); }
+
+/* Pop-ups cover the whole screen; the page behind shows faintly. */
+.modal-overlay { position: fixed; inset: 0; }
+.scrim { background: rgb(var(--scrim) / calc(0.9 * var(--scrim-k))); }
 
 .swipe-row { overflow-x: auto; scrollbar-width: none; }
 
-/* v6.5.0 Today. */
+/* v6.4.3 Today. */
 .today-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 18px 0; }
 .today-strip > div { padding: 0 24px; }
 .today-strip > div + div { border-left: 1px solid var(--navy-700); }
@@ -520,14 +560,14 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .today-load { grid-template-columns: 1fr 1fr; padding: 0 16px; }
 }
 
-/* v6.5.0 Phone switcher: one row that swipes. Room on the right for the fixed kiosk button. */
+/* v6.4.3 Phone switcher: one row that swipes. Room on the right for the fixed kiosk button. */
 @media (max-width: 767px) {
   .sub-tabs { display: flex; overflow-x: auto; margin: 0 40px 0 -12px; scrollbar-width: none; }
   .sub-tabs button { flex: none; min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: var(--color-text-muted); font-size: 15px; font-weight: 500; white-space: nowrap; }
-  .sub-tabs button.on { color: var(--gold-300); font-weight: 600; box-shadow: inset 0 -2px 0 var(--color-accent); }
+  .sub-tabs button.on { color: var(--gold-text-soft); font-weight: 600; box-shadow: inset 0 -2px 0 var(--color-accent); }
 }
 
-/* v6.5.0 Lift Tracker roster: five columns on a computer. On an upright iPad and phones the
+/* v6.4.3 Lift Tracker roster: five columns on a computer. On an upright iPad and phones the
    body weight moves under the name and Status drops out, so nothing is squeezed. */
 .lift-row { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.2fr) 150px; gap: 16px; }
 .lift-narrow { display: none; }
@@ -564,50 +604,50 @@ h1, h2, h3 { overflow-wrap: break-word; }
 
 /* v5.17.9 Calendar · Year: the textbook periodization chart. */
 /* index.css hides every scrollbar; the season chart needs its sideways one (v5.18.0). */
-.cal-scroll { scrollbar-width: auto; scrollbar-color: #3a4a6b #0a1324; }
+.cal-scroll { scrollbar-width: auto; scrollbar-color: var(--navy-550) var(--navy-925); }
 .cal-scroll::-webkit-scrollbar { display: block; height: 12px; }
-.cal-scroll::-webkit-scrollbar-track { background: #0a1324; border-radius: 6px; }
-.cal-scroll::-webkit-scrollbar-thumb { background: #3a4a6b; border-radius: 6px; }
-.cal-scroll::-webkit-scrollbar-thumb:hover { background: #4d6190; }
+.cal-scroll::-webkit-scrollbar-track { background: var(--navy-925); border-radius: 6px; }
+.cal-scroll::-webkit-scrollbar-thumb { background: var(--navy-550); border-radius: 6px; }
+.cal-scroll::-webkit-scrollbar-thumb:hover { background: var(--navy-450); }
 .cal-grid { display: grid; font-size: 12px; align-items: stretch; }
-.cal-label { position: sticky; left: 0; z-index: 2; background: #0a1120; padding: 6px 10px 6px 4px; color: #e8ecf4; font-weight: 600; border-top: 1px solid #16213a; display: flex; align-items: center; white-space: nowrap; grid-column: 1; }
-.cal-label-sub { color: #aab4c6; font-weight: 500; }
-.cal-section { grid-column: 1 / -1; justify-self: start; position: sticky; left: 4px; padding: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #b89c5b; }
-.cal-month { padding: 6px 4px; font-weight: 700; color: #e8ecf4; border-left: 1px solid #3a4a6b; border-top: 1px solid #16213a; }
-.cal-cell { min-height: 30px; min-width: 0; padding: 0; border: 0; border-top: 1px solid #16213a; border-left: 1px solid #16213a; background: transparent; color: #e8ecf4; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; }
-.cal-cell:hover { background: #16213a; }
-.cal-cell:focus-visible, .cal-span:focus-visible { outline: 2px solid #b89c5b; outline-offset: -2px; }
-.cal-today { box-shadow: inset 0 2px 0 #34d399; }
-.cal-muted { color: #aab4c6; }
+.cal-label { position: sticky; left: 0; z-index: 2; background: var(--navy-940); padding: 6px 10px 6px 4px; color: var(--ink-soft); font-weight: 600; border-top: 1px solid var(--navy-800); display: flex; align-items: center; white-space: nowrap; grid-column: 1; }
+.cal-label-sub { color: var(--neutral-300); font-weight: 500; }
+.cal-section { grid-column: 1 / -1; justify-self: start; position: sticky; left: 4px; padding: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold-text); }
+.cal-month { padding: 6px 4px; font-weight: 700; color: var(--ink-soft); border-left: 1px solid var(--navy-550); border-top: 1px solid var(--navy-800); }
+.cal-cell { min-height: 30px; min-width: 0; padding: 0; border: 0; border-top: 1px solid var(--navy-800); border-left: 1px solid var(--navy-800); background: transparent; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; }
+.cal-cell:hover { background: var(--navy-800); }
+.cal-cell:focus-visible, .cal-span:focus-visible { outline: 2px solid var(--gold-600); outline-offset: -2px; }
+.cal-today { box-shadow: inset 0 2px 0 var(--status-success); }
+.cal-muted { color: var(--neutral-300); }
 .cal-bold { font-weight: 700; }
-.cal-home { background: #2a3550; }
-.cal-away { background: #1b2740; }
+.cal-home { background: var(--navy-750); }
+.cal-away { background: var(--navy-900); }
 .cal-game { min-height: 96px; align-items: flex-end; padding-bottom: 4px; }
-.cal-vert { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 90px; font-size: 11px; color: #c7cfdd; }
-.cal-span { border: 0; border-top: 1px solid #16213a; border-left: 1px solid #2c3b5c; background: transparent; color: #e8ecf4; font-weight: 600; text-align: left; padding: 0 6px; min-height: 30px; min-width: 0; display: flex; align-items: center; cursor: pointer; overflow: hidden; }
-.cal-span-sel { box-shadow: inset 0 -2px 0 #b89c5b; }
-.cal-dg { min-height: 24px; font-size: 11px; font-weight: 600; color: #aab4c6; }
+.cal-vert { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 90px; font-size: 11px; color: var(--ink-soft); }
+.cal-span { border: 0; border-top: 1px solid var(--navy-800); border-left: 1px solid var(--navy-600); background: transparent; color: var(--ink-soft); font-weight: 600; text-align: left; padding: 0 6px; min-height: 30px; min-width: 0; display: flex; align-items: center; cursor: pointer; overflow: hidden; }
+.cal-span-sel { box-shadow: inset 0 -2px 0 var(--gold-600); }
+.cal-dg { min-height: 24px; font-size: 11px; font-weight: 600; color: var(--neutral-300); }
 .cal-fit .cal-cell, .cal-fit .cal-span { font-size: 9px; min-height: 22px; padding: 0; }
 .cal-fit .cal-dg { font-size: 8px; min-height: 16px; }
-.cal-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(3,10,20,0.72); display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; }
+.cal-modal { position: fixed; inset: 0; z-index: 9000; background: rgb(var(--scrim) / calc(0.72 * var(--scrim-k))); display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; }
 .cal-modal-card { width: 100%; max-width: 980px; }
-.cal-r1 { background: #b89c5b; color: #0b1220; }
-.cal-r2 { background: #8a7438; }
-.cal-r3 { background: #3a3626; }
-.cal-star { color: #b89c5b; font-size: 15px; }
-.cal-hex { color: #9fb7ea; }
-.cal-h { background: #6b5420; color: #ffe2a3; }
-.cal-m { background: #2c3b5c; }
-.cal-l { color: #8994a8; }
-.cal-none { color: #3a4a6b; }
+.cal-r1 { background: var(--gold-600); color: var(--on-accent); }
+.cal-r2 { background: var(--cal-r2); }
+.cal-r3 { background: var(--cal-r3); }
+.cal-star { color: var(--gold-text); font-size: 15px; }
+.cal-hex { color: var(--chart-blue-soft); }
+.cal-h { background: var(--cal-home-bg); color: var(--cal-home-text); }
+.cal-m { background: var(--navy-600); }
+.cal-l { color: var(--neutral-400); }
+.cal-none { color: var(--neutral-400); }
 .cal-load { min-height: 110px; align-items: flex-end; }
 .cal-bars { display: flex; align-items: flex-end; gap: 2px; height: 100px; width: 100%; padding: 0 3px; }
 .cal-bar-plan, .cal-bar-act { flex: 1; border-radius: 2px 2px 0 0; }
 .cal-bar-plan { background: #2f5aa8; }
-.cal-bar-act { background: #b89c5b; }
+.cal-bar-act { background: var(--gold-600); }
 .cal-key { display: inline-block; width: 10px; height: 10px; margin: 0 2px; vertical-align: middle; }
 .cal-key-plan { background: #2f5aa8; }
-.cal-key-act { background: #b89c5b; }
+.cal-key-act { background: var(--gold-600); }
 @media print {
   .cal-sheet { background: #fff !important; overflow: visible !important; }
   .cal-grid { min-width: 0 !important; font-size: 7px; grid-template-columns: 90px repeat(var(--cal-weeks), minmax(0, 1fr)) !important; }
@@ -628,13 +668,13 @@ h1, h2, h3 { overflow-wrap: break-word; }
 /* v5.18.0 Calendar · Month: a week-summary column, then Monday to Sunday. */
 .cal-month-grid { display: grid; grid-template-columns: 170px repeat(7, minmax(0, 1fr)); }
 .cal-day { min-height: 118px; background: transparent; border-top: 0; border-bottom: 0; border-left: 0; cursor: pointer; }
-.cal-day:hover { background: #111d35; }
-.cal-day:focus-visible { outline: 2px solid #b89c5b; outline-offset: -2px; }
-.cal-day-picked { background: #1e2b47 !important; box-shadow: inset 0 0 0 2px #b89c5b; }
-.cal-day-today { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 999px; background: #34d399; color: #030a14 !important; padding: 0 4px; align-self: flex-start; }
-.cal-chip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 11px; line-height: 1.3; padding: 2px 6px; border-left: 3px solid #3a4a6b; border-radius: 2px 6px 6px 2px; color: #c7cfdd; overflow: hidden; overflow-wrap: anywhere; max-width: 100%; }
+.cal-day:hover { background: var(--navy-880); }
+.cal-day:focus-visible { outline: 2px solid var(--gold-600); outline-offset: -2px; }
+.cal-day-picked { background: var(--navy-700) !important; box-shadow: inset 0 0 0 2px var(--gold-600); }
+.cal-day-today { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 999px; background: var(--color-accent); color: var(--on-accent) !important; padding: 0 4px; align-self: flex-start; }
+.cal-chip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 11px; line-height: 1.3; padding: 2px 6px; border-left: 3px solid var(--navy-550); border-radius: 2px 6px 6px 2px; color: var(--ink-soft); overflow: hidden; overflow-wrap: anywhere; max-width: 100%; }
 .cal-chip-game { border-left-color: transparent; }
-.cal-chip-game { color: #0b1220; font-weight: 700; }
+.cal-chip-game { color: var(--on-accent); font-weight: 700; }
 .cal-day-out { opacity: .45; }
 .cal-month-wk-btn { background: transparent; border: 0; color: inherit; padding: 0; cursor: pointer; font-size: 12px; }
 @media (max-width: 899px) {
@@ -651,18 +691,11 @@ h1, h2, h3 { overflow-wrap: break-word; }
 
 .cal-week-grid { display: grid; grid-template-columns: 190px repeat(7, minmax(0, 1fr)); }
 .cal-week-cell { min-height: 86px; background: transparent; border-top: 0; border-bottom: 0; border-left: 0; cursor: pointer; }
-.cal-week-cell:hover { background: #111d35; }
-.cal-week-cell:focus-visible { outline: 2px solid #b89c5b; outline-offset: -2px; }
+.cal-week-cell:hover { background: var(--navy-880); }
+.cal-week-cell:focus-visible { outline: 2px solid var(--gold-600); outline-offset: -2px; }
 
 /* Light appearance (v5.31.0, src/theme.js): the dark theme flipped. Anything that must keep its own
    colours is flipped back (a second flip is the original). */
-html.theme-light { filter: invert(1) hue-rotate(180deg); background: var(--white); }
-html.theme-light img,
-html.theme-light video,
-html.theme-light canvas,
-html.theme-light .pr-sheet,
-html.theme-light .bw-sheet,
-html.theme-light .keep-colors { filter: invert(1) hue-rotate(180deg); }
 
 /* Settings > Program configuration: section list on the left, fields on the right;
    a compact wrapping pill row when the screen is narrower (iPad portrait, phones). */

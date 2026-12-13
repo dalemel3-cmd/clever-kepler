@@ -1,6 +1,6 @@
 import React from 'react';
 
-// The top of every screen (v6.5.0): group or date, title, one supporting line, always in the
+// The top of every screen (v6.4.3): group or date, title, one supporting line, always in the
 // same place and size. Put it first inside a `.page-head` (styles.css), actions second.
 export function PageTitle({ eyebrow, sub, children, ...h1 }) {
   return (

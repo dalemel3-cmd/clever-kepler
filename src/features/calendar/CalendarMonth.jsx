@@ -94,9 +94,9 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
       <header className="page-head no-print">
         <PageTitle eyebrow="Calendar" sub={shown.length === allTeams.length ? 'All teams' : `${shown.length} of ${allTeams.length} teams`} data-testid="cal-month-title">{monthName}</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface text-lg">‹</button>
-          <button type="button" onClick={() => { setMonth(today.slice(0, 7)); setPicked(today); }} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-primary font-semibold">Today</button>
-          <button type="button" aria-label="Next month" onClick={() => shift(1)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface text-lg">›</button>
+          <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">‹</button>
+          <button type="button" onClick={() => { setMonth(today.slice(0, 7)); setPicked(today); }} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-primary font-semibold">Today</button>
+          <button type="button" aria-label="Next month" onClick={() => shift(1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">›</button>
           {viewTabs}
           <button type="button" data-testid="cal-print-open" onClick={() => setPrinting(true)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print</button>
         </div>
@@ -105,7 +105,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
       <div role="group" aria-label="Teams shown" className="flex flex-wrap items-center gap-1.5 no-print">
         {allTeams.map(t => (
           <button key={t} type="button" aria-pressed={!off[t]} onClick={() => toggle(t)} data-testid="cal-team-chip"
-            className={`h-9 px-3 rounded-full inline-flex items-center gap-2 text-sm font-semibold ${off[t] ? 'border border-dashed border-[#2c3b5c] text-[#6c778b]' : 'bg-[#1e2b47] border border-[#2c3b5c] text-on-surface'}`}>
+            className={`h-9 px-3 rounded-full inline-flex items-center gap-2 text-sm font-semibold ${off[t] ? 'border border-dashed border-[var(--navy-600)] text-[var(--neutral-550)]' : 'bg-[var(--navy-700)] border border-[var(--navy-600)] text-on-surface'}`}>
             <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ background: off[t] ? 'transparent' : colour[t], border: `1.5px solid ${colour[t]}` }} />{t}
           </button>
         ))}
@@ -115,7 +115,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
       {printing && <MonthPrint title={monthName} teamsLine={shown.length === allTeams.length ? 'All teams' : shown.join(', ')} weeks={printWeeks} onClose={closePrint} />}
 
       <section aria-label={monthName} className="rounded-2xl bg-surface-container overflow-hidden">
-        <div className="cal-month-grid border-b border-[#1b2740] text-[12px] text-[#8994a8]" aria-hidden="true">
+        <div className="cal-month-grid border-b border-[var(--navy-750)] text-[12px] text-[var(--neutral-400)]" aria-hidden="true">
           <span className="cal-month-wk px-3 py-2.5">Week</span>
           {DOW.map(d => <span key={d} className="px-2.5 py-2.5">{d}</span>)}
         </div>
@@ -123,9 +123,9 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
           const monday = addDays(gridStart, wi * 7);
           const summary = weekSummary(monday);
           return (
-            <div key={monday} className="cal-month-grid border-b border-[#16213a] last:border-b-0">
-              <div className="cal-month-wk px-3 py-2 border-r border-[#16213a] flex flex-col gap-1 text-[12px] text-on-surface-variant min-w-0">
-                {summary.length === 0 ? <span className="text-[#6c778b]" title="Not covered by a season plan. Set one up in the Year view.">No season plan</span> : (
+            <div key={monday} className="cal-month-grid border-b border-[var(--navy-800)] last:border-b-0">
+              <div className="cal-month-wk px-3 py-2 border-r border-[var(--navy-800)] flex flex-col gap-1 text-[12px] text-on-surface-variant min-w-0">
+                {summary.length === 0 ? <span className="text-[var(--neutral-550)]" title="Not covered by a season plan. Set one up in the Year view.">No season plan</span> : (
                   <button type="button" onClick={() => onOpenWeek?.(summary[0].team, summary[0].week)} title="Open this week in the Year view" aria-label={`Open the week of ${fmt(new Date(`${monday}T12:00:00`), { month: 'long', day: 'numeric' })} in the Year view: ${summary.map(x => `${x.team} ${x.text}`).join('; ')}`} className="cal-month-wk-btn text-left flex flex-col gap-1 hover:text-on-surface">
                     {summary.map(x => <span key={x.team} style={{ borderLeft: `3px solid ${colour[x.team]}`, paddingLeft: '6px' }}>{x.text}</span>)}
                   </button>
@@ -141,10 +141,10 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
                   <button key={day} type="button" data-testid="cal-day" data-day={day} onClick={() => setPicked(day)}
                     aria-label={`${fmt(new Date(`${day}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' })}: ${items.length ? items.map(i => i.text).join(', ') : 'nothing planned'}`}
                     aria-pressed={isPicked}
-                    className={`cal-day text-left flex flex-col gap-1 p-2 border-r border-[#16213a] last:border-r-0 min-w-0 ${isPicked ? 'cal-day-picked' : ''} ${d >= 5 ? 'bg-[#0b1426]' : ''} ${inMonth ? '' : 'cal-day-out'}`}>
-                    <span className={`text-[12px] font-bold ${inMonth ? 'text-on-surface' : 'text-[#3a4a6b]'} ${isToday ? 'cal-day-today' : ''}`}>{Number(day.slice(8))}</span>
+                    className={`cal-day text-left flex flex-col gap-1 p-2 border-r border-[var(--navy-800)] last:border-r-0 min-w-0 ${isPicked ? 'cal-day-picked' : ''} ${d >= 5 ? 'bg-[var(--navy-940)]' : ''} ${inMonth ? '' : 'cal-day-out'}`}>
+                    <span className={`text-[12px] font-bold ${inMonth ? 'text-on-surface' : 'text-[var(--navy-550)]'} ${isToday ? 'cal-day-today' : ''}`}>{Number(day.slice(8))}</span>
                     {items.slice(0, MAX_CHIPS).map((it, k) => (
-                      <span key={k} title={it.text} className={`cal-chip ${it.kind === 'game' ? 'cal-chip-game' : ''}`} style={it.kind === 'game' ? { background: colour[it.team] } : { borderLeftColor: it.kind === 'sportsyou' ? '#c9b0f0' : colour[it.team] || '#3a4a6b' }}>{it.kind === 'game' ? `● ${it.short}` : it.short}</span>
+                      <span key={k} title={it.text} className={`cal-chip ${it.kind === 'game' ? 'cal-chip-game' : ''}`} style={it.kind === 'game' ? { background: colour[it.team] } : { borderLeftColor: it.kind === 'sportsyou' ? 'var(--chart-purple)' : colour[it.team] || 'var(--navy-550)' }}>{it.kind === 'game' ? `● ${it.short}` : it.short}</span>
                     ))}
                     {items.length > MAX_CHIPS && <span className="text-[11px] text-on-surface-variant">+{items.length - MAX_CHIPS} more</span>}
                   </button>
@@ -159,10 +159,10 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
         <h2 className="m-0 text-lg font-semibold text-on-surface">{fmt(new Date(`${picked}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
         {pickedSummary.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-on-surface-variant">{pickedSummary.map(x => <span key={x.team}><b className="text-on-surface">{x.team}</b> {x.text}</span>)}</div>}
         {pickedItems.length === 0 ? <p className="m-0 text-on-surface-variant">Nothing planned for the teams shown.</p> : pickedItems.map((it, k) => (
-          <div key={k} className="flex flex-wrap items-center gap-3 py-2 border-t border-[#16213a] text-[14px]">
-            <span className="flex items-center gap-2 font-semibold w-40 shrink-0"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ background: it.kind === 'sportsyou' ? '#c9b0f0' : colour[it.team] || '#3a4a6b' }} />{it.team}</span>
-            <span className="flex-1 min-w-0 text-[#c7cfdd]">{it.detail}</span>
-            {it.kind === 'session' && it.programId && onOpenProgram && <button type="button" data-testid="cal-month-edit" onClick={() => onOpenProgram(it.programId)} className="h-10 px-4 rounded-lg bg-primary text-[#0b1220] text-sm font-bold">Open workout in week builder →</button>}
+          <div key={k} className="flex flex-wrap items-center gap-3 py-2 border-t border-[var(--navy-800)] text-[14px]">
+            <span className="flex items-center gap-2 font-semibold w-40 shrink-0"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ background: it.kind === 'sportsyou' ? 'var(--chart-purple)' : colour[it.team] || 'var(--navy-550)' }} />{it.team}</span>
+            <span className="flex-1 min-w-0 text-[var(--ink-secondary)]">{it.detail}</span>
+            {it.kind === 'session' && it.programId && onOpenProgram && <button type="button" data-testid="cal-month-edit" onClick={() => onOpenProgram(it.programId)} className="h-10 px-4 rounded-lg bg-primary text-[var(--on-accent)] text-sm font-bold">Open workout in week builder →</button>}
             {it.kind !== 'session' && it.kind !== 'sportsyou' && it.week != null && <button type="button" onClick={() => onOpenWeek?.(it.team, it.week)} className="text-sm font-semibold text-primary hover:underline">Open week {it.week + 1} →</button>}
           </div>
         ))}

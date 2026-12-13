@@ -1,6 +1,6 @@
 // Run with:  node tests/today-clean.js   (preview on :4173; Supabase stubbed)
 // v5.17.7 Clean Navy Today (docs/HANDOFF.md §172): one gold button, one strip of numbers,
-// the 5 most serious alerts, and team lists that stay short at real size (v6.5.0 layout).
+// the 5 most serious alerts, and team lists that stay short at real size (v6.4.3 layout).
 import { chromium } from 'playwright';
 import { stubAuth, isAuthRoute, fulfillAuth } from './lib/auth-stub.js';
 const LAUNCH_OPTS = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};

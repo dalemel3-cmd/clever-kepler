@@ -285,15 +285,15 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
     <div className="card-glass glow-card" style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
         <div>
-          <span style={eyebrow('#fbbf24')}><Zap size={14} /> SPEED &amp; POWER</span>
+          <span style={eyebrow('var(--status-warning)')}><Zap size={14} /> SPEED &amp; POWER</span>
           <h3 style={h3}>SPRINT & JUMP TESTING</h3>
           <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
             {entryMode === 'single' ? 'Log a result for any past test date — not just today.' : 'Test the whole roster at once: one type and date, one input per athlete.'}
           </div>
         </div>
-        <div style={{ display: 'flex', background: 'rgba(0,0,0,0.3)', padding: '3px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)' }}>
-          <button type="button" onClick={() => setEntryMode('single')} style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, background: entryMode === 'single' ? '#fbbf24' : 'transparent', color: entryMode === 'single' ? '#1a1305' : 'var(--color-text-muted)', border: 'none', cursor: 'pointer' }}>SINGLE ENTRY</button>
-          <button type="button" onClick={() => setEntryMode('team')} style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, background: entryMode === 'team' ? '#fbbf24' : 'transparent', color: entryMode === 'team' ? '#1a1305' : 'var(--color-text-muted)', border: 'none', cursor: 'pointer' }}>TEAM ENTRY</button>
+        <div style={{ display: 'flex', background: 'rgb(var(--well) / calc(0.3 * var(--well-k)))', padding: '3px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.1)' }}>
+          <button type="button" onClick={() => setEntryMode('single')} style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, background: entryMode === 'single' ? 'var(--color-accent)' : 'transparent', color: entryMode === 'single' ? 'var(--on-accent)' : 'var(--color-text-muted)', border: 'none', cursor: 'pointer' }}>SINGLE ENTRY</button>
+          <button type="button" onClick={() => setEntryMode('team')} style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, background: entryMode === 'team' ? 'var(--color-accent)' : 'transparent', color: entryMode === 'team' ? 'var(--on-accent)' : 'var(--color-text-muted)', border: 'none', cursor: 'pointer' }}>TEAM ENTRY</button>
         </div>
       </div>
 
@@ -333,17 +333,17 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
               disabled={teamSaving || roster.every(a => !teamValues[a.id]) || (needsVariantPicker && !teamVariant)}
               style={{
                 height: '40px', padding: '0 18px', borderRadius: '10px', border: 'none',
-                background: (roster.every(a => !teamValues[a.id]) || (needsVariantPicker && !teamVariant)) ? 'rgba(251, 191, 36, 0.25)' : 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
-                color: '#1a1305', fontWeight: 800, fontSize: '13px', cursor: (roster.every(a => !teamValues[a.id]) || (needsVariantPicker && !teamVariant)) ? 'not-allowed' : 'pointer',
+                background: (roster.every(a => !teamValues[a.id]) || (needsVariantPicker && !teamVariant)) ? 'rgba(184, 156, 91, 0.4)' : 'var(--color-accent)',
+                color: 'var(--on-accent)', fontWeight: 800, fontSize: '13px', cursor: (roster.every(a => !teamValues[a.id]) || (needsVariantPicker && !teamVariant)) ? 'not-allowed' : 'pointer',
                 display: 'flex', alignItems: 'center', gap: '6px',
               }}
             >
               <Plus size={15} /> {teamSaving ? 'SAVING…' : `SAVE ALL (${roster.filter(a => teamValues[a.id]).length})`}
             </button>
-            {teamMessage && <span style={{ fontSize: '12px', color: '#34d399', fontWeight: 600, alignSelf: 'center' }}>{teamMessage}</span>}
+            {teamMessage && <span style={{ fontSize: '12px', color: 'var(--status-success)', fontWeight: 600, alignSelf: 'center' }}>{teamMessage}</span>}
           </div>
           {needsVariantPicker && !teamVariant && (
-            <div style={{ fontSize: '11px', color: '#fbbf24', fontWeight: 600 }}>
+            <div style={{ fontSize: '11px', color: 'var(--status-warning)', fontWeight: 600 }}>
               Filter to a single sport, or pick a technique above, before saving jump results as a batch.
             </div>
           )}
@@ -352,7 +352,7 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
             {roster.length === 0 ? (
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', padding: '10px' }}>No athletes in this sport filter.</div>
             ) : roster.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(a => (
-              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', borderRadius: '10px', background: 'rgba(255,255,255,0.02)' }}>
+              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.02)' }}>
                 <span style={{ fontSize: '12px', fontWeight: 600, flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
                 <input
                   type="text"
@@ -450,16 +450,16 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
           disabled={saving || !athleteId || !value || (needsVariantPicker && !variant)}
           style={{
             height: '40px', padding: '0 18px', borderRadius: '10px', border: 'none',
-            background: (!athleteId || !value || (needsVariantPicker && !variant)) ? 'rgba(251, 191, 36, 0.25)' : 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
-            color: '#1a1305', fontWeight: 800, fontSize: '13px', cursor: (!athleteId || !value || (needsVariantPicker && !variant)) ? 'not-allowed' : 'pointer',
+            background: (!athleteId || !value || (needsVariantPicker && !variant)) ? 'rgba(184, 156, 91, 0.4)' : 'var(--color-accent)',
+            color: 'var(--on-accent)', fontWeight: 800, fontSize: '13px', cursor: (!athleteId || !value || (needsVariantPicker && !variant)) ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', gap: '6px',
           }}
         >
           <Plus size={15} /> {saving ? 'SAVING…' : 'LOG TEST'}
         </button>
-        {message && <span style={{ fontSize: '12px', color: '#34d399', fontWeight: 600, alignSelf: 'center' }}>{message}</span>}
+        {message && <span style={{ fontSize: '12px', color: 'var(--status-success)', fontWeight: 600, alignSelf: 'center' }}>{message}</span>}
         {!message && duplicateOfExisting && (
-          <span style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 600, alignSelf: 'center' }}>
+          <span style={{ fontSize: '12px', color: 'var(--status-warning)', fontWeight: 600, alignSelf: 'center' }}>
             Already logged for this athlete on {testDate} — saving adds a second attempt.
           </span>
         )}
@@ -497,7 +497,7 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
                 </select>
               )}
               {opt.all.length === 0 ? (
-                <div style={{ padding: '18px 12px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '12px', fontWeight: 600, background: 'rgba(255,255,255,0.02)', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ padding: '18px 12px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '12px', fontWeight: 600, background: 'rgb(var(--tint) / 0.02)', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.06)' }}>
                   No {b.label.toLowerCase()} results logged yet.
                 </div>
               ) : (
@@ -512,12 +512,12 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
                       <div
                         key={r.athlete_id}
                         onClick={() => openProfile(r.athlete_id)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.07)', cursor: 'pointer' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 12px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.025)', border: '1px solid rgb(var(--tint) / 0.07)', cursor: 'pointer' }}
                       >
                         <span style={{ fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 800, color: 'var(--color-text-muted)', width: '22px', flexShrink: 0 }}>{i + 1}</span>
-                        <span style={{ flex: 1, fontSize: '13px', fontWeight: 700, color: 'var(--white)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{r.athlete_name}</span>
+                        <span style={{ flex: 1, fontSize: '13px', fontWeight: 700, color: 'var(--color-text)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{r.athlete_name}</span>
                         {pct != null && isFinite(pct) && Math.abs(pct) >= 0.1 && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '1px', fontSize: '11px', fontWeight: 800, color: trend.improving ? '#34d399' : '#f87171' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '1px', fontSize: '11px', fontWeight: 800, color: trend.improving ? 'var(--status-success)' : 'var(--status-error)' }}>
                             {/* Arrow reflects the raw number's direction (time/inches up
                                 or down); color reflects whether that direction is good -
                                 a faster (lower) fly time is an ArrowDown colored green,
@@ -526,7 +526,7 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
                             {Math.abs(pct).toFixed(1)}%
                           </span>
                         )}
-                        <span style={{ fontFamily: 'var(--font-display)', fontSize: '15px', fontWeight: 700, color: '#fbbf24' }}>{formatMetric(r.metric, b.unit)}</span>
+                        <span style={{ fontFamily: 'var(--font-display)', fontSize: '15px', fontWeight: 700, color: 'var(--status-warning)' }}>{formatMetric(r.metric, b.unit)}</span>
                       </div>
                     );
                   })}
@@ -535,7 +535,7 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
                       type="button"
                       onClick={() => setExpanded(prev => ({ ...prev, [opt.key]: !prev[opt.key] }))}
                       className="glow-card"
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '8px', borderRadius: '10px', background: 'transparent', border: '1px dashed rgba(255,255,255,0.15)', color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '8px', borderRadius: '10px', background: 'transparent', border: '1px dashed rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}
                     >
                       {isOpen ? <><ChevronUp size={13} /> Show fewer</> : <><ChevronDown size={13} /> Show all {opt.all.length} ({hiddenCount} more)</>}
                     </button>

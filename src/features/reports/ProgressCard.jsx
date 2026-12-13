@@ -14,7 +14,7 @@ const C = {
   danger: 'oklch(0.55 0.16 25)', positive: 'oklch(0.42 0.09 152)',
 };
 const DISPLAY = "'Oswald', Impact, sans-serif";
-const BODY = "'Manrope', 'Inter', system-ui, sans-serif";
+const BODY = "'Manrope', system-ui, sans-serif";
 const W = 720, H = 956; // a hair under 10in so rounding never spills onto a 2nd page
 
 function SectionHead({ n, title, right }) {

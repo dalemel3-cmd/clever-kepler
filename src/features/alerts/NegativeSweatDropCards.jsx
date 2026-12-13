@@ -83,20 +83,20 @@ export function NegativeSweatDropCards({
   if (list.length === 0 && !shouldShowEmpty) return null;
 
   return (
-    <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', borderLeft: '4px solid #ef4444', marginBottom: '20px' }}>
+    <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', borderLeft: '4px solid var(--status-danger)', marginBottom: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <div style={{ fontSize: '11px', fontWeight: 800, color: '#ef4444', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--status-danger)', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
             ACUTE EXERTIONAL MONITORING
           </div>
-          <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 800, color: '#fff', textTransform: 'uppercase' }}>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 800, color: 'var(--color-text)', textTransform: 'uppercase' }}>
             POST-PRACTICE SWEAT LOSS
           </h3>
           <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
             Athletes who lost weight during practice and need to rehydrate before tomorrow.
           </span>
         </div>
-        <span style={{ padding: '6px 12px', background: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '10px', fontSize: '12px', fontWeight: 800 }}>
+        <span style={{ padding: '6px 12px', background: 'rgba(239, 68, 68, 0.2)', color: 'var(--status-danger)', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '10px', fontSize: '12px', fontWeight: 800 }}>
           {list.length} {list.length === 1 ? 'ATHLETE IN NEGATIVE' : 'ATHLETES IN NEGATIVE'}
         </span>
       </div>
@@ -120,8 +120,8 @@ export function NegativeSweatDropCards({
                 style={{ 
                   padding: '18px 24px', 
                   borderRadius: '16px', 
-                  background: 'rgba(0, 0, 0, 0.45)', 
-                  border: item.isSevere ? '1px solid rgba(239, 68, 68, 0.6)' : '1px solid rgba(255,255,255,0.1)', 
+                  background: 'rgb(var(--well) / calc(0.45 * var(--well-k)))', 
+                  border: item.isSevere ? '1px solid rgba(239, 68, 68, 0.6)' : '1px solid rgb(var(--tint) / 0.1)', 
                   display: 'flex', 
                   alignItems: 'center', 
                   justifyContent: 'space-between', 
@@ -135,11 +135,11 @@ export function NegativeSweatDropCards({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
                   <div style={{ minWidth: '160px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-                      <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, color: '#fff' }}>
+                      <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, color: 'var(--color-text)' }}>
                         {item.athlete.name}
                       </span>
                       {item.athlete.position && (
-                        <span style={{ fontSize: '11px', background: 'rgba(255,255,255,0.1)', color: 'var(--color-accent)', padding: '2px 6px', borderRadius: '6px', fontWeight: 700 }}>
+                        <span style={{ fontSize: '11px', background: 'rgb(var(--tint) / 0.1)', color: 'var(--gold-text)', padding: '2px 6px', borderRadius: '6px', fontWeight: 700 }}>
                           {item.athlete.position}
                         </span>
                       )}
@@ -148,7 +148,7 @@ export function NegativeSweatDropCards({
                       {item.pDate} · {item.pTime}
                     </span>
                   </div>
-                  <div style={{ height: '36px', width: '1px', background: 'rgba(255,255,255,0.1)' }} />
+                  <div style={{ height: '36px', width: '1px', background: 'rgb(var(--tint) / 0.1)' }} />
                   <div>
                     <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', display: 'block' }}>Pre-Practice / Morning</span>
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, color: 'var(--color-text-muted)' }}>{item.bWeight} lbs</span>
@@ -156,18 +156,18 @@ export function NegativeSweatDropCards({
                   <div style={{ fontSize: '20px', color: 'var(--color-text-muted)', fontWeight: 800 }}>➔</div>
                   <div>
                     <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', display: 'block' }}>Post-Practice Weight</span>
-                    <span style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, color: '#fff' }}>{item.pWeight} lbs</span>
+                    <span style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, color: 'var(--color-text)' }}>{item.pWeight} lbs</span>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
                   <div>
                     <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', display: 'block' }}>Acute Sweat Drop</span>
-                    <span style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 800, color: '#ef4444' }}>
+                    <span style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 800, color: 'var(--status-danger)' }}>
                       -{item.drop.toFixed(1)} lbs (-{item.pctLoss.toFixed(1)}%)
                     </span>
                   </div>
-                  <div style={{ padding: '8px 16px', borderRadius: '10px', background: item.drop >= 5 ? 'rgba(239, 68, 68, 0.2)' : item.drop > 2 ? 'rgba(249, 115, 22, 0.2)' : 'rgba(59, 130, 246, 0.2)', border: item.drop >= 5 ? '1px solid rgba(239, 68, 68, 0.4)' : item.drop > 2 ? '1px solid rgba(249, 115, 22, 0.4)' : '1px solid rgba(59, 130, 246, 0.4)', color: item.drop >= 5 ? '#ef4444' : item.drop > 2 ? '#f97316' : '#60a5fa', fontWeight: 800, fontSize: '13px' }}>
+                  <div style={{ padding: '8px 16px', borderRadius: '10px', background: item.drop >= 5 ? 'rgba(239, 68, 68, 0.2)' : item.drop > 2 ? 'rgba(249, 115, 22, 0.2)' : 'rgba(59, 130, 246, 0.2)', border: item.drop >= 5 ? '1px solid rgba(239, 68, 68, 0.4)' : item.drop > 2 ? '1px solid rgba(249, 115, 22, 0.4)' : '1px solid rgba(59, 130, 246, 0.4)', color: item.drop >= 5 ? 'var(--status-danger)' : item.drop > 2 ? 'var(--status-orange)' : 'var(--chart-blue)', fontWeight: 800, fontSize: '13px' }}>
                     Rx: Drink {item.fluidOz} oz fluids before tomorrow
                   </div>
                 </div>
@@ -179,27 +179,27 @@ export function NegativeSweatDropCards({
           <div className="only-print" style={{ display: 'none', width: '100%', marginTop: '8px' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
-                <tr style={{ background: 'rgba(239, 68, 68, 0.1)', borderBottom: '2px solid #ef4444' }}>
-                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: '#ef4444' }}>ATHLETE</th>
-                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: '#ef4444' }}>SPORT / POS</th>
-                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: '#ef4444' }}>PRE-PRACTICE</th>
-                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: '#ef4444' }}>POST-PRACTICE</th>
-                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: '#ef4444' }}>SWEAT DROP</th>
-                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: '#ef4444' }}>HYDRATION Rx (BEFORE TOMORROW)</th>
-                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: '#ef4444' }}>LOG DATE</th>
+                <tr style={{ background: 'rgba(239, 68, 68, 0.1)', borderBottom: '2px solid var(--status-danger)' }}>
+                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: 'var(--status-danger)' }}>ATHLETE</th>
+                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: 'var(--status-danger)' }}>SPORT / POS</th>
+                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: 'var(--status-danger)' }}>PRE-PRACTICE</th>
+                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: 'var(--status-danger)' }}>POST-PRACTICE</th>
+                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: 'var(--status-danger)' }}>SWEAT DROP</th>
+                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: 'var(--status-danger)' }}>HYDRATION Rx (BEFORE TOMORROW)</th>
+                  <th style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 800, color: 'var(--status-danger)' }}>LOG DATE</th>
                 </tr>
               </thead>
               <tbody>
                 {list.map((item, idx) => (
-                  <tr key={item.log.id || idx} style={{ borderBottom: '1px solid #cbd5e1' }}>
+                  <tr key={item.log.id || idx} style={{ borderBottom: '1px solid var(--ink-secondary)' }}>
                     <td style={{ padding: '10px 14px', fontWeight: 800 }}>{item.athlete.name}</td>
                     <td style={{ padding: '10px 14px', fontSize: '12px' }}>{item.athlete.sport || 'N/A'}{item.athlete.position ? ` (${item.athlete.position})` : ''}</td>
                     <td style={{ padding: '10px 14px', fontSize: '13px', fontWeight: 700 }}>{item.bWeight} lbs</td>
-                    <td style={{ padding: '10px 14px', fontSize: '13px', fontWeight: 700, color: '#ef4444' }}>{item.pWeight} lbs</td>
-                    <td style={{ padding: '10px 14px', fontSize: '13px', fontWeight: 800, color: '#ef4444' }}>
+                    <td style={{ padding: '10px 14px', fontSize: '13px', fontWeight: 700, color: 'var(--status-danger)' }}>{item.pWeight} lbs</td>
+                    <td style={{ padding: '10px 14px', fontSize: '13px', fontWeight: 800, color: 'var(--status-danger)' }}>
                       -{item.drop.toFixed(1)} lbs (-{item.pctLoss.toFixed(1)}%)
                     </td>
-                    <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 800, color: '#ef4444' }}>
+                    <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 800, color: 'var(--status-danger)' }}>
                       Drink {item.fluidOz} oz fluids
                     </td>
                     <td style={{ padding: '10px 14px', fontSize: '12px' }}>{item.pDate} · {item.pTime}</td>

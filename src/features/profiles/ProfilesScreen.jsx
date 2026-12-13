@@ -105,7 +105,7 @@ export default function ProfilesScreen({
         {/* Hub Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderBottom: '1px solid var(--color-border)', paddingBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
-            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent)', letterSpacing: '0.12em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--gold-text)', letterSpacing: '0.12em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
               <User size={14} /> TEAMS &middot; PROFILES
             </span>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '32px', fontWeight: 800, letterSpacing: '0.03em', textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>
@@ -115,7 +115,7 @@ export default function ProfilesScreen({
               Select an athlete to see their weight, sleep and training history.
             </div>
           </div>
-          <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-accent)', background: 'rgba(184, 156, 91, 0.15)', padding: '6px 16px', borderRadius: '16px', border: '1px solid rgba(184, 156, 91, 0.3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--gold-text)', background: 'rgba(184, 156, 91, 0.15)', padding: '6px 16px', borderRadius: '16px', border: '1px solid rgba(184, 156, 91, 0.3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             {filteredAthletes.length} ATHLETES LISTED
           </span>
         </div>
@@ -154,9 +154,9 @@ export default function ProfilesScreen({
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
                   cursor: 'pointer',
-                  border: selectedSportFilter === sport ? '1px solid var(--color-accent)' : '1px solid rgba(255,255,255,0.1)',
-                  background: selectedSportFilter === sport ? 'var(--color-accent)' : 'rgba(255,255,255,0.02)',
-                  color: selectedSportFilter === sport ? 'var(--navy-950)' : 'var(--color-text)',
+                  border: selectedSportFilter === sport ? '1px solid var(--color-accent)' : '1px solid rgb(var(--tint) / 0.1)',
+                  background: selectedSportFilter === sport ? 'var(--color-accent)' : 'rgb(var(--tint) / 0.02)',
+                  color: selectedSportFilter === sport ? 'var(--on-accent)' : 'var(--color-text)',
                   transition: 'all 0.2s'
                 }}
               >
@@ -220,7 +220,7 @@ export default function ProfilesScreen({
                   flexDirection: 'column',
                   gap: '16px',
                   cursor: 'pointer',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgb(var(--tint) / 0.08)',
                   borderRadius: '16px',
                   transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
@@ -228,18 +228,18 @@ export default function ProfilesScreen({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                   <div style={{
                     width: '56px', height: '56px', borderRadius: '16px',
-                    background: avatarBg, border: '2px solid rgba(255,255,255,0.15)',
+                    background: avatarBg, border: '2px solid rgb(var(--tint) / 0.15)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: 'var(--white)', fontWeight: 800, fontSize: '20px', fontFamily: 'var(--font-display)',
-                    flexShrink: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.3)'
+                    color: 'var(--color-text)', fontWeight: 800, fontSize: '20px', fontFamily: 'var(--font-display)',
+                    flexShrink: 0, boxShadow: '0 4px 12px rgb(var(--well) / calc(0.3 * var(--well-k)))'
                   }}>
                     {initialsFor(a.name)}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, margin: 0, color: 'var(--white)', textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, margin: 0, color: 'var(--color-text)', textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {a.name}
                     </h2>
-                    <div style={{ fontSize: '12px', color: 'var(--color-accent)', fontWeight: 600, marginTop: '2px', textTransform: 'uppercase' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--gold-text)', fontWeight: 600, marginTop: '2px', textTransform: 'uppercase' }}>
                       {a.sport || 'General'} &middot; {a.position || 'Athlete'}
                     </div>
                     {/* Weight, compact, right under the name - frees a full KPI tile below
@@ -257,16 +257,16 @@ export default function ProfilesScreen({
                 </div>
 
                 {/* KPI mini grid: best Speed & Power results + most recent Session RPE */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: 'rgba(0,0,0,0.25)', padding: '12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.04)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', padding: '12px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.04)' }}>
                   <div>
                     <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Best Vertical</span>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: bestVertical ? '16px' : '12px', fontWeight: 700, color: bestVertical ? 'var(--color-accent)' : 'var(--color-text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: bestVertical ? '16px' : '12px', fontWeight: 700, color: bestVertical ? 'var(--gold-text)' : 'var(--color-text-muted)', marginTop: '2px' }}>
                       {bestVertical ? formatMetric(bestVertical.metric, bestVertical.unit) : 'Not Tested'}
                     </div>
                   </div>
                   <div>
                     <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Best Fly 10</span>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: bestFly ? '16px' : '12px', fontWeight: 700, color: bestFly ? 'var(--color-accent)' : 'var(--color-text-muted)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: bestFly ? '16px' : '12px', fontWeight: 700, color: bestFly ? 'var(--gold-text)' : 'var(--color-text-muted)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       {bestFly ? formatMetric(bestFly.metric, bestFly.unit) : 'Not Tested'}
                       {flyTrendPct !== null && Math.abs(flyTrendPct) >= 0.5 && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: '11px', fontWeight: 800, color: flyTrendPct < 0 ? 'var(--status-success)' : 'var(--status-error)' }}>
@@ -278,23 +278,23 @@ export default function ProfilesScreen({
                   </div>
                   <div>
                     <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Best Broad Jump</span>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: bestBoard ? '16px' : '12px', fontWeight: 700, color: bestBoard ? 'var(--color-accent)' : 'var(--color-text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: bestBoard ? '16px' : '12px', fontWeight: 700, color: bestBoard ? 'var(--gold-text)' : 'var(--color-text-muted)', marginTop: '2px' }}>
                       {bestBoard ? formatMetric(bestBoard.metric, bestBoard.unit) : 'Not Tested'}
                     </div>
                   </div>
                   <div>
                     <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Most Recent RPE</span>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: latestRpe ? '16px' : '12px', fontWeight: 700, color: latestRpe ? (latestRpe.rpe >= settings.rpeHighThreshold ? 'var(--status-error)' : 'var(--color-accent)') : 'var(--color-text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: latestRpe ? '16px' : '12px', fontWeight: 700, color: latestRpe ? (latestRpe.rpe >= settings.rpeHighThreshold ? 'var(--status-error)' : 'var(--gold-text)') : 'var(--color-text-muted)', marginTop: '2px' }}>
                       {latestRpe ? `${latestRpe.rpe} / ${settings.rpeScaleMax}` : 'No RPE Logged'}
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px', borderTop: '1px solid rgb(var(--tint) / 0.05)' }}>
                   <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
                     {latestLog && latestLog.created_at ? `Active: ${new Date(latestLog.created_at).toLocaleDateString()}` : 'No history yet'}
                   </span>
-                  <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent)', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--gold-text)', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     VIEW TRENDS <ArrowUpRight size={14} />
                   </span>
                 </div>
@@ -303,7 +303,7 @@ export default function ProfilesScreen({
           })}
         </div>
         {filteredAthletes.length === 0 && (
-          <div className="card-glass" style={{ padding: '48px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '16px', border: '1px dashed rgba(255,255,255,0.1)' }}>
+          <div className="card-glass" style={{ padding: '48px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '16px', border: '1px dashed rgb(var(--tint) / 0.1)' }}>
             No athletes found matching "{search}". Try adjusting your search filters above.
           </div>
         )}
@@ -493,14 +493,14 @@ export default function ProfilesScreen({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
             <h2 className="m-0 text-lg font-semibold text-on-surface">Body weight</h2>
             {weightLogs.length > 0 && (
-              <div style={{ display: 'flex', gap: '16px', background: 'rgba(0,0,0,0.25)', padding: '8px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.04)' }}>
+              <div style={{ display: 'flex', gap: '16px', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', padding: '8px 14px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.04)' }}>
                 <div>
                   <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--color-text-muted)', display: 'block' }}>LOW</span>
-                  <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--white)' }}>{minWeight}</span>
+                  <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--color-text)' }}>{minWeight}</span>
                 </div>
                 <div>
                   <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--color-text-muted)', display: 'block' }}>HIGH</span>
-                  <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--white)' }}>{maxWeight}</span>
+                  <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--color-text)' }}>{maxWeight}</span>
                 </div>
               </div>
             )}
@@ -527,26 +527,26 @@ export default function ProfilesScreen({
                   <AreaChart data={trendData} margin={{ top: 15, right: 30, left: 10, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorWeightProfile" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--color-accent)" stopOpacity={0.5}/>
-                        <stop offset="95%" stopColor="var(--color-accent)" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="var(--chart-blue)" stopOpacity={0.25}/>
+                        <stop offset="95%" stopColor="var(--chart-blue)" stopOpacity={0}/>
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="date" stroke="rgba(255,255,255,0.3)" fontSize={11} tickMargin={10} minTickGap={20} />
+                    <XAxis dataKey="date" stroke="var(--color-text-muted)" fontSize={11} tickMargin={10} minTickGap={20} />
                     <YAxis domain={[Math.floor(minW - 4), Math.ceil(maxW + 4)]} hide />
-                    <RechartsTooltip content={<CustomTooltip units={{ Weight: 'lbs' }} />} cursor={{ stroke: 'rgba(255,255,255,0.15)', strokeWidth: 1, strokeDasharray: '4 4' }} />
+                    <RechartsTooltip content={<CustomTooltip units={{ Weight: 'lbs' }} />} cursor={{ stroke: 'rgb(var(--tint) / 0.15)', strokeWidth: 1, strokeDasharray: '4 4' }} />
                     {baselineWeight && (
                       <ReferenceLine y={baselineWeight} stroke="var(--status-success-deep)" strokeDasharray="4 4" strokeWidth={1.5} label={{ value: `Baseline: ${baselineWeight} lbs`, position: 'insideTopLeft', fill: 'var(--status-success-deep)', fontSize: 11, fontWeight: 'bold' }} />
                     )}
                     {trendData.filter(d => d.isBaseline).map((d, idx) => (
                       <ReferenceLine key={idx} x={d.date} stroke="var(--chart-blue-deep)" strokeDasharray="3 3" strokeWidth={1.5} label={{ value: 'BASELINE SET', position: 'top', fill: 'var(--chart-blue-deep)', fontSize: 9, fontWeight: 'bold' }} />
                     ))}
-                    <Area type="linear" dataKey="Weight" stroke="var(--color-accent)" strokeWidth={3} fillOpacity={1} fill="url(#colorWeightProfile)" activeDot={{ r: 7, fill: 'var(--color-accent)', stroke: 'var(--white)', strokeWidth: 2 }} />
+                    <Area type="linear" dataKey="Weight" stroke="var(--chart-blue)" strokeWidth={3} fillOpacity={1} fill="url(#colorWeightProfile)" activeDot={{ r: 6, fill: 'var(--chart-blue)', stroke: 'var(--color-surface)', strokeWidth: 2 }} />
                   </AreaChart>
                 </ResponsiveContainer>
               );
             })() : weightLogs.length === 1 ? (
               <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', gap: '8px' }}>
-                <span style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-accent)' }}>{weightLogs[0].weight_lbs} lbs recorded</span>
+                <span style={{ fontSize: '24px', fontWeight: 800, color: 'var(--gold-text)' }}>{weightLogs[0].weight_lbs} lbs recorded</span>
                 <span style={{ fontSize: '13px' }}>Needs at least 2 weigh-ins to draw a trend.</span>
               </div>
             ) : (
@@ -579,7 +579,7 @@ export default function ProfilesScreen({
               )}
             </div>
             {sleepLogs.length > 0 && (
-              <div style={{ display: 'flex', gap: '16px', background: 'rgba(0,0,0,0.25)', padding: '8px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.04)' }}>
+              <div style={{ display: 'flex', gap: '16px', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', padding: '8px 14px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.04)' }}>
                 <div>
                   <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--color-text-muted)', display: 'block' }}>PEAK REST</span>
                   <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--chart-blue)' }}>{maxSleep}h</span>
@@ -603,9 +603,9 @@ export default function ProfilesScreen({
               return (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={sleepData} margin={{ top: 15, right: 30, left: 10, bottom: 0 }}>
-                    <XAxis dataKey="date" stroke="rgba(255,255,255,0.3)" fontSize={11} tickMargin={10} minTickGap={20} />
+                    <XAxis dataKey="date" stroke="var(--color-text-muted)" fontSize={11} tickMargin={10} minTickGap={20} />
                     <YAxis domain={[0, 12]} hide />
-                    <RechartsTooltip content={<CustomTooltip units={{ Sleep: 'hrs' }} />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+                    <RechartsTooltip content={<CustomTooltip units={{ Sleep: 'hrs' }} />} cursor={{ fill: 'rgb(var(--tint) / 0.04)' }} />
                     <ReferenceLine y={sleepChartTarget} stroke="rgba(184, 156, 91, 0.7)" strokeDasharray="3 3" strokeWidth={1.5} label={{ value: `${Number(sleepChartTarget).toFixed(1)}h Target`, position: 'insideTopLeft', fill: 'var(--color-accent)', fontSize: 11, fontWeight: 'bold' }} />
                     <Bar dataKey="Sleep" fill="var(--chart-blue)" radius={[6, 6, 0, 0]} fillOpacity={0.9} />
                   </BarChart>
@@ -639,9 +639,9 @@ export default function ProfilesScreen({
                 return (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={rpeData} margin={{ top: 15, right: 30, left: 10, bottom: 0 }}>
-                      <XAxis dataKey="date" stroke="rgba(255,255,255,0.3)" fontSize={11} tickMargin={10} minTickGap={20} />
+                      <XAxis dataKey="date" stroke="var(--color-text-muted)" fontSize={11} tickMargin={10} minTickGap={20} />
                       <YAxis domain={[0, settings.rpeScaleMax]} hide />
-                      <RechartsTooltip content={<CustomTooltip units={{ RPE: '' }} />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
+                      <RechartsTooltip content={<CustomTooltip units={{ RPE: '' }} />} cursor={{ fill: 'rgb(var(--tint) / 0.05)' }} />
                       <ReferenceLine y={settings.rpeHighThreshold} stroke="var(--status-danger)" strokeDasharray="4 4" strokeWidth={1} label={{ value: 'HIGH RPE', position: 'insideTopLeft', fill: 'var(--status-danger)', fontSize: 10, fontWeight: 'bold' }} />
                       <Bar dataKey="RPE" radius={[4, 4, 0, 0]}>
                         {rpeData.map((entry, index) => (
@@ -652,7 +652,7 @@ export default function ProfilesScreen({
                   </ResponsiveContainer>
                 );
               })() : (
-                <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', gap: '12px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px dashed rgba(255, 255, 255, 0.1)', padding: '24px' }}>
+                <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', gap: '12px', background: 'rgb(var(--tint) / 0.02)', borderRadius: '10px', border: '1px dashed rgb(var(--tint) / 0.1)', padding: '24px' }}>
                   <Target size={32} style={{ opacity: 0.5 }} />
                   <span style={{ fontSize: '15px', fontWeight: 700, textAlign: 'center' }}>NO RPE DATA RECORDED</span>
                   <span style={{ fontSize: '13px', textAlign: 'center', maxWidth: '320px', lineHeight: 1.5 }}>
@@ -693,7 +693,7 @@ export default function ProfilesScreen({
         </div>
 
         {(postPracticeLogs.length === 0 ? (
-          <div style={{ padding: '24px', borderRadius: '16px', background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.15)', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '14px' }}>
+          <div style={{ padding: '24px', borderRadius: '16px', background: 'rgb(var(--tint) / 0.02)', border: '1px dashed rgb(var(--tint) / 0.15)', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '14px' }}>
             No post-practice weigh-ins yet. Use the button above to log one.
           </div>
         ) : (
@@ -725,13 +725,13 @@ export default function ProfilesScreen({
               const isSevere = drop >= settings.severeSweatLbs || pctLoss >= settings.severeSweatPct;
 
               return (
-                <div key={plog.id || idx} style={{ padding: '18px 24px', borderRadius: '16px', background: 'rgba(0, 0, 0, 0.35)', border: isSevere ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+                <div key={plog.id || idx} style={{ padding: '18px 24px', borderRadius: '16px', background: 'rgb(var(--well) / calc(0.35 * var(--well-k)))', border: isSevere ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid rgb(var(--tint) / 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
                     <div style={{ minWidth: '85px' }}>
-                      <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--white)', display: 'block' }}>{pDate}</span>
+                      <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--color-text)', display: 'block' }}>{pDate}</span>
                       <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{pTime}</span>
                     </div>
-                    <div style={{ height: '36px', width: '1px', background: 'rgba(255,255,255,0.1)' }} />
+                    <div style={{ height: '36px', width: '1px', background: 'rgb(var(--tint) / 0.1)' }} />
                     {bWeight && (
                       <>
                         <div>
@@ -743,7 +743,7 @@ export default function ProfilesScreen({
                     )}
                     <div>
                       <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', display: 'block' }}>Post-Practice Weight</span>
-                      <span style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, color: 'var(--white)' }}>{pWeight} lbs</span>
+                      <span style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, color: 'var(--color-text)' }}>{pWeight} lbs</span>
                     </div>
                   </div>
 
@@ -774,7 +774,7 @@ export default function ProfilesScreen({
                         }));
                         setShowManualEntryModal(true);
                       }}
-                      style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.2)', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s' }}
+                      style={{ background: 'rgb(var(--tint) / 0.06)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s' }}
                       title="Fix a mis-entered date, time, or weight on this log"
                     >
                       <Pencil size={14} /> Edit
@@ -797,10 +797,10 @@ export default function ProfilesScreen({
         </div>
 
         {(sortedLogs.length > 0 ? (
-          <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.06)', background: 'rgba(0,0,0,0.2)' }}>
+          <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.06)', background: 'rgb(var(--well) / calc(0.2 * var(--well-k)))' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '680px' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.03)' }}>
+                <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)', background: 'rgb(var(--tint) / 0.03)' }}>
                   <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: 'var(--neutral-400)' }}>Date</th>
                   <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: 'var(--neutral-400)' }}>Weight</th>
                   <th style={{ padding: '16px 20px', fontSize: '13px', fontWeight: 500, color: 'var(--neutral-400)' }}>Change</th>
@@ -825,9 +825,9 @@ export default function ProfilesScreen({
                   const sleepH = Number(log.sleep_hrs);
 
                   return (
-                    <tr key={log.id || idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', transition: 'background 0.2s', ':hover': { background: 'rgba(255,255,255,0.03)' } }}>
+                    <tr key={log.id || idx} style={{ borderBottom: '1px solid rgb(var(--tint) / 0.04)', transition: 'background 0.2s', ':hover': { background: 'rgb(var(--tint) / 0.03)' } }}>
                       <td style={{ padding: '16px 20px' }}>
-                        <span style={{ fontWeight: 700, color: 'var(--white)', fontSize: '14px', display: 'block' }}>
+                        <span style={{ fontWeight: 700, color: 'var(--color-text)', fontSize: '14px', display: 'block' }}>
                           {new Date(log.created_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                         </span>
                         <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
@@ -837,7 +837,7 @@ export default function ProfilesScreen({
 
                       <td style={{ padding: '16px 20px' }}>
                         {currentW ? (
-                          <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, color: 'var(--white)' }}>
+                          <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, color: 'var(--color-text)' }}>
                             {currentW.toFixed(1)} <span style={{ fontSize: '13px', color: 'var(--color-text-muted)', fontWeight: 600 }}>lb</span>
                           </span>
                         ) : (
@@ -852,9 +852,9 @@ export default function ProfilesScreen({
                           <span style={{
                             display: 'inline-flex', alignItems: 'center', gap: '4px',
                             padding: '4px 10px', borderRadius: '10px', fontSize: '13px', fontWeight: 700,
-                            background: delta > 0 ? 'rgba(52, 211, 153, 0.12)' : delta < 0 ? 'rgba(239, 68, 68, 0.15)' : 'rgba(255,255,255,0.05)',
+                            background: delta > 0 ? 'rgba(52, 211, 153, 0.12)' : delta < 0 ? 'rgba(239, 68, 68, 0.15)' : 'rgb(var(--tint) / 0.05)',
                             color: delta > 0 ? 'var(--status-success)' : delta < 0 ? 'var(--status-error)' : 'var(--color-text-muted)',
-                            border: `1px solid ${delta > 0 ? 'rgba(52, 211, 153, 0.3)' : delta < 0 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(255,255,255,0.1)'}`
+                            border: `1px solid ${delta > 0 ? 'rgba(52, 211, 153, 0.3)' : delta < 0 ? 'rgba(239, 68, 68, 0.3)' : 'rgb(var(--tint) / 0.1)'}`
                           }}>
                             {delta > 0 ? `▲ +${delta.toFixed(1)} lb` : delta < 0 ? `▼ ${delta.toFixed(1)} lb` : '• Unchanged'}
                           </span>
@@ -866,7 +866,7 @@ export default function ProfilesScreen({
                       </td>
 
                       <td style={{ padding: '16px 20px' }}>
-                        <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, color: 'var(--white)' }}>
+                        <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, color: 'var(--color-text)' }}>
                           {log.sleep_hrs ? Number(log.sleep_hrs).toFixed(1) : '--'} <span style={{ fontSize: '13px', color: 'var(--color-text-muted)', fontWeight: 600 }}>hrs</span>
                         </span>
                       </td>
@@ -895,7 +895,7 @@ export default function ProfilesScreen({
                             <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
                               <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, color: log.rpe >= settings.rpeHighThreshold ? 'var(--status-danger)' : 'var(--chart-blue)' }}>{log.rpe} <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>/ {settings.rpeScaleMax}</span></span>
                               {log.session_minutes ? <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', fontWeight: 600 }}>({log.rpe * log.session_minutes} AU)</span> : null}
-                              {log.session_label && <span style={{ fontSize: '10px', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '6px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>{log.session_label}</span>}
+                              {log.session_label && <span style={{ fontSize: '10px', background: 'rgb(var(--tint) / 0.05)', padding: '2px 6px', borderRadius: '6px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>{log.session_label}</span>}
                             </div>
                           ) : <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>—</span>}
                         </td>
@@ -905,7 +905,7 @@ export default function ProfilesScreen({
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
                           {currentW ? (
                             log.is_baseline ? (
-                              <span style={{ fontSize: '11px', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--color-accent)', border: '1px solid var(--color-accent)', padding: '6px 14px', borderRadius: '16px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '5px', boxShadow: '0 0 10px rgba(184, 156, 91, 0.3)', whiteSpace: 'nowrap' }}>
+                              <span style={{ fontSize: '11px', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--gold-text)', border: '1px solid var(--color-accent)', padding: '6px 14px', borderRadius: '16px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '5px', boxShadow: '0 0 10px rgba(184, 156, 91, 0.3)', whiteSpace: 'nowrap' }}>
                                 Baseline
                               </span>
                             ) : (
@@ -950,7 +950,7 @@ export default function ProfilesScreen({
                               }));
                               setShowManualEntryModal(true);
                             }}
-                            style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.2)', padding: '6px 12px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+                            style={{ background: 'rgb(var(--tint) / 0.06)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)', padding: '6px 12px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
                             title={isRpeLog(log) ? 'Correct a mis-entered RPE, session length, or label on this log' : 'Correct a mis-entered date, time, or weight on this log'}
                           >
                             <Pencil size={14} /> Edit
@@ -984,7 +984,7 @@ export default function ProfilesScreen({
             </table>
           </div>
         ) : (
-          <div style={{ padding: '48px', textAlign: 'center', color: 'var(--color-text-muted)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '16px', background: 'rgba(0,0,0,0.15)' }}>
+          <div style={{ padding: '48px', textAlign: 'center', color: 'var(--color-text-muted)', border: '1px dashed rgb(var(--tint) / 0.1)', borderRadius: '16px', background: 'rgb(var(--well) / calc(0.15 * var(--well-k)))' }}>
             No check-ins yet. Use Log Data above or the kiosk.
           </div>
         ))}
@@ -1092,7 +1092,7 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
       </div>
 
       {attempted.length === 0 ? (
-        <div style={{ padding: '18px 12px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '13px', fontWeight: 600, background: 'rgba(255,255,255,0.02)', borderRadius: '10px', border: '1px dashed rgba(255,255,255,0.1)' }}>
+        <div style={{ padding: '18px 12px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '13px', fontWeight: 600, background: 'rgb(var(--tint) / 0.02)', borderRadius: '10px', border: '1px dashed rgb(var(--tint) / 0.1)' }}>
           No Speed &amp; Power results logged for {athlete.name} yet.
         </div>
       ) : (
@@ -1112,7 +1112,7 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
               const isOpen = !!openHistory[r.key];
 
               return (
-                <div key={r.key} style={{ padding: '16px 18px', borderRadius: '16px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div key={r.key} style={{ padding: '16px 18px', borderRadius: '16px', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', border: '1px solid rgb(var(--tint) / 0.06)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{r.label}</span>
                   {r.best ? (
                     <>
@@ -1126,7 +1126,7 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
                           {r.attempts[0].id !== r.best.id ? (
                             <>
-                              <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)' }}>
+                              <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text)' }}>
                                 {formatMetric(r.attempts[0].metric, r.attempts[0].unit)}
                               </span>
                               <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -1152,14 +1152,14 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
                       <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
                         #{r.rank.sportRank} of {r.rank.sportTotal} in {athlete.sport || 'General'}
                       </span>
-                      <div style={{ width: '100%', height: '6px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginTop: '2px' }}>
+                      <div style={{ width: '100%', height: '6px', borderRadius: '3px', background: 'rgb(var(--tint) / 0.08)', overflow: 'hidden', marginTop: '2px' }}>
                         <div style={{ height: '100%', width: `${r.rank.percentile}%`, borderRadius: '3px', background: r.rank.percentile >= 66 ? 'var(--status-success)' : r.rank.percentile >= 33 ? 'var(--status-warning)' : 'var(--status-error)' }} />
                       </div>
 
                       <button
                         type="button"
                         onClick={() => setOpenHistory(prev => ({ ...prev, [r.key]: !prev[r.key] }))}
-                        style={{ marginTop: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px', padding: '6px', borderRadius: '10px', background: 'transparent', border: '1px dashed rgba(255,255,255,0.15)', color: 'var(--color-text-muted)', fontSize: '10px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}
+                        style={{ marginTop: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px', padding: '6px', borderRadius: '10px', background: 'transparent', border: '1px dashed rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontSize: '10px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}
                       >
                         {isOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                         {isOpen ? 'Hide history' : `History (${r.attempts.length})`}
@@ -1173,7 +1173,7 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
                             const tt = TEST_TYPE_BY_KEY[t.test_type];
                             const hasVariants = tt && tt.variants.length > 1;
                             return (
-                              <div key={t.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '6px 8px', borderRadius: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                              <div key={t.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '6px 8px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.02)', border: '1px solid rgb(var(--tint) / 0.05)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   {draft ? (
                                     <>
@@ -1183,7 +1183,7 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
                                         value={draft.date}
                                         max={getCentralDateString()}
                                         onChange={e => setEditing(prev => ({ ...prev, [t.id]: { ...prev[t.id], date: e.target.value } }))}
-                                        style={{ flex: '1 1 auto', minWidth: 0, fontSize: '11px', padding: '4px 6px', borderRadius: '6px', background: 'var(--navy-900)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.2)' }}
+                                        style={{ flex: '1 1 auto', minWidth: 0, fontSize: '11px', padding: '4px 6px', borderRadius: '6px', background: 'var(--navy-900)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)' }}
                                       />
                                       <input
                                         type="text"
@@ -1191,7 +1191,7 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
                                         aria-label="Result value"
                                         value={draft.metric}
                                         onChange={e => setEditing(prev => ({ ...prev, [t.id]: { ...prev[t.id], metric: cleanDecimalTyping(e.target.value) } }))}
-                                        style={{ width: '60px', fontSize: '11px', padding: '4px 6px', borderRadius: '6px', background: 'var(--navy-900)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.2)', textAlign: 'center' }}
+                                        style={{ width: '60px', fontSize: '11px', padding: '4px 6px', borderRadius: '6px', background: 'var(--navy-900)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)', textAlign: 'center' }}
                                       />
                                       <button type="button" disabled={savingId === t.id || (hasVariants && !draft.variant)} onClick={() => saveEdit(t)} style={{ fontSize: '10px', fontWeight: 800, color: (hasVariants && !draft.variant) ? 'var(--color-text-muted)' : 'var(--status-success)', background: 'transparent', border: 'none', cursor: (hasVariants && !draft.variant) ? 'not-allowed' : 'pointer', padding: '4px' }}>
                                         {savingId === t.id ? '…' : 'SAVE'}
@@ -1204,11 +1204,11 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
                                     <>
                                       <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', flex: '1 1 auto' }}>{testDay(t)}</span>
                                       {hasVariants && (
-                                        <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em', padding: '2px 6px', borderRadius: '6px', background: 'rgba(255,255,255,0.05)' }}>
+                                        <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em', padding: '2px 6px', borderRadius: '6px', background: 'rgb(var(--tint) / 0.05)' }}>
                                           {t.test_variant ? VARIANT_LABEL[t.test_variant] : UNTAGGED_VARIANT_LABEL}
                                         </span>
                                       )}
-                                      <span style={{ fontSize: '12px', fontWeight: 700, color: isBest ? 'var(--status-warning)' : 'var(--white)' }}>{formatMetric(t.metric, t.unit)}</span>
+                                      <span style={{ fontSize: '12px', fontWeight: 700, color: isBest ? 'var(--status-warning)' : 'var(--color-text)' }}>{formatMetric(t.metric, t.unit)}</span>
                                       {isBest && <span title="Personal best" style={{ fontSize: '10px', color: 'var(--status-warning)' }}>★</span>}
                                       <button type="button" onClick={() => startEdit(t)} aria-label="Edit result" style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', display: 'flex', padding: '2px' }}>
                                         <Pencil size={12} />
@@ -1226,10 +1226,10 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
                                     aria-label="Technique"
                                     value={draft.variant}
                                     onChange={e => setEditing(prev => ({ ...prev, [t.id]: { ...prev[t.id], variant: e.target.value } }))}
-                                    style={{ fontSize: '11px', padding: '4px 6px', borderRadius: '6px', background: 'var(--navy-900)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.2)' }}
+                                    style={{ fontSize: '11px', padding: '4px 6px', borderRadius: '6px', background: 'var(--navy-900)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)' }}
                                   >
-                                    <option value="" style={{ background: 'var(--navy-900)', color: 'var(--white)' }}>Select technique…</option>
-                                    {tt.variants.map(v => <option key={v.key} value={v.key} style={{ background: 'var(--navy-900)', color: 'var(--white)' }}>{v.label}</option>)}
+                                    <option value="" style={{ background: 'var(--navy-900)', color: 'var(--color-text)' }}>Select technique…</option>
+                                    {tt.variants.map(v => <option key={v.key} value={v.key} style={{ background: 'var(--navy-900)', color: 'var(--color-text)' }}>{v.label}</option>)}
                                   </select>
                                 )}
                               </div>

@@ -11,7 +11,7 @@ import { chartDate } from '../../utils/chartDate';
 
 // Distinct enough at a glance, and consistent for a given selection order - the same
 // athlete keeps the same color as long as they stay in the same selection slot.
-const LINE_COLORS = ['#fbbf24', '#60a5fa', '#34d399', '#f87171', '#a78bfa', '#f472b6'];
+const LINE_COLORS = ['var(--status-warning)', 'var(--chart-blue)', 'var(--status-success)', 'var(--status-error)', 'var(--chart-violet)', '#f472b6'];
 const MAX_ATHLETES = 6;
 
 /**
@@ -128,7 +128,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
   return (
     <div className="card-glass glow-card" style={card}>
       <div>
-        <span style={eyebrow('#fbbf24')}><GitCompare size={14} /> ATHLETE COMPARISON</span>
+        <span style={eyebrow('var(--status-warning)')}><GitCompare size={14} /> ATHLETE COMPARISON</span>
         <h3 style={h3}>SPEED &amp; POWER PROGRESSION OVER TIME</h3>
         <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
           Pick up to {MAX_ATHLETES} athletes and a test to see every logged attempt plotted side by side.
@@ -145,9 +145,9 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
             style={{
               padding: '8px 16px', borderRadius: '10px', fontSize: '12px', fontWeight: 800,
               textTransform: 'uppercase', letterSpacing: '0.03em', cursor: 'pointer',
-              border: testType === tt.key ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.12)',
+              border: testType === tt.key ? '1px solid var(--status-warning)' : '1px solid rgb(var(--tint) / 0.12)',
               background: testType === tt.key ? 'rgba(251,191,36,0.15)' : 'transparent',
-              color: testType === tt.key ? '#fbbf24' : 'var(--color-text-muted)',
+              color: testType === tt.key ? 'var(--status-warning)' : 'var(--color-text-muted)',
             }}
           >
             {tt.label}
@@ -168,9 +168,9 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
               style={{
                 padding: '6px 14px', borderRadius: '10px', fontSize: '11px', fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.03em', cursor: 'pointer',
-                border: variant === v.key ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.12)',
+                border: variant === v.key ? '1px solid var(--chart-blue)' : '1px solid rgb(var(--tint) / 0.12)',
                 background: variant === v.key ? 'rgba(96,165,250,0.15)' : 'transparent',
-                color: variant === v.key ? '#60a5fa' : 'var(--color-text-muted)',
+                color: variant === v.key ? 'var(--chart-blue)' : 'var(--color-text-muted)',
               }}
             >
               {v.label}
@@ -246,7 +246,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
                     <XAxis dataKey="date" tickFormatter={(d) => chartDate(d)} tick={axis} tickLine={false} axisLine={false} minTickGap={20} />
                     <YAxis tick={axis} tickLine={false} axisLine={false} width={44} unit={activeTest.unit === 'sec' ? 's' : '"'} {...(speed ? { domain: ['auto', 'auto'], tickFormatter: (v) => String(Number(Number(v).toFixed(3))) } : {})} />
                     <RechartsTooltip
-                      contentStyle={{ background: 'var(--navy-900)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', fontSize: '12px' }}
+                      contentStyle={{ background: 'var(--navy-900)', border: '1px solid rgb(var(--tint) / 0.15)', borderRadius: '10px', fontSize: '12px' }}
                       labelStyle={{ color: 'var(--color-text-muted)', fontWeight: 700 }}
                       formatter={(value) => formatMetric(value, activeTest.unit)}
                     />
@@ -300,7 +300,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
                   const s = perAthleteStats.get(a.id);
                   if (!s) {
                     return (
-                      <div key={a.id} style={{ padding: '10px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                      <div key={a.id} style={{ padding: '10px 12px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.02)', border: '1px solid rgb(var(--tint) / 0.06)' }}>
                         <div style={{ fontSize: '12px', fontWeight: 700, color: LINE_COLORS[i % LINE_COLORS.length] }}>{a.name}</div>
                         <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px' }}>No {activeTest.label} results yet</div>
                       </div>
@@ -309,7 +309,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
                   const improving = s.trend != null && (activeTest.better === 'desc' ? s.trend > 0 : s.trend < 0);
                   const declining = s.trend != null && !improving;
                   return (
-                    <div key={a.id} style={{ padding: '10px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    <div key={a.id} style={{ padding: '10px 12px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.02)', border: '1px solid rgb(var(--tint) / 0.06)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                         <span style={{ fontSize: '12px', fontWeight: 800, color: LINE_COLORS[i % LINE_COLORS.length], overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
                         <button
@@ -321,13 +321,13 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
                           <X size={13} />
                         </button>
                       </div>
-                      <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)' }}>
+                      <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text)' }}>
                         Best {formatMetric(s.best.value, activeTest.unit)}
                       </div>
                       <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
                         Latest {formatMetric(s.latest.value, activeTest.unit)} ({s.latest.date})
                         {s.trend != null && (
-                          <span style={{ marginLeft: '6px', fontWeight: 700, color: improving ? '#34d399' : declining ? '#f87171' : 'var(--color-text-muted)' }}>
+                          <span style={{ marginLeft: '6px', fontWeight: 700, color: improving ? 'var(--status-success)' : declining ? 'var(--status-error)' : 'var(--color-text-muted)' }}>
                             {s.trend > 0 ? '+' : ''}{s.trend.toFixed(activeTest.unit === 'sec' ? 2 : 1)}
                           </span>
                         )}

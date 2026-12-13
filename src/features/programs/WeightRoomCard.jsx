@@ -12,7 +12,7 @@ const C = {
   text: 'oklch(0.19 0.014 258)', muted: 'oklch(0.38 0.012 258)', border: 'oklch(0.88 0.006 258)', borderStrong: 'oklch(0.79 0.008 258)',
 };
 const DISPLAY = "'Oswald', Impact, sans-serif";
-const BODY = "'Manrope', 'Inter', system-ui, sans-serif";
+const BODY = "'Manrope', system-ui, sans-serif";
 const W = 976, H = 732;
 const upper = { textTransform: 'uppercase' };
 
