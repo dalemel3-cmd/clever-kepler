@@ -11,7 +11,8 @@ import LiftExportPanel from './LiftExportPanel';
 import LiftTeamEntryPanel from './LiftTeamEntryPanel';
 import WorkoutPanel from './WorkoutPanel';
 import AddAthleteDialog from './AddAthleteDialog';
-import { RackHomeTab, RackPlanPreview, RackDock, RackWatermark, planKey } from './RackWorkoutHome';
+import { RackHomeTab, RackPlanPreview, RackDock, RackWatermark, StillLifting } from './RackWorkoutHome';
+import { planKey } from './homePlan';
 import PlateLoaderSheet from './PlateLoaderSheet';
 import ExerciseDetailTab from './ExerciseDetailTab';
 import CoachDayTab from './coach/CoachDayTab';
@@ -30,6 +31,7 @@ import { FilterMore } from '../../components/DeepDiveUi';
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
 export { estimate1RM };
 const IDLE_RESET_MS = 5 * 60 * 1000;
+const ASK_STAY_MS = 30 * 1000;
 
 // The best set an athlete has ever logged for a given lift, ranked by estimated 1RM
 // - same "one PB per category" convention as bestTestFor in Speed & Power.
@@ -257,16 +259,19 @@ export default function LiftScreen({
   // the whole roster's names once a session is already underway.
   const [showFindAthlete, setShowFindAthlete] = React.useState(false); // coach-view roster toggle; the rack uses the Add athlete box instead (v5.38.0)
   const [addOpen, setAddOpen] = React.useState(false);
+  const [addTeam, setAddTeam] = React.useState(''); // set when Start on Home asks who is lifting
   React.useEffect(() => {
     if (!isKioskMode) return undefined;
-    const open = () => setAddOpen(true);
+    const open = () => { setAddTeam(''); setAddOpen(true); };
     window.addEventListener('hpd:rack-add-athlete', open);
     return () => window.removeEventListener('hpd:rack-add-athlete', open);
   }, [isKioskMode]);
   // The plan (program day) picked on Home, and the Home team filter, which this iPad remembers.
   const [planKeyPicked, setPlanKeyPicked] = React.useState(null);
+  const [planPickedAt, setPlanPickedAt] = React.useState(0); // the newest pick wins over a day opened earlier (v6.4.6)
   const [homeTeam, setHomeTeam] = React.useState(() => { try { return localStorage.getItem('hpd_rack_home_team') || 'ALL'; } catch { return 'ALL'; } });
-  const chooseHomeTeam = (t) => { setHomeTeam(t); try { localStorage.setItem('hpd_rack_home_team', t); } catch { /* ignore */ } };
+  const [homeOthers, setHomeOthers] = React.useState(false); // kept here so Home looks the same when you come back to it
+  const chooseHomeTeam = (t) => { setHomeTeam(t); setHomeOthers(false); try { localStorage.setItem('hpd_rack_home_team', t); } catch { /* ignore */ } };
   // "Select multiple" (v5.10.2): a rack tablet can add its whole group from the roster in
   // one pass - each tap adds (or removes) a name and the roster stays open until "Done
   // adding". Remembered on the tablet, so a rack iPad stays in that mode.
@@ -313,23 +318,41 @@ export default function LiftScreen({
   }, [rackTab, isKioskMode]);
   // A rack iPad goes back to "find your name" after 5 idle minutes, so the next athlete starts
   // clean and nobody lifts under the last athlete's name (v5.28.0). Saved sets are untouched
-  // (the workout lives on the device), a running rest timer postpones it, and a coach who is
-  // unlocked is never reset.
-  const idleRef = React.useRef({ timers: {}, unlocked: false });
+  // (the workout lives on the device) and a coach who is unlocked is never reset. With a name on
+  // the rack it asks "Still lifting?" for 30 seconds first (v6.4.6): the rest clock used to
+  // postpone the reset, and it never stops, so a rack where a set was logged never cleared.
+  const [askStay, setAskStay] = React.useState(0); // seconds left, 0 = not asking
+  const stayRef = React.useRef(() => {});
+  const idleRef = React.useRef({ names: 0, unlocked: false });
   React.useEffect(() => {
     if (!isKioskMode || !idleReset) return undefined;
     let t;
+    const reset = () => {
+      asking = false;
+      setAskStay(0);
+        setRackAthleteIds([]); setRestTimers({}); setEntryAthleteId(null); setShowFindAthlete(false); setAddOpen(false); setPlanKeyPicked(null); setWhoOpen(false); setPlateModal(null); setHomeOthers(false); rackScroll.current = {}; setRackTab('home');
+    };
+    const ask = (until) => {
+      const left = Math.ceil((until - Date.now()) / 1000);
+      if (left <= 0) { reset(); return; }
+      setAskStay(left);
+      t = setTimeout(() => ask(until), 1000);
+    };
+    let asking = false;
     const arm = () => {
+      if (asking) return; // only the box itself answers the question
       clearTimeout(t);
       t = setTimeout(function fire() {
-        const { timers, unlocked } = idleRef.current;
-        if (unlocked || Object.values(timers).some(x => x?.running)) { t = setTimeout(fire, 60000); return; }
-        setRackAthleteIds([]); setRestTimers({}); setEntryAthleteId(null); setShowFindAthlete(false); setAddOpen(false); setPlanKeyPicked(null); rackScroll.current = {}; setRackTab('home');
+        const { names, unlocked } = idleRef.current;
+        if (unlocked) { t = setTimeout(fire, 60000); return; }
+        if (names) { asking = true; ask(Date.now() + ASK_STAY_MS); } else reset();
       }, IDLE_RESET_MS);
     };
+    stayRef.current = () => { asking = false; setAskStay(0); arm(); };
     arm();
     window.addEventListener('pointerdown', arm, true);
-    return () => { clearTimeout(t); window.removeEventListener('pointerdown', arm, true); };
+    window.addEventListener('keydown', arm, true);
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', arm, true); window.removeEventListener('keydown', arm, true); };
   }, [isKioskMode, idleReset]);
   // Locking the coach tools while on a coach tab drops back to the athlete workout view.
   React.useEffect(() => { if (!coachUnlocked) setRackTab(t => (['day', 'weights', 'adjust', 'board'].includes(t) ? 'workout' : t)); }, [coachUnlocked]);
@@ -339,7 +362,7 @@ export default function LiftScreen({
   const [freeGear, setFreeGear] = React.useState({ chains: false, bands: false });
 
   const [restTimers, setRestTimers] = React.useState({});
-  idleRef.current = { timers: restTimers, unlocked: coachUnlocked };
+  idleRef.current = { names: rackAthleteIds.length, unlocked: coachUnlocked };
   const [restNow, setRestNow] = React.useState(Date.now());
   const hasRunningRest = Object.values(restTimers).some(t => t?.running);
   React.useEffect(() => {
@@ -358,6 +381,15 @@ export default function LiftScreen({
     });
   }, []);
 
+  // A day picked on Home: opens it for the athlete already lifting (or the only one on the rack);
+  // an empty rack asks who is lifting first.
+  const startPlan = (key) => {
+    setPlanKeyPicked(key); setPlanPickedAt(Date.now());
+    setRackTab('workout');
+    rackScroll.current.workout = 0;
+    if (!rackAthleteIds.length) { setAddTeam(todaysPrograms.find(p => (p.days || []).some((d, i) => planKey(p, d, i) === key))?.sport || ''); setAddOpen(true); }
+    else if (!entryAthleteId && rackAthleteIds.length === 1) openEntry(rackAthleteIds[0]);
+  };
   const removeFromRack = (id) => {
     setRackAthleteIds(prev => prev.filter(x => x !== id));
     setRestTimers(prev => { if (!prev[id]) return prev; const next = { ...prev }; delete next[id]; return next; });
@@ -670,10 +702,17 @@ export default function LiftScreen({
           onActiveLiftChange={setActiveDetailLift}
           sharedBarWeight={sharedBarWeight}
           preferKey={planKeyPicked}
+          preferAt={planPickedAt}
+          preferTeam={plan?.program.sport || ''}
           coachEdit={coachUnlocked ? { onSaved: refreshWorkouts } : null}
         />
       ) : (
         <div className={isKioskMode ? 'sr-freelog flex flex-col gap-4' : 'contents'}>
+      {isKioskMode && !athleteWorkouts.length && plan && (
+        <div data-testid="wo-home-note" className="px-4 py-3 rounded-lg bg-[var(--sr-gold-50)] border border-[var(--sr-gold-300)] text-[var(--sr-navy-900)] text-sm font-semibold">
+          {selectedAthlete.name.split(' ')[0]} is on {selectedAthlete.sport || 'no team'}, which has no workout on the tablets. Log lifts here instead.
+        </div>
+      )}
       {athleteWorkouts.length > 0 && (
         <button type="button" data-testid="wo-back" onClick={() => setShowFreeLog(false)} className={isKioskMode ? 'sr-btn sr-btn-subtle self-start min-h-[44px] px-4 text-xs uppercase tracking-wider font-bold' : 'self-start min-h-[44px] flex items-center gap-1 px-space-sm rounded-lg bg-surface-container-highest text-on-surface font-label-md uppercase font-bold'}>
           <ChevronLeft size={16} /> Back to my workout
@@ -1117,12 +1156,11 @@ export default function LiftScreen({
 
       {isKioskMode && rackTab === 'home' && (
         <RackHomeTab programs={todaysPrograms} today={workoutDay} team={homeTeam} onTeam={chooseHomeTeam}
-          activeKey={planKeyPicked} rackCount={rackAthleteIds.length}
-          onPick={(key) => { setPlanKeyPicked(key); setRackTab('workout'); }} />
+          activeKey={planKeyPicked} onPick={startPlan} showOthers={homeOthers} onShowOthers={setHomeOthers} />
       )}
 
       {isKioskMode && addOpen && createPortal(
-        <AddAthleteDialog athletes={athletes} rackIds={rackAthleteIds} multi={multiSelect} onToggleMulti={toggleMultiSelect}
+        <AddAthleteDialog startTeam={addTeam} athletes={athletes} rackIds={rackAthleteIds} multi={multiSelect} onToggleMulti={toggleMultiSelect}
           onClose={() => setAddOpen(false)}
           onAdd={(id, { multi }) => { if (multi) setRackAthleteIds(prev => (prev.includes(id) ? prev : [...prev, id])); else openEntry(id); }} />,
         document.body)}
@@ -1130,6 +1168,7 @@ export default function LiftScreen({
         <RackDock lifts={dockLifts} lift={dockLiftNow} onLift={setDockLift} weight={dockWeight} onWeight={setDockWeight}
           reps={dockReps} onReps={setDockReps} onLog={onDockLog} busy={dockBusy} message={dockMsg} />,
         document.body)}
+      {askStay > 0 && createPortal(<StillLifting seconds={askStay} onStay={() => stayRef.current()} />, document.body)}
       {whoOpen && createPortal(
         <div className="safe-pop shiloh-rack fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Who is logging?" data-testid="rack-who">
           <button type="button" aria-label="Close" onClick={() => setWhoOpen(false)} className="absolute inset-0 bg-black/40 border-0 cursor-default" />
@@ -1177,7 +1216,7 @@ export default function LiftScreen({
           )}
 
           {isKioskMode && !selectedAthlete && (plan ? (
-            <RackPlanPreview plan={plan} onAddAthlete={() => setAddOpen(true)} onClear={() => setPlanKeyPicked(null)} />
+            <RackPlanPreview plan={plan} onAddAthlete={() => { setAddTeam(plan.program.sport || ''); setAddOpen(true); }} onClear={() => setPlanKeyPicked(null)} />
           ) : (
             <div data-testid="rack-workout-hero" className="relative overflow-hidden mt-3 min-h-[min(48vh,460px)]">
               <RackWatermark testId="rack-workout-watermark" />
@@ -1859,11 +1898,11 @@ export default function LiftScreen({
             {[
               { id: 'home', label: 'Home', Icon: Home },
               { id: 'workout', label: 'Workout', Icon: Dumbbell },
-              { id: 'detail', label: 'Exercise detail', Icon: BarChart2 },
+              { id: 'detail', label: 'Progress', Icon: BarChart2 },
               ...(coachUnlocked ? [
                 { id: 'day', label: 'Day', Icon: ClipboardList },
                 { id: 'weights', label: 'Weights', Icon: Scale },
-                { id: 'adjust', label: 'Adjust today', Icon: SlidersHorizontal },
+                { id: 'adjust', label: 'Adjust', Icon: SlidersHorizontal },
                 { id: 'board', label: 'TV board', Icon: Tv },
               ] : []),
             ].map(({ id, label, Icon: TabIcon }) => {
@@ -1873,16 +1912,16 @@ export default function LiftScreen({
                   key={id}
                   type="button"
                   data-testid={`rack-tab-${id}`}
-                  aria-label={label}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setRackTab(id)}
-                  className={`flex-1 h-16 flex items-center justify-center border-t-2 transition-colors cursor-pointer bg-transparent border-x-0 border-b-0 ${
+                  className={`flex-1 min-w-0 h-16 flex flex-col gap-0.5 items-center justify-center border-t-2 transition-colors cursor-pointer bg-transparent border-x-0 border-b-0 ${
                     active
                       ? 'border-[var(--sr-gold-500)] text-[var(--sr-navy-900)]'
                       : 'border-transparent text-[var(--sr-neutral-500)] hover:text-[var(--sr-navy-900)]'
                   }`}
                 >
-                  <TabIcon size={24} strokeWidth={1.75} />
+                  <TabIcon size={24} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="text-xs font-bold leading-none whitespace-nowrap">{label}</span>
                 </button>
               );
             })}

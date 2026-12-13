@@ -71,13 +71,22 @@ export default function WorkoutPanel({
   onOpenPlates,
   onActiveLiftChange,
   sharedBarWeight,
-  preferKey = null, // a day picked on the rack's Home tab (v5.38.0); used only when nothing is saved for today
+  preferKey = null, // a day picked on the rack's Home tab (v5.38.0)
+  preferAt = 0, // when it was picked: the newest choice wins unless this athlete has unfinished work (v6.4.6)
+  preferTeam = '', // the team that day belongs to
   coachEdit = null, // { onSaved } while a coach has unlocked the tablet (v6.3.0): shows the pencil on each block
 }) {
   const [editingBlock, setEditingBlock] = React.useState(null);
   // Which day: the one this tablet already has going today; else one saved from another
   // rack today (checked once when the panel opens); else today's dated day; else they pick.
-  const [selKey, setSelKey] = React.useState(() => choices.find(c => sameDay(readSession(athlete.id, today), c))?.key || null);
+  // A day picked on Home after this one was opened wins, unless sets are logged and not finished
+  // (then it is looked up below like a first opening, in case another rack has it going).
+  const [selKey, setSelKey] = React.useState(() => {
+    const s = readSession(athlete.id, today);
+    const own = choices.find(c => sameDay(s, c))?.key || null;
+    const going = s?.progress?.done > 0 && !s.finishedAt;
+    return own && !going && preferKey && preferKey !== own && preferAt > (s.openedAt || 0) && choices.some(c => c.key === preferKey) ? null : own;
+  });
   const resolvedRef = React.useRef(!!selKey);
   const [resolved, setResolved] = React.useState(!!selKey);
   const [picking, setPicking] = React.useState(false);
@@ -120,14 +129,15 @@ export default function WorkoutPanel({
       }
       resolvedRef.current = true;
       const todays = (rows || []).filter(r => r.session_date === today && choices.some(c => String(c.day.id || '') === r.day_id));
-      const saved = todays.find(r => !r.finished_at) || todays[0];
+      const picked = preferKey && choices.find(x => x.key === preferKey);
+      const saved = todays.find(r => !r.finished_at && r.items_done > 0) || (picked ? todays.find(r => r.day_id === String(picked.day.id || '')) : todays[0]);
       const c = saved && choices.find(x => String(x.day.id || '') === saved.day_id);
       if (c) {
         const maxes = startSession({ athlete, program: c.program, day: c.day, liftLogs, seasonStartDate: settings.seasonStartDate }).maxes;
         writeSession(athlete.id, today, sessionFromRow(saved, maxes));
         setSelKey(c.key);
       } else {
-        const def = (preferKey && choices.find(x => x.key === preferKey)) || choices.find(x => x.isToday);
+        const def = picked || choices.find(x => x.isToday);
         if (def) setSelKey(def.key); else setPicking(true);
       }
       setResolved(true);
@@ -369,6 +379,10 @@ export default function WorkoutPanel({
   }
 
   if (!session || !sameDay(session, cur)) return null;
+  // Why the day picked on Home is not the one on screen.
+  const wanted = preferKey && preferAt > (session.openedAt || 0) && preferKey !== cur.key ? choices.find(c => c.key === preferKey) : null;
+  const homeNote = wanted && locked ? `Finish Day ${cur.index + 1} first, or undo its sets, to switch to Day ${wanted.index + 1}${wanted.program.id !== cur.program.id && wanted.program.week_label ? ` (${wanted.program.week_label})` : ''}.`
+    : preferTeam && preferTeam !== cur.program.sport ? `${athlete.name.split(' ')[0]} is on ${cur.program.sport}, so this is the ${cur.program.sport} workout.` : '';
   const done = doneItems(blocks, session);
   const finished = !!session.finishedAt;
   const cap = settings.workoutTimerCapMin;
@@ -747,6 +761,7 @@ export default function WorkoutPanel({
         </div>
       </div>
 
+      {homeNote && <div data-testid="wo-home-note" className="px-4 py-3 rounded-lg bg-[var(--sr-gold-50)] border border-[var(--sr-gold-300)] text-[var(--sr-navy-900)] text-sm font-semibold">{homeNote}</div>}
       {finished && (
         <div data-testid="wo-complete" className="px-4 py-3 rounded-lg bg-[var(--sr-success-bg)] border border-[var(--sr-success)]/30 text-[var(--sr-success)] text-sm font-semibold">
           Workout complete{session.rpe ? ` · RPE ${session.rpe}` : ''} · {session.minutes} min. Nice work.

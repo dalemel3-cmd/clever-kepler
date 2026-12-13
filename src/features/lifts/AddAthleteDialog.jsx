@@ -5,8 +5,9 @@ import { X } from 'lucide-react';
 // dropdown and a dropdown of every name (filtered by the team). "Select multiple" keeps the box
 // open after each Add so a whole group can be put on the rack; without it, Add puts the
 // athlete on the rack, opens their workout and closes the box.
-export default function AddAthleteDialog({ athletes, rackIds, multi, onToggleMulti, onAdd, onClose }) {
-  const [team, setTeam] = React.useState('ALL');
+export default function AddAthleteDialog({ athletes, rackIds, multi, onToggleMulti, onAdd, onClose, startTeam = '' }) {
+  // Opened by Start on the Home page: that workout's team is already picked (v6.4.6).
+  const [team, setTeam] = React.useState(() => (startTeam && (athletes || []).some(a => a.sport === startTeam) ? startTeam : 'ALL'));
   const [athleteId, setAthleteId] = React.useState('');
   const [added, setAdded] = React.useState([]);
   const teams = React.useMemo(() => [...new Set((athletes || []).map(a => a.sport || 'General'))].sort((x, y) => x.localeCompare(y)), [athletes]);
@@ -33,7 +34,7 @@ export default function AddAthleteDialog({ athletes, rackIds, multi, onToggleMul
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/40 border-0 cursor-default" />
       <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl p-6 flex flex-col gap-4 text-[var(--sr-navy-900)]">
         <div className="flex items-center justify-between">
-          <h2 className="sr-display text-2xl font-bold uppercase m-0">Add athlete</h2>
+          <h2 className="sr-display text-2xl font-bold uppercase m-0">{startTeam ? 'Who is lifting?' : 'Add athlete'}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="w-11 h-11 rounded-full flex items-center justify-center bg-transparent border-0 cursor-pointer text-[var(--sr-neutral-700)]"><X size={22} /></button>
         </div>
         <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)]">

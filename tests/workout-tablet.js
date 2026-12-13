@@ -101,7 +101,7 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1500);
   check('kiosk: one download of this week\'s and next week\'s team programs', programGets.length === 1 && programGets[0].body.d_from === MONDAY && programGets[0].body.d_to === plusDays(MONDAY, 13) && /select=id,name,week_label/.test(programGets[0].url), JSON.stringify(programGets));
   await page.getByTestId('rack-tab-home').click(); await page.waitForTimeout(500);
-  check('Home lists the plan', await page.getByTestId('rack-home-tab').count() === 1 && await page.getByTestId('rack-plan').count() >= 1);
+  check('Home lists the plan', await page.getByTestId('rack-home-tab').count() === 1 && await page.getByTestId('home-card').count() === 1 && /Back Squat/.test(await page.getByTestId('home-exercises').innerText()));
   await page.getByTestId('rack-tab-workout').click(); await page.waitForTimeout(300);
   check('old workout sessions cleared from the tablet', await page.evaluate(() => localStorage.getItem('hpd_workout_x_2020-01-01')) === null);
 

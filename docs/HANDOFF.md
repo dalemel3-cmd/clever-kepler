@@ -5804,7 +5804,16 @@ the Lift Tracker, the screen that matters most on the phone, was cut off with bo
   remove button, and the rest timer shows in the chip instead of its own strip. After a set is logged
   or skipped the next one scrolls into view (`followRef`), on phones only.
 
-Test: `tests/phone-layout.js` sets the iPhone's real insets with `Emulation.setSafeAreaInsetsOverride`.
+- **Rack Home** (owner's mockups, 2026-12-13). `homePlan.js` decides what shows (today, else the next
+  dated day; rest of that week; other weeks; a card per team on All teams) and `RackHomeTab` draws it
+  (`.hm-*`). Start on an empty rack opens Add athlete on that team.
+- **The day you tap opens.** A session carries `openedAt`; a Home pick made later (`preferAt`) wins
+  unless sets are logged and not finished, then `wo-home-note` says why. An athlete from another team
+  still gets their own team's workout, now with a note.
+- **Idle reset.** The rest clock never stops, and it postponed the 5-minute reset, so a rack where a set
+  was logged never cleared. It no longer counts; "Still lifting?" (`StillLifting`) asks for 30 s first.
+
+Tests: `tests/rack-home.js`, `rack-floor.js`. `tests/phone-layout.js` sets the iPhone's real insets with `Emulation.setSafeAreaInsetsOverride`.
 Use that for any phone check. No database change.
 
 ## 215. Next up

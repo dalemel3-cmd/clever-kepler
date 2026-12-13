@@ -1,6 +1,6 @@
 // Run with:  node tests/rack-home-scroll.js   (preview server on 127.0.0.1:4173)
 // v5.37.0: (1) a rack iPad lands on Home ("Rack station ready"); a kiosk a coach hands over
-// still opens on the workout view. (2) Home shows a faded logo behind its content.
+// still opens on the workout view. (2) Home shows a faded logo only when it has no workouts.
 // (3) Every rack tab keeps its own scroll position (they share one page scroller).
 import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
@@ -14,7 +14,7 @@ const check = (n, ok, d = '') => { if (ok) { pass++; console.log(`  PASS  ${n}`)
 const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
 const athletes = Array.from({ length: 60 }, (_, i) => ({ id: `a${i}`, name: `Athlete ${String(i).padStart(2, '0')}`, sport: 'Football', created_at: '2026-01-01' }));
 
-const day = (d) => ({ id: `d${d}`, date: `2026-12-${String(d).padStart(2, '0')}`, focus: 'Lower', blocks: [] });
+const day = (d) => ({ id: `d${d}`, date: `2026-12-${String(d).padStart(2, '0')}`, focus: 'Lower', blocks: [{ id: 'b', code: '1a', name: 'Squat', sets: [] }] });
 const plans = Array.from({ length: 14 }, (_, i) => ({ id: `p${i}`, name: `Plan ${i}`, week_label: `Week ${i + 1}`, phase: 'Strength', sport: 'Football', days: [day(1 + (i % 20))], max_map: {}, updated_at: '2026-12-01T00:00:00Z' }));
 const open = async (browser, rack) => {
   const page = await (await browser.newContext({ viewport: { width: 820, height: 900 }, serviceWorkers: 'block' })).newPage();
@@ -45,7 +45,8 @@ const open = async (browser, rack) => {
   console.log('\n[A] Rack iPad lands on Home');
   const rack = await open(browser, true);
   check('Rack station ready is the first screen', await rack.getByTestId('rack-home-tab').count() === 1);
-  check('the faded logo sits behind it', await rack.getByTestId('rack-home-watermark').count() === 1 && Number(await rack.getByTestId('rack-home-watermark').evaluate(e => getComputedStyle(e).opacity)) < 0.15);
+  check('the faded logo stays away while there are workouts to pick (v6.4.6)', await rack.getByTestId('rack-home-watermark').count() === 0);
+  if (await rack.getByTestId('home-others').count()) { await rack.getByTestId('home-others').click(); await rack.waitForTimeout(200); }
   check('Home tab is the selected one', await rack.getByTestId('rack-tab-home').getAttribute('aria-current') === 'page');
 
   console.log('\n[B] Each tab keeps its own scroll');

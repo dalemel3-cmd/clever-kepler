@@ -59,8 +59,17 @@ const stored = `ab:${createHash('sha256').update('ab:1234').digest('hex')}`;
   check('+ Add exercise adds a chip and selects it', await page.getByRole('button', { name: 'Landmine Press', exact: true }).count() === 1 && await page.getByTestId('add-exercise').count() === 1);
   check('+ Add exercise also adds it to the shared Lift types list (cloud list + the new name)', JSON.stringify(sharedPosts.at(-1)?.value) === '["Bench","Squat","Landmine Press"]', JSON.stringify(sharedPosts));
   check('the new exercise is kept on this iPad', (await page.evaluate(() => localStorage.getItem('hpd_rack_extra_lifts'))) === '["Landmine Press"]');
-  await page.clock.fastForward(5 * 60 * 1000 + 2000); await page.waitForTimeout(600);
-  check('after 5 idle minutes the rack is empty again', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 0 && await page.getByTestId('rack-home-tab').count() === 1);
+  // v6.4.6: the rest clock (running once a set is logged) no longer keeps a name on the rack for good.
+  const nums = page.locator('.sr-freelog input'); await nums.nth(0).fill('100'); await nums.nth(1).fill('5');
+  await page.getByRole('button', { name: /Log Lift/ }).click(); await page.waitForTimeout(800);
+  check('a set is logged and the rest clock runs', await page.getByTestId('rack-rest-badge').count() === 1);
+  await page.clock.fastForward(5 * 60 * 1000 + 2000); await page.waitForTimeout(400);
+  check('after 5 idle minutes it asks first', await page.getByTestId('still-lifting').count() === 1);
+  await page.getByTestId('still-lifting-yes').click(); await page.waitForTimeout(300);
+  await page.clock.runFor(40000); await page.waitForTimeout(200);
+  check('"Yes, keep going" keeps the name on the rack', await page.getByTestId('still-lifting').count() === 0 && await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 1);
+  await page.clock.fastForward(5 * 60 * 1000 + 2000); await page.waitForTimeout(300); await page.clock.runFor(32000); await page.waitForTimeout(400);
+  check('with no answer the rack is empty again', await page.getByRole('button', { name: /^Remove .* from your rack$/ }).count() === 0 && await page.getByTestId('rack-home-tab').count() === 1);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   await browser.close(); process.exit(fail ? 1 : 0);

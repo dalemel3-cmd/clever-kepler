@@ -51,7 +51,7 @@ const hasExit = async (page) => { await openMenu(page); const n = await page.get
   await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2000);
   await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(1000);
   check('locked: no coach tabs', await page.getByTestId('rack-tab-day').count() === 0 && await page.getByTestId('rack-tab-adjust').count() === 0);
-  check('locked: athlete tabs are icon-only with labels', await page.getByRole('button', { name: 'Workout' }).count() >= 1 && (await page.getByTestId('rack-tab-workout').innerText()).trim() === '');
+  check('locked: athlete tabs show their names (v6.4.6)', (await Promise.all(['home', 'workout', 'detail'].map(t => page.getByTestId(`rack-tab-${t}`).innerText()))).map(t => t.trim()).join() === 'Home,Workout,Progress');
   check('not a rack iPad: Exit Kiosk stays available without the PIN', await hasExit(page) === 1);
 
   await openMenu(page); await page.getByTestId('coach-lock').click(); await page.waitForTimeout(300);

@@ -96,7 +96,7 @@ export function sessionFromRow(row, maxes = {}) {
 }
 export function startSession({ athlete, program, day, liftLogs, seasonStartDate, now = Date.now() }) {
   const maxes = maxesFor(athlete.id, liftLogs, program.max_map || {}, { seasonStartDate });
-  return { v: 1, programId: program.id, dayId: day.id || null, startedAt: now, maxes, sets: {}, done: {}, progress: null, finishedAt: null, rpe: null, minutes: null };
+  return { v: 1, programId: program.id, dayId: day.id || null, startedAt: now, openedAt: Date.now(), maxes, sets: {}, done: {}, progress: null, finishedAt: null, rpe: null, minutes: null };
 }
 // Automatic duration: start (athlete first opened today's workout) to Finish. The timer
 // stops at the cap (Settings > Lift Tracker, 60 min by default) so a workout nobody
