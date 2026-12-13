@@ -5798,6 +5798,12 @@ the Lift Tracker, the screen that matters most on the phone, was cut off with bo
 - **Also.** The kiosk button moved into the tab row on Weigh-in (`SubTabs` `onKiosk`); on Lifts it is
   under the ••• button. Print previews are zoomed to the phone's width on screen only.
 
+- **Workout screen, phone** (the screen the owner means by "lift tracker"). CSS only, for
+  `max-width: 767px` or `max-height: 500px`, at the end of `styles.css` (`.rk-*` = the rack's athletes,
+  `.wk-*` = `WorkoutPanel`). The athletes become chips in the top bar; only the open athlete has a
+  remove button, and the rest timer shows in the chip instead of its own strip. After a set is logged
+  or skipped the next one scrolls into view (`followRef`), on phones only.
+
 Test: `tests/phone-layout.js` sets the iPhone's real insets with `Emulation.setSafeAreaInsetsOverride`.
 Use that for any phone check. No database change.
 

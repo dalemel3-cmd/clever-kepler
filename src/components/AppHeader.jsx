@@ -48,7 +48,7 @@ export function AppHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-space-lg pointer-events-none`}
+      className={`${isKioskMode ? 'kiosk-bar ' : ''}fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-space-lg pointer-events-none`}
       style={isKioskMode
         // Kiosk: leave room for the iPad's own clock / wifi / battery row so it never covers our buttons.
         ? { height: 'calc(64px + max(env(safe-area-inset-top, 0px), 20px))', paddingTop: 'max(env(safe-area-inset-top, 0px), 20px)' }
@@ -105,7 +105,7 @@ export function AppHeader({
               <button type="button" data-testid="rack-add-athlete" onClick={() => window.dispatchEvent(new CustomEvent('hpd:rack-add-athlete'))}
                 className="min-h-[44px] px-4 rounded-full bg-white/80 border border-[#d5dbe6] text-[#111c33] font-label-md text-label-md flex items-center gap-2 cursor-pointer">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M2 21a8 8 0 0 1 16 0" /><path d="M19 8v6M16 11h6" /></svg>
-                Add athlete
+                <span className="kiosk-add-text">Add athlete</span>
               </button>
             )}
           </div>

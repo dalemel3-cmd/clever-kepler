@@ -79,4 +79,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - Same release, at the owner's request: on an upright iPad the readiness preview fits and the Athletes
   status reads in full.
 - 2026-12-13: the owner reported tabs out of reach and a cut-off Lift Tracker on an iPhone 15 Pro Max.
-  Built as v6.4.6 (safe areas, compact Lift Tracker); in preview, waiting for "push it".
+  Built as v6.4.6 (safe areas, compact Lift Tracker, phone layout for the kiosk workout screen); in preview, waiting for "push it".

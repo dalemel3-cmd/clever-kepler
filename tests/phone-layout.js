@@ -23,8 +23,8 @@ const weighIns = athletes.flatMap(a => [
   { id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 177.3, sleep_hrs: 8, is_baseline: false, session_type: 'morning', created_at: ago(1) },
   ...[1, 4, 9, 16].map(d => ({ id: uuid(++id), athlete_id: a.id, athlete_name: a.name, sport: a.sport, weight_lbs: 0, sleep_hrs: null, rpe: 6, session_minutes: 60, session_label: 'Practice', session_type: 'rpe', is_baseline: false, created_at: ago(d) })),
 ]);
-const programs = [{ id: uuid(500), name: 'FB Winter', week_label: 'Week 1', phase: '', sport: 'Football', archived_at: null, updated_at: new Date().toISOString(), max_map: {},
-  days: [{ id: 'd1', date: day(0), focus: 'Lower strength', blocks: [{ id: 'b1', code: '1a', name: 'Back Squat', rx: '', maxKey: 'squat', sets: [{ reps: '5', pct: '70' }] }] }] }];
+const programs = [{ id: uuid(500), name: 'FB Winter', week_label: 'Week 1', phase: '', sport: 'Football', archived_at: null, updated_at: new Date().toISOString(), max_map: { squat: 'Squat', window: 'all' },
+  days: [{ id: 'd1', date: day(0), focus: 'Lower strength', blocks: [{ id: 'b1', code: '1a', name: 'Back Squat', rx: '', maxKey: 'squat', sets: [{ reps: '5', pct: '70' }, { reps: '5', pct: '75' }] }, { id: 'b2', code: '1b', name: 'DB Row', rx: '', maxKey: '', sets: [{ reps: '8', pct: '' }] }] }] }];
 
 const browser = await chromium.launch(LAUNCH_OPTS);
 async function open(hash, { w = 390, h = 844, touch = true, safe = null } = {}) {
@@ -43,7 +43,8 @@ async function open(hash, { w = 390, h = 844, touch = true, safe = null } = {}) 
     if (url.includes('/rest/v1/shared_settings')) return send(null);
     if (url.includes('/rest/v1/athletes')) return send(athletes);
     if (url.includes('/rest/v1/weigh_ins')) return send(weighIns);
-    if (url.includes('/rest/v1/programs')) return send(programs);
+    if (url.includes('/rest/v1/programs') || url.includes('/rpc/programs_for_tablets')) return send(programs);
+    if (url.includes('/rest/v1/lift_logs') && m === 'POST') return send([].concat(req.postDataJSON()));
     return send([]);
   });
   if (safe) { const c = await page.context().newCDPSession(page); await c.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0, left: 0, right: 0, ...safe } }); }
@@ -135,6 +136,33 @@ for (const screen of ['dashboard', 'entry', 'groups', 'calendar', 'analytics', '
   const p = await open('entry', IPHONE); await p.getByText('Football Kid01').first().click(); await p.waitForTimeout(600);
   const b = await p.locator('.pad-foot button').last().boundingBox();
   check('iPhone keypad: Save clears the home bar', b.y + b.height <= 932 - 34, JSON.stringify(b)); await p.context().close();
+}
+{ // The workout screen in Lift Kiosk
+  const p = await open('lifts', IPHONE);
+  await p.getByRole('button', { name: /more/i }).first().click(); await p.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await p.waitForTimeout(800);
+  await p.getByTestId('rack-add-athlete').click(); await p.getByTestId('add-athlete-multi').check();
+  for (const n of [1, 2, 3]) { await p.getByTestId('add-athlete-name').selectOption(athletes[n - 1].id); await p.getByTestId('add-athlete-add').click(); await p.waitForTimeout(150); }
+  await p.getByRole('button', { name: 'Done', exact: true }).click(); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: /^Football Kid01/ }).click(); await p.waitForTimeout(1200);
+  if (await p.getByTestId('wo-pick').count()) { await p.getByTestId('wo-pick').first().click(); await p.waitForTimeout(500); }
+  check('workout: only the open athlete has a remove button', await p.getByRole('button', { name: /^Remove / }).count() === 1);
+  const w = await p.getByTestId('wo-weight').boundingBox(); const reps = await p.getByTestId('wo-reps').boundingBox(); const log = await p.getByTestId('wo-log').boundingBox();
+  check('workout: weight and reps share a line', Math.abs(w.y - reps.y) < 2, JSON.stringify({ w, reps }));
+  check('workout: Log set shows without scrolling', log.y + log.height < 932 - 34 - 56, JSON.stringify(log));
+  check('workout: no page sideways scroll', await noSideScroll(p));
+  await p.getByTestId('wo-weight').fill('200'); await p.getByTestId('wo-log').click(); await p.waitForTimeout(1200);
+  check('workout: the set logs and time since it shows in the bar', await p.locator('[data-logged]').count() === 1 && await p.getByTestId('rack-rest-badge').first().isVisible());
+  await p.evaluate(() => { document.querySelector('[data-scroll-root]').scrollTop = 260; }); await p.waitForTimeout(300);
+  const chips = await p.getByTestId('rack-chips').boundingBox();
+  check('workout: athletes stay pinned below the clock', chips.y >= 59 && chips.y < 62, JSON.stringify(chips));
+  check('workout: nothing to tap under the clock', await underClock(p) === '', await underClock(p));
+  await p.getByTestId('wo-log-set').first().click(); await p.waitForTimeout(300);
+  const pop = await p.getByTestId('wo-pop-done').boundingBox(); const plates = await p.getByTestId('wo-pop-plates').boundingBox();
+  check('workout: the accessory pop-up fits', pop.x >= 0 && pop.x + pop.width <= 430 && plates.x + plates.width <= 430 && pop.y + pop.height < 898);
+  await p.getByRole('button', { name: 'Close', exact: true }).click();
+  await p.getByTestId('rack-chips').getByRole('button', { name: /^Football Kid02/ }).click(); await p.waitForTimeout(600);
+  check('workout: tapping a name in the bar switches athlete', /Football Kid02/i.test(await p.locator('h3').first().innerText()));
+  check('workout: no page errors', p.errors.length === 0, p.errors.join()); await p.context().close();
 }
 { // Upright 11-inch iPad
   const p = await open('reports', { w: 820, h: 1180 }); const sheet = p.getByTestId('rr-preview-sheet');

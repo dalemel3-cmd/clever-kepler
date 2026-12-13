@@ -22,7 +22,7 @@ const STATUS = { current: 'Selected', done: 'Done', started: 'Started', today: '
 function Stepper({ value, onChange, step, label, unit, testid }) {
   const n = parseFloat(value);
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="wk-step flex items-center gap-1.5">
       <button
         type="button"
         className="sr-btn sr-btn-subtle w-11 h-11 shrink-0"
@@ -220,7 +220,19 @@ export default function WorkoutPanel({
     setGearBySet(g => ({ ...g, [activeEntry.key]: { chains: !!sharedBarWeight.chains, bands: !!sharedBarWeight.bands } }));
   }, [sharedBarWeight, activeEntry]);
 
+  // On a phone the next set is often below the screen: after a set is logged (or skipped), bring
+  // its weight and Log button into view. Rack iPads don't move on their own.
+  const controlsRef = React.useRef(null);
+  const followRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!followRef.current) return;
+    followRef.current = false;
+    if (!window.matchMedia('(max-width: 767px), (max-height: 500px)').matches) return;
+    controlsRef.current?.parentElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [activeKey]);
+
   const advanceActiveSet = () => {
+    followRef.current = true;
     if (openLoggableSets.length <= 1) return;
     const idx = openLoggableSets.findIndex(e => e.key === activeKey);
     const next = openLoggableSets[(idx + 1) % openLoggableSets.length];
@@ -392,6 +404,7 @@ export default function WorkoutPanel({
     update(n => { n.sets[b.id] = { ...(n.sets[b.id] || {}), [s.k]: { w: wn, r: rn, liftId: res.ids?.[0] || null } }; return n; });
     if (onSetLogged) onSetLogged(athlete.id);
     const est = estimate1RM(wn, rn);
+    followRef.current = true;
     setMsg(prevBest && est > prevBest ? `New PR! ${b.lift} est. 1RM ${round5(est)} (was ${round5(prevBest)}).` : res.queued ? 'Saved on this tablet. It uploads when the signal is back.' : '');
   };
 
@@ -575,8 +588,8 @@ export default function WorkoutPanel({
   const activeCanLog = activeVal && parseFloat(activeVal.w) > 0 && parseInt(activeVal.r, 10) > 0;
 
   const activeControls = activeEntry ? (
-    <div data-testid="wo-active-controls" className="flex flex-col gap-3 pt-3 mt-2 border-t border-[var(--sr-neutral-200)]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+    <div data-testid="wo-active-controls" ref={controlsRef} className="wk-controls flex flex-col gap-3 pt-3 mt-2 border-t border-[var(--sr-neutral-200)]">
+            <div className="wk-grid flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <Stepper
                   value={activeVal.w}
@@ -643,7 +656,7 @@ export default function WorkoutPanel({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--sr-neutral-100)]">
+            <div className="wk-target flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--sr-neutral-100)]">
               <div className="flex items-center gap-2 ml-auto">
                 {formatGearNote(gearBySet[activeEntry.key]?.chains, gearBySet[activeEntry.key]?.bands) && (
                   <span data-testid="wo-gear-badge" className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)] text-[11px] font-bold uppercase">
@@ -663,7 +676,7 @@ export default function WorkoutPanel({
   return (
     <div data-testid="workout-panel" className="flex flex-col gap-3.5">
       {/* Sticky-style Workout Header Bar (Day Dropdown + Finish Workout) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--sr-neutral-200)]">
+      <div className="wk-head flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--sr-neutral-200)]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           {choices.length > 1 ? (
             <button
@@ -685,7 +698,7 @@ export default function WorkoutPanel({
             </div>
           )}
 
-          <div className="flex flex-col min-w-0">
+          <div className="wk-title flex flex-col min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span data-testid="wo-title" className="sr-display text-lg font-bold uppercase text-[var(--sr-navy-900)] leading-tight">
                 {cur.day.focus || cur.program.name}
@@ -728,7 +741,7 @@ export default function WorkoutPanel({
               onClick={openFinish}
               className="sr-btn sr-btn-primary min-h-[44px] px-4 text-xs uppercase tracking-wider font-bold"
             >
-              Finish Workout
+              <span>Finish<span className="wk-wide"> Workout</span></span>
             </button>
           )}
         </div>
@@ -764,7 +777,7 @@ export default function WorkoutPanel({
             <div
               key={b.id}
               data-testid="wo-block"
-              className={`sr-card overflow-hidden transition-colors ${
+              className={`wk-block sr-card overflow-hidden transition-colors ${
                 blockHasActive ? 'border-[var(--sr-navy-900)]' : ''
               } ${b.newGroup ? 'mt-1.5' : ''}`}
             >
@@ -822,7 +835,7 @@ export default function WorkoutPanel({
               )}
 
               {!isCollapsed && (
-                <div className="px-4 pb-3.5 pt-2 border-t border-[var(--sr-neutral-100)] flex flex-col gap-2">
+                <div className="wk-body px-4 pb-3.5 pt-2 border-t border-[var(--sr-neutral-100)] flex flex-col gap-2">
                   {b.note && <div className="text-xs text-[var(--sr-neutral-700)] bg-[var(--sr-neutral-50)] px-3 py-1.5 rounded-md">{b.note}</div>}
 
                   {!b.sets.length ? (

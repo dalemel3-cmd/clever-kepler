@@ -45,6 +45,8 @@ export function bestLiftFor(logs, athleteId, liftType) {
 }
 
 const initialsOf = initialsFor;
+// "Devin Sutton" -> "Devin S." for the rack bar on a phone.
+const shortName = (name) => { const p = String(name || '').trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0]; };
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 export default function LiftScreen({
@@ -628,7 +630,7 @@ export default function LiftScreen({
   // slot in below the name once that feature exists.
   const entryPanelInner = selectedAthlete && (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <div data-part="who-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           {!isKioskMode && (
             <div data-part="back" onClick={closeEntry} style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--color-primary)', fontSize: '12px', fontWeight: 800, cursor: 'pointer', marginBottom: '8px' }} className="text-primary hover:text-primary-fixed transition-colors">
@@ -661,7 +663,7 @@ export default function LiftScreen({
           addRpeSessions={addRpeSessions}
           updateRpeSession={updateRpeSession}
           today={workoutDay}
-          onFreeLog={() => setShowFreeLog(true)}
+          onFreeLog={() => { setShowFreeLog(true); document.querySelector('[data-scroll-root]')?.scrollTo(0, 0); }}
           onChange={() => setWorkoutTick(t => t + 1)}
           onSetLogged={triggerRestFor}
           onOpenPlates={(cfg) => setPlateModal(cfg)}
@@ -969,10 +971,10 @@ export default function LiftScreen({
         /* Shiloh Athletics Rack Kiosk Top Bar: Athlete Circles + Per-Athlete Rest Timer */
         <div className="flex flex-col gap-3 pt-3 pb-2">
           {rackAthleteIds.length === 0 ? null : (
-            <div className="sr-card px-4 py-3 flex flex-col gap-3">
+            <div className="rk-rack sr-card px-4 py-3 flex flex-col gap-3">
               {/* Top Circle Athlete Switcher */}
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-7 overflow-x-auto pt-2 pb-2 flex-1 min-w-0">
+                <div data-testid="rack-chips" className="rk-chips flex items-start gap-7 overflow-x-auto pt-2 pb-2 flex-1 min-w-0">
                   {rackAthleteIds.map(id => {
                     const athlete = athletes.find(a => a.id === id);
                     if (!athlete) return null;
@@ -983,7 +985,7 @@ export default function LiftScreen({
                     const resting = !!t?.running;
                     const restReady = false;
                     return (
-                      <div key={id} className="relative flex flex-col items-center shrink-0 w-[86px]">
+                      <div key={id} data-on={isSel ? '1' : undefined} className="rk-chip relative flex flex-col items-center shrink-0 w-[86px]">
                         <button
                           type="button"
                           onClick={() => openEntry(id)}
@@ -991,7 +993,7 @@ export default function LiftScreen({
                         >
                           <div
                             style={{ borderRadius: '9999px' }}
-                            className={`w-[68px] h-[68px] sr-display text-2xl font-bold flex items-center justify-center transition-all ${
+                            className={`rk-face w-[68px] h-[68px] sr-display text-2xl font-bold flex items-center justify-center transition-all ${
                               isSel
                                 ? 'bg-[var(--sr-navy-900)] text-white ring-[3px] ring-[var(--sr-gold-500)] ring-offset-2 ring-offset-white shadow-[var(--sr-shadow-sm)]'
                                 : 'bg-[var(--sr-navy-100)] text-[var(--sr-navy-900)] group-hover:bg-[var(--sr-navy-900)] group-hover:text-white'
@@ -1000,12 +1002,14 @@ export default function LiftScreen({
                             {initialsOf(athlete.name).slice(0, 2)}
                           </div>
                           <span
-                            className={`text-xs font-bold text-center leading-tight line-clamp-2 ${
+                            className={`rk-name text-xs font-bold text-center leading-tight line-clamp-2 ${
                               isSel ? 'text-[var(--sr-navy-900)]' : 'text-[var(--sr-neutral-500)] group-hover:text-[var(--sr-navy-900)]'
                             }`}
                           >
                             {athlete.name}
                           </span>
+                          {/* Phones: the rack is one slim bar, so the chip shows "Devin S." (v6.4.6). */}
+                          <span aria-hidden="true" className="rk-short">{shortName(athlete.name)}</span>
                           {p && (
                             <span data-testid="rack-progress" className="text-[11px] font-semibold text-[var(--sr-neutral-500)] leading-none">
                               {p.done}/{p.total} sets
@@ -1026,7 +1030,7 @@ export default function LiftScreen({
                           type="button"
                           onClick={(e) => { e.stopPropagation(); removeFromRack(id); }}
                           aria-label={`Remove ${athlete.name} from your rack`}
-                          className="group/x absolute -top-3.5 -right-1.5 w-11 h-11 p-0 border-0 bg-transparent flex items-center justify-center cursor-pointer"
+                          className="rk-x group/x absolute -top-3.5 -right-1.5 w-11 h-11 p-0 border-0 bg-transparent flex items-center justify-center cursor-pointer"
                         >
                           {/* 44 px to tap, 24 px to look at: a full-size circle hid the initials on iPads (v6.4.3). */}
                           <span aria-hidden="true" style={{ borderRadius: '9999px' }} className="w-6 h-6 bg-[var(--sr-neutral-100)] group-hover/x:bg-[var(--sr-danger-bg)] text-[var(--sr-neutral-700)] group-hover/x:text-[var(--sr-danger)] border border-[var(--sr-neutral-300)] flex items-center justify-center transition-colors"><X size={12} /></span>
@@ -1046,7 +1050,7 @@ export default function LiftScreen({
 
               {/* Per-Athlete Rest Timer Strip (right under the circles) */}
               {selectedAthlete && activeRestTimer && activeRestTimer.running && (
-                <div data-testid="rest-timer-bar" className="pt-2.5 border-t border-[var(--sr-neutral-200)] flex items-center gap-2.5">
+                <div data-testid="rest-timer-bar" className="rk-rest pt-2.5 border-t border-[var(--sr-neutral-200)] flex items-center gap-2.5">
                   <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-[var(--sr-gold-100)] text-[var(--sr-gold-900)]"><Timer size={18} /></span>
                   <div className="flex flex-col">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sr-neutral-500)] leading-none">{selectedAthlete.name} · Since last set</span>
@@ -1167,7 +1171,7 @@ export default function LiftScreen({
       {((isKioskMode && rackTab === 'workout') || (!isKioskMode && view === 'log')) && (
         <>
           {isKioskMode && selectedAthlete && !showFindAthlete && (
-            <div className="sticky top-0 z-10 mt-2 p-4 sm:p-5 sr-card flex flex-col gap-4">
+            <div className="wk-card sticky top-0 z-10 mt-2 p-4 sm:p-5 sr-card flex flex-col gap-4">
               {entryPanelInner}
             </div>
           )}
@@ -1848,7 +1852,7 @@ export default function LiftScreen({
         <nav
           data-testid="rack-bottom-nav"
           aria-label="Rack station navigation"
-          className="shiloh-rack fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[var(--sr-neutral-200)] shadow-[0_-2px_10px_oklch(0.19_0.03_258_/_0.06)]"
+          className="rk-nav shiloh-rack fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[var(--sr-neutral-200)] shadow-[0_-2px_10px_oklch(0.19_0.03_258_/_0.06)]"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           <div className="max-w-[1000px] mx-auto flex">
