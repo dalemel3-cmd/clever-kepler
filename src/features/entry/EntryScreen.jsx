@@ -154,7 +154,7 @@ export default function EntryScreen({
           
           {/* Mode Selectors & Quick Action Hub */}
           <div data-testid="kiosk-mode-hub" className="grid grid-cols-2 gap-2 w-full 2xl:flex 2xl:flex-wrap 2xl:items-center 2xl:w-auto">
-            <div className="col-span-2 flex flex-wrap items-stretch bg-surface-card p-1 rounded-xl">
+            <div className="mode-hub-tabs col-span-2 flex flex-wrap items-stretch bg-surface-card p-1 rounded-xl">
               <button 
                 className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'both' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-on-surface'}`}
                 onClick={() => {
@@ -326,10 +326,10 @@ export default function EntryScreen({
 
         {/* Modal replacing old modal logic */}
         {entryAthleteId && selectedAthlete && (
-          <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-4">
+          <div className="pad-modal fixed inset-0 scrim z-50 flex items-center justify-center p-4">
             <div className="bg-surface-card border border-navy-700 rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200">
               {/* Modal Header */}
-              <div className="border-b border-navy-700 p-6 flex items-center justify-between">
+              <div className="pad-head border-b border-navy-700 p-6 flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-full bg-navy-800 text-gold-500 flex items-center justify-center font-headline-lg text-lg font-bold">
                     {initialsFor(selectedAthlete.name)}
@@ -347,7 +347,7 @@ export default function EntryScreen({
               </div>
               
               {/* Form Content */}
-              <div className="p-6 flex flex-col gap-4 overflow-y-auto">
+              <div className="pad-body p-6 pb-3 flex flex-col gap-4 overflow-y-auto min-h-0">
               <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex flex-col gap-4 flex-1 min-w-0">
                 {kioskTrackMode === 'both' && (
@@ -372,7 +372,7 @@ export default function EntryScreen({
                 {kioskTrackMode === 'sleep_only' || kioskTrackMode === 'both' ? (
                   <div className="flex flex-col gap-1 mt-2">
                     <span className="text-[14px] text-ink-muted font-medium">Last night's sleep (hours)</span>
-                    <div className="grid grid-cols-5 gap-1">
+                    <div className="grid grid-cols-6 sm:grid-cols-5 gap-1">
                       {(settings.sleepQuickPicks || [6.0, 7.0, 8.0, 8.5, 9.0]).map(v => Number(v).toFixed(1)).map(val => (
                         <button
                           key={val}
@@ -409,7 +409,7 @@ export default function EntryScreen({
                     {settings?.rpeTrackDuration && (
                       <div className="flex flex-col gap-1 mt-2">
                         <span className="text-[14px] text-ink-muted font-medium">Duration (minutes)</span>
-                        <div className="grid grid-cols-4 gap-1">
+                        <div className="grid grid-cols-6 sm:grid-cols-4 gap-1">
                           {(settings.rpeDurationQuickPicks || [15, 30, 45, 60]).map(v => String(v)).map(val => (
                             <button
                               key={val}
@@ -420,7 +420,7 @@ export default function EntryScreen({
                               // appended to it (45 -> 455). The pad now stays on RPE.
                               onClick={() => { setRpeDurationInput(val); setFocusedField('rpe'); }}
                             >
-                              {val} min
+                              {val}<span className="hidden sm:inline">&nbsp;min</span>
                             </button>
                           ))}
                         </div>
@@ -454,8 +454,11 @@ export default function EntryScreen({
                 </div>
               </div>
 
+              </div>
+              {/* Outside the scrolling part, so Save is always on screen (v6.4.4). */}
+              <div className="pad-foot px-6 pb-6 pt-2">
                 <button
-                  className="w-full min-h-[52px] mt-2 rounded-xl bg-gold-500 hover:bg-gold-300 text-on-primary text-[16px] font-bold flex items-center justify-center gap-2 shadow-xl active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+                  className="w-full min-h-[52px] rounded-xl bg-gold-500 hover:bg-gold-300 text-on-primary text-[16px] font-bold flex items-center justify-center gap-2 shadow-xl active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                   onClick={() => handleSave(isBaselineTestingMode && kioskTrackMode === 'both')}
                   disabled={!canSave}
                 >

@@ -1463,13 +1463,13 @@ export default function LiftScreen({
                   ))}
                 </select>
                 
-                <div ref={leaderboardSportDrag.ref} {...leaderboardSportDrag.dragHandlers} className="flex items-center gap-space-xs overflow-x-auto pb-1 scrollbar-none cursor-grab active:cursor-grabbing select-none">
+                <div ref={leaderboardSportDrag.ref} {...leaderboardSportDrag.dragHandlers} className="flex items-center gap-space-xs max-w-full overflow-x-auto pb-1 scrollbar-none cursor-grab active:cursor-grabbing select-none">
                   {['ALL', ...sports].map(sport => (
                     <button
                       key={sport}
                       type="button"
                       onClick={() => setLeaderboardSportFilter(sport)}
-                      className={`px-space-sm py-1 rounded font-label-md text-label-md whitespace-nowrap ${leaderboardSportFilter === sport ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors'}`}
+                      className={`shrink-0 px-3.5 py-1 rounded-full font-label-md text-label-md whitespace-nowrap ${leaderboardSportFilter === sport ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors'}`}
                     >
                       {sport === 'ALL' ? 'All' : sport}
                     </button>
@@ -1504,7 +1504,7 @@ export default function LiftScreen({
                     </label>
                   </>
                 )}
-                <div className="flex items-end gap-space-xs ml-auto">
+                <div className="flex flex-wrap items-end gap-space-xs md:ml-auto">
                   <label className="flex flex-col gap-1">
                     <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Image shows</span>
                     <select value={pngLimit} onChange={e => setPngLimit(Number(e.target.value))} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
@@ -1515,7 +1515,7 @@ export default function LiftScreen({
                     type="button"
                     onClick={handleDownloadPng}
                     disabled={pngBusy || leaderboardRows.length === 0}
-                    className={`flex items-center gap-1.5 px-space-md py-2 rounded-lg font-headline-md text-headline-md uppercase transition-colors ${pngBusy || leaderboardRows.length === 0 ? 'bg-primary-container/50 text-on-primary-container/50 cursor-not-allowed' : 'bg-primary text-on-primary hover:bg-primary-fixed'}`}
+                    className={`flex items-center gap-1.5 px-space-md py-2 min-h-[44px] rounded-xl text-[15px] font-semibold transition-colors ${pngBusy || leaderboardRows.length === 0 ? 'bg-primary-container/50 text-on-primary-container/50 cursor-not-allowed' : 'bg-primary text-on-primary hover:bg-primary-fixed'}`}
                   >
                     <span aria-hidden="true" className="material-symbols-outlined text-lg">image</span>
                     {pngBusy ? 'Making image…' : 'Download PNG'}
@@ -1523,7 +1523,7 @@ export default function LiftScreen({
                   <button
                     type="button"
                     onClick={() => setPrintLbOpen(true)}
-                    className="flex items-center gap-1.5 px-space-md py-2 rounded-lg font-headline-md text-headline-md uppercase transition-colors bg-surface-container hover:bg-surface-container-high text-on-surface"
+                    className="flex items-center gap-1.5 px-space-md py-2 min-h-[44px] rounded-xl text-[15px] font-semibold transition-colors bg-surface-container hover:bg-surface-container-high text-on-surface"
                   >
                     <span aria-hidden="true" className="material-symbols-outlined text-lg">print</span>
                     Printable leaderboard

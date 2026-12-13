@@ -5,13 +5,19 @@ import { groupForScreen, groupScreens } from '../navigation';
 // that swipes sideways (v6.4.3): as wrapped pills it took up to three rows of a phone. Renders nothing for single-screen groups.
 // v5.21.0: only on phones; from tablet width up the sidebar lists the screens.
 export function SubTabs({ screen, setScreen, settings }) {
+  const row = React.useRef(null);
+  // The open tab can sit past the edge of a phone: bring it to the middle of the row (v6.4.4).
+  React.useEffect(() => {
+    const el = row.current; const on = el?.querySelector('.on');
+    if (on) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  }, [screen]);
   const group = groupForScreen(screen);
   if (!group) return null;
   const screens = groupScreens(group, settings);
   if (screens.length < 2) return null;
   const active = screen === 'profiles' ? 'athletes' : screen;
   return (
-    <div role="tablist" aria-label={group.label} className="sub-tabs md:hidden">
+    <div ref={row} role="tablist" aria-label={group.label} className="sub-tabs md:hidden">
       {screens.map(s => (
         <button
           key={s.screen}

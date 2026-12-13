@@ -179,7 +179,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 280px) 1fr', gap: '20px', alignItems: 'start' }}>
+      <div className="grid gap-5 items-start grid-cols-1 md:grid-cols-[minmax(220px,280px)_minmax(0,1fr)]">
         {/* Athlete picker */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ position: 'relative' }}>
@@ -231,7 +231,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
             </div>
           ) : selectedAthletes.length === 0 ? (
             <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '13px', fontWeight: 600, border: `1px dashed ${gridColor}`, borderRadius: '16px' }}>
-              Select at least one athlete on the left to see their {activeTest.label} history.
+              Pick at least one athlete to see their {activeTest.label} history.
             </div>
           ) : chartData.length === 0 ? (
             <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '13px', fontWeight: 600, border: `1px dashed ${gridColor}`, borderRadius: '16px' }}>

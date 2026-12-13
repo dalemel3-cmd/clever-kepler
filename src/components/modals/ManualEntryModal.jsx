@@ -15,7 +15,7 @@ export function ManualEntryModal({
 }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Manual log entry" className="modal-overlay animate-fade-in" style={{ zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgb(var(--scrim) / calc(0.95 * var(--scrim-k)))' }}>
-      <div className="card-glass glow-card" style={{ maxWidth: '540px', width: '100%', borderRadius: '16px', border: '1px solid rgba(96, 165, 250, 0.4)', boxShadow: '0 20px 60px rgb(var(--well) / calc(0.8 * var(--well-k)))', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div className="card-glass glow-card" style={{ maxWidth: '540px', width: '100%', borderRadius: '16px', border: '1px solid rgba(96, 165, 250, 0.4)', boxShadow: '0 20px 60px rgb(var(--well) / calc(0.8 * var(--well-k)))', overflow: 'hidden', maxHeight: '100%', display: 'flex', flexDirection: 'column' }}>
         {/* Header */}
         <div style={{ padding: '24px 28px', borderBottom: '1px solid rgb(var(--tint) / 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'transparent' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -43,7 +43,7 @@ export function ManualEntryModal({
         </div>
 
         {/* Form Content */}
-        <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div className="manual-body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {manualEntryForm.successMsg && (
             <div className="animate-fade-in" style={{ padding: '14px 20px', borderRadius: '16px', background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.4)', color: 'var(--status-success)', fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span>{manualEntryForm.successMsg}</span>
@@ -139,7 +139,7 @@ export function ManualEntryModal({
           </div>
 
           {/* Date & Time Selectors */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>Date</label>
               <input

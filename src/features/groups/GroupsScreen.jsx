@@ -227,7 +227,7 @@ export default function GroupsScreen({
           <div className="px-6 py-10 text-center text-on-surface-variant">No teams yet. Add athletes with a sport to see them here.</div>
         ) : (
           <div>
-            <div aria-hidden="true" style={{ paddingRight: '76px' }} className={`${cols} pl-6 py-2.5 text-[13px] text-ink-dim border-b border-navy-750`}>
+            <div aria-hidden="true" style={{ paddingRight: '76px' }} className={`${cols} teams-head pl-6 py-2.5 text-[13px] text-ink-dim border-b border-navy-750`}>
               <span>Team</span>
               <span>Athletes</span>
               <span>Checked in today</span>
@@ -241,18 +241,18 @@ export default function GroupsScreen({
               return (
                 <div key={r.sport} data-testid="team-row" data-sport={r.sport} className="flex items-center gap-3 pr-6 border-b border-navy-800 last:border-b-0">
                   <button type="button" onClick={() => openRoster(r.sport)} className={`${cols} flex-1 min-w-0 pl-6 py-3.5 text-left items-center hover:bg-surface-container-high/50 rounded-lg`}>
-                    <span className="min-w-0"><span className="block font-semibold text-base text-on-surface truncate" title={r.sport}>{r.sport}</span><span className="teams-mob text-[13px] text-on-surface-variant">{[r.avgW != null && `${r.avgW} lb`, showRpe && r.avgRpe != null && `RPE ${r.avgRpe.toFixed(1)}`, r.avgSleep != null && `${r.avgSleep.toFixed(1)} hrs sleep`].filter(Boolean).join(' · ') || 'No averages yet'}</span><span className="sr-only">, {r.total} athletes, </span></span>
-                    <span className="text-on-surface">{r.total}</span>
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="teams-name min-w-0"><span className="block font-semibold text-base text-on-surface truncate" title={r.sport}>{r.sport}</span><span className="teams-mob text-[13px] text-on-surface-variant">{[r.avgW != null && `${r.avgW} lb`, showRpe && r.avgRpe != null && `RPE ${r.avgRpe.toFixed(1)}`, r.avgSleep != null && `${r.avgSleep.toFixed(1)} hrs sleep`].filter(Boolean).join(' · ') || 'No averages yet'}</span><span className="sr-only">, {r.total} athletes, </span></span>
+                    <span className="teams-total text-on-surface">{r.total}</span>
+                    <span className="teams-in flex items-center gap-2.5 min-w-0">
                       {r.done > 0 ? <>
                         <span className="flex-1 h-2 rounded bg-navy-750 min-w-[40px]"><span className="block h-2 rounded" style={{ width: `${pct}%`, background: pct === 100 ? 'var(--status-success)' : 'var(--gold-500)' }} /></span>
                         <span className={`text-sm whitespace-nowrap ${pct === 100 ? 'text-status-success font-semibold' : 'text-ink-secondary'}`}>{r.done} of {r.total}</span>
-                      </> : <span className={muted}>None yet today</span>}
+                      </> : <span className={muted}>None yet today<span className="md:hidden"> · {r.total} athletes</span></span>}
                     </span>
                     <span className={`teams-opt ${r.avgW == null ? muted : 'text-on-surface'}`}>{r.avgW == null ? 'No weights' : `${r.avgW} lb`}</span>
                     {showRpe && <span className={`teams-opt ${r.avgRpe == null ? muted : r.avgRpe >= (settings.rpeHighThreshold || 8) - 1 ? 'text-primary font-semibold' : 'text-on-surface'}`}>{r.avgRpe == null ? 'None logged' : r.avgRpe.toFixed(1)}</span>}
                     <span className={`teams-opt ${r.avgSleep == null ? muted : r.avgSleep < 7 ? 'text-primary font-semibold' : 'text-on-surface'}`}>{r.avgSleep == null ? 'None logged' : `${r.avgSleep.toFixed(1)} hrs`}</span>
-                    <span className={r.attention ? 'text-error font-semibold' : muted}>{r.attention ? `${r.attention} athlete${r.attention === 1 ? '' : 's'}` : 'All clear'}</span>
+                    <span className={`teams-attn ${r.attention ? 'text-error font-semibold' : muted}`}>{r.attention ? <>{r.attention}<span className="max-md:hidden"> athlete{r.attention === 1 ? '' : 's'}</span><span className="md:hidden"> need{r.attention === 1 ? 's' : ''} attention</span></> : 'All clear'}</span>
                   </button>
                   <TeamMenu sport={r.sport} onWeighIn={() => openWeighInStatus(r.sport)} onBaselines={() => openBaselines(r.sport)} onRoster={() => openRoster(r.sport)} />
                 </div>

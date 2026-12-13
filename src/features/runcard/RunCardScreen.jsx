@@ -84,7 +84,7 @@ export default function RunCardScreen() {
 
       {cur && (
         <section className="rounded-2xl bg-surface-container p-5 flex flex-col gap-3 no-print" data-testid="rc-editor">
-          <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+          <div className="grid gap-3 grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
             <label className="flex flex-col gap-1 col-span-2"><span className={lbl}>Title</span><input data-testid="rc-title" className={field} value={cur.title} onChange={e => patch({ title: e.target.value })} /></label>
             <label className="flex flex-col gap-1"><span className={lbl}>Type</span><input data-testid="rc-type" className={field} value={cur.type} placeholder="Acceleration" onChange={e => patch({ type: e.target.value })} /></label>
             <label className="flex flex-col gap-1"><span className={lbl}>Date</span><input data-testid="rc-date" type="date" className={field} value={cur.date} onChange={e => patch({ date: e.target.value })} /></label>
@@ -98,7 +98,7 @@ export default function RunCardScreen() {
             ))}
           </div>
           {cur.blocks.map(b => (
-            <div key={b.id} data-testid="rc-block-editor" className="rounded-xl border border-[var(--navy-600)] p-3 grid gap-3" style={{ gridTemplateColumns: '70px 1fr 110px 110px 1fr auto' }}>
+            <div key={b.id} data-testid="rc-block-editor" className="rc-block rounded-xl border border-[var(--navy-600)] p-3 grid gap-3">
               <label className="flex flex-col gap-1"><span className={lbl}>Tab</span><input className={field} value={b.label} onChange={e => patchBlock(b.id, { label: e.target.value })} /></label>
               <label className="flex flex-col gap-1"><span className={lbl}>Exercise</span><textarea data-testid="rc-block-name" rows={3} className={field} value={b.name.join('\n')} onChange={e => patchBlock(b.id, { name: toLines(e.target.value) })} /></label>
               <label className="flex flex-col gap-1"><span className={lbl}>Sets/Reps</span><input data-testid="rc-block-sets" className={field} value={b.sets} onChange={e => patchBlock(b.id, { sets: e.target.value })} /></label>

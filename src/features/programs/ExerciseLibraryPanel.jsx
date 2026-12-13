@@ -140,17 +140,18 @@ export default function ExerciseLibraryPanel({ library, saveLibrary, programName
       </div>
       {msg && <div role="status" style={{ fontSize: '13px', color: 'var(--status-success-deep)' }}>{msg}</div>}
       <div className="card-glass" style={{ borderRadius: '14px', overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: cols, borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
+        <div className="exlib-grid exlib-head" style={{ '--cols': cols, borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
           <span style={{ ...th, paddingLeft: '16px' }}>Name</span><span style={th}>Movement</span><span style={th}>Equipment</span><span style={th}>Load</span><span style={th}>Collects</span><span />
         </div>
         {rows.length === 0 && <div style={{ padding: '18px', fontSize: '13px', color: 'var(--color-text-muted)' }}>{needle ? `No exercises match "${q}".` : 'Nothing here yet.'}</div>}
         {rows.map(e => (
-          <div key={e.name} data-testid="exlib-row" style={{ display: 'grid', gridTemplateColumns: cols, alignItems: 'center', borderBottom: '1px solid rgb(var(--tint) / 0.06)', minHeight: '50px' }}>
-            <span style={{ padding: '8px 8px 8px 16px', fontWeight: 700, overflowWrap: 'anywhere' }}>{e.name}{e.sidedness && e.sidedness !== 'Bilateral' ? <span style={{ marginLeft: '8px', fontSize: '11px', fontWeight: 500, color: 'var(--color-text-muted)' }}>{e.sidedness.toLowerCase()}</span> : null}</span>
-            <span style={{ padding: '8px', fontSize: '13px' }}>{e.movement || '-'}</span>
-            <span style={{ padding: '8px', fontSize: '13px' }}>{e.equipment || '-'}</span>
-            <span style={{ padding: '8px', fontSize: '13px' }}>{e.maxKey ? `% of ${MAX_LABEL[e.maxKey]}` : e.load || '-'}</span>
-            <span style={{ padding: '8px', fontSize: '13px', color: 'var(--color-text-muted)' }}>{e.vars?.length ? e.vars.join(', ') : '-'}</span>
+          <div key={e.name} data-testid="exlib-row" className="exlib-grid" style={{ '--cols': cols, alignItems: 'center', borderBottom: '1px solid rgb(var(--tint) / 0.06)', minHeight: '50px' }}>
+            <span style={{ padding: '8px 8px 8px 16px', fontWeight: 700, overflowWrap: 'anywhere' }}>{e.name}{e.sidedness && e.sidedness !== 'Bilateral' ? <span style={{ marginLeft: '8px', fontSize: '11px', fontWeight: 500, color: 'var(--color-text-muted)' }}>{e.sidedness.toLowerCase()}</span> : null}
+              <span className="exlib-sub">{[e.movement, e.equipment, e.maxKey ? `% of ${MAX_LABEL[e.maxKey]}` : e.load, e.vars?.join(', ')].filter(Boolean).join(' · ')}</span></span>
+            <span className="exlib-wide" style={{ padding: '8px', fontSize: '13px' }}>{e.movement || '-'}</span>
+            <span className="exlib-wide" style={{ padding: '8px', fontSize: '13px' }}>{e.equipment || '-'}</span>
+            <span className="exlib-wide" style={{ padding: '8px', fontSize: '13px' }}>{e.maxKey ? `% of ${MAX_LABEL[e.maxKey]}` : e.load || '-'}</span>
+            <span className="exlib-wide" style={{ padding: '8px', fontSize: '13px', color: 'var(--color-text-muted)' }}>{e.vars?.length ? e.vars.join(', ') : '-'}</span>
             <span style={{ padding: '8px 12px', display: 'flex', justifyContent: 'flex-end' }}><button type="button" data-testid="exlib-edit" aria-label={`Edit ${e.name}`} style={{ ...btn(false), height: '32px', padding: '0 12px' }} onClick={() => setForm(e)}>Edit</button></span>
           </div>
         ))}
