@@ -4,6 +4,7 @@ import { Copy, Plus, Printer, Trash2 } from 'lucide-react';
 import { useSharedValue } from '../../utils/sharedValue';
 import RunCardSheet, { RUN_CARD_CSS } from './RunCardSheet';
 import { EMPTY_RUN_CARDS, SAMPLE_CARDS, cleanRunCards, newCard, nextWeek, pagesOf } from './runCardData';
+import { PageTitle } from '../../components/PageTitle';
 
 // Programs > Run card (v6.1.0). Type a week of run cards, see them as they will print, and print four to a
 // US Letter page. Saved for every device in the shared `run_cards` value (no database change).
@@ -62,13 +63,10 @@ export default function RunCardScreen() {
   );
 
   return (
-    <div data-testid="runcard-screen" className="flex flex-col gap-4 pt-space-md pb-space-xl" style={{ maxWidth: '1500px' }}>
+    <div data-testid="runcard-screen" className="flex flex-col gap-4 pb-space-xl" style={{ maxWidth: '1500px' }}>
       <style>{RUN_CARD_CSS}{PRINT_CSS}</style>
-      <header className="flex flex-wrap items-end justify-between gap-3 no-print">
-        <div>
-          <div className="text-sm text-on-surface-variant">Programs</div>
-          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600 }}>Run card</h1>
-        </div>
+      <header className="page-head no-print">
+        <PageTitle eyebrow="Programs" sub="One printable page per running session">Run card</PageTitle>
         <div className="flex items-center gap-3">
           <span role="status" data-testid="rc-msg" className="text-sm text-on-surface-variant">{msg}</span>
           <button type="button" data-testid="rc-print" onClick={print} disabled={!clean.length} className="h-11 px-5 rounded-xl bg-primary text-[#0b1220] font-bold flex items-center gap-2"><Printer size={18} /> Print ({pages.length} {pages.length === 1 ? 'page' : 'pages'})</button>
@@ -78,7 +76,7 @@ export default function RunCardScreen() {
       <div className="flex flex-wrap gap-2 no-print" role="tablist" aria-label="Cards">
         {cards.map((c, i) => (
           <button key={c.id} type="button" role="tab" aria-selected={cur?.id === c.id} data-testid="rc-tab" onClick={() => setSelId(c.id)}
-            className={`h-10 px-3 rounded-lg border text-sm font-semibold ${cur?.id === c.id ? 'bg-[#16213a] border-[#d9b866] text-[#f0d28a]' : 'border-[#2c3b5c] text-on-surface-variant'}`}>{c.type || `Card ${i + 1}`}{c.date ? ` · ${c.date.slice(5)}` : ''}</button>
+            className={`h-10 px-3 rounded-lg border text-sm font-semibold ${cur?.id === c.id ? 'bg-[#16213a] border-[#d9b866] text-[#f0d28a]' : 'border-[#2c3b5c] text-on-surface-variant'}`}>{c.type || `Card ${i + 1}`}{c.date ? ` · ${new Date(`${c.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}</button>
         ))}
         <button type="button" data-testid="rc-add" onClick={() => { const c = newCard(); commit(cards === SAMPLE_CARDS ? [c] : [...cards, c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-dashed border-[#2c3b5c] text-primary font-semibold flex items-center gap-1"><Plus size={16} /> New card</button>
         {cards === SAMPLE_CARDS && <button type="button" data-testid="rc-clear" onClick={() => { const c = newCard(); commit([c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-on-surface-variant text-sm font-semibold">Clear examples</button>}

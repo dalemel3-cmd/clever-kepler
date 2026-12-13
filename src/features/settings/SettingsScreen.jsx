@@ -6,6 +6,7 @@ import FullBackupRow from './FullBackupRow';
 import { hashPin, isValidPin } from '../lifts/coach/coachPin';
 import { isRackDevice, setRackDevice } from '../lifts/coach/rackDevice';
 import { getTheme, setTheme } from '../../theme';
+import { PageTitle } from '../../components/PageTitle';
 
 // A comma-separated list field (Lift Types, Session Labels, etc.) needs its own text
 // buffer, separate from the parsed array in settings. Deriving the input's `value`
@@ -177,15 +178,8 @@ export default function SettingsScreen({
     <div className="animate-slide-up settings-screen" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
       {/* Settings Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, letterSpacing: '0.01em', lineHeight: 1.1, margin: 0 }}>
-            Settings
-          </h1>
-          <div style={{ fontSize: '15px', color: 'var(--color-text-muted)', marginTop: '6px' }}>
-            Thresholds, roster and data, backups, and installing the app.
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="HPD" sub="Thresholds, roster and data, backups, and installing the app.">Settings</PageTitle>
         {settingsSavedToast && (
           <div style={{ background: 'rgba(52, 211, 153, 0.15)', color: 'var(--status-success)', border: '1px solid rgba(52, 211, 153, 0.3)', padding: '8px 16px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Check size={16} /> Settings saved

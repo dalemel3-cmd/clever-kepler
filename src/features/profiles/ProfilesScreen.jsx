@@ -540,7 +540,7 @@ export default function ProfilesScreen({
                     {trendData.filter(d => d.isBaseline).map((d, idx) => (
                       <ReferenceLine key={idx} x={d.date} stroke="var(--chart-blue-deep)" strokeDasharray="3 3" strokeWidth={1.5} label={{ value: 'BASELINE SET', position: 'top', fill: 'var(--chart-blue-deep)', fontSize: 9, fontWeight: 'bold' }} />
                     ))}
-                    <Area type="monotone" dataKey="Weight" stroke="var(--color-accent)" strokeWidth={3} fillOpacity={1} fill="url(#colorWeightProfile)" activeDot={{ r: 7, fill: 'var(--color-accent)', stroke: 'var(--white)', strokeWidth: 2 }} />
+                    <Area type="linear" dataKey="Weight" stroke="var(--color-accent)" strokeWidth={3} fillOpacity={1} fill="url(#colorWeightProfile)" activeDot={{ r: 7, fill: 'var(--color-accent)', stroke: 'var(--white)', strokeWidth: 2 }} />
                   </AreaChart>
                 </ResponsiveContainer>
               );

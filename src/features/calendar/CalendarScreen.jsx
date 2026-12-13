@@ -10,6 +10,7 @@ import {
   cleanSeasonPlans, mondayOf, weekStart, spansOf, colourFor, actualLoads, applyOps, weeksBetween, DAY_NAMES, cleanPlanDays, EMPTY_PLAN_DAYS, mergeDays,
 } from './seasonPlan';
 import { EMPTY_EXTRA, cleanExtra, mergeExtra, setWeekExtra, setRangeExtra, setSeason, setColour, colourWith, markAt, setMarkAt, MARK_NEXT, MARK_COLOUR, MARK_LABEL, DAY_SHORT, SEASONS } from './seasonExtra';
+import { PageTitle } from '../../components/PageTitle';
 
 // Rows the chart can show (v6.2.0): a coach hides the ones they don't use. Kept on this device.
 const ROW_KEYS = [['ha', 'Home / away'], ['game', 'Game'], ['period', 'Period'], ['phase', 'Phase'], ['block', 'Block'], ['em', 'Emphasis'], ['pct', '% range'], ['micro', 'Week number'], ['days', 'Training days'], ['ready', 'Readiness'], ['test', 'Testing'], ['screen', 'Screening'], ['recovery', 'Recovery'], ['focus', 'Training focus'], ['load', 'Workload']];
@@ -270,11 +271,8 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   }
 
   const head = (
-    <header className="flex flex-wrap items-end justify-between gap-4 no-print">
-      <div>
-        <div className={label}>{current ? `${current}${plan ? ` · ${fmt(weekStart(plan, 0), { month: 'short', day: 'numeric', year: 'numeric' })} – ${fmt(new Date(weekStart(plan, n - 1).getTime() + 6 * 86400000), { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}` : 'No teams yet'}</div>
-        <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600 }}>Calendar</h1>
-      </div>
+    <header className="page-head no-print">
+      <PageTitle eyebrow="Programs" sub={current ? `${current}${plan ? ` · ${fmt(weekStart(plan, 0), { month: 'short', day: 'numeric', year: 'numeric' })} – ${fmt(new Date(weekStart(plan, n - 1).getTime() + 6 * 86400000), { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}` : 'No teams yet'}>Calendar</PageTitle>
       <div className="flex flex-wrap items-center gap-2">
         {viewTabs}
         <label className="sr-only" htmlFor="cal-team">Team</label>
@@ -324,11 +322,11 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   );
 
   if (!current) {
-    return <div className="flex flex-col gap-5 pt-space-md" style={{ maxWidth: '1400px' }}>{head}<p className="text-on-surface-variant">Add athletes with a sport first; each team gets its own season plan.</p></div>;
+    return <div className="flex flex-col gap-5" style={{ maxWidth: '1400px' }}>{head}<p className="text-on-surface-variant">Add athletes with a sport first; each team gets its own season plan.</p></div>;
   }
   if (!plan) {
     return (
-      <div data-testid="calendar-year" className="flex flex-col gap-5 pt-space-md pb-space-xl" style={{ maxWidth: '1400px' }}>
+      <div data-testid="calendar-year" className="flex flex-col gap-5 pb-space-xl" style={{ maxWidth: '1400px' }}>
         {head}
         {setupForm || (
           <section className="rounded-2xl bg-surface-container p-8 flex flex-col items-start gap-3">
@@ -408,7 +406,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   const knownLabels = (key) => [...new Set(weeks.map(x => x[key]).filter(Boolean))];
 
   return (
-    <div data-testid="calendar-year" className="flex flex-col gap-5 pt-space-md pb-space-xl" style={{ maxWidth: '1600px' }}>
+    <div data-testid="calendar-year" className="flex flex-col gap-5 pb-space-xl" style={{ maxWidth: '1600px' }}>
       {head}
       {setupForm}
       {rowsPanel}

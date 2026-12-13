@@ -7,6 +7,7 @@ import {
 import { TEST_TYPES, TEST_TYPE_BY_KEY, UNTAGGED_VARIANT_LABEL, formatMetric } from './SpeedPowerPanel';
 import { getCentralDateString } from '../../utils/athleteData';
 import { trendSeries } from '../../utils/trendLine';
+import { chartDate } from '../../utils/chartDate';
 
 // Distinct enough at a glance, and consistent for a given selection order - the same
 // athlete keeps the same color as long as they stay in the same selection slot.
@@ -242,7 +243,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
                 <ResponsiveContainer>
                   <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                    <XAxis dataKey="date" tick={axis} tickLine={false} axisLine={false} minTickGap={20} />
+                    <XAxis dataKey="date" tickFormatter={(d) => chartDate(d)} tick={axis} tickLine={false} axisLine={false} minTickGap={20} />
                     <YAxis tick={axis} tickLine={false} axisLine={false} width={44} unit={activeTest.unit === 'sec' ? 's' : '"'} {...(speed ? { domain: ['auto', 'auto'], tickFormatter: (v) => Number(v).toFixed(2) } : {})} />
                     <RechartsTooltip
                       contentStyle={{ background: 'var(--navy-900)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', fontSize: '12px' }}
@@ -253,7 +254,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
                     {selectedAthletes.map((a, i) => (
                       <Line
                         key={a.id}
-                        type="monotone"
+                        type="linear"
                         // Keyed on id to survive a roster rename; `name` keeps the legend
                         // and tooltip reading as the athlete's current name.
                         dataKey={a.id}

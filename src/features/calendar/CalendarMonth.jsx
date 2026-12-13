@@ -7,6 +7,7 @@ import { eventsOnDay, clockLabel } from './icsParse';
 import { sessionsFrom } from '../programs/periodization';
 import { planEventsOn, ymd, mondayOf } from './seasonPlan';
 import { MonthPrint } from './CalendarPrint';
+import { PageTitle } from '../../components/PageTitle';
 
 // v5.18.0 Calendar · Month (owner approved the CalMonth mockup, docs/HANDOFF.md §175):
 // every team on one month grid. Games and testing come from each team's season plan (on
@@ -89,12 +90,9 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
   const pickedSummary = weekSummary(mondayOf(picked));
 
   return (
-    <div data-testid="calendar-month" className="flex flex-col gap-4 pt-space-md pb-space-xl" style={{ maxWidth: '1600px' }}>
-      <header className="flex flex-wrap items-end justify-between gap-4 no-print">
-        <div>
-          <div className="text-sm text-on-surface-variant">{shown.length === allTeams.length ? 'All teams' : `${shown.length} of ${allTeams.length} teams`}</div>
-          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600 }} data-testid="cal-month-title">{monthName}</h1>
-        </div>
+    <div data-testid="calendar-month" className="flex flex-col gap-4 pb-space-xl" style={{ maxWidth: '1600px' }}>
+      <header className="page-head no-print">
+        <PageTitle eyebrow="Calendar" sub={shown.length === allTeams.length ? 'All teams' : `${shown.length} of ${allTeams.length} teams`} data-testid="cal-month-title">{monthName}</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface text-lg">‹</button>
           <button type="button" onClick={() => { setMonth(today.slice(0, 7)); setPicked(today); }} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-primary font-semibold">Today</button>

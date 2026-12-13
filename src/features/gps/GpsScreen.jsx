@@ -11,6 +11,7 @@ import { baselineOf, changeVs } from '../../utils/swc';
 import { useSharedSesoi } from '../../utils/sharedSesoi';
 import { useSharedValue, cleanGameDays } from '../../utils/sharedValue';
 import SesoiPanel from '../../components/SesoiPanel';
+import { PageTitle } from '../../components/PageTitle';
 
 // Performance > GPS (v5.16.7, docs/HANDOFF.md §162): football's Titan GPS numbers. A day's table
 // for the team, weekly trends per athlete, and an upload of the Titan "synced data" CSV that
@@ -40,10 +41,10 @@ const Chart = ({ k, title, color, unit, chart, band }) => (
         <LineChart data={chart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
           <XAxis dataKey="week" tick={axis} tickLine={false} axisLine={false} />
-          <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={k === 'top' ? ['dataMin - 1', 'dataMax + 1'] : [0, 'auto']} />
+          <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={k === 'top' ? ['auto', 'auto'] : [0, 'auto']} />
           <RechartsTooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} ${unit}`, title]} />
           {band && <ReferenceArea y1={band.lo} y2={band.hi} fill="#94a3b8" fillOpacity={0.22} stroke="none" ifOverflow="extendDomain" />}
-          <Line type="monotone" dataKey={k} stroke={color} strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
+          <Line type="linear" dataKey={k} stroke={color} strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -170,9 +171,9 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
             <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
               <XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} />
-              <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={metric === 'top_speed_mph' ? ['dataMin - 1', 'dataMax + 1'] : [0, 'auto']} />
+              <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={metric === 'top_speed_mph' ? ['auto', 'auto'] : [0, 'auto']} />
               <RechartsTooltip contentStyle={tooltipStyle} formatter={(v) => [fmt(v, col.d), `Team average, ${col.head}`]} />
-              <Line type="monotone" dataKey="avg" stroke="#60a5fa" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+              <Line type="linear" dataKey="avg" stroke="#60a5fa" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -449,12 +450,8 @@ export default function GpsScreen({ athletes, settings = {} }) {
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>GPS</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{SPORT} · Titan{dayNow ? ` · ${longDate(dayNow)}` : ''}</div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>{SPORT} · Titan{dayNow ? ` · ${longDate(dayNow)}` : ''}</>}>GPS</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select aria-label="Day" value={dayNow} onChange={e => { setDay(e.target.value); setOpenId(null); setGameMsg(''); }} className="input-glass" style={sel} disabled={!days.length}>
             {days.length === 0 && <option value="">No days yet</option>}

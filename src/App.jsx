@@ -54,9 +54,13 @@ const ProfilesScreen = lazy(SCREEN_LOADERS.ProfilesScreen = () => import('./feat
 const CalendarScreen = lazy(SCREEN_LOADERS.CalendarScreen = () => import('./features/calendar/CalendarScreen'));
 const SettingsScreen = lazy(SCREEN_LOADERS.SettingsScreen = () => import('./features/settings/SettingsScreen'));
 
+// Grey outlines in the shape of a screen while its code loads (v6.5.0).
 const ScreenLoadingFallback = () => (
-  <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '80px 0', color: 'var(--color-text-muted)', fontSize: '14px', fontWeight: 600 }}>
-    Loading...
+  <div role="status" className="skel">
+    <span className="sr-only">Loading...</span>
+    <i style={{ width: '120px', height: '16px' }} /><i style={{ width: '260px', height: '40px' }} />
+    <div className="skel-row"><i /><i /><i /><i /></div>
+    <i style={{ height: '320px' }} />
   </div>
 );
 import {
@@ -3006,7 +3010,7 @@ export default function App() {
           sidebarCollapsed={sidebarCollapsed}
           onActivateKioskMode={handleActivateKioskMode}
         />
-        <main data-scroll-root style={isKioskMode ? { paddingTop: 'calc(56px + max(env(safe-area-inset-top, 0px), 20px))' } : undefined} className={`relative ${isKioskMode ? '' : 'pt-12'} w-full px-space-lg ${isKioskMode && screen === 'lifts' ? 'bg-[oklch(0.985_0.002_258)]' : 'bg-surface'} h-screen overflow-y-auto overflow-x-hidden pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-space-xl`} ref={scrollAreaRef} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+        <main data-scroll-root style={isKioskMode ? { paddingTop: 'calc(56px + max(env(safe-area-inset-top, 0px), 20px))' } : undefined} className={`relative ${isKioskMode ? '' : 'pt-2 md:pt-7'} w-full px-space-lg ${isKioskMode && screen === 'lifts' ? 'bg-[oklch(0.985_0.002_258)]' : 'bg-surface'} h-screen overflow-y-auto overflow-x-hidden pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-space-xl`} ref={scrollAreaRef} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
 
           {(pullProgress > 10 || isRefreshing || showRefreshCelebration) && (
             <div style={{ position: 'sticky', top: 0, left: '50%', transform: 'translateX(0)', zIndex: 10000, display: 'flex', justifyContent: 'center', pointerEvents: 'none', paddingBottom: '8px', paddingTop: '4px' }}>

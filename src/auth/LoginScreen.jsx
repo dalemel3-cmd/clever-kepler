@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Lock, LogIn, AlertTriangle, UserPlus, Mail, KeyRound } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
+import { AuthPage, AuthTitle, authCard, authField, authLabel, authButton, authLink, authFine } from './AuthCard';
 import { supabase, markSignedInBefore } from '../supabaseClient';
 import { loadSettings } from '../settings';
 
@@ -157,54 +158,13 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
   };
 
   return (
-    <div style={{
-      minHeight: '100dvh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '24px',
-      background: 'var(--navy-950, #050b14)',
-    }}>
-      <form
-        onSubmit={submit}
-        className="card-glass glow-card"
-        style={{
-          width: '100%',
-          maxWidth: '420px',
-          padding: '32px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '20px',
-          borderRadius: '16px',
-          border: '1px solid var(--color-accent)',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.7)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{
-            width: '52px', height: '52px', borderRadius: '16px',
-            background: 'rgba(184, 156, 91, 0.15)', border: '1px solid var(--color-accent)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent)',
-            flexShrink: 0,
-          }}>
-            <Lock size={26} />
-          </div>
-          <div>
-            <h1 style={{
-              fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, margin: 0,
-              color: 'var(--white, #fff)', textTransform: 'uppercase', letterSpacing: '0.03em', lineHeight: 1.1,
-            }}>
-              {settings.programName || 'Human Performance'}
-            </h1>
-            <span style={{ fontSize: '13px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-              {isSignup ? 'Request coach access' : isReset ? 'Reset your password' : (settings.organizationName || 'Sign in to continue')}
-            </span>
-          </div>
-        </div>
+    <AuthPage>
+      <form onSubmit={submit} style={authCard}>
+        <AuthTitle title={isSignup ? 'Request access' : isReset ? 'Reset password' : 'Sign in'} sub={isSignup ? 'Create your coach account' : isReset ? 'We email you a link to set a new one' : (settings.organizationName || 'Coach access')} />
 
         {offlineNotice && (
           <div style={{
-            padding: '12px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, lineHeight: 1.5,
+            padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, lineHeight: 1.5,
             background: 'rgba(234, 179, 8, 0.15)', border: '1px solid rgba(234, 179, 8, 0.45)', color: '#fbbf24',
             display: 'flex', gap: '10px', alignItems: 'flex-start',
           }}>
@@ -214,7 +174,7 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label htmlFor="login-email" style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+          <label htmlFor="login-email" style={authLabel}>
             Email
           </label>
           <input
@@ -226,12 +186,12 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
             className="input-glass"
             value={email}
             onChange={e => { setEmail(e.target.value); setError(''); }}
-            style={{ height: '50px', padding: '0 16px', fontSize: '16px', borderRadius: '10px', fontWeight: 600 }}
+            style={authField}
           />
         </div>
 
         {!isReset && <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label htmlFor="login-password" style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+          <label htmlFor="login-password" style={authLabel}>
             Password
           </label>
           <input
@@ -241,11 +201,11 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
             className="input-glass"
             value={password}
             onChange={e => { setPassword(e.target.value); setError(''); }}
-            style={{ height: '50px', padding: '0 16px', fontSize: '16px', borderRadius: '10px', fontWeight: 600 }}
+            style={authField}
           />
           {!isSignup && (
             <button type="button" onClick={() => switchMode('reset')}
-              style={{ alignSelf: 'flex-end', background: 'transparent', border: 'none', color: 'var(--color-text-muted)', fontSize: '12px', fontWeight: 700, cursor: 'pointer', padding: '2px 0' }}>
+              style={{ ...authLink, alignSelf: 'flex-end', margin: '-4px -8px -10px 0', color: 'var(--color-text-muted)' }}>
               Forgot password?
             </button>
           )}
@@ -253,7 +213,7 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
 
         {isSignup && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label htmlFor="login-confirm" style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <label htmlFor="login-confirm" style={authLabel}>
               Confirm password
             </label>
             <input
@@ -263,14 +223,14 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
               className="input-glass"
               value={confirmPassword}
               onChange={e => { setConfirmPassword(e.target.value); setError(''); }}
-              style={{ height: '50px', padding: '0 16px', fontSize: '16px', borderRadius: '10px', fontWeight: 600 }}
+              style={authField}
             />
           </div>
         )}
 
         {notice && (
           <div style={{
-            padding: '12px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, lineHeight: 1.5,
+            padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, lineHeight: 1.5,
             background: 'rgba(52, 211, 153, 0.12)', border: '1px solid rgba(52, 211, 153, 0.4)', color: '#6ee7b7',
           }}>
             {notice}
@@ -279,59 +239,48 @@ export default function LoginScreen({ offlineNotice, initialError = '' }) {
 
         {error && (
           <div role="alert" style={{
-            padding: '12px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700,
+            padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600,
             background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.45)', color: '#fca5a5',
           }}>
             {error}
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="btn-primary glow-card"
-          style={{
-            height: '54px', fontSize: '16px', fontWeight: 800, borderRadius: '16px',
-            background: 'var(--color-accent)', color: 'var(--navy-950)', border: 'none',
-            cursor: busy ? 'wait' : 'pointer', display: 'flex', alignItems: 'center',
-            justifyContent: 'center', gap: '10px', opacity: busy ? 0.7 : 1,
-          }}
-        >
-          {isReset ? <Mail size={20} /> : isSignup ? <UserPlus size={20} /> : <LogIn size={20} />}
-          {busy ? (isReset ? 'SENDING...' : isSignup ? 'CREATING...' : 'SIGNING IN...') : (isReset ? 'EMAIL RESET LINK' : isSignup ? 'CREATE ACCOUNT' : 'SIGN IN')}
+        <button type="submit" disabled={busy} style={{ ...authButton, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1 }}>
+          {busy ? (isReset ? 'Sending…' : isSignup ? 'Creating…' : 'Signing in…') : (isReset ? 'Email reset link' : isSignup ? 'Create account' : 'Sign in')}
         </button>
 
         <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
           {isReset ? (
             <button type="button" onClick={() => switchMode('signin')}
-              style={{ background: 'transparent', border: 'none', color: 'var(--color-accent)', fontSize: '13px', fontWeight: 800, cursor: 'pointer', padding: '4px' }}>
+              style={authLink}>
               Back to sign in
             </button>
           ) : isSignup ? (
             <>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', textAlign: 'center', lineHeight: 1.5 }}>
+              <span style={authFine}>
                 Creating an account does not grant access on its own — an existing coach
                 approves it before any athlete data is visible.
               </span>
               <button type="button" onClick={() => switchMode('signin')}
-                style={{ background: 'transparent', border: 'none', color: 'var(--color-accent)', fontSize: '13px', fontWeight: 800, cursor: 'pointer', padding: '4px' }}>
+                style={authLink}>
                 Already have an account? Sign in
               </button>
             </>
           ) : (
             <>
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', textAlign: 'center', lineHeight: 1.5 }}>
+              <span style={authFine}>
                 Kiosk devices stay signed in — you only need to do this once per device.
               </span>
               <button type="button" onClick={() => switchMode('signup')}
-                style={{ background: 'transparent', border: 'none', color: 'var(--color-accent)', fontSize: '13px', fontWeight: 800, cursor: 'pointer', padding: '4px' }}>
+                style={authLink}>
                 New coach? Create an account
               </button>
             </>
           )}
         </div>
       </form>
-    </div>
+    </AuthPage>
   );
 }
 
@@ -371,35 +320,25 @@ export function SetNewPassword({ email, onDone }) {
     }
   };
 
-  const field = { height: '50px', padding: '0 16px', fontSize: '16px', borderRadius: '10px', fontWeight: 600 };
-  const lbl = { fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' };
   return (
-    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', background: 'var(--navy-950, #050b14)' }}>
-      <form onSubmit={submit} className="card-glass glow-card" style={{ width: '100%', maxWidth: '420px', padding: '32px', display: 'flex', flexDirection: 'column', gap: '20px', borderRadius: '16px', border: '1px solid var(--color-accent)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '52px', height: '52px', borderRadius: '16px', background: 'rgba(184, 156, 91, 0.15)', border: '1px solid var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent)', flexShrink: 0 }}>
-            <KeyRound size={26} />
-          </div>
-          <div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 800, margin: 0, color: 'var(--white, #fff)', textTransform: 'uppercase', letterSpacing: '0.03em', lineHeight: 1.1 }}>Set a new password</h1>
-            {email && <span style={{ fontSize: '13px', color: 'var(--color-text-muted)', fontWeight: 600 }}>{email}</span>}
-          </div>
+    <AuthPage>
+      <form onSubmit={submit} style={authCard}>
+        <AuthTitle title="Set a new password" sub={email} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <label htmlFor="new-password" style={authLabel}>New password</label>
+          <input id="new-password" type="password" autoComplete="new-password" className="input-glass" value={password} onChange={e => { setPassword(e.target.value); setError(''); }} style={authField} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label htmlFor="new-password" style={lbl}>New password</label>
-          <input id="new-password" type="password" autoComplete="new-password" className="input-glass" value={password} onChange={e => { setPassword(e.target.value); setError(''); }} style={field} />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label htmlFor="new-password-confirm" style={lbl}>Confirm new password</label>
-          <input id="new-password-confirm" type="password" autoComplete="new-password" className="input-glass" value={confirm} onChange={e => { setConfirm(e.target.value); setError(''); }} style={field} />
+          <label htmlFor="new-password-confirm" style={authLabel}>Confirm new password</label>
+          <input id="new-password-confirm" type="password" autoComplete="new-password" className="input-glass" value={confirm} onChange={e => { setConfirm(e.target.value); setError(''); }} style={authField} />
         </div>
         {error && (
-          <div role="alert" style={{ padding: '12px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.45)', color: '#fca5a5' }}>{error}</div>
+          <div role="alert" style={{ padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: 600, background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.45)', color: '#fca5a5' }}>{error}</div>
         )}
-        <button type="submit" disabled={busy} style={{ height: '54px', fontSize: '16px', fontWeight: 800, borderRadius: '16px', background: 'var(--color-accent)', color: 'var(--navy-950)', border: 'none', cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1 }}>
-          {busy ? 'SAVING...' : 'SAVE PASSWORD'}
+        <button type="submit" disabled={busy} style={{ ...authButton, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1 }}>
+          {busy ? 'Saving…' : 'Save password'}
         </button>
       </form>
-    </div>
+    </AuthPage>
   );
 }

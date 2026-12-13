@@ -147,12 +147,12 @@ export default function AuthGate({ children }) {
 
   if (status === 'checking') {
     return (
-      <div role="status" style={{
-        minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'var(--navy-950, #050b14)', color: 'var(--color-text-muted, #8b93a7)',
-        fontSize: '14px', fontWeight: 700, letterSpacing: '0.05em',
+      <div role="status" className="always-dark" style={{
+        width: '100%', minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        background: 'var(--navy-950)',
       }}>
-        Loading...
+        <img src="/hp-logo.png" alt="" className="boot-logo" width="240" height="96" />
+        <span className="sr-only">Loading...</span>
       </div>
     );
   }

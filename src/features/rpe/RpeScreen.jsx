@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
 import { initialsFor } from '../../utils/athleteData';
 import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle } from '../../components/DeepDiveUi';
 import { buildRpeRows, flagsFor, sessionLoad } from './rpeMetrics';
+import { PageTitle } from '../../components/PageTitle';
 
 // Performance > RPE: the in-depth, per-athlete session-RPE view. Analytics keeps its
 // quick team load chart; this is where S&C staff dig into who is spiking, who is
@@ -142,14 +143,8 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {teamOpen && <RpeTeamEntryPanel athletes={athletes} reportData={reportData} settings={settings} addRpeSessions={addRpeSessions} onClose={() => setTeamOpen(false)} />}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>SESSION RPE</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            Per-athlete training load · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>Per-athlete training load · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Session RPE</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select aria-label="Sport filter" value={sport} onChange={e => setSport(e.target.value)} className="input-glass" style={selectStyle}>
             <option value="ALL" style={optionStyle}>All Sports</option>

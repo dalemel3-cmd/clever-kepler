@@ -4,6 +4,7 @@ import { isPostPracticeLog, hasWeight, isRpeLog, hasSleep, getAthleteBaseline, g
 import { bestTestFor, rankAthleteForTest } from '../profiles/ProfilesScreen';
 import { formatMetric, TEST_TYPES, VARIANT_LABEL } from '../analytics/SpeedPowerPanel';
 import { estimate1RM, round5 } from '../lifts/liftRanking';
+import { PageTitle } from '../../components/PageTitle';
 
 // One badge per athlete - the same "needs attention" signal drives both the list's
 // sort order and its right-hand badge, so a coach never sees a flagged badge on a
@@ -194,12 +195,9 @@ export default function AthletesScreen({
   const pill = (on) => `h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${on ? 'bg-primary text-navy-950' : 'border border-navy-600 text-on-surface-variant hover:text-on-surface'}`;
 
   return (
-    <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5 pt-space-md">
-      <header className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <div className="text-sm text-on-surface-variant">{athletes.length} athlete{athletes.length === 1 ? '' : 's'}</div>
-          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '44px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>Athletes</h1>
-        </div>
+    <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5">
+      <header className="page-head">
+        <PageTitle eyebrow="Teams" sub={`${athletes.length} athlete${athletes.length === 1 ? '' : 's'}`}>Athletes</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
           {archivedAthletes.length > 0 && (
             <button type="button" onClick={() => setShowArchived(v => !v)} aria-expanded={showArchived} className="h-11 px-4 rounded-xl font-semibold text-on-surface-variant hover:text-on-surface">

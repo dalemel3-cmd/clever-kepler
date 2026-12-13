@@ -1,4 +1,5 @@
 import { CheckCircle, Flame, Check, RotateCcw, Eye } from 'lucide-react';
+import { PageTitle } from '../../components/PageTitle';
 
 // Alerts is the live, operational "fire list" — today only, no filters, no export.
 // It answers "who needs my attention right now", not "what happened this month"
@@ -37,12 +38,8 @@ export default function AlertsScreen({
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div style={{ flex: '1 1 280px' }}>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Today</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>Alerts</h1>
-          <div style={{ fontSize: '15px', color: 'var(--color-text-muted)', marginTop: '6px' }}>Athletes who lost more than {dehydrationThreshold} lb or slept under {sleepThreshold} hours. Most urgent first.</div>
-        </div>
+      <header className="page-head">
+        <PageTitle eyebrow="Today" sub={<>Athletes who lost more than {dehydrationThreshold} lb or slept under {sleepThreshold} hours. Most urgent first.</>}>Alerts</PageTitle>
       </header>
 
       {allAlerts.length > 0 && (

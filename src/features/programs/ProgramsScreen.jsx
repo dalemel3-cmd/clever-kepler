@@ -12,6 +12,8 @@ import ExerciseInline from './ExerciseInline';
 import { EMPTY_TEMPLATES, cleanDayTemplates, dayFromTemplate, makeTemplate } from './dayTemplates';
 import { getCentralDateString } from '../../utils/athleteData';
 import { bumpPct, datesOf, shiftWeek, weekNo } from './programHome';
+import { PageTitle } from '../../components/PageTitle';
+import { useAsk } from '../../components/AskDialog';
 const ExerciseLibraryPanel = React.lazy(() => import('./ExerciseLibraryPanel'));
 const DayTemplatesPanel = React.lazy(() => import('./DayTemplatesPanel'));
 const ProgramImportPanel = React.lazy(() => import('./ProgramImportPanel'));
@@ -90,8 +92,8 @@ const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo
   return (
     <div style={{ position: 'relative' }}>
     <button type="button" data-testid="pb-block" aria-pressed={active} aria-label={`Day ${dayNo} exercise ${idx + 1}: ${b.name || 'new exercise'}`} onClick={onPick}
-      style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '14px 16px', borderRadius: '12px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}` }}>
-      <span style={{ display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: 0 }}>
+      style={{ width: '100%', boxSizing: 'border-box', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '14px 16px', borderRadius: '12px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}` }}>
+      <span style={{ display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: 0, paddingRight: '28px' }}>
         <span style={{ fontSize: '14px', fontWeight: 800, color: '#030a14', background: 'var(--color-accent)', borderRadius: '6px', padding: '2px 7px', minWidth: '24px', textAlign: 'center' }}>{b.code}</span>
         <span style={{ fontWeight: 700, fontSize: '18px', overflowWrap: 'anywhere', color: b.name ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{b.name || 'New exercise'}</span>
       </span>
@@ -270,6 +272,16 @@ function MaxSetup({ draft, liftTypes, onChange }) {
   );
 }
 
+const LEAVE = { title: 'Leave without saving?', message: 'Your changes to this week will be lost.', action: 'Leave', cancel: 'Keep editing', danger: true };
+const SECTION_TITLE = { programs: 'All programs', templates: 'Templates', library: 'Exercise library', period: 'Periodization', generate: 'Generator' };
+const SECTION_SUB = {
+  programs: 'Every block, week by week, for each team',
+  templates: 'A saved day you can drop into any week',
+  period: 'Volume and intensity across every program',
+  generate: 'Pick a method and the lifts; it writes the weeks',
+  library: 'Every exercise your coaches can pick in a program',
+};
+
 export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   // Include any lift types actually logged in Lift Tracker alongside settings.liftTypes
   // so real team lifts (e.g. Front Squat) are always available in "Maxes come from".
@@ -423,6 +435,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     }
     const res = await save(draft); if (res.ok) setDirty(false); setMsg(res.ok ? (res.local ? 'Saved in this browser.' : 'Saved.') : "Couldn't save - check the connection and try again."); return res.ok; };
   const archivedCount = programs.filter(p => p.archived_at).length;
+  const [askNode, ask] = useAsk();
   // The weeks of the open program (same name), for the builder's left rail (v5.21.0).
   const railWeeks = React.useMemo(() => {
     if (!draft || draft._tplId) return [];
@@ -431,8 +444,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     const num = (p) => Number(String(p.week_label || '').match(/\d+/)?.[0] || 0);
     return [...same, { id: draft.id, name: draft.name, week_label: draft.week_label, phase: draft.phase }].sort((x, y) => num(x) - num(y));
   }, [programs, draft?.id, draft?.name, draft?.week_label, draft?.phase, draft?._tplId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const switchTo = (p) => {
-    if (dirty && !window.confirm('Leave without saving your changes?')) return;
+  const switchTo = async (p) => {
+    if (dirty && !(await ask(LEAVE))) return;
     open(p);
   };
 
@@ -470,7 +483,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   const isTemplate = !!draft?._tplId;
   const saveDayAsTemplate = async (di) => {
     const day = draft.days[di];
-    const name = (window.prompt('Name this template', day.focus || `Day ${di + 1}`) || '').trim();
+    const name = await ask({ title: 'Name this template', input: day.focus || `Day ${di + 1}`, action: 'Save template' });
     if (!name) return;
     const t = makeTemplate(name, day, getCentralDateString());
     const res = await saveTemplates(cur => cleanDayTemplates({ items: [t, ...(cur.items || [])] }) || EMPTY_TEMPLATES);
@@ -501,8 +514,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     if (!n) return { ok: false };
     return saveLibrary(cur => cleanExerciseLibrary({ items: [{ name: n, maxKey }, ...(cur.items || []).filter(x => x.name.toLowerCase() !== n.toLowerCase())] }) || EMPTY_LIBRARY);
   }, [saveLibrary]);
-  const backToList = () => {
-    if (dirty && !window.confirm('Leave without saving your changes?')) return;
+  const backToList = async () => {
+    if (dirty && !(await ask(LEAVE))) return;
     setDraft(null); setDirty(false); setMsg('');
   };
   const isSaved = draft && programs.some(p => p.id === draft.id);
@@ -527,8 +540,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     const ids = b.weeks.map(w => w.p.id);
     const n = ids.length;
     const wk = `${n} ${n === 1 ? 'week' : 'weeks'}`;
-    if (action === 'delete' && !window.confirm(`Delete "${b.name}" and all ${wk}? This can't be undone.`)) return;
-    if (action === 'archive' && !window.confirm(`Archive "${b.name}" (${wk})? You can bring it back from Show archived.`)) return;
+    if (action === 'delete' && !(await ask({ title: `Delete "${b.name}"?`, message: `This deletes all ${wk}. It can't be undone.`, action: 'Delete', danger: true }))) return;
+    if (action === 'archive' && !(await ask({ title: `Archive "${b.name}"?`, message: `${wk}. You can bring it back from Show archived.`, action: 'Archive' }))) return;
     const res = action === 'delete' ? await removeMany(ids) : await setArchivedMany(ids, action === 'archive');
     setMsg(res.ok ? `${action === 'delete' ? 'Deleted' : action === 'archive' ? 'Archived' : 'Restored'} "${b.name}" (${wk}).` : "Couldn't update the block - check the connection and try again.");
   };
@@ -556,8 +569,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     edit({ ...c, week_label: `Week ${wk + 1}`, days: bumpPct(shiftWeek(c.days, datesOf(full).length ? 7 : 0), n) });
     setDirty(true);
   };
-  const askBump = (kind) => {
-    if (kind === 'rail' && dirty && !window.confirm('Leave without saving your changes?')) return;
+  const askBump = async (kind) => {
+    if (kind === 'rail' && dirty && !(await ask(LEAVE))) return;
     setBumpN(0); setBumpCustom(''); setBump(kind);
   };
   const confirmBump = async () => {
@@ -567,17 +580,6 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   };
   const header = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.12em', marginBottom: '4px' }}>PROGRAMS</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>All programs</h1>
-        </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" data-testid="pb-upload" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page">Upload spreadsheet</button>
-          <button type="button" data-testid="pb-copy-last" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} disabled={opening} onClick={() => askBump('list')} title="Start the next week from the most recently changed program">Copy last week</button>
-          <button type="button" data-testid="pb-new" className="btn-primary" style={{ height: '44px', padding: '0 18px', textTransform: 'none', fontWeight: 700 }} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}>+ New program</button>
-        </div>
-      </div>
       <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', fontSize: '13px' }}>
         <button type="button" data-testid="pb-sample" style={textLink} onClick={() => { edit(sampleProgram(liftTypes)); setDirty(true); }}>Start from sample</button>
         <div style={{ position: 'relative' }}>
@@ -632,7 +634,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
                 <button type="button" data-testid="pb-export" style={menuRow} onClick={() => { setMoreOpen(false); downloadCsv(`${fileSafe(draft.name)}${draft.week_label ? `-${fileSafe(draft.week_label)}` : ''}.csv`, toCsv(programsToRows([draft]))); }}><Download size={15} /> Download CSV</button>
                 <button type="button" data-testid="pb-periodization" style={menuRow} onClick={() => { setMoreOpen(false); setShowPeriod(true); }}><ChartColumn size={15} /> Periodization</button>
                 {isSaved && <button type="button" data-testid="pb-archive" style={menuRow} onClick={async () => { setMoreOpen(false); const res = await setArchived(draft, !draft.archived_at); if (res.ok) { setDraft(null); setDirty(false); setMsg(''); } else setMsg("Couldn't update archive status — check connection."); }}><Archive size={15} /> {draft.archived_at ? 'Unarchive' : 'Archive'}</button>}
-                {isSaved && <button type="button" style={{ ...menuRow, color: '#f87171' }} onClick={async () => { setMoreOpen(false); if (window.confirm(`Delete "${draft.name}" for good? Archive keeps it for reprints.`)) { const res = await remove(draft.id); if (res.ok) { setDraft(null); setDirty(false); setMsg(''); } else setMsg("Couldn't delete — check connection."); } }}><Trash2 size={15} /> Delete</button>}
+                {isSaved && <button type="button" style={{ ...menuRow, color: '#f87171' }} onClick={async () => { setMoreOpen(false); if (await ask({ title: `Delete "${draft.name}" for good?`, message: 'Archive keeps it for reprints.', action: 'Delete', danger: true })) { const res = await remove(draft.id); if (res.ok) { setDraft(null); setDirty(false); setMsg(''); } else setMsg("Couldn't delete — check connection."); } }}><Trash2 size={15} /> Delete</button>}
               </div>
             )}
           </div>}
@@ -699,6 +701,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {askNode}
       <input ref={fileRef} data-testid="pb-upload-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls" onChange={onFile} style={{ display: 'none' }} />
       {bump && (
         <div data-testid="pb-bump" role="dialog" aria-label="Next week" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgba(3,10,20,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={() => setBump(null)}>
@@ -718,7 +721,17 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
           </div>
         </div>
       )}
-      {!draft && (
+      {!draft && !grid && (
+        <header className="page-head">
+          <PageTitle eyebrow="Programs" sub={SECTION_SUB[section]}>{SECTION_TITLE[section]}</PageTitle>
+          {section === 'programs' && <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" data-testid="pb-upload" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page">Upload spreadsheet</button>
+            <button type="button" data-testid="pb-copy-last" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} disabled={opening} onClick={() => askBump('list')} title="Start the next week from the most recently changed program">Copy last week</button>
+            <button type="button" data-testid="pb-new" className="btn-primary" style={{ height: '44px', padding: '0 18px', textTransform: 'none', fontWeight: 700 }} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}>+ New program</button>
+          </div>}
+        </header>
+      )}
+      {!draft && !grid && (
         <div role="tablist" aria-label="Programs section" data-testid="pb-sections" style={{ display: 'flex', gap: '22px', borderBottom: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 700 }}>
           {[['programs', 'Programs'], ['templates', 'Templates'], ['library', 'Exercise library'], ['period', 'Periodization'], ['generate', 'Generator']].map(([k, l]) => (
             <button key={k} type="button" role="tab" data-testid={`pb-tab-${k}`} aria-selected={section === k} onClick={() => { setSection(k); setMsg(''); }} style={{ background: 'none', border: 'none', borderBottom: `2px solid ${section === k ? 'var(--color-accent)' : 'transparent'}`, color: section === k ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 700, fontSize: '14px', padding: '6px 0 10px', cursor: 'pointer' }}>{l}</button>
@@ -726,12 +739,6 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
         </div>
       )}
       {!draft && section === 'programs' && !grid && header}
-      {!draft && section !== 'programs' && (
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{section === 'templates' ? 'A saved day you can drop into any week' : section === 'period' ? 'Volume and intensity across every program' : section === 'generate' ? 'Pick a method and the lifts; it writes the weeks' : 'Every exercise your coaches can pick in a program'}</div>
-          <h1 style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>{section === 'templates' ? 'Templates' : section === 'period' ? 'Periodization' : section === 'generate' ? 'Generator' : 'Exercise library'}</h1>
-        </div>
-      )}
       {banners}
       {!draft && msg && <div role="status" data-testid="pb-msg" style={{ fontSize: '13px', color: /^Imported/.test(msg) ? '#10b981' : 'var(--color-text)' }}>{msg}</div>}
       {showPeriod && (

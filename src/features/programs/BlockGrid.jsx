@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { applyCell, blockByName, dowOf, fillWeek, gridRows, parseDeload, parseDrop, parseEach, planFill, rangeText, datesOf, shortDate } from './programHome';
+import { PageTitle } from '../../components/PageTitle';
 
 // Block grid (v5.31.0, board BlockGrid): the weeks of one block across, the exercises of
 // one day down. Auto-fill writes a progression into every week that hasn't been changed by
@@ -92,8 +93,7 @@ export default function BlockGrid({ block, load, save, onBack, onOpenWeek }) {
       <header style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>
           <button type="button" data-testid="bg-back" onClick={onBack} style={{ background: 'none', border: 'none', padding: 0, color: '#d9b866', fontSize: '13px', cursor: 'pointer', display: 'inline-flex', gap: '6px', alignItems: 'center' }}><ArrowLeft size={14} /> All programs</button>
-          <div style={{ fontSize: '12px', color: '#8d99b0', marginTop: '6px' }}>{[block.sport || 'Any team', rangeText(first, last), `${block.weeks.length} ${block.weeks.length === 1 ? 'week' : 'weeks'}`].filter(Boolean).join(' · ')}</div>
-          <h1 style={{ margin: '2px 0 0', fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>{block.name}</h1>
+          <PageTitle sub={[block.sport || 'Any team', rangeText(first, last), `${block.weeks.length} ${block.weeks.length === 1 ? 'week' : 'weeks'}`].filter(Boolean).join(' · ')}>{block.name}</PageTitle>
         </div>
         {full && maxDays > 1 && (
           <div role="group" aria-label="Day" style={{ display: 'flex', border: '1px solid #2c3b5c', borderRadius: '10px', overflow: 'hidden' }}>

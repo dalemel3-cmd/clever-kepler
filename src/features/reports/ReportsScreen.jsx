@@ -6,6 +6,7 @@ const PerfReadinessReport = React.lazy(() => import('./PerfReadinessReport'));
 const ProgressCard = React.lazy(() => import('./ProgressCard'));
 const BodyWeightReport = React.lazy(() => import('./BodyWeightReport'));
 import { buildReadinessReport } from './readinessData';
+import { PageTitle } from '../../components/PageTitle';
 
 // Reports tab = the Readiness Report (design handoff Part 2, docs/HANDOFF.md §107). The
 // on-screen preview is the same document that prints. Export PDF renders it into a portal
@@ -77,10 +78,8 @@ export default function ReportsScreen({
 
   return (
     <div className="max-w-4xl w-full min-w-0 mx-auto space-y-6 animate-slide-up">
-      <header>
-        <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-        <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>Readiness Report</h1>
-        <div style={{ fontSize: '15px', color: 'var(--color-text-muted)', marginTop: '6px' }}>Printable check-in, load, and testing flags for coaches.</div>
+      <header className="page-head">
+        <PageTitle eyebrow="Performance" sub="Printable check-in, load, and testing flags for coaches.">Readiness Report</PageTitle>
       </header>
       <div data-testid="rr-toolbar" className="flex flex-wrap items-center gap-3 bg-surface-container rounded-2xl p-4">
         <label className="text-sm font-medium text-on-surface-variant">Sport

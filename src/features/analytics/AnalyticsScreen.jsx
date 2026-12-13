@@ -14,6 +14,8 @@ import {
   getCentralDateString, getAthleteBaseline,
   isRpeLog, hasWeight, hasSleep, isPostPracticeLog,
 } from '../../utils/athleteData';
+import { PageTitle } from '../../components/PageTitle';
+import { chartDate } from '../../utils/chartDate';
 
 const ALL_TIME_DAYS = 1100; // 3 years: the widest the weigh-in history load goes
 const RANGES = [
@@ -101,7 +103,7 @@ export default function AnalyticsScreen({
     const byDay = new Map();
     for (let i = reportDays - 1; i >= 0; i--) {
       const key = getCentralDateString(new Date(Date.now() - i * 864e5));
-      const bucket = { key, label: reportDays > 330 ? key.slice(2) : key.slice(5), weights: [], sleeps: [], load: 0, rpeCount: 0, loggedIds: new Set() };
+      const bucket = { key, label: chartDate(key, reportDays > 330), weights: [], sleeps: [], load: 0, rpeCount: 0, loggedIds: new Set() };
       byDay.set(key, bucket);
       days.push(bucket);
     }
@@ -257,17 +259,8 @@ export default function AnalyticsScreen({
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
       {/* Header + controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>
-            ANALYTICS
-          </h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            {model.totals.athletes} athlete{model.totals.athletes !== 1 ? 's' : ''} &middot; {rangeDays === 'all' ? `all time (${reportDays} days${loadingAll ? ', loading full history…' : ''})` : `last ${rangeDays} days`}
-            {sportFilter !== 'ALL' ? ` · ${sportFilter}` : ''}
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>{model.totals.athletes} athlete{model.totals.athletes !== 1 ? 's' : ''} &middot; {rangeDays === 'all' ? `all time (${reportDays} days${loadingAll ? ', loading full history…' : ''})` : `last ${rangeDays} days`}{sportFilter !== 'ALL' ? ` · ${sportFilter}` : ''}</>}>Analytics</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', background: 'rgba(0,0,0,0.35)', padding: '3px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)' }}>
             {[
@@ -279,8 +272,8 @@ export default function AnalyticsScreen({
                 type="button"
                 onClick={() => setView(v.key)}
                 style={{
-                  padding: '7px 14px', borderRadius: '10px', border: 'none', cursor: 'pointer',
-                  fontWeight: 800, fontSize: '12px', display: 'flex', alignItems: 'center', gap: '5px',
+                  minHeight: '40px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
+                  fontWeight: 600, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '5px',
                   background: view === v.key ? 'var(--color-accent)' : 'transparent',
                   color: view === v.key ? 'var(--navy-950)' : 'var(--color-text-muted)',
                 }}
@@ -294,7 +287,7 @@ export default function AnalyticsScreen({
             value={sportFilter}
             onChange={e => setSportFilter(e.target.value)}
             className="input-glass"
-            style={{ height: '38px', padding: '0 12px', fontSize: '13px', fontWeight: 700, borderRadius: '10px' }}
+            style={{ height: '46px', padding: '0 12px', fontSize: '14px', fontWeight: 600, borderRadius: '12px' }}
           >
             {/* Explicit option colors - same fix as EntryScreen's roster filters and
                 SpeedPowerPanel below: a native <option> popup ignores .input-glass's dark
@@ -311,8 +304,8 @@ export default function AnalyticsScreen({
                   type="button"
                   onClick={() => setRangeDays(r.key)}
                   style={{
-                    padding: '7px 14px', borderRadius: '10px', border: 'none', cursor: 'pointer',
-                    fontWeight: 800, fontSize: '12px',
+                    minHeight: '40px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
+                    fontWeight: 600, fontSize: '14px',
                     background: rangeDays === r.key ? 'var(--color-accent)' : 'transparent',
                     color: rangeDays === r.key ? 'var(--navy-950)' : 'var(--color-text-muted)',
                   }}
@@ -356,16 +349,16 @@ export default function AnalyticsScreen({
       ) : (
       <>
       {/* Headline numbers */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, calc(50% - 8px)), 1fr))', gap: '12px' }}>
         {[
-          { label: 'Avg Body Weight', value: avgWeightShown != null ? `${avgWeightShown} lbs` : '—', color: 'var(--color-accent)', icon: <TrendingUp size={14} /> },
-          { label: 'Recovery (Avg Sleep)', value: model.totals.avgSleep != null ? `${model.totals.avgSleep} hrs` : '—', color: '#60a5fa', icon: <Activity size={14} /> },
-          { label: 'Total Session Load', value: model.totals.totalLoad ? model.totals.totalLoad.toLocaleString() : '—', color: '#a78bfa', icon: <Target size={14} /> },
-          { label: 'Athletes In View', value: String(model.totals.athletes), color: 'var(--white)', icon: <Award size={14} /> },
+          { label: 'Avg Body Weight', value: avgWeightShown != null ? `${avgWeightShown} lbs` : '—', icon: <TrendingUp size={14} /> },
+          { label: 'Recovery (Avg Sleep)', value: model.totals.avgSleep != null ? `${model.totals.avgSleep} hrs` : '—', icon: <Activity size={14} /> },
+          { label: 'Total Session Load', value: model.totals.totalLoad ? model.totals.totalLoad.toLocaleString() : '—', icon: <Target size={14} /> },
+          { label: 'Athletes In View', value: String(model.totals.athletes), icon: <Award size={14} /> },
         ].map(s => (
           <div key={s.label} className="card-glass" style={{ padding: '18px 20px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <span style={eyebrow('var(--color-text-muted)')}>{s.icon} {s.label}</span>
-            <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 700, color: s.color }}>{s.value}</span>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 600, color: 'var(--color-text)' }}>{s.value}</span>
           </div>
         ))}
       </div>
@@ -412,15 +405,15 @@ export default function AnalyticsScreen({
               <AreaChart data={weightTrend} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="analyticsWeight" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-accent)" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="var(--color-accent)" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--chart-blue)" stopOpacity={0.45} />
+                    <stop offset="95%" stopColor="var(--chart-blue)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
                 <XAxis dataKey="date" tick={axis} tickLine={false} axisLine={false} minTickGap={24} />
-                <YAxis tick={axis} tickLine={false} axisLine={false} domain={['dataMin - 3', 'dataMax + 3']} width={48} />
+                <YAxis tick={axis} tickLine={false} axisLine={false} domain={['auto', 'auto']} width={48} />
                 <RechartsTooltip content={<CustomTooltip units={{ 'Avg Weight': 'lbs' }} counts={{ 'Avg Weight': 'WeighedCount' }} />} />
-                <Area type="monotone" dataKey="Avg Weight" connectNulls stroke="var(--color-accent)" strokeWidth={3} fill="url(#analyticsWeight)" />
+                <Area type="linear" dataKey="Avg Weight" connectNulls stroke="var(--chart-blue)" strokeWidth={3} fill="url(#analyticsWeight)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -506,7 +499,7 @@ export default function AnalyticsScreen({
                   <XAxis dataKey="date" tick={axis} tickLine={false} axisLine={false} minTickGap={24} />
                   <YAxis tick={axis} tickLine={false} axisLine={false} width={52} />
                   <RechartsTooltip content={<CustomTooltip units={{ 'Session Load': '' }} />} />
-                  <Area type="monotone" dataKey="Session Load" connectNulls stroke="#a78bfa" strokeWidth={3} fill="url(#analyticsLoad)" />
+                  <Area type="linear" dataKey="Session Load" connectNulls stroke="#a78bfa" strokeWidth={3} fill="url(#analyticsLoad)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -690,7 +683,7 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
     const rows = [...byDay.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([dayKey, values]) => ({
-        date: rangeDays === 'all' ? dayKey.slice(2) : dayKey.slice(5), // all time can span years: YY-MM-DD
+        date: chartDate(dayKey, rangeDays === 'all'), // all time can span years
         Avg: Number((values.reduce((s, v) => s + v, 0) / values.length).toFixed(decimals)),
         Athletes: values.length,
       }));
@@ -760,15 +753,15 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
             <ComposedChart data={trend} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="jumpTrendFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#fbbf24" stopOpacity={0.45} />
-                  <stop offset="95%" stopColor="#fbbf24" stopOpacity={0} />
+                  <stop offset="5%" stopColor="var(--chart-blue)" stopOpacity={0.45} />
+                  <stop offset="95%" stopColor="var(--chart-blue)" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
               <XAxis dataKey="date" tick={axis} tickLine={false} axisLine={false} minTickGap={24} />
-              <YAxis tick={axis} tickLine={false} axisLine={false} domain={speed ? ['dataMin - 0.05', 'dataMax + 0.05'] : ['dataMin - 1', 'dataMax + 1']} tickFormatter={speed ? (v) => Number(v).toFixed(2) : undefined} width={48} unit={activeTest.unit === 'sec' ? 's' : '"'} />
+              <YAxis tick={axis} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={speed ? (v) => Number(v).toFixed(2) : undefined} width={48} unit={activeTest.unit === 'sec' ? 's' : '"'} />
               <RechartsTooltip content={<CustomTooltip units={{ Avg: activeTest.unit === 'sec' ? 'sec' : 'in' }} />} />
-              <Area type="monotone" dataKey="Avg" connectNulls stroke="#fbbf24" strokeWidth={3} fill="url(#jumpTrendFill)" />
+              <Area type="linear" dataKey="Avg" connectNulls stroke="var(--chart-blue)" strokeWidth={3} fill="url(#jumpTrendFill)" />
               {speed && trend.length > 1 && <Line className="trend-line" type="linear" dataKey="Trend" stroke="#cbd5e1" strokeWidth={1.5} strokeDasharray="6 4" dot={false} activeDot={false} tooltipType="none" legendType="none" isAnimationActive={false} />}
             </ComposedChart>
           </ResponsiveContainer>

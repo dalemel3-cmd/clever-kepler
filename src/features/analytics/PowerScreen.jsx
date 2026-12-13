@@ -9,6 +9,7 @@ import { trendSeries } from '../../utils/trendLine';
 import { baselineOf, changeVs } from '../../utils/swc';
 import { useSharedSesoi } from '../../utils/sharedSesoi';
 import SesoiPanel from '../../components/SesoiPanel';
+import { PageTitle } from '../../components/PageTitle';
 
 // The latest result against the athlete's usual: their previous (up to 10) results of this test
 // and technique. SWC = 0.2 x the spread of those; a change counts only past the larger of SWC
@@ -81,7 +82,7 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
               <RechartsTooltip contentStyle={tooltipStyle} formatter={(v) => [formatMetric(v, unit), tt?.label || 'Result']} />
               {(() => { const b = usualFor(row, sesoi, testKey, unit).base; return b ? <ReferenceArea y1={b.mean - b.threshold} y2={b.mean + b.threshold} fill="#94a3b8" fillOpacity={0.22} stroke="none" ifOverflow="extendDomain" /> : null; })()}
               <ReferenceLine y={row.pb} stroke="#d9b866" strokeDasharray="4 4" />
-              <Line type="monotone" dataKey="value" stroke={GREEN} strokeWidth={2.5} dot={{ r: 3 }} />
+              <Line type="linear" dataKey="value" stroke={GREEN} strokeWidth={2.5} dot={{ r: 3 }} />
               {speed && chart.length > 1 && <Line className="trend-line" type="linear" dataKey="trend" stroke="#cbd5e1" strokeWidth={1.5} strokeDasharray="6 4" dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />}
             </LineChart>
           </ResponsiveContainer>
@@ -193,14 +194,8 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>JUMPS &amp; SPRINTS</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            {tt?.label} · {variantName(variant)} · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>{tt?.label} · {variantName(variant)} · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Jumps &amp; Sprints</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select aria-label="Test" value={testKey} onChange={e => { setTestKey(e.target.value); setVariantPick(null); setOpenId(null); }} className="input-glass" style={selectStyle}>
             {TEST_TYPES.map(x => <option key={x.key} value={x.key} style={optionStyle}>{x.label}</option>)}

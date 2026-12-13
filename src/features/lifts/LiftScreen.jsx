@@ -25,6 +25,7 @@ import { workoutChoices, readSession } from '../programs/workoutSession';
 import { DEFAULT_REST_SEC, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
 import { formatGearNote, pctOf1RM } from './plateMath';
 import './shilohRack.css';
+import { PageTitle } from '../../components/PageTitle';
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
 export { estimate1RM };
 const IDLE_RESET_MS = 5 * 60 * 1000;
@@ -1019,9 +1020,10 @@ export default function LiftScreen({
                           type="button"
                           onClick={(e) => { e.stopPropagation(); removeFromRack(id); }}
                           aria-label={`Remove ${athlete.name} from your rack`}
-                          className="absolute -top-1 right-1 w-6 h-6 rounded-full bg-[var(--sr-neutral-100)] hover:bg-[var(--sr-danger-bg)] text-[var(--sr-neutral-700)] hover:text-[var(--sr-danger)] border border-[var(--sr-neutral-300)] flex items-center justify-center transition-colors cursor-pointer"
+                          className="group/x absolute -top-3.5 -right-1.5 w-11 h-11 p-0 border-0 bg-transparent flex items-center justify-center cursor-pointer"
                         >
-                          <X size={12} />
+                          {/* 44 px to tap, 24 px to look at: a full-size circle hid the initials on iPads (v6.5.0). */}
+                          <span aria-hidden="true" style={{ borderRadius: '9999px' }} className="w-6 h-6 bg-[var(--sr-neutral-100)] group-hover/x:bg-[var(--sr-danger-bg)] text-[var(--sr-neutral-700)] group-hover/x:text-[var(--sr-danger)] border border-[var(--sr-neutral-300)] flex items-center justify-center transition-colors"><X size={12} /></span>
                         </button>
                       </div>
                     );
@@ -1052,16 +1054,11 @@ export default function LiftScreen({
       ) : (
         <>
           {/* Hero Header & Action Toolbar */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md py-space-sm">
-            <div className="flex flex-col gap-1">
-              <div className="font-body-sm text-body-sm text-on-surface-variant">Log</div>
-              <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>
-                LIFT TRACKER
-              </h1>
-            </div>
+          <div className="page-head">
+            <PageTitle eyebrow="Log" sub={`${athletes.length} athlete${athletes.length === 1 ? '' : 's'}`}>Lift Tracker</PageTitle>
 
             {/* Action Toolbar & Segmented View */}
-            <div className="flex flex-wrap items-center gap-space-xs">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 data-testid="log-a-lift"
                 onClick={() => { setView('log'); setPickQ(''); setPickWho(true); }}
@@ -1183,7 +1180,7 @@ export default function LiftScreen({
                 <div className="relative w-full">
                   <span aria-hidden="true" className={`material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-xl ${isKioskMode ? 'text-[var(--sr-neutral-500)]' : 'text-on-surface-variant'}`}>search</span>
                   <input
-                    className={isKioskMode ? 'sr-input w-full pl-10 pr-24 py-2.5 text-sm font-medium' : 'w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-10 pr-24 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-outline'}
+                    className={isKioskMode ? 'sr-input w-full pl-10 pr-24 py-2.5 text-sm font-medium' : 'w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-10 pr-24 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-ink-dim'}
                     placeholder="Search athlete by name..."
                     type="text"
                     value={search}
@@ -1192,9 +1189,7 @@ export default function LiftScreen({
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
                     {search ? (
                       <button onClick={() => setSearch('')} className={isKioskMode ? 'px-2 py-1 rounded bg-[var(--sr-neutral-100)] text-[var(--sr-navy-900)] text-xs font-bold uppercase' : 'px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm uppercase'}>Clear</button>
-                    ) : (
-                      <span className={isKioskMode ? 'px-2 py-1 rounded bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-500)] text-[11px] font-semibold' : 'px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm'}>Esc to clear</span>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
@@ -1305,7 +1300,7 @@ export default function LiftScreen({
 
             {isKioskMode && filteredAthletes.length > ROSTER_PAGE_SIZE && (
               <div className="flex items-center justify-between p-space-md flex-wrap gap-2">
-                <span className="font-label-sm text-label-sm text-outline">
+                <span className="font-label-sm text-label-sm text-on-surface-variant">
                   Showing {rosterPage * ROSTER_PAGE_SIZE + 1}–{Math.min((rosterPage + 1) * ROSTER_PAGE_SIZE, filteredAthletes.length)} of {filteredAthletes.length}
                 </span>
                 <div className="flex gap-2">
@@ -1332,12 +1327,12 @@ export default function LiftScreen({
             {!isKioskMode && filteredAthletes.length > 0 && (
               <div className="bg-[#0d172b] rounded-2xl overflow-hidden">
                 {/* Table Header Bar */}
-                <div className="grid grid-cols-12 px-space-md py-3 border-b border-[#1e2b47] text-on-surface-variant text-[14px]">
-                  <div className="col-span-6 sm:col-span-3">Athlete</div>
-                  <div className="col-span-2 hidden md:block">Body weight</div>
-                  <div className="col-span-3 hidden sm:block">Status</div>
-                  <div className="col-span-3 sm:col-span-2">Last logged set</div>
-                  <div className="col-span-3 sm:col-span-2 text-right"><span className="sr-only">Action</span></div>
+                <div className="lift-row px-space-md py-3 border-b border-[#1e2b47] text-on-surface-variant text-[14px]">
+                  <div>Athlete</div>
+                  <div className="lift-wide">Body weight</div>
+                  <div className="lift-wide">Status</div>
+                  <div>Last logged set</div>
+                  <div className="text-right"><span className="sr-only">Action</span></div>
                 </div>
 
                 {/* Rows Container */}
@@ -1352,56 +1347,56 @@ export default function LiftScreen({
                         : 'current';
 
                     return (
-                      <div key={a.id} className="roster-row grid grid-cols-12 items-center px-space-md py-3.5 bg-surface-container hover:bg-surface-container-highest transition-colors border-b border-surface-container-high last:border-b-0 cursor-pointer" onClick={() => openEntry(a.id)}>
-                        <div className="col-span-6 sm:col-span-3 flex items-center gap-space-sm min-w-0">
-                          <div className={`w-9 h-9 rounded bg-surface-container-highest ${status === 'stale' ? 'text-error' : (status === 'never' ? 'text-outline' : 'text-primary')} font-headline-md text-headline-md flex items-center justify-center shrink-0`}>
+                      <div key={a.id} className="roster-row lift-row items-center px-space-md py-2.5 bg-surface-container hover:bg-surface-container-highest transition-colors border-b border-surface-container-high last:border-b-0 cursor-pointer" onClick={() => openEntry(a.id)}>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`w-9 h-9 rounded-[10px] bg-surface-container-highest ${status === 'stale' ? 'text-error' : (status === 'never' ? 'text-on-surface-variant' : 'text-primary')} text-[13px] font-bold flex items-center justify-center shrink-0`}>
                             {initialsOf(a.name).slice(0, 2)}
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="font-label-lg text-label-lg text-on-surface uppercase truncate">{a.name}</span>
+                            <span className="text-[16px] leading-[21px] font-semibold text-on-surface truncate">{a.name}</span>
                             <div className="flex items-center gap-1">
-                              <span className="font-label-sm text-label-sm text-on-surface-variant">{a.sport || 'General'}</span>
+                              <span className="text-[13px] leading-[18px] text-on-surface-variant truncate">{a.sport || 'General'}{lastWeightRow && <span className="lift-narrow"> · {Number(lastWeightRow.weight_lbs)} lb</span>}</span>
                             </div>
                           </div>
                         </div>
                         
-                        <div className="col-span-2 hidden md:flex flex-col">
+                        <div className="lift-wide">
                           {lastWeightRow ? (
-                            <span className="font-metric-val text-metric-val text-on-surface">{Number(lastWeightRow.weight_lbs)} <span className="font-normal text-xs text-outline">lbs</span></span>
+                            <span className="text-[16px] font-semibold text-on-surface">{Number(lastWeightRow.weight_lbs)} <span className="font-normal text-[13px] text-on-surface-variant">lb</span></span>
                           ) : (
-                            <span className="font-metric-val text-metric-val text-outline">—</span>
+                            <span className="text-[16px] text-on-surface-variant">—</span>
                           )}
                         </div>
 
-                        <div className="col-span-3 hidden sm:flex flex-col">
+                        <div className="lift-wide">
                           {status === 'stale' && <span className="px-2 py-0.5 rounded bg-error-container/30 text-error text-[13px] font-semibold w-fit">Stale</span>}
-                          {status === 'never' && <span className="px-2 py-0.5 rounded bg-surface-container-highest text-outline text-[13px] w-fit">Never logged</span>}
-                          {status === 'current' && <span className="px-2 py-0.5 rounded bg-secondary-container/20 text-secondary text-[13px] w-fit">Current</span>}
+                          {status === 'never' && <span className="text-[14px] text-on-surface-variant">Never logged</span>}
+                          {status === 'current' && <span className="text-[14px] text-on-surface-variant">Current</span>}
                         </div>
 
-                        <div className="col-span-3 sm:col-span-2 flex flex-col">
+                        <div className="flex flex-col min-w-0">
                           {lastLog ? (
                             <>
                               <div className="flex items-center gap-1.5">
-                                <span className="font-label-lg text-label-lg text-on-surface">{lastLog.weight_lbs} × {lastLog.reps}</span>
+                                <span className="text-[16px] leading-[21px] font-semibold text-on-surface">{lastLog.weight_lbs} × {lastLog.reps}</span>
                               </div>
-                              <span className="font-label-sm text-label-sm text-outline">{lastLog.lift_type} • {shortDate(lastLog.created_at)}</span>
+                              <span className="text-[13px] leading-[18px] text-on-surface-variant truncate">{lastLog.lift_type} · {shortDate(lastLog.created_at)}</span>
                             </>
                           ) : (
-                            <span className="font-label-sm text-label-sm text-outline">No logs</span>
+                            <span className="text-[13px] text-on-surface-variant">No logs</span>
                           )}
                         </div>
 
-                        <div className="col-span-3 sm:col-span-2 flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button 
                             onClick={(e) => { e.stopPropagation(); openEntry(a.id); }}
-                            className="min-h-[40px] px-4 rounded-[10px] border border-[#2c3b5c] bg-transparent text-primary hover:bg-surface-container-high font-semibold text-[14px] transition-colors"
+                            className="min-h-[40px] px-4 whitespace-nowrap rounded-[10px] border border-[#2c3b5c] bg-transparent text-primary hover:bg-surface-container-high font-semibold text-[14px] transition-colors"
                           >
                             Log set
                           </button>
                           <button 
                             onClick={(e) => { e.stopPropagation(); openProfile(a.id); }}
-                            className="hidden sm:inline-flex p-1.5 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface" 
+                            className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-[10px] bg-transparent hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface" 
                             title="Open athlete profile"
                             aria-label="Open athlete profile"
                           >
@@ -1415,7 +1410,7 @@ export default function LiftScreen({
 
                 {filteredAthletes.length > ROSTER_PAGE_SIZE && (
                   <div className="flex items-center justify-between p-space-md border-t border-surface-container-high flex-wrap gap-2">
-                    <span className="font-label-sm text-label-sm text-outline">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">
                       Showing {rosterPage * ROSTER_PAGE_SIZE + 1}–{Math.min((rosterPage + 1) * ROSTER_PAGE_SIZE, filteredAthletes.length)} of {filteredAthletes.length}
                     </span>
                     <div className="flex gap-2">
@@ -1486,13 +1481,13 @@ export default function LiftScreen({
               {/* Ranking + window: drive both this board and the PNG export. */}
               <div className="flex flex-wrap items-end gap-space-sm">
                 <label className="flex flex-col gap-1">
-                  <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">Rank by</span>
+                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Rank by</span>
                   <select value={rankBy} onChange={e => setRankBy(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
                     {RANK_MODES.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
                   </select>
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">Time frame</span>
+                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Time frame</span>
                   <select value={lbFrame} onChange={e => setLbFrame(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
                     {TIMEFRAMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
                   </select>
@@ -1500,18 +1495,18 @@ export default function LiftScreen({
                 {lbFrame === 'custom' && (
                   <>
                     <label className="flex flex-col gap-1">
-                      <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">From</span>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">From</span>
                       <input type="date" value={lbFrom} onChange={e => setLbFrom(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">To</span>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">To</span>
                       <input type="date" value={lbTo} onChange={e => setLbTo(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
                     </label>
                   </>
                 )}
                 <div className="flex items-end gap-space-xs ml-auto">
                   <label className="flex flex-col gap-1">
-                    <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">Image shows</span>
+                    <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Image shows</span>
                     <select value={pngLimit} onChange={e => setPngLimit(Number(e.target.value))} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
                       {[5, 10, 15].map(n => <option key={n} value={n}>Top {n}</option>)}
                     </select>
@@ -1570,9 +1565,9 @@ export default function LiftScreen({
                             {initialsOf(row.athlete_name).slice(0, 2)}
                           </div>
                           <div className={`font-headline-md text-headline-md text-on-surface uppercase truncate max-w-full ${isGold ? 'mt-1' : ''}`}>{row.athlete_name}</div>
-                          <div className="font-label-sm text-label-sm text-outline uppercase">{row.sport || 'GENERAL'}</div>
+                          <div className="font-label-sm text-label-sm text-on-surface-variant uppercase">{row.sport || 'GENERAL'}</div>
                           <div className={`font-display font-bold leading-none mt-1 ${isGold ? 'text-3xl' : 'text-2xl'} ${podiumColor}`}>{row.display}</div>
-                          <div className="font-label-sm text-label-sm text-outline uppercase tracking-wider">{rankMode.short}</div>
+                          <div className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">{rankMode.short}</div>
                           <div className="font-label-sm text-label-sm text-on-surface-variant mt-1">{row.weight_lbs} lbs × {row.reps}</div>
                         </div>
                       );
@@ -1598,12 +1593,12 @@ export default function LiftScreen({
                         </div>
                         <div className="min-w-0 flex flex-col">
                           <span className="font-label-lg text-label-lg text-on-surface uppercase truncate">{row.athlete_name}</span>
-                          <span className="font-label-sm text-label-sm text-outline">{row.sport || 'GENERAL'} • best: {row.weight_lbs}×{row.reps}</span>
+                          <span className="font-label-sm text-label-sm text-on-surface-variant">{row.sport || 'GENERAL'} • best: {row.weight_lbs}×{row.reps}</span>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
                         <div className={`font-display text-xl font-bold ${idx === 0 ? 'text-primary' : 'text-on-surface'}`}>{row.display}</div>
-                        <div className="font-label-sm text-label-sm text-outline uppercase tracking-wider">{rankMode.short}</div>
+                        <div className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">{rankMode.short}</div>
                       </div>
                     </div>
                   ))}

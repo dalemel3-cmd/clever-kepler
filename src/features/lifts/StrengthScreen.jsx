@@ -5,6 +5,7 @@ import { initialsFor } from '../../utils/athleteData';
 import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle } from '../../components/DeepDiveUi';
 import { estimate1RM, round5 } from './liftRanking';
 import { buildStrengthRows, strengthFlags, latestBodyWeights, prHistory } from './liftMetrics';
+import { PageTitle } from '../../components/PageTitle';
 
 // Performance > Strength: the in-depth, per-athlete view of the lifts logged in the
 // Lift Tracker. The tracker keeps its leaderboard for quick looks; this is where S&C
@@ -87,10 +88,10 @@ function AthleteDetail({ row, lift, allLogs, onOpenProfile, liftTypes = [], onEd
             <LineChart data={chart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
               <XAxis dataKey="week" tick={axis} tickLine={false} axisLine={false} />
-              <YAxis tick={axis} tickLine={false} axisLine={false} width={44} domain={['dataMin - 20', 'dataMax + 20']} allowDecimals={false} />
+              <YAxis tick={axis} tickLine={false} axisLine={false} width={44} domain={['auto', 'auto']} allowDecimals={false} />
               <RechartsTooltip contentStyle={tooltipStyle} formatter={(v, n, p) => [`${v} lb · ${p.payload.sets} set${p.payload.sets === 1 ? '' : 's'}`, 'Best est. 1RM']} />
               <ReferenceLine y={row.pr} stroke={GOLD} strokeDasharray="4 4" />
-              <Line type="monotone" dataKey="best" stroke="#60a5fa" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
+              <Line type="linear" dataKey="best" stroke="#60a5fa" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -204,14 +205,8 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>STRENGTH</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            {lift} progress per athlete · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>{lift} progress per athlete · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Strength</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select aria-label="Lift" value={lift} onChange={e => { setLift(e.target.value); setOpenId(null); }} className="input-glass" style={selectStyle}>
             {liftTypes.map(l => <option key={l} value={l} style={optionStyle}>{l}</option>)}

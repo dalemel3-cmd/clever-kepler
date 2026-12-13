@@ -3,6 +3,7 @@ import { getCentralDateString } from '../../utils/athleteData';
 import { planEventsOn, mondayOf, ymd, actualLoads } from './seasonPlan';
 import { useCalendarPrograms, useCalendarTeams } from './calendarPrograms';
 import { WeekPrint } from './CalendarPrint';
+import { PageTitle } from '../../components/PageTitle';
 
 // v5.19.0 Calendar · Week (owner approved the CalWeek mockup, docs/HANDOFF.md §177): one row
 // per team, one column per day. Games and testing come from each team's season plan (same
@@ -103,12 +104,9 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
   }) : [];
 
   return (
-    <div data-testid="calendar-week" className="flex flex-col gap-4 pt-space-md pb-space-xl" style={{ maxWidth: '1600px' }}>
-      <header className="flex flex-wrap items-end justify-between gap-4 no-print">
-        <div>
-          <div className="text-sm text-on-surface-variant">All teams · {range}</div>
-          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600 }} data-testid="cal-week-title">{title}</h1>
-        </div>
+    <div data-testid="calendar-week" className="flex flex-col gap-4 pb-space-xl" style={{ maxWidth: '1600px' }}>
+      <header className="page-head no-print">
+        <PageTitle eyebrow="Calendar" sub={`All teams · ${range}`} data-testid="cal-week-title">{title}</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" aria-label="Previous week" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface text-lg">‹</button>
           <button type="button" onClick={() => { setMonday(mondayOf(today)); setPicked(null); }} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-primary font-semibold">This week</button>

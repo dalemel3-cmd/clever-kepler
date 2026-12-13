@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle } from 'lucide-react';
 import TodayScheduleCard from './TodayScheduleCard';
 import { getCentralDateString, getCentralTimeString, isRpeLog, hasWeight, isPostPracticeLog, initialsFor } from '../../utils/athleteData';
+import { PageTitle } from '../../components/PageTitle';
 
 export default function DashboardScreen({
   settings,
@@ -174,12 +175,9 @@ export default function DashboardScreen({
   const fewer = allTeams && teamCount > CAP;
 
   return (
-    <div data-testid="today-clean" className="flex flex-col w-full h-full overflow-y-auto pb-space-xl animate-fade-in gap-7 pt-space-md">
-      <header className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <div className={label}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
-          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '44px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>{greeting}</h1>
-        </div>
+    <div data-testid="today-clean" className="flex flex-col w-full h-full overflow-y-auto pb-space-xl animate-fade-in gap-7">
+      <header className="page-head">
+        <PageTitle eyebrow={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}>{greeting}</PageTitle>
         <div className="flex flex-wrap items-center gap-2.5">
           <button type="button" onClick={openPostPractice} className="h-12 px-4 rounded-xl font-semibold text-primary hover:bg-surface-container-high transition-colors">Post-practice log</button>
           {athletes.length > 0 && (

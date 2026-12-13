@@ -987,10 +987,11 @@ export default function WorkoutPanel({
       {renderCollapsibleList(cur.day.finTitle || 'Finisher', cur.day.fin, 'wo-fin', showFin, () => setShowFin(v => !v))}
 
       {/* Slim footer (v5.30.0): logging happens inside the tapped set's row, so this only holds the
-          stand-alone lift button and, once every set is done, Finish Workout. */}
+          stand-alone lift button and, once every set is done, Finish Workout. It sits at the end of
+          the workout, not pinned: pinned, it covered Log set on an iPad held sideways (v6.5.0). */}
       <div
         data-testid="wo-dock"
-        className="sticky bottom-[72px] z-20 -mx-1 px-4 py-2.5 rounded-xl bg-white border border-[var(--sr-neutral-300)] shadow-[var(--sr-shadow-md)] flex flex-wrap items-center justify-between gap-2.5"
+        className="px-4 py-2.5 rounded-xl bg-white border border-[var(--sr-neutral-300)] flex flex-wrap items-center justify-between gap-2.5"
       >
         {freeLogBtn}
         {!activeEntry && !finished && (

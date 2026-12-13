@@ -169,7 +169,7 @@ export default function PeriodizationPanel({ loadAll, sports = [], initialSport,
                   <XAxis dataKey="label" scale="band" {...axis} axisLine={false} interval="preserveStartEnd" />
                   <YAxis {...axis} axisLine={false} width={44} domain={[(min) => Math.max(0, Math.floor((min - 5) / 5) * 5), (max) => Math.min(110, Math.ceil((max + 5) / 5) * 5)]} unit="%" />
                   <Tooltip cursor={{ stroke: 'rgba(255,255,255,0.25)' }} content={<Tip view={view} measure={measure} />} />
-                  <Line type="monotone" dataKey="avgPlot" stroke={INTENSITY_COLOR} strokeWidth={2} dot={{ r: 4, fill: INTENSITY_COLOR, stroke: 'rgba(11,18,32,1)', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false} />
+                  <Line type="linear" dataKey="avgPlot" stroke={INTENSITY_COLOR} strokeWidth={2} dot={{ r: 4, fill: INTENSITY_COLOR, stroke: 'rgba(11,18,32,1)', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

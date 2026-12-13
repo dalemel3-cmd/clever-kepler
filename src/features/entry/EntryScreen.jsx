@@ -4,6 +4,7 @@ import { KioskNumpad } from '../../components/KioskNumpad';
 import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
 import AthleteCard from './AthleteCard';
 import { getCentralDateString, isPlausibleWeight, parseWeightInput, initialsFor, cleanDecimalTyping, hasWeight, isPostPracticeLog, isRpeLog } from '../../utils/athleteData';
+import { PageTitle } from '../../components/PageTitle';
 
 export default function EntryScreen({
   entrySportFilter,
@@ -148,14 +149,8 @@ export default function EntryScreen({
           and overflow left a ~90px empty gap under the sub-tabs and a second scroller. */}
       <div className="flex flex-col w-full pb-20">
         {/* Top Command & Kiosk HUD Bar */}
-        <div className="flex flex-col 2xl:flex-row 2xl:items-end justify-between gap-6 mb-6 mt-6">
-          <div className="flex flex-col gap-1">
-            <div className="text-sm text-ink-muted">Log · {headerDateLabel}</div>
-            <h1 className="font-display uppercase text-white m-0 leading-none" style={{ fontSize: '38px', fontWeight: 600 }}>
-              {kioskTrackMode === 'sleep_only' ? 'Sleep check-in' : (kioskTrackMode === 'rpe' ? 'Session RPE' : 'Weigh-in')}
-            </h1>
-            <p className="text-sm text-ink-muted m-0">Tap your name to log today.</p>
-          </div>
+        <div className="flex flex-col 2xl:flex-row 2xl:items-end justify-between gap-5 mb-6">
+          <PageTitle eyebrow={`Log · ${headerDateLabel}`} sub="Tap your name to log today.">{kioskTrackMode === 'sleep_only' ? 'Sleep check-in' : (kioskTrackMode === 'rpe' ? 'Session RPE' : 'Weigh-in')}</PageTitle>
           
           {/* Mode Selectors & Quick Action Hub */}
           <div data-testid="kiosk-mode-hub" className="grid grid-cols-2 gap-2 w-full 2xl:flex 2xl:flex-wrap 2xl:items-center 2xl:w-auto">

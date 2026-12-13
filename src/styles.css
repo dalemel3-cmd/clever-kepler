@@ -39,6 +39,8 @@
   --ink-soft: #e8ecf4;
   
   --white: #ffffff;
+  --danger-fill: #c43c37; /* white text on red */
+  --on-accent: #060d1a; /* text on gold: navy in both themes */
   
   /* Semantic Aliases */
   --color-bg-sunken: var(--navy-950);
@@ -181,19 +183,15 @@ h1, h2, h3 { overflow-wrap: break-word; }
 }
 .glow-card:hover {
   border-color: rgba(184, 156, 91, 0.3);
-  box-shadow: 0 4px 20px rgba(184, 156, 91, 0.1);
-  transform: translateY(-2px);
 }
 
 .btn-primary {
   background: var(--color-accent);
-  color: var(--navy-950);
+  color: var(--on-accent);
   border: none;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -466,6 +464,57 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .teams-grid .teams-mob { display: block; }
 }
 .teams-mob { display: none; }
+
+/* v6.5.0 The top of every screen (components/PageTitle.jsx). */
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.page-eyebrow, .page-sub { font-size: 14px; line-height: 20px; color: var(--color-text-muted); min-height: 20px; }
+.page-title h1 { margin: 2px 0; font-family: var(--font-display); font-size: clamp(30px, 6vw, 40px); font-weight: 600; line-height: 1.15; letter-spacing: 0.01em; text-transform: uppercase; color: var(--color-text); }
+
+.boot-logo { width: 240px; height: auto; animation: boot-logo 1.6s ease-in-out infinite; }
+@keyframes boot-logo { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .boot-logo { animation: none; } }
+
+/* v6.5.0 Programs > Whiteboard uses the rack's board picker; here it wears the app's colours. */
+.shiloh-rack.tv-setup-app { --sr-white: var(--color-surface); --sr-neutral-900: var(--color-text); --sr-neutral-700: var(--color-text-muted); --sr-neutral-500: var(--color-text-muted); --sr-neutral-300: var(--navy-600); --sr-neutral-200: var(--color-border); --sr-neutral-100: var(--navy-800); --sr-neutral-50: transparent; --sr-navy-900: var(--color-text); --sr-navy-100: var(--navy-700); --sr-navy-50: var(--navy-800); background: transparent; color: var(--color-text); }
+.shiloh-rack.tv-setup-app .sr-input { background: var(--navy-950); color: var(--color-text); }
+.shiloh-rack.tv-setup-app .sr-btn-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
+
+/* v6.5.0 Loading outlines. */
+.skel { display: flex; flex-direction: column; gap: 16px; animation: skel 1.4s ease-in-out infinite; }
+.skel i { display: block; border-radius: 12px; background: var(--color-surface); }
+.skel-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.skel-row i { height: 92px; }
+@keyframes skel { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* v6.5.0 In-app questions (components/AskDialog.jsx). */
+.ask { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 24px; border-radius: 16px; border: 1px solid var(--navy-600); background: var(--color-surface); color: var(--color-text); }
+.ask::backdrop { background: rgba(3, 8, 18, 0.7); }
+.ask form { display: flex; flex-direction: column; gap: 12px; }
+.ask h2 { margin: 0; font-family: var(--font-body); font-size: 18px; font-weight: 700; line-height: 1.35; text-transform: none; letter-spacing: normal; overflow-wrap: anywhere; }
+.ask p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--color-text-muted); }
+.ask input { height: 48px; padding: 0 14px; font-size: 16px; border-radius: 12px; }
+.ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.ask-actions button { min-height: 44px; padding: 0 18px; border-radius: 12px; font-family: var(--font-body); font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: normal; cursor: pointer; }
+.ask-danger { border: 0; background: var(--danger-fill); color: #fff; }
+
+/* v6.5.0 Phone switcher: one row that swipes. Room on the right for the fixed kiosk button. */
+@media (max-width: 767px) {
+  .sub-tabs { display: flex; overflow-x: auto; margin: 0 40px 0 -12px; scrollbar-width: none; }
+  .sub-tabs button { flex: none; min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: var(--color-text-muted); font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .sub-tabs button.on { color: var(--gold-300); font-weight: 600; box-shadow: inset 0 -2px 0 var(--color-accent); }
+}
+
+/* v6.5.0 Lift Tracker roster: five columns on a computer. On an upright iPad and phones the
+   body weight moves under the name and Status drops out, so nothing is squeezed. */
+.lift-row { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.2fr) 150px; gap: 16px; }
+.lift-narrow { display: none; }
+@media (max-width: 1099px) {
+  .lift-row { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) 142px; gap: 12px; }
+  .lift-row .lift-wide { display: none; }
+  .lift-narrow { display: inline; }
+}
+@media (max-width: 639px) { .lift-row { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) auto; } }
 
 /* v5.17.9 Athletes list: name, position, sport, status; on phones position and sport
    move under the name. */

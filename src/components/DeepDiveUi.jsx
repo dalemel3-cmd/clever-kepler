@@ -60,7 +60,7 @@ export function Sparkline({ values, color = '#a78bfa', ariaLabel, trend = false,
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   const last = pts[pts.length - 1];
   return (
-    <svg width={w} height={h} role="img" aria-label={ariaLabel}>
+    <svg width={w} height={h} role="img" aria-label={ariaLabel} style={{ display: 'block' }}>
       {fit && <line data-testid="spark-trend" x1={px(fit.from)} y1={py(ends[0])} x2={px(fit.to)} y2={py(ends[1])} stroke="#cbd5e1" strokeWidth="1.5" strokeDasharray="4 3" />}
       {pts.length > 1 && <path d={d} fill="none" stroke={color} strokeWidth="2" />}
       {last && <circle cx={last[0]} cy={last[1]} r="3" fill={color} />}
