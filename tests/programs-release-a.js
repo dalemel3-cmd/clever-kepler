@@ -34,7 +34,8 @@ const reqs = [];
 const browser = await chromium.launch(LAUNCH_OPTS);
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
 page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
-const confirms = []; page.on('dialog', d => { confirms.push(d.message()); d.accept(); });
+const confirms = []; page.on('dialog', d => { confirms.push(`BROWSER POP-UP ${d.message()}`); d.accept(); });
+const accept = async () => { const d = page.getByTestId('ask-dialog'); await d.waitFor({ timeout: 3000 }); confirms.push((await d.innerText()).replace(/\s+/g, ' ')); await page.getByTestId('ask-ok').click(); };
 await stubAuth(page);
 await page.addInitScript(() => localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true })));
 await page.route(SUPA, async (route) => {
@@ -77,16 +78,16 @@ await page.getByRole('button', { name: 'Cancel' }).click();
 check('Cancel closes the picker without creating a week', await page.getByTestId('pb-bump').count() === 0);
 // block delete / archive
 await page.reload(); await page.waitForTimeout(2000);
-await page.getByTestId('ph-block-archive').first().click(); await page.waitForTimeout(500);
+await page.getByTestId('ph-block-archive').first().click(); await accept(); await page.waitForTimeout(500);
 const patch = reqs.find(r => r.m === 'PATCH');
 check('Archive block archives every week in one request', !!patch && /id=in\.\(/.test(patch.url) && patch.url.includes(uuid(1)) && patch.url.includes(uuid(2)) && /archived_at/.test(patch.body || ''), JSON.stringify(patch));
-check('archive asked first and named the weeks', confirms.some(c => /Archive "Spring Strength" \(2 weeks\)/.test(c)), confirms.join('|'));
+check('archive asked first and named the weeks', confirms.some(c => /^Archive "Spring Strength"\? 2 weeks/.test(c)), confirms.join('|'));
 await page.getByTestId('pb-show-archived').click().catch(() => {}); await page.waitForTimeout(300);
 await page.reload(); await page.waitForTimeout(2000);
-await page.getByTestId('ph-block-delete').first().click(); await page.waitForTimeout(500);
+await page.getByTestId('ph-block-delete').first().click(); await accept(); await page.waitForTimeout(500);
 const del = reqs.find(r => r.m === 'DELETE');
 check('Delete block removes every week in one request', !!del && /id=in\.\(/.test(del.url) && del.url.includes(uuid(1)) && del.url.includes(uuid(2)), JSON.stringify(del));
-check('delete asked first with a warning', confirms.some(c => /Delete "Spring Strength" and all 2 weeks/.test(c)));
+check('delete asked first with a warning', confirms.some(c => /^Delete "Spring Strength"\? This deletes all 2 weeks/.test(c)));
 // Run card
 await page.goto(`${APP}/#runcard`); await page.waitForTimeout(1500);
 const before = await page.getByTestId('rc-tab').count();

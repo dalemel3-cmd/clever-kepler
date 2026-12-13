@@ -75,7 +75,7 @@ const logs = [
   check('[DEHYDRATION] 3.5 lb threshold -> 3 lb drop is clean', body.includes('within safe baseline and sleep limits'));
   await setSettings({ dehydrationThreshold: 2.0 });
   body = await page.locator('body').innerText();
-  check('[DEHYDRATION] 2 lb threshold -> athlete flagged', /-3\.0 lbs drop \(-1\.5%/.test(body));
+  check('[DEHYDRATION] 2 lb threshold -> athlete flagged', /[-−]3\.0\s+[\s\S]*?lb \([-−]1\.5%\)/.test(body));
 
   // 3. Reports headers echo the configured thresholds
   await setSettings({ dehydrationThreshold: 3.3, baselineExpiryDays: 21 });
@@ -139,7 +139,7 @@ const logs = [
   // 9. Install instructions use the real host, not a baked-in URL
   await page.goto(`${APP}/#settings`); await page.waitForTimeout(1600);
   body = await page.locator('body').innerText();
-  check('[HOST] instructions show real host', body.includes('127.0.0.1:4173'));
+  check('[HOST] instructions show real host', body.includes(new URL(APP).host));
   check('[HOST] old hardcoded URL gone', !body.includes('clever-kepler'));
 
   // 10. Restore defaults round-trips
@@ -160,7 +160,7 @@ const logs = [
     return JSON.parse(localStorage.getItem('hpd_settings'));
   });
   check('[CORRUPT] app did not crash', crashed === 0);
-  check('[CORRUPT] still renders dashboard', body.toUpperCase().includes('TOTAL ATHLETES'));
+  check('[CORRUPT] still renders dashboard', body.toUpperCase().includes('CHECKED IN TODAY'));
   check('[CORRUPT] bad values coerced in UI', !body.includes('banana'));
   console.log(`[CORRUPT] stored raw stays untouched until save: ${JSON.stringify(normalized).slice(0,80)}`);
 

@@ -6,6 +6,7 @@ import FullBackupRow from './FullBackupRow';
 import { hashPin, isValidPin } from '../lifts/coach/coachPin';
 import { isRackDevice, setRackDevice } from '../lifts/coach/rackDevice';
 import { getTheme, setTheme } from '../../theme';
+import { PageTitle } from '../../components/PageTitle';
 
 // A comma-separated list field (Lift Types, Session Labels, etc.) needs its own text
 // buffer, separate from the parsed array in settings. Deriving the input's `value`
@@ -90,7 +91,7 @@ function ChipListField({ id, value, onCommit, ariaLabel, placeholder, addLabel =
     if (editing >= 0 && name && !has(name, editing) && name !== items[editing]) onCommit(items.map((x, i) => (i === editing ? name : x)));
     setEditing(-1);
   };
-  const chip = { display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: '38px', padding: '0 6px 0 14px', borderRadius: '19px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 600 };
+  const chip = { display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: '38px', padding: '0 6px 0 14px', borderRadius: '19px', background: 'rgb(var(--tint) / 0.06)', border: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 600 };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <div style={{ display: 'flex', gap: '8px' }}>
@@ -177,15 +178,8 @@ export default function SettingsScreen({
     <div className="animate-slide-up settings-screen" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
       {/* Settings Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, letterSpacing: '0.01em', lineHeight: 1.1, margin: 0 }}>
-            Settings
-          </h1>
-          <div style={{ fontSize: '15px', color: 'var(--color-text-muted)', marginTop: '6px' }}>
-            Thresholds, roster and data, backups, and installing the app.
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="HPD" sub="Thresholds, roster and data, backups, and installing the app.">Settings</PageTitle>
         {settingsSavedToast && (
           <div style={{ background: 'rgba(52, 211, 153, 0.15)', color: 'var(--status-success)', border: '1px solid rgba(52, 211, 153, 0.3)', padding: '8px 16px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Check size={16} /> Settings saved
@@ -320,14 +314,14 @@ export default function SettingsScreen({
           const group = GROUPS.find(g => g.title === activeConfigGroup) || GROUPS[0];
 
           return (
-            <div className="cfg-layout" style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '20px' }}>
+            <div className="cfg-layout" style={{ borderTop: '1px solid rgb(var(--tint) / 0.06)', paddingTop: '20px' }}>
               <div role="tablist" aria-label="Configuration section" className="cfg-nav">
                 {GROUPS.map(g => {
                   const on = g.title === group.title;
                   return (
                     <button key={g.title} type="button" role="tab" aria-selected={on} onClick={() => setActiveConfigGroup(g.title)}
                       style={{ minHeight: '44px', padding: '0 14px', textAlign: 'left', borderRadius: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: on ? 800 : 600,
-                        background: on ? 'rgba(184, 156, 91, 0.15)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-text-muted)',
+                        background: on ? 'rgba(184, 156, 91, 0.15)' : 'transparent', color: on ? 'var(--gold-text)' : 'var(--color-text-muted)',
                         border: on ? '1px solid rgba(184, 156, 91, 0.45)' : '1px solid transparent' }}>
                       {CONFIG_NAMES[g.title] || g.title}
                     </button>
@@ -352,10 +346,10 @@ export default function SettingsScreen({
                         role="switch"
                         aria-checked={!!settings[f.key]}
                         onClick={() => (updateSettingNow || updateSetting)(f.key, !settings[f.key])}
-                        style={{ height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '0 14px', borderRadius: '10px', cursor: 'pointer', fontWeight: 800, fontSize: '13px', letterSpacing: '0.04em', background: settings[f.key] ? 'var(--color-accent)' : 'rgba(255,255,255,0.05)', color: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', border: settings[f.key] ? '1px solid var(--color-accent)' : '1px solid var(--color-border)' }}
+                        style={{ height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '0 14px', borderRadius: '10px', cursor: 'pointer', fontWeight: 800, fontSize: '13px', letterSpacing: '0.04em', background: settings[f.key] ? 'var(--color-accent)' : 'rgb(var(--tint) / 0.05)', color: settings[f.key] ? 'var(--on-accent)' : 'var(--color-text-muted)', border: settings[f.key] ? '1px solid var(--color-accent)' : '1px solid var(--color-border)' }}
                       >
                         <span>{settings[f.key] ? 'ON' : 'OFF'}</span>
-                        <span style={{ width: '34px', height: '18px', borderRadius: '9px', background: settings[f.key] ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.12)', position: 'relative', flexShrink: 0 }}>
+                        <span style={{ width: '34px', height: '18px', borderRadius: '9px', background: settings[f.key] ? 'rgb(var(--well) / calc(0.35 * var(--well-k)))' : 'rgb(var(--tint) / 0.12)', position: 'relative', flexShrink: 0 }}>
                           <span style={{ position: 'absolute', top: '2px', left: settings[f.key] ? '18px' : '2px', width: '14px', height: '14px', borderRadius: '50%', background: settings[f.key] ? 'var(--navy-950)' : 'var(--color-text-muted)', transition: 'left 0.15s' }} />
                         </span>
                       </button>
@@ -433,7 +427,7 @@ export default function SettingsScreen({
       <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: 'none' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(184, 156, 91, 0.15)', border: '1px solid rgba(184, 156, 91, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent)' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(184, 156, 91, 0.15)', border: '1px solid rgba(184, 156, 91, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold-text)' }}>
               <Smartphone size={22} />
             </div>
             <div>
@@ -464,11 +458,11 @@ export default function SettingsScreen({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '16px', marginTop: '4px' }}>
 
           {/* iOS / iPad Guide */}
-          <div className="card-glass" style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--white)', fontWeight: 700, fontSize: '14px' }}>iPhone & iPad (Safari)
+          <div className="card-glass" style={{ padding: '16px', background: 'rgb(var(--tint) / 0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text)', fontWeight: 700, fontSize: '14px' }}>iPhone & iPad (Safari)
             </div>
             <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.6' }}>
-              <li>Open Safari and load <strong style={{ color: 'var(--color-accent)' }}>{getAppHost()}</strong></li>
+              <li>Open Safari and load <strong style={{ color: 'var(--gold-text)' }}>{getAppHost()}</strong></li>
               <li>Tap the <strong>Share button</strong> (box with arrow pointing up <span style={{ fontSize: '14px' }}>⎘</span>)</li>
               <li>Scroll down and tap <strong>"Add to Home Screen"</strong></li>
               <li>Tap <strong>"Add"</strong> in top right. App icon appears on Home Screen!</li>
@@ -476,11 +470,11 @@ export default function SettingsScreen({
           </div>
 
           {/* Android Guide */}
-          <div className="card-glass" style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--white)', fontWeight: 700, fontSize: '14px' }}>Android (Chrome)
+          <div className="card-glass" style={{ padding: '16px', background: 'rgb(var(--tint) / 0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text)', fontWeight: 700, fontSize: '14px' }}>Android (Chrome)
             </div>
             <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.6' }}>
-              <li>Open Chrome and load <strong style={{ color: 'var(--color-accent)' }}>{getAppHost()}</strong></li>
+              <li>Open Chrome and load <strong style={{ color: 'var(--gold-text)' }}>{getAppHost()}</strong></li>
               <li>Tap the <strong>3-dots menu</strong> (<strong>⋮</strong>) in top right corner</li>
               <li>Select <strong>"Install App"</strong> or <strong>"Add to Home screen"</strong></li>
               <li>Tap <strong>"Install"</strong> to place app on your app drawer!</li>
@@ -488,8 +482,8 @@ export default function SettingsScreen({
           </div>
 
           {/* Laptop / Desktop Guide */}
-          <div className="card-glass" style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--white)', fontWeight: 700, fontSize: '14px' }}>Laptop / Desktop (Chrome / Edge)
+          <div className="card-glass" style={{ padding: '16px', background: 'rgb(var(--tint) / 0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text)', fontWeight: 700, fontSize: '14px' }}>Laptop / Desktop (Chrome / Edge)
             </div>
             <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.6' }}>
               <li>Look at the right side of your browser URL address bar</li>
@@ -512,14 +506,14 @@ export default function SettingsScreen({
       </div>
 
       {/* Card 1b: Signed-in account */}
-      <div className="card-glass" style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', border: '1px solid rgba(255,255,255,0.08)' }}>
+      <div className="card-glass" style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', border: '1px solid rgb(var(--tint) / 0.08)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(52, 211, 153, 0.12)', border: '1px solid rgba(52, 211, 153, 0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--status-success)' }}>
             <Lock size={20} />
           </div>
           <div>
             <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.06em' }}>Signed in as</div>
-            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)' }}>{authEmail || 'This device'}</div>
+            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text)' }}>{authEmail || 'This device'}</div>
             <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
               Kiosk devices stay signed in. Sign out only if this device is leaving the program.
             </div>
@@ -554,7 +548,7 @@ export default function SettingsScreen({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '16px', marginTop: '4px' }}>
 
           {/* Roster Import & Template */}
-          <div className="card-glass" style={{ padding: '18px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="card-glass" style={{ padding: '18px', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', border: '1px solid rgb(var(--tint) / 0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
               <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--chart-blue)', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Upload size={16} /> Roster import
@@ -567,13 +561,13 @@ export default function SettingsScreen({
               <button
                 onClick={handleDownloadTemplate}
                 className="btn-quiet no-print"
-                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 700, background: 'rgba(255,255,255,0.05)', color: 'var(--white)', border: '1px solid var(--color-border)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
+                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 700, background: 'rgb(var(--tint) / 0.05)', color: 'var(--color-text)', border: '1px solid var(--color-border)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
               >
                 <Download size={15} /> Template
               </button>
               <label
                 className="btn-quiet no-print"
-                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 800, background: 'rgba(59, 130, 246, 0.25)', color: 'var(--chart-blue)', border: '1px solid var(--chart-blue)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
+                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 800, background: 'rgba(59, 130, 246, 0.12)', color: 'var(--chart-blue)', border: '1px solid var(--chart-blue)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
               >
                 <Upload size={15} /> Upload CSV
                 <input
@@ -587,9 +581,9 @@ export default function SettingsScreen({
           </div>
 
           {/* Report Export & Live Signal Test */}
-          <div className="card-glass" style={{ padding: '18px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="card-glass" style={{ padding: '18px', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', border: '1px solid rgb(var(--tint) / 0.06)', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-accent)', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--gold-text)', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Wifi size={16} /> Export &amp; sync test
               </div>
               <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
@@ -601,7 +595,7 @@ export default function SettingsScreen({
                 onClick={exportToCSV}
                 className="btn-quiet no-print"
                 title="Full unfiltered dump of every weigh-in record ever logged. For a filtered/scoped export, use Export CSV on the Reports screen instead."
-                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 700, background: 'rgba(255,255,255,0.05)', color: 'var(--white)', border: '1px solid var(--color-border)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
+                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 700, background: 'rgb(var(--tint) / 0.05)', color: 'var(--color-text)', border: '1px solid var(--color-border)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
               >
                 <Download size={15} /> Export All Records (CSV)
               </button>
@@ -611,7 +605,7 @@ export default function SettingsScreen({
                   showToast('Test ping sent. Any other open device should show a "ping received" message.', 'info');
                 }}
                 className="no-print glow-card"
-                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 800, background: 'rgba(184, 156, 91, 0.2)', color: 'var(--color-accent)', border: '1px solid var(--color-accent)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
+                style={{ flex: 1, height: '40px', padding: '0 14px', fontSize: '12px', fontWeight: 800, background: 'rgba(184, 156, 91, 0.2)', color: 'var(--gold-text)', border: '1px solid var(--color-accent)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', cursor: 'pointer' }}
                 title="Verify real-time communication between your devices"
               >
                 Ping Devices
@@ -645,7 +639,7 @@ export default function SettingsScreen({
             const statusColor = cloudStatus === 'live' ? 'var(--status-success)' : cloudStatus === 'offline' ? 'var(--status-error)' : 'var(--status-warning)';
             const statusLabel = cloudStatus === 'live' ? 'SUPABASE ONLINE' : cloudStatus === 'offline' ? 'DEVICE OFFLINE' : 'RECONNECTING...';
             return (
-              <div className="card-glass" style={{ flex: '1 1 180px', padding: '16px', background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div className="card-glass" style={{ flex: '1 1 180px', padding: '16px', background: 'rgb(var(--well) / calc(0.2 * var(--well-k)))', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: statusColor, boxShadow: cloudStatus === 'live' ? `0 0 8px ${statusColor}` : 'none' }} />
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 700 }}>CLOUD CONNECTION</span>
@@ -655,16 +649,16 @@ export default function SettingsScreen({
             );
           })()}
 
-          <div className="card-glass" style={{ flex: '1 1 180px', padding: '16px', background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Users size={18} style={{ color: 'var(--color-accent)' }} />
+          <div className="card-glass" style={{ flex: '1 1 180px', padding: '16px', background: 'rgb(var(--well) / calc(0.2 * var(--well-k)))', display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <Users size={18} style={{ color: 'var(--gold-text)' }} />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 700 }}>ROSTER RECORD COUNT</span>
               <span style={{ fontSize: '14px', fontWeight: 700 }}>{athletes.length} Active Athletes</span>
             </div>
           </div>
 
-          <div className="card-glass" style={{ flex: '1 1 180px', padding: '16px', background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Activity size={18} style={{ color: 'var(--color-accent)' }} />
+          <div className="card-glass" style={{ flex: '1 1 180px', padding: '16px', background: 'rgb(var(--well) / calc(0.2 * var(--well-k)))', display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <Activity size={18} style={{ color: 'var(--gold-text)' }} />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 700 }}>TOTAL WEIGH-IN LOGS</span>
               <span style={{ fontSize: '14px', fontWeight: 700 }}>{reportData.length} Records</span>
@@ -683,7 +677,7 @@ export default function SettingsScreen({
           <button
             onClick={handleForceSync}
             className="btn-quiet"
-            style={{ padding: '12px 20px', fontSize: '13px', background: 'var(--navy-800)', border: '1px solid var(--navy-600)', color: 'var(--white)' }}
+            style={{ padding: '12px 20px', fontSize: '13px', background: 'var(--navy-800)', border: '1px solid var(--navy-600)', color: 'var(--color-text)' }}
           >
             <RefreshCw size={16} /> FORCE SYNC DATABASE
           </button>
@@ -691,7 +685,7 @@ export default function SettingsScreen({
           <button
             onClick={handleExportDiagnostics}
             className="btn-quiet"
-            style={{ padding: '12px 20px', fontSize: '13px', background: 'var(--navy-800)', border: '1px solid var(--navy-600)', color: 'var(--white)' }}
+            style={{ padding: '12px 20px', fontSize: '13px', background: 'var(--navy-800)', border: '1px solid var(--navy-600)', color: 'var(--color-text)' }}
           >
             <Download size={16} /> EXPORT DIAGNOSTICS (JSON)
           </button>
@@ -709,7 +703,7 @@ export default function SettingsScreen({
       {/* Card 4: Hardware Vault & Emergency Data Recovery Station */}
       <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid rgba(184, 156, 91, 0.35)', background: 'rgba(184, 156, 91, 0.04)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(184, 156, 91, 0.2)', border: '1px solid var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent)', boxShadow: '0 0 12px rgba(184, 156, 91, 0.3)' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(184, 156, 91, 0.2)', border: '1px solid var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold-text)', boxShadow: '0 0 12px rgba(184, 156, 91, 0.3)' }}>
             <Shield size={24} />
           </div>
           <div>
@@ -722,10 +716,10 @@ export default function SettingsScreen({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(0, 0, 0, 0.25)', padding: '16px 20px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', padding: '16px 20px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.05)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--white)', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Lock size={14} style={{ color: 'var(--color-accent)' }} /> LAST 1,000 ENTRIES BACKED UP ON THIS DEVICE
+            <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-text)', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Lock size={14} style={{ color: 'var(--gold-text)' }} /> LAST 1,000 ENTRIES BACKED UP ON THIS DEVICE
             </span>
             <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
               Every kiosk entry is also saved on this device, so nothing is lost if the Wi-Fi drops. Open this to review or re-upload those copies.
@@ -735,7 +729,7 @@ export default function SettingsScreen({
           <button
             onClick={() => setShowRecoveryModal(true)}
             className="btn-quiet"
-            style={{ padding: '12px 24px', fontSize: '13px', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--color-accent)', border: '1px solid var(--color-accent)', fontWeight: 800, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 0 15px rgba(184, 156, 91, 0.3)', display: 'flex', alignItems: 'center', gap: '8px', height: '44px', whiteSpace: 'nowrap' }}
+            style={{ padding: '12px 24px', fontSize: '13px', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--gold-text)', border: '1px solid var(--color-accent)', fontWeight: 800, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 0 15px rgba(184, 156, 91, 0.3)', display: 'flex', alignItems: 'center', gap: '8px', height: '44px', whiteSpace: 'nowrap' }}
           >
             <Database size={16} /> OPEN DATA RECOVERY
           </button>
@@ -763,14 +757,14 @@ export default function SettingsScreen({
           <button
             onClick={() => setShowMergePanel(!showMergePanel)}
             className="btn-secondary"
-            style={{ padding: '10px 20px', fontSize: '13px', border: '1px solid rgba(139, 92, 246, 0.5)', background: showMergePanel ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: 'var(--white)', fontWeight: 700, borderRadius: '10px', cursor: 'pointer' }}
+            style={{ padding: '10px 20px', fontSize: '13px', border: '1px solid rgba(139, 92, 246, 0.5)', background: showMergePanel ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: 'var(--color-text)', fontWeight: 700, borderRadius: '10px', cursor: 'pointer' }}
           >
             {showMergePanel ? 'Close merge tool' : 'Open merge tool'}
           </button>
         </div>
 
         {showMergePanel && (
-          <div style={{ padding: '20px', background: 'rgba(0,0,0,0.3)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ padding: '20px', background: 'rgb(var(--well) / calc(0.3 * var(--well-k)))', borderRadius: '16px', border: '1px solid rgb(var(--tint) / 0.08)', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '20px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--status-danger)', letterSpacing: '0.05em' }}>
@@ -779,7 +773,7 @@ export default function SettingsScreen({
                 <select
                   value={mergeSourceId}
                   onChange={e => setMergeSourceId(e.target.value)}
-                  style={{ padding: '12px', background: 'var(--navy-900)', color: 'var(--white)', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '10px', fontSize: '14px', fontWeight: 700 }}
+                  style={{ padding: '12px', background: 'var(--navy-900)', color: 'var(--color-text)', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '10px', fontSize: '14px', fontWeight: 700 }}
                 >
                   <option value="">-- Choose Duplicate Profile --</option>
                   {athletes.map(a => (
@@ -796,7 +790,7 @@ export default function SettingsScreen({
                 <select
                   value={mergeTargetId}
                   onChange={e => setMergeTargetId(e.target.value)}
-                  style={{ padding: '12px', background: 'var(--navy-900)', color: 'var(--white)', border: '1px solid rgba(52, 211, 153, 0.4)', borderRadius: '10px', fontSize: '14px', fontWeight: 700 }}
+                  style={{ padding: '12px', background: 'var(--navy-900)', color: 'var(--color-text)', border: '1px solid rgba(52, 211, 153, 0.4)', borderRadius: '10px', fontSize: '14px', fontWeight: 700 }}
                 >
                   <option value="">-- Choose Master Profile --</option>
                   {athletes.filter(a => a.id !== mergeSourceId).map(a => (
@@ -807,7 +801,7 @@ export default function SettingsScreen({
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid rgb(var(--tint) / 0.06)', paddingTop: '16px' }}>
               <button
                 onClick={() => {
                   if (!mergeSourceId || !mergeTargetId) {
@@ -827,7 +821,7 @@ export default function SettingsScreen({
                 }}
                 disabled={!mergeSourceId || !mergeTargetId || mergeSourceId === mergeTargetId}
                 className="btn-quiet"
-                style={{ padding: '12px 28px', fontSize: '14px', background: 'linear-gradient(135deg, #a855f7, #6366f1)', border: 'none', fontWeight: 800, cursor: (!mergeSourceId || !mergeTargetId) ? 'not-allowed' : 'pointer', borderRadius: '10px' }}
+                style={{ padding: '12px 28px', fontSize: '14px', background: 'var(--color-accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700, cursor: (!mergeSourceId || !mergeTargetId) ? 'not-allowed' : 'pointer', borderRadius: '10px' }}
               >
                 MERGE AND DELETE DUPLICATE
               </button>

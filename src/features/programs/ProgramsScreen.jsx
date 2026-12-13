@@ -12,6 +12,8 @@ import ExerciseInline from './ExerciseInline';
 import { EMPTY_TEMPLATES, cleanDayTemplates, dayFromTemplate, makeTemplate } from './dayTemplates';
 import { getCentralDateString } from '../../utils/athleteData';
 import { bumpPct, datesOf, shiftWeek, weekNo } from './programHome';
+import { PageTitle } from '../../components/PageTitle';
+import { useAsk } from '../../components/AskDialog';
 const ExerciseLibraryPanel = React.lazy(() => import('./ExerciseLibraryPanel'));
 const DayTemplatesPanel = React.lazy(() => import('./DayTemplatesPanel'));
 const ProgramImportPanel = React.lazy(() => import('./ProgramImportPanel'));
@@ -28,11 +30,11 @@ const WeightRoomCard = React.lazy(loadWeightRoomCard);
 const card = { padding: '18px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '12px' };
 const lbl = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };
 const inp = { height: '40px', padding: '0 10px', fontSize: '14px', borderRadius: '10px', minWidth: 0 };
-const textLink = { background: 'none', border: 'none', padding: '6px 0', color: '#d9b866', fontWeight: 600, fontSize: '13px', cursor: 'pointer' };
+const textLink = { background: 'none', border: 'none', padding: '6px 0', color: 'var(--gold-text)', fontWeight: 600, fontSize: '13px', cursor: 'pointer' };
 const small = { ...inp, height: '34px', fontSize: '13px', padding: '0 8px' };
 const opt = { background: 'var(--navy-900)', color: 'var(--color-text)' };
-const btn = (primary) => ({ height: '40px', padding: '0 14px', borderRadius: '10px', fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', border: primary ? 'none' : '1px solid rgba(255,255,255,0.18)', background: primary ? 'var(--color-accent)' : 'transparent', color: primary ? '#030a14' : 'var(--color-text)' });
-const iconBtn = { width: '30px', height: '30px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer' };
+const btn = (primary) => ({ height: '40px', padding: '0 14px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', border: primary ? 'none' : '1px solid rgb(var(--tint) / 0.18)', background: primary ? 'var(--color-accent)' : 'transparent', color: primary ? 'var(--on-accent)' : 'var(--color-text)' });
+const iconBtn = { width: '30px', height: '30px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', border: '1px solid rgb(var(--tint) / 0.12)', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer' };
 const menuItem = { ...btn(false), border: 'none', height: 'auto', minHeight: '44px', padding: '8px 10px', flexDirection: 'column', alignItems: 'flex-start', textTransform: 'none', gap: '2px' };
 const menuRow = { ...btn(false), border: 'none', justifyContent: 'flex-start', textTransform: 'none', fontWeight: 700, width: '100%' };
 const lines = (arr) => (arr || []).join('\n');
@@ -90,9 +92,9 @@ const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo
   return (
     <div style={{ position: 'relative' }}>
     <button type="button" data-testid="pb-block" aria-pressed={active} aria-label={`Day ${dayNo} exercise ${idx + 1}: ${b.name || 'new exercise'}`} onClick={onPick}
-      style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '14px 16px', borderRadius: '12px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}` }}>
-      <span style={{ display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: 0 }}>
-        <span style={{ fontSize: '14px', fontWeight: 800, color: '#030a14', background: 'var(--color-accent)', borderRadius: '6px', padding: '2px 7px', minWidth: '24px', textAlign: 'center' }}>{b.code}</span>
+      style={{ width: '100%', boxSizing: 'border-box', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', padding: '14px 16px', borderRadius: '12px', cursor: 'pointer', color: 'var(--color-text)', background: active ? 'rgba(184,156,91,0.16)' : 'rgb(var(--tint) / 0.04)', border: `1px solid ${active ? 'var(--color-accent)' : 'rgb(var(--tint) / 0.1)'}` }}>
+      <span style={{ display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: 0, paddingRight: '28px' }}>
+        <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--on-accent)', background: 'var(--color-accent)', borderRadius: '6px', padding: '2px 7px', minWidth: '24px', textAlign: 'center' }}>{b.code}</span>
         <span style={{ fontWeight: 700, fontSize: '18px', overflowWrap: 'anywhere', color: b.name ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{b.name || 'New exercise'}</span>
       </span>
       {b.note && <span style={{ fontSize: '14px', color: 'var(--color-text-muted)', overflowWrap: 'anywhere' }}>{b.note}</span>}
@@ -114,14 +116,14 @@ const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo
   );
 });
 
-const miniBtn = { height: '26px', padding: '0 8px', borderRadius: '7px', border: '1px solid rgba(255,255,255,0.14)', background: 'transparent', color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' };
+const miniBtn = { height: '26px', padding: '0 8px', borderRadius: '7px', border: '1px solid rgb(var(--tint) / 0.14)', background: 'transparent', color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' };
 // Removing an exercise keeps the supersets around it numbered 1, 2, 3...
 const renumberAfterRemove = (blocks, j) => {
   const wasLinked = isLinked(blocks, j);
   const rest = blocks.filter((_, k) => k !== j).map((b, k) => (k === j && !wasLinked && isLinked(blocks, j + 1) ? { ...b, code: '9a' } : b));
   return renumberBlocks(rest);
 };
-const chip = { textAlign: 'left', padding: '8px 10px', borderRadius: '8px', border: '1px dashed rgba(255,255,255,0.2)', background: 'transparent', color: 'var(--color-text-muted)', fontSize: '12px', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+const chip = { textAlign: 'left', padding: '8px 10px', borderRadius: '8px', border: '1px dashed rgb(var(--tint) / 0.2)', background: 'transparent', color: 'var(--color-text-muted)', fontSize: '12px', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeDay, onDeleteDay, canDelete, templates, onSaveTemplate, isTemplate, exampleMax, options, onAddExercise }) {
   const [tplOpen, setTplOpen] = React.useState(false);
@@ -139,7 +141,7 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
   return (
     <section data-testid="pb-day" data-day={i} aria-label={`Day ${i + 1}`} className="card-glass" style={{ ...card, padding: '14px', gap: '8px', minWidth: 0 }}>
       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-        <span style={{ ...lbl, color: 'var(--color-accent)' }}>Day {i + 1}</span>
+        <span style={{ ...lbl, color: 'var(--gold-text)' }}>Day {i + 1}</span>
         <input type="date" className="input-glass" style={{ ...small, height: '30px', fontSize: '12px', flex: 1 }} value={d.date} onChange={e => set('date', e.target.value)} aria-label={`Day ${i + 1} date`} />
         {canDelete && <button type="button" style={iconBtn} onClick={() => onDeleteDay(i)} aria-label={`Remove day ${i + 1}`} title="Remove day"><Trash2 size={14} /></button>}
       </div>
@@ -147,7 +149,7 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
       {!isTemplate && (
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" role="switch" aria-checked={!d.hidden} data-testid="pb-day-live" aria-label={`Day ${i + 1} on the tablets`} onClick={() => set('hidden', !d.hidden)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text)', fontSize: '12px', fontWeight: 700, padding: 0 }}>
-            <span style={{ width: '36px', height: '22px', borderRadius: '11px', padding: '2px', display: 'flex', alignItems: 'center', justifyContent: d.hidden ? 'flex-start' : 'flex-end', background: d.hidden ? 'rgba(255,255,255,0.18)' : '#2f8f6f' }}><span style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#fff' }} /></span>
+            <span style={{ width: '36px', height: '22px', borderRadius: '11px', padding: '2px', display: 'flex', alignItems: 'center', justifyContent: d.hidden ? 'flex-start' : 'flex-end', background: d.hidden ? 'rgb(var(--tint) / 0.18)' : '#2f8f6f' }}><span style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#fff' }} /></span>
             {d.hidden ? 'Held back from tablets' : 'On the tablets'}
           </button>
         </div>
@@ -175,13 +177,13 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
             <ExerciseCard b={b} idx={j} dayNo={i + 1} active={sel?.d === i && sel.b === j} onPick={() => onSelect({ d: i, b: j })} />
             <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
               {j > 0 && <button type="button" data-testid={linked ? 'pb-unlink' : 'pb-link'} style={miniBtn} onClick={() => link(!linked)} aria-label={`${linked ? 'Unlink superset' : 'Link to above'}: ${b.name || 'exercise'}`}>{linked ? 'Unlink superset' : 'Link to above'}</button>}
-              <button type="button" data-testid="pb-remove" style={{ ...miniBtn, color: '#f87171' }} onClick={remove} aria-label={`Remove ${b.name || 'exercise'}`}>Remove</button>
+              <button type="button" data-testid="pb-remove" style={{ ...miniBtn, color: 'var(--status-error)' }} onClick={remove} aria-label={`Remove ${b.name || 'exercise'}`}>Remove</button>
             </div></>)}
           </div>
         );
       })}
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-        <button type="button" data-testid="pb-add-ex" style={{ ...btn(false), height: '36px', fontSize: '12px', flex: '1 1 auto', borderStyle: 'dashed', color: 'var(--color-accent)' }} onClick={() => add(false)}><Plus size={14} /> Exercise {last ? nextCode(last.code) : '1a'}</button>
+        <button type="button" data-testid="pb-add-ex" style={{ ...btn(false), height: '36px', fontSize: '12px', flex: '1 1 auto', borderStyle: 'dashed', color: 'var(--gold-text)' }} onClick={() => add(false)}><Plus size={14} /> Exercise {last ? nextCode(last.code) : '1a'}</button>
         <button type="button" data-testid="pb-add-group" style={{ ...btn(false), height: '36px', fontSize: '12px', borderStyle: 'dashed' }} onClick={() => add(true)} title="Start the next group (2a, 3a...)"><Plus size={14} /> Group {last ? nextCode(last.code, true) : '1a'}</button>
       </div>
       <button type="button" style={{ ...chip, ...(sel?.d === i && sel.part === 'day' ? { borderColor: 'var(--color-accent)', color: 'var(--color-text)' } : {}) }} onClick={() => onSelect({ d: i, part: 'day' })}>
@@ -192,7 +194,7 @@ const DayColumn = React.memo(function DayColumn({ d, i, sel, onSelect, onChangeD
           <button type="button" data-testid="pb-from-template" aria-expanded={tplOpen} style={{ ...miniBtn, height: '30px', flex: '1 1 auto' }} onClick={() => setTplOpen(v => !v)}>+ From template</button>
           <button type="button" data-testid="pb-save-template" style={{ ...miniBtn, height: '30px', flex: '1 1 auto' }} onClick={() => onSaveTemplate(i)}>Save as template</button>
           {tplOpen && (
-            <div role="menu" data-testid="pb-template-list" style={{ position: 'absolute', bottom: '34px', left: 0, right: 0, zIndex: 40, maxHeight: '220px', overflowY: 'auto', padding: '6px', borderRadius: '10px', background: 'var(--navy-900, #0b1220)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 10px 24px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div role="menu" data-testid="pb-template-list" style={{ position: 'absolute', bottom: '34px', left: 0, right: 0, zIndex: 40, maxHeight: '220px', overflowY: 'auto', padding: '6px', borderRadius: '10px', background: 'var(--navy-930)', border: '1px solid rgb(var(--tint) / 0.18)', boxShadow: '0 10px 24px rgb(var(--well) / calc(0.5 * var(--well-k)))', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               {(templates?.items || []).filter(t => !t.archived).length === 0 && <span style={{ padding: '8px', fontSize: '12px', color: 'var(--color-text-muted)' }}>No templates yet. "Save as template" on a day to make one.</span>}
               {(templates?.items || []).filter(t => !t.archived).map(t => (
                 <button key={t.id} type="button" role="menuitem" data-testid="pb-template-pick" style={{ ...miniBtn, height: 'auto', minHeight: '32px', textAlign: 'left', color: 'var(--color-text)', border: 'none' }} onClick={() => {
@@ -218,13 +220,13 @@ function DayExtrasEditor({ d, i, onChangeDay, onDone }) {
   const set = (k, v) => onChangeDay(i, { ...d, [k]: v });
   return (
     <div data-testid="pb-day-editor" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <span style={{ ...lbl, color: 'var(--color-accent)' }}>Day {i + 1} · warm-up, finisher and coach note</span>
+      <span style={{ ...lbl, color: 'var(--gold-text)' }}>Day {i + 1} · warm-up, finisher and coach note</span>
       <Field label="Warm-up title"><input className="input-glass" style={inp} value={d.warmTitle} onChange={e => set('warmTitle', e.target.value)} /></Field>
       <Field label="Warm-up (one per line)"><textarea className="input-glass" rows={5} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.warm)} onChange={e => set('warm', e.target.value.split('\n'))} onBlur={e => set('warm', toLines(e.target.value))} aria-label={`Day ${i + 1} warm-up`} /></Field>
       <Field label="Finisher / core title"><input className="input-glass" style={inp} value={d.finTitle} onChange={e => set('finTitle', e.target.value)} /></Field>
       <Field label="Finisher / core (one per line)"><textarea className="input-glass" rows={4} style={{ ...inp, height: 'auto', padding: '8px 10px' }} value={lines(d.fin)} onChange={e => set('fin', e.target.value.split('\n'))} onBlur={e => set('fin', toLines(e.target.value))} aria-label={`Day ${i + 1} finisher`} /></Field>
       <Field label="Coach note (shows on the TV whiteboard)"><input data-testid="pb-day-note" className="input-glass" style={inp} maxLength={200} value={d.note || ''} placeholder="e.g. Heavy day. Spot each other." onChange={e => set('note', e.target.value)} aria-label={`Day ${i + 1} coach note`} /></Field>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" data-testid="pb-sheet-done" onClick={onDone} style={{ height: '40px', padding: '0 18px', border: 'none', background: 'transparent', color: 'var(--color-accent)', fontWeight: 800, fontSize: '14px', letterSpacing: '0.06em', cursor: 'pointer' }}>DONE</button></div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" data-testid="pb-sheet-done" onClick={onDone} style={{ height: '40px', padding: '0 18px', border: 'none', background: 'transparent', color: 'var(--gold-text)', fontWeight: 800, fontSize: '14px', letterSpacing: '0.06em', cursor: 'pointer' }}>DONE</button></div>
     </div>
   );
 }
@@ -241,13 +243,13 @@ function MaxSetup({ draft, liftTypes, onChange }) {
   const list = named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}` : named[0];
   const missing = keys.some(([k]) => !mm[k]);
   return (
-    <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: `1px solid ${missing ? 'rgba(239,68,68,0.45)' : 'rgba(255,255,255,0.1)'}`, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.03)', border: `1px solid ${missing ? 'rgba(239,68,68,0.45)' : 'rgb(var(--tint) / 0.1)'}`, display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', fontSize: '13px' }}>
         <span data-testid="pb-max-summary" style={{ flex: '1 1 300px' }}>
           <b>Weights:</b> {keys.length ? <>% of each athlete's best {list} in Lift Tracker ({win}).</> : 'no exercise uses a % of a max yet.'}
-          {missing && <span style={{ color: '#f87171' }}> Pick the missing lift under Change.</span>}
+          {missing && <span style={{ color: 'var(--status-error)' }}> Pick the missing lift under Change.</span>}
         </span>
-        <button type="button" data-testid="pb-maxes-toggle" aria-expanded={open} onClick={() => setOpen(v => !v)} style={{ background: 'none', border: 'none', color: 'var(--color-accent)', fontWeight: 700, cursor: 'pointer', fontSize: '13px' }}>{open ? 'Done' : 'Change'}</button>
+        <button type="button" data-testid="pb-maxes-toggle" aria-expanded={open} onClick={() => setOpen(v => !v)} style={{ background: 'none', border: 'none', color: 'var(--gold-text)', fontWeight: 700, cursor: 'pointer', fontSize: '13px' }}>{open ? 'Done' : 'Change'}</button>
       </div>
       {open && (
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
@@ -269,6 +271,16 @@ function MaxSetup({ draft, liftTypes, onChange }) {
     </div>
   );
 }
+
+const LEAVE = { title: 'Leave without saving?', message: 'Your changes to this week will be lost.', action: 'Leave', cancel: 'Keep editing', danger: true };
+const SECTION_TITLE = { programs: 'All programs', templates: 'Templates', library: 'Exercise library', period: 'Periodization', generate: 'Generator' };
+const SECTION_SUB = {
+  programs: 'Every block, week by week, for each team',
+  templates: 'A saved day you can drop into any week',
+  period: 'Volume and intensity across every program',
+  generate: 'Pick a method and the lifts; it writes the weeks',
+  library: 'Every exercise your coaches can pick in a program',
+};
 
 export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   // Include any lift types actually logged in Lift Tracker alongside settings.liftTypes
@@ -423,6 +435,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     }
     const res = await save(draft); if (res.ok) setDirty(false); setMsg(res.ok ? (res.local ? 'Saved in this browser.' : 'Saved.') : "Couldn't save - check the connection and try again."); return res.ok; };
   const archivedCount = programs.filter(p => p.archived_at).length;
+  const [askNode, ask] = useAsk();
   // The weeks of the open program (same name), for the builder's left rail (v5.21.0).
   const railWeeks = React.useMemo(() => {
     if (!draft || draft._tplId) return [];
@@ -431,8 +444,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     const num = (p) => Number(String(p.week_label || '').match(/\d+/)?.[0] || 0);
     return [...same, { id: draft.id, name: draft.name, week_label: draft.week_label, phase: draft.phase }].sort((x, y) => num(x) - num(y));
   }, [programs, draft?.id, draft?.name, draft?.week_label, draft?.phase, draft?._tplId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const switchTo = (p) => {
-    if (dirty && !window.confirm('Leave without saving your changes?')) return;
+  const switchTo = async (p) => {
+    if (dirty && !(await ask(LEAVE))) return;
     open(p);
   };
 
@@ -470,7 +483,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   const isTemplate = !!draft?._tplId;
   const saveDayAsTemplate = async (di) => {
     const day = draft.days[di];
-    const name = (window.prompt('Name this template', day.focus || `Day ${di + 1}`) || '').trim();
+    const name = await ask({ title: 'Name this template', input: day.focus || `Day ${di + 1}`, action: 'Save template' });
     if (!name) return;
     const t = makeTemplate(name, day, getCentralDateString());
     const res = await saveTemplates(cur => cleanDayTemplates({ items: [t, ...(cur.items || [])] }) || EMPTY_TEMPLATES);
@@ -501,8 +514,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     if (!n) return { ok: false };
     return saveLibrary(cur => cleanExerciseLibrary({ items: [{ name: n, maxKey }, ...(cur.items || []).filter(x => x.name.toLowerCase() !== n.toLowerCase())] }) || EMPTY_LIBRARY);
   }, [saveLibrary]);
-  const backToList = () => {
-    if (dirty && !window.confirm('Leave without saving your changes?')) return;
+  const backToList = async () => {
+    if (dirty && !(await ask(LEAVE))) return;
     setDraft(null); setDirty(false); setMsg('');
   };
   const isSaved = draft && programs.some(p => p.id === draft.id);
@@ -527,8 +540,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     const ids = b.weeks.map(w => w.p.id);
     const n = ids.length;
     const wk = `${n} ${n === 1 ? 'week' : 'weeks'}`;
-    if (action === 'delete' && !window.confirm(`Delete "${b.name}" and all ${wk}? This can't be undone.`)) return;
-    if (action === 'archive' && !window.confirm(`Archive "${b.name}" (${wk})? You can bring it back from Show archived.`)) return;
+    if (action === 'delete' && !(await ask({ title: `Delete "${b.name}"?`, message: `This deletes all ${wk}. It can't be undone.`, action: 'Delete', danger: true }))) return;
+    if (action === 'archive' && !(await ask({ title: `Archive "${b.name}"?`, message: `${wk}. You can bring it back from Show archived.`, action: 'Archive' }))) return;
     const res = action === 'delete' ? await removeMany(ids) : await setArchivedMany(ids, action === 'archive');
     setMsg(res.ok ? `${action === 'delete' ? 'Deleted' : action === 'archive' ? 'Archived' : 'Restored'} "${b.name}" (${wk}).` : "Couldn't update the block - check the connection and try again.");
   };
@@ -556,8 +569,8 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     edit({ ...c, week_label: `Week ${wk + 1}`, days: bumpPct(shiftWeek(c.days, datesOf(full).length ? 7 : 0), n) });
     setDirty(true);
   };
-  const askBump = (kind) => {
-    if (kind === 'rail' && dirty && !window.confirm('Leave without saving your changes?')) return;
+  const askBump = async (kind) => {
+    if (kind === 'rail' && dirty && !(await ask(LEAVE))) return;
     setBumpN(0); setBumpCustom(''); setBump(kind);
   };
   const confirmBump = async () => {
@@ -567,23 +580,12 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   };
   const header = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.12em', marginBottom: '4px' }}>PROGRAMS</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>All programs</h1>
-        </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" data-testid="pb-upload" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page">Upload spreadsheet</button>
-          <button type="button" data-testid="pb-copy-last" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} disabled={opening} onClick={() => askBump('list')} title="Start the next week from the most recently changed program">Copy last week</button>
-          <button type="button" data-testid="pb-new" className="btn-primary" style={{ height: '44px', padding: '0 18px', textTransform: 'none', fontWeight: 700 }} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}>+ New program</button>
-        </div>
-      </div>
       <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', fontSize: '13px' }}>
         <button type="button" data-testid="pb-sample" style={textLink} onClick={() => { edit(sampleProgram(liftTypes)); setDirty(true); }}>Start from sample</button>
         <div style={{ position: 'relative' }}>
           <button type="button" data-testid="pb-template-menu" aria-expanded={tplMenu} style={textLink} onClick={() => setTplMenu(v => !v)} title="A spreadsheet to plan in Excel or Google Sheets and upload">Download template</button>
           {tplMenu && (
-            <div role="menu" style={{ position: 'absolute', top: '30px', left: 0, zIndex: 30, minWidth: '260px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid #2c3b5c', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div role="menu" style={{ position: 'absolute', top: '30px', left: 0, zIndex: 30, minWidth: '260px', padding: '6px', borderRadius: '12px', background: 'var(--navy-930)', border: '1px solid var(--navy-600)', boxShadow: '0 10px 30px rgb(var(--well) / calc(0.5 * var(--well-k)))', display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <button type="button" role="menuitem" data-testid="pb-template-xlsx" onClick={() => { setTplMenu(false); downloadWorkbook(); }} style={menuItem}><span style={{ fontWeight: 800 }}>Excel template (start here)</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Step-by-step guide, dropdowns and an example week</span></button>
               <button type="button" role="menuitem" data-testid="pb-template-grid" onClick={() => { setTplMenu(false); downloadCsv('hpd-program-weekly-grid.csv', gridTemplateCsv()); }} style={menuItem}><span style={{ fontWeight: 800 }}>Weekly grid (CSV)</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Days down, weeks across - like a printed sheet</span></button>
               <button type="button" role="menuitem" data-testid="pb-template" onClick={() => { setTplMenu(false); downloadTemplate(); }} style={menuItem}><span style={{ fontWeight: 800 }}>One row per set (CSV)</span><span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Plain file with every detail, no guide</span></button>
@@ -621,18 +623,18 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" data-testid="pb-back" style={{ ...btn(false), padding: '0 12px' }} onClick={backToList}><ArrowLeft size={16} /> {isTemplate ? 'All templates' : 'All programs'}</button>
           <input data-testid="pb-name" className="input-glass" aria-label={isTemplate ? 'Template name' : 'Program name'} style={{ ...inp, flex: '1 1 220px', fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 700, textTransform: 'uppercase' }} value={draft.name} onChange={e => set('name', e.target.value)} />
-          <span role="status" style={{ fontSize: '13px', color: dirty ? 'var(--color-text-muted)' : '#10b981' }}>{dirty ? 'Unsaved changes' : msg}</span>
+          <span role="status" style={{ fontSize: '13px', color: dirty ? 'var(--color-text-muted)' : 'var(--status-success-deep)' }}>{dirty ? 'Unsaved changes' : msg}</span>
           <button type="button" data-testid="pb-save" style={btn(true)} onClick={doSave}><Save size={16} /> {dirty ? 'Save' : 'Saved'}</button>
           {!isTemplate && <button type="button" data-testid="pb-print" style={btn(false)} onClick={() => { setPrinting(true); if (dirty) doSave(); }}><Printer size={16} /> Print cards</button>}
           {!isTemplate && <div ref={moreRef} style={{ position: 'relative' }}>
             <button type="button" data-testid="pb-more" aria-expanded={moreOpen} aria-label="More actions" style={{ ...btn(false), padding: '0 10px' }} onClick={() => setMoreOpen(v => !v)}><MoreHorizontal size={18} /></button>
             {moreOpen && (
-              <div data-testid="pb-more-menu" style={{ position: 'absolute', top: '46px', right: 0, zIndex: 40, minWidth: '220px', padding: '6px', borderRadius: '12px', background: 'var(--navy-900, #0b1220)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <div data-testid="pb-more-menu" style={{ position: 'absolute', top: '46px', right: 0, zIndex: 40, minWidth: '220px', padding: '6px', borderRadius: '12px', background: 'var(--navy-930)', border: '1px solid rgb(var(--tint) / 0.18)', boxShadow: '0 10px 30px rgb(var(--well) / calc(0.5 * var(--well-k)))', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                 <button type="button" style={menuRow} onClick={() => { setMoreOpen(false); edit(copyProgram(draft, `${draft.name} (copy)`)); setDirty(true); }}><Copy size={15} /> Duplicate</button>
                 <button type="button" data-testid="pb-export" style={menuRow} onClick={() => { setMoreOpen(false); downloadCsv(`${fileSafe(draft.name)}${draft.week_label ? `-${fileSafe(draft.week_label)}` : ''}.csv`, toCsv(programsToRows([draft]))); }}><Download size={15} /> Download CSV</button>
                 <button type="button" data-testid="pb-periodization" style={menuRow} onClick={() => { setMoreOpen(false); setShowPeriod(true); }}><ChartColumn size={15} /> Periodization</button>
                 {isSaved && <button type="button" data-testid="pb-archive" style={menuRow} onClick={async () => { setMoreOpen(false); const res = await setArchived(draft, !draft.archived_at); if (res.ok) { setDraft(null); setDirty(false); setMsg(''); } else setMsg("Couldn't update archive status — check connection."); }}><Archive size={15} /> {draft.archived_at ? 'Unarchive' : 'Archive'}</button>}
-                {isSaved && <button type="button" style={{ ...menuRow, color: '#f87171' }} onClick={async () => { setMoreOpen(false); if (window.confirm(`Delete "${draft.name}" for good? Archive keeps it for reprints.`)) { const res = await remove(draft.id); if (res.ok) { setDraft(null); setDirty(false); setMsg(''); } else setMsg("Couldn't delete — check connection."); } }}><Trash2 size={15} /> Delete</button>}
+                {isSaved && <button type="button" style={{ ...menuRow, color: 'var(--status-error)' }} onClick={async () => { setMoreOpen(false); if (await ask({ title: `Delete "${draft.name}" for good?`, message: 'Archive keeps it for reprints.', action: 'Delete', danger: true })) { const res = await remove(draft.id); if (res.ok) { setDraft(null); setDirty(false); setMsg(''); } else setMsg("Couldn't delete — check connection."); } }}><Trash2 size={15} /> Delete</button>}
               </div>
             )}
           </div>}
@@ -651,7 +653,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
           </p>
         </div>}
         {isTemplate && <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-text-muted)' }}>A template is one day. Build it like any day; Save keeps it in Templates, and "+ From template" in a week copies it in.</p>}
-        {/^Imported/.test(msg) && <div role="status" data-testid="pb-msg" style={{ fontSize: '13px', color: '#10b981' }}>{msg}</div>}
+        {/^Imported/.test(msg) && <div role="status" data-testid="pb-msg" style={{ fontSize: '13px', color: 'var(--status-success-deep)' }}>{msg}</div>}
         {!isTemplate && <MaxSetup key={draft.id} draft={draft} liftTypes={liftTypes} onChange={(mm) => set('max_map', mm)} />}
       </div>
 
@@ -699,9 +701,10 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {askNode}
       <input ref={fileRef} data-testid="pb-upload-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls" onChange={onFile} style={{ display: 'none' }} />
       {bump && (
-        <div data-testid="pb-bump" role="dialog" aria-label="Next week" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgba(3,10,20,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={() => setBump(null)}>
+        <div data-testid="pb-bump" role="dialog" aria-label="Next week" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgb(var(--scrim) / calc(0.7 * var(--scrim-k)))', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={() => setBump(null)}>
           <div className="card-glass" style={{ padding: '20px', borderRadius: '16px', maxWidth: '420px', width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }} onClick={e => e.stopPropagation()}>
             <div style={{ fontWeight: 800, fontSize: '16px' }}>Start next week</div>
             <div style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>Copies the week and moves the dates 7 days. Bump every % of max by:</div>
@@ -718,22 +721,26 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
           </div>
         </div>
       )}
-      {!draft && (
-        <div role="tablist" aria-label="Programs section" data-testid="pb-sections" style={{ display: 'flex', gap: '22px', borderBottom: '1px solid var(--color-border)', fontSize: '14px', fontWeight: 700 }}>
+      {!draft && !grid && (
+        <header className="page-head">
+          <PageTitle eyebrow="Programs" sub={SECTION_SUB[section]}>{SECTION_TITLE[section]}</PageTitle>
+          {section === 'programs' && <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" data-testid="pb-upload" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} onClick={() => fileRef.current?.click()} title="Upload a program sheet (.csv or .xlsx) - or drag the file onto this page">Upload spreadsheet</button>
+            <button type="button" data-testid="pb-copy-last" className="btn-quiet" style={{ height: '44px', padding: '0 16px' }} disabled={opening} onClick={() => askBump('list')} title="Start the next week from the most recently changed program">Copy last week</button>
+            <button type="button" data-testid="pb-new" className="btn-primary" style={{ height: '44px', padding: '0 18px', textTransform: 'none', fontWeight: 700 }} onClick={() => { edit(newProgram(liftTypes)); setDirty(true); }}>+ New program</button>
+          </div>}
+        </header>
+      )}
+      {!draft && !grid && (
+        <div role="tablist" aria-label="Programs section" data-testid="pb-sections" className="swipe-row" style={{ display: 'flex', gap: '22px', borderBottom: '1px solid var(--color-border)' }}>
           {[['programs', 'Programs'], ['templates', 'Templates'], ['library', 'Exercise library'], ['period', 'Periodization'], ['generate', 'Generator']].map(([k, l]) => (
-            <button key={k} type="button" role="tab" data-testid={`pb-tab-${k}`} aria-selected={section === k} onClick={() => { setSection(k); setMsg(''); }} style={{ background: 'none', border: 'none', borderBottom: `2px solid ${section === k ? 'var(--color-accent)' : 'transparent'}`, color: section === k ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 700, fontSize: '14px', padding: '6px 0 10px', cursor: 'pointer' }}>{l}</button>
+            <button key={k} type="button" role="tab" data-testid={`pb-tab-${k}`} aria-selected={section === k} onClick={() => { setSection(k); setMsg(''); }} style={{ background: 'none', border: 'none', borderBottom: `2px solid ${section === k ? 'var(--color-accent)' : 'transparent'}`, color: section === k ? 'var(--gold-text-soft)' : 'var(--color-text-muted)', fontWeight: 600, fontSize: '15px', minHeight: '44px', padding: 0, whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' }}>{l}</button>
           ))}
         </div>
       )}
       {!draft && section === 'programs' && !grid && header}
-      {!draft && section !== 'programs' && (
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{section === 'templates' ? 'A saved day you can drop into any week' : section === 'period' ? 'Volume and intensity across every program' : section === 'generate' ? 'Pick a method and the lifts; it writes the weeks' : 'Every exercise your coaches can pick in a program'}</div>
-          <h1 style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', fontWeight: 700, textTransform: 'uppercase' }}>{section === 'templates' ? 'Templates' : section === 'period' ? 'Periodization' : section === 'generate' ? 'Generator' : 'Exercise library'}</h1>
-        </div>
-      )}
       {banners}
-      {!draft && msg && <div role="status" data-testid="pb-msg" style={{ fontSize: '13px', color: /^Imported/.test(msg) ? '#10b981' : 'var(--color-text)' }}>{msg}</div>}
+      {!draft && msg && <div role="status" data-testid="pb-msg" style={{ fontSize: '13px', color: /^Imported/.test(msg) ? 'var(--status-success-deep)' : 'var(--color-text)' }}>{msg}</div>}
       {showPeriod && (
         <React.Suspense fallback={null}>
           <PeriodizationPanel key={draft?.id || 'list'} loadAll={loadAll} sports={sports} initialSport={draft?.sport || 'ALL'} onClose={() => setShowPeriod(false)} />
@@ -749,9 +756,9 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
         <React.Suspense fallback={null}><ExerciseLibraryPanel library={library} saveLibrary={saveLibrary} programNames={[]} /></React.Suspense>
       ) : list}
       {dragging && (
-        <div data-testid="pb-drop" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(3,10,20,0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+        <div data-testid="pb-drop" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgb(var(--scrim) / calc(0.82 * var(--scrim-k)))', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
           <div style={{ padding: '36px 44px', borderRadius: '18px', border: '3px dashed var(--color-accent)', background: 'rgba(184,156,91,0.08)', textAlign: 'center', maxWidth: '520px' }}>
-            <FileUp size={40} style={{ color: 'var(--color-accent)' }} />
+            <FileUp size={40} style={{ color: 'var(--gold-text)' }} />
             <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, textTransform: 'uppercase', marginTop: '10px' }}>Drop to upload programs</div>
             <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginTop: '6px' }}>.csv or .xlsx - a weekly grid, one tab per week, or the one-row-per-set template. You'll see a preview before anything is saved.</div>
           </div>

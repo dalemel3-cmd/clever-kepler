@@ -26,9 +26,9 @@ function PrintShell({ label, onClose, children }) {
     <div className="cal-print-root" role="dialog" aria-modal="true" aria-label={label} data-testid="cal-print">
       <style>{`
         .cal-print-root { position: fixed; inset: 0; z-index: 10000; background: #0b1220; overflow-y: auto; }
-        .cal-print-controls { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: rgba(3,10,20,.96); border-bottom: 1px solid rgba(255,255,255,.1); color: #e8ecf4; font-family: Inter, system-ui, sans-serif; }
+        .cal-print-controls { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: rgba(3,10,20,.96); border-bottom: 1px solid rgba(255,255,255,.1); color: #e8ecf4; font-family: Manrope, system-ui, sans-serif; }
         .cal-print-pages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px; }
-        .cal-page { width: 10.2in; min-height: 7.7in; background: #fff; color: #0d1b2e; padding: 0.25in; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; box-shadow: 0 4px 20px rgba(0,0,0,.4); }
+        .cal-page { width: 10.2in; min-height: 7.7in; background: #fff; color: #0d1b2e; padding: 0.25in; box-sizing: border-box; font-family: Manrope, system-ui, sans-serif; box-shadow: 0 4px 20px rgba(0,0,0,.4); }
         .cal-page h1 { margin: 0 0 2px; font-size: 16px; }
         .cal-page .sub { font-size: 10px; color: #4a5568; margin-bottom: 8px; }
         .cal-pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8px; }

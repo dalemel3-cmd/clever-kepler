@@ -4,12 +4,13 @@ import { Copy, Plus, Printer, Trash2 } from 'lucide-react';
 import { useSharedValue } from '../../utils/sharedValue';
 import RunCardSheet, { RUN_CARD_CSS } from './RunCardSheet';
 import { EMPTY_RUN_CARDS, SAMPLE_CARDS, cleanRunCards, newCard, nextWeek, pagesOf } from './runCardData';
+import { PageTitle } from '../../components/PageTitle';
 
 // Programs > Run card (v6.1.0). Type a week of run cards, see them as they will print, and print four to a
 // US Letter page. Saved for every device in the shared `run_cards` value (no database change).
 const PRINT_CSS = `
 .rc-pages { display: flex; flex-direction: column; gap: 16px; align-items: center; }
-.rc-page { width: 8.5in; height: 11in; background: #fff; padding: .3in; box-sizing: border-box; display: grid; grid-template-columns: 3.85in 3.85in; grid-template-rows: 5.0in 5.0in; gap: .2in .2in; justify-content: center; align-content: start; box-shadow: 0 4px 20px rgba(0,0,0,.35); }
+.rc-page { width: 8.5in; height: 11in; background: #fff; padding: .3in; box-sizing: border-box; display: grid; grid-template-columns: 3.85in 3.85in; grid-template-rows: 5.0in 5.0in; gap: .2in .2in; justify-content: center; align-content: start; box-shadow: 0 4px 20px rgb(var(--well) / calc(.35 * var(--well-k))); }
 .rc-print-only { display: none; }
 @media print {
   @page { size: letter portrait; margin: 0; }
@@ -19,7 +20,7 @@ const PRINT_CSS = `
   body.rc-printing .rc-page:last-child { break-after: auto; page-break-after: auto; }
 }
 `;
-const field = 'w-full rounded-lg border border-[#2c3b5c] bg-[#0d172b] text-on-surface px-3 py-2 text-sm';
+const field = 'w-full rounded-lg border border-[var(--navy-600)] bg-[var(--color-surface)] text-on-surface px-3 py-2 text-sm';
 const lbl = 'text-xs font-bold uppercase tracking-wider text-on-surface-variant';
 const toLines = (v) => String(v || '').split('\n');
 
@@ -62,26 +63,23 @@ export default function RunCardScreen() {
   );
 
   return (
-    <div data-testid="runcard-screen" className="flex flex-col gap-4 pt-space-md pb-space-xl" style={{ maxWidth: '1500px' }}>
+    <div data-testid="runcard-screen" className="flex flex-col gap-4 pb-space-xl" style={{ maxWidth: '1500px' }}>
       <style>{RUN_CARD_CSS}{PRINT_CSS}</style>
-      <header className="flex flex-wrap items-end justify-between gap-3 no-print">
-        <div>
-          <div className="text-sm text-on-surface-variant">Programs</div>
-          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600 }}>Run card</h1>
-        </div>
+      <header className="page-head no-print">
+        <PageTitle eyebrow="Programs" sub="One printable page per running session">Run card</PageTitle>
         <div className="flex items-center gap-3">
           <span role="status" data-testid="rc-msg" className="text-sm text-on-surface-variant">{msg}</span>
-          <button type="button" data-testid="rc-print" onClick={print} disabled={!clean.length} className="h-11 px-5 rounded-xl bg-primary text-[#0b1220] font-bold flex items-center gap-2"><Printer size={18} /> Print ({pages.length} {pages.length === 1 ? 'page' : 'pages'})</button>
+          <button type="button" data-testid="rc-print" onClick={print} disabled={!clean.length} className="h-11 px-5 rounded-xl bg-primary text-[var(--on-accent)] font-bold flex items-center gap-2"><Printer size={18} /> Print ({pages.length} {pages.length === 1 ? 'page' : 'pages'})</button>
         </div>
       </header>
 
       <div className="flex flex-wrap gap-2 no-print" role="tablist" aria-label="Cards">
         {cards.map((c, i) => (
           <button key={c.id} type="button" role="tab" aria-selected={cur?.id === c.id} data-testid="rc-tab" onClick={() => setSelId(c.id)}
-            className={`h-10 px-3 rounded-lg border text-sm font-semibold ${cur?.id === c.id ? 'bg-[#16213a] border-[#d9b866] text-[#f0d28a]' : 'border-[#2c3b5c] text-on-surface-variant'}`}>{c.type || `Card ${i + 1}`}{c.date ? ` · ${c.date.slice(5)}` : ''}</button>
+            className={`h-10 px-3 rounded-lg border text-sm font-semibold ${cur?.id === c.id ? 'bg-[var(--navy-800)] border-[var(--color-accent)] text-[var(--gold-text-soft)]' : 'border-[var(--navy-600)] text-on-surface-variant'}`}>{c.type || `Card ${i + 1}`}{c.date ? ` · ${new Date(`${c.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}</button>
         ))}
-        <button type="button" data-testid="rc-add" onClick={() => { const c = newCard(); commit(cards === SAMPLE_CARDS ? [c] : [...cards, c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-dashed border-[#2c3b5c] text-primary font-semibold flex items-center gap-1"><Plus size={16} /> New card</button>
-        {cards === SAMPLE_CARDS && <button type="button" data-testid="rc-clear" onClick={() => { const c = newCard(); commit([c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-on-surface-variant text-sm font-semibold">Clear examples</button>}
+        <button type="button" data-testid="rc-add" onClick={() => { const c = newCard(); commit(cards === SAMPLE_CARDS ? [c] : [...cards, c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-dashed border-[var(--navy-600)] text-primary font-semibold flex items-center gap-1"><Plus size={16} /> New card</button>
+        {cards === SAMPLE_CARDS && <button type="button" data-testid="rc-clear" onClick={() => { const c = newCard(); commit([c]); setSelId(c.id); }} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-on-surface-variant text-sm font-semibold">Clear examples</button>}
       </div>
 
       {cur && (
@@ -100,20 +98,20 @@ export default function RunCardScreen() {
             ))}
           </div>
           {cur.blocks.map(b => (
-            <div key={b.id} data-testid="rc-block-editor" className="rounded-xl border border-[#2c3b5c] p-3 grid gap-3" style={{ gridTemplateColumns: '70px 1fr 110px 110px 1fr auto' }}>
+            <div key={b.id} data-testid="rc-block-editor" className="rounded-xl border border-[var(--navy-600)] p-3 grid gap-3" style={{ gridTemplateColumns: '70px 1fr 110px 110px 1fr auto' }}>
               <label className="flex flex-col gap-1"><span className={lbl}>Tab</span><input className={field} value={b.label} onChange={e => patchBlock(b.id, { label: e.target.value })} /></label>
               <label className="flex flex-col gap-1"><span className={lbl}>Exercise</span><textarea data-testid="rc-block-name" rows={3} className={field} value={b.name.join('\n')} onChange={e => patchBlock(b.id, { name: toLines(e.target.value) })} /></label>
               <label className="flex flex-col gap-1"><span className={lbl}>Sets/Reps</span><input data-testid="rc-block-sets" className={field} value={b.sets} onChange={e => patchBlock(b.id, { sets: e.target.value })} /></label>
               <label className="flex flex-col gap-1"><span className={lbl}>Distance</span><input data-testid="rc-block-dist" className={field} value={b.dist} onChange={e => patchBlock(b.id, { dist: e.target.value })} /></label>
               <label className="flex flex-col gap-1"><span className={lbl}>Notes</span><textarea rows={3} className={field} value={b.notes.join('\n')} onChange={e => patchBlock(b.id, { notes: toLines(e.target.value) })} /></label>
-              <button type="button" aria-label="Remove this block" className="self-end h-10 w-10 rounded-lg border border-[#2c3b5c] text-on-surface-variant" onClick={() => patch({ blocks: cur.blocks.filter(x => x.id !== b.id) })}><Trash2 size={16} className="mx-auto" /></button>
+              <button type="button" aria-label="Remove this block" className="self-end h-10 w-10 rounded-lg border border-[var(--navy-600)] text-on-surface-variant" onClick={() => patch({ blocks: cur.blocks.filter(x => x.id !== b.id) })}><Trash2 size={16} className="mx-auto" /></button>
             </div>
           ))}
           <div className="flex flex-wrap gap-2">
-            <button type="button" data-testid="rc-add-block" disabled={cur.blocks.length >= 6} className="h-10 px-4 rounded-lg border border-[#2c3b5c] text-primary font-semibold flex items-center gap-1"
+            <button type="button" data-testid="rc-add-block" disabled={cur.blocks.length >= 6} className="h-10 px-4 rounded-lg border border-[var(--navy-600)] text-primary font-semibold flex items-center gap-1"
               onClick={() => patch({ blocks: [...cur.blocks, { id: `b${Date.now()}`, label: `${'ABCDEF'[Math.min(5, cur.blocks.length)]}1`, name: [], sets: '', dist: '', notes: [], head: true }] })}><Plus size={16} /> Add a block (A1, B1 ...)</button>
-            <button type="button" data-testid="rc-next-week" className="h-10 px-4 rounded-lg border border-[#2c3b5c] text-on-surface font-semibold flex items-center gap-1" onClick={() => { const c = nextWeek(cur); commit([...cards, c]); setSelId(c.id); }}><Copy size={16} /> Copy to next week</button>
-            <button type="button" data-testid="rc-delete" className="h-10 px-4 rounded-lg border border-[#2c3b5c] text-error font-semibold flex items-center gap-1 ml-auto" onClick={() => { commit(cards.filter(c => c.id !== cur.id)); setSelId(null); }}><Trash2 size={16} /> Delete this card</button>
+            <button type="button" data-testid="rc-next-week" className="h-10 px-4 rounded-lg border border-[var(--navy-600)] text-on-surface font-semibold flex items-center gap-1" onClick={() => { const c = nextWeek(cur); commit([...cards, c]); setSelId(c.id); }}><Copy size={16} /> Copy to next week</button>
+            <button type="button" data-testid="rc-delete" className="h-10 px-4 rounded-lg border border-[var(--navy-600)] text-error font-semibold flex items-center gap-1 ml-auto" onClick={() => { commit(cards.filter(c => c.id !== cur.id)); setSelId(null); }}><Trash2 size={16} /> Delete this card</button>
           </div>
         </section>
       )}

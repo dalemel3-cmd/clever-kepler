@@ -15,7 +15,7 @@ const C = {
   success: 'oklch(0.58 0.11 152)', successDark: 'oklch(0.42 0.09 152)', successBg: 'oklch(0.95 0.03 152)', warningBg: 'oklch(0.95 0.05 75)',
 };
 const DISPLAY = "'Oswald', Impact, sans-serif";
-const BODY = "'Manrope', 'Inter', system-ui, sans-serif";
+const BODY = "'Manrope', system-ui, sans-serif";
 const th = (align = 'left') => ({ padding: '7px 8px', textAlign: align, fontWeight: 700 });
 const td = (align = 'left', extra = {}) => ({ padding: '6px 8px', textAlign: align, ...extra });
 const theadRow = { background: C.navy900, color: C.gold300, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase' };
@@ -244,7 +244,7 @@ export default function PerfReadinessReport({ athletes, reportData, performanceT
           .pr-sheet { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
         }
       `}</style>
-      <div className="pr-controls" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <div className="pr-controls always-dark" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label htmlFor="pr-metric" style={label}>Metric</label>
           <select id="pr-metric" className="input-glass" style={field} value={metric?.key || ''} onChange={e => { setMetricKey(e.target.value); setDay(null); }}>

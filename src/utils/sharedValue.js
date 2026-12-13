@@ -2,7 +2,7 @@
 // Read when a screen that uses it opens; kept on the device for offline use. Saving re-reads the
 // row and applies `update` to that fresh copy, so a change another device made meanwhile is kept.
 // Opening a screen again within a minute uses the copy on the device instead of reading the row
-// again, and screens that open together share one read (v6.4.2). A save on this page or a refresh
+// again, and screens that open together share one read (v6.4.4). A save on this page or a refresh
 // by hand ends that early, and a save always reads the database first.
 import React from 'react';
 import { supabase } from '../supabaseClient';

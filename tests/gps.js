@@ -118,7 +118,7 @@ const FILE = [HEAD,
   await page.getByTestId('gps-trend-row').filter({ hasText: 'BO BRAVO' }).getByTestId('gps-cell').first().click(); await page.waitForTimeout(200);
   check('tapping a cell shows that athlete-day', /BO BRAVO · Nov 17/.test(await page.getByTestId('gps-cell-detail').innerText()) && /Top speed \(mph\) 18\.5/.test(await page.getByTestId('gps-cell-detail').innerText()));
   check('the picked cell keeps a visible outline; others keep the browser focus ring (no outline: none)', await page.evaluate(() => [...document.querySelectorAll('[data-testid="gps-cell"]')].every(b => b.style.outline !== 'none')));
-  check('bright cells use dark text', await page.evaluate(() => [...document.querySelectorAll('[data-testid="gps-cell"]')].some(b => b.style.color === 'rgb(10, 17, 32)')));
+  check('bright cells use dark text', await page.evaluate(() => [...document.querySelectorAll('[data-testid="gps-cell"]')].some(b => getComputedStyle(b).color === 'rgb(6, 13, 26)')));
   check('the Sort menu is hidden in Trends', await page.getByLabel('Sort', { exact: true }).count() === 0);
   await page.getByLabel('Trend metric').selectOption('top_speed_mph'); await page.waitForTimeout(200);
   check('switching the number changes the cells', /18\.5/.test(await page.getByTestId('gps-trend-row').filter({ hasText: 'BO BRAVO' }).innerText()));

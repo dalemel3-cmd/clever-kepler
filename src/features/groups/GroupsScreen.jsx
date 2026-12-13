@@ -1,5 +1,6 @@
 import React from 'react';
 import { getAthleteBaseline, isRpeLog, hasSleep, hasWeight, getCentralDateString, isPostPracticeLog } from '../../utils/athleteData';
+import { PageTitle } from '../../components/PageTitle';
 
 // v5.17.9 Clean Navy Teams (owner approved the mockup, docs/HANDOFF.md §174): one calm
 // table instead of a card per team with three stacked gold buttons. A row opens that
@@ -128,12 +129,9 @@ export default function GroupsScreen({
   const cols = showRpe ? 'teams-grid teams-grid-rpe' : 'teams-grid';
 
   return (
-    <div data-testid="teams-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-6 pt-space-md">
-      <header className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <div className={label}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
-          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '44px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>Teams</h1>
-        </div>
+    <div data-testid="teams-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-6">
+      <header className="page-head">
+        <PageTitle eyebrow={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}>Teams</PageTitle>
         <button type="button" onClick={() => setShowBulkBaselineStudio(!showBulkBaselineStudio)} aria-expanded={showBulkBaselineStudio}
           className="h-11 px-4 rounded-xl font-semibold text-primary hover:bg-surface-container-high transition-colors">
           {showBulkBaselineStudio ? 'Close team baselines' : 'Set team baselines'}

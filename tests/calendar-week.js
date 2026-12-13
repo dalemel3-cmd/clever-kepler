@@ -68,7 +68,7 @@ const row = (t) => page.locator(`[data-testid="cal-week-row"][data-team="${t}"]`
 
 console.log('\n[A] The week grid');
 check('opens on the Week view (remembered), Week tab selected', await page.getByTestId('calendar-week').count() === 1 && await page.getByRole('tab', { name: 'Week' }).getAttribute('aria-selected') === 'true' && await page.getByRole('tab', { name: 'Week' }).isEnabled());
-check('range reads like "Dec 7 – 13, 2026"', /\w{3} \d+ – (\w{3} )?\d+, \d{4}/.test(await page.locator('header div.text-sm').first().innerText()), await page.locator('header div.text-sm').first().innerText());
+check('range reads like "Dec 7 – 13, 2026"', /\w{3} \d+ – (\w{3} )?\d+, \d{4}/.test(await page.locator('.page-head').first().innerText()), await page.locator('.page-head').first().innerText());
 check('titled with this week', /Week of/i.test(await page.getByTestId('cal-week-title').innerText()));
 check('one row per team (lowercase "soccer" program is the same team)', await page.getByTestId('cal-week-row').count() === 2, String(await page.getByTestId('cal-week-row').count()));
 check('seven day columns per row', await row('Football').getByTestId('cal-week-cell').count() === 7);
@@ -99,7 +99,7 @@ check('Edit in week builder opens Programs', onPrograms === '#programs', onProgr
 check('with that program open in the builder', await page.getByTestId('pb-day').count() >= 1 && /Hang clean/.test(await page.locator('main').innerText()), (await page.locator('main').innerText()).slice(0, 200));
 programQueries.length = 0;
 await page.goto(`${APP}/#calendar`); await page.waitForTimeout(1500);
-check('back from Programs within a minute: the copy just downloaded is reused (v6.4.2)', programQueries.length === 0 && await page.getByTestId('calendar-week').count() === 1, JSON.stringify(programQueries));
+check('back from Programs within a minute: the copy just downloaded is reused (v6.4.4)', programQueries.length === 0 && await page.getByTestId('calendar-week').count() === 1, JSON.stringify(programQueries));
 await page.reload(); await page.waitForTimeout(2000); // count from this fresh load
 
 console.log('\n[E] Week navigation');

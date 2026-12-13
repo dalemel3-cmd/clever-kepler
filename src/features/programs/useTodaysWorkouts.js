@@ -15,7 +15,7 @@ import { withoutHeldBackDays } from './programData';
 // refreshed every 10 minutes and on a new day. The 10-minute refresh skips a hidden screen
 // and overnight (10pm-5am Central), the same rule as the main sync, and catches up when
 // the screen comes back (v5.15.4). Opening a screen that uses it within a minute of the last
-// download reuses that one (v6.4.2, see below).
+// download reuses that one (v6.4.4, see below).
 const KEY = 'hpd_today_workouts';
 const COLS = 'id,name,week_label,phase,sport,days,max_map,updated_at';
 const REFRESH_MS = 10 * 60 * 1000;
@@ -59,7 +59,7 @@ async function fetchStillOn(windowed, current) {
 }
 
 // The newest download this page made, and the one on its way, shared by every screen using
-// the hook (v6.4.2). The "last loaded" time used to belong to each screen, so going in and
+// the hook (v6.4.4). The "last loaded" time used to belong to each screen, so going in and
 // out of the rack or the whiteboard downloaded the programs every time. An automatic load
 // reuses or joins these; after a program save or a refresh by hand on this page the stamp
 // has moved on, so it downloads. `refresh` always downloads.

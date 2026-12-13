@@ -94,7 +94,7 @@ export default function LiftTeamEntryPanel({ athletes, liftLogs, sports, liftTyp
   };
 
   return createPortal(
-    <div className="modal-overlay animate-fade-in" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+    <div className="modal-overlay animate-fade-in" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', background: 'rgb(var(--well) / calc(0.7 * var(--well-k)))', backdropFilter: 'blur(4px)' }}>
       <div
         role="dialog"
         aria-modal="true"
@@ -137,19 +137,19 @@ export default function LiftTeamEntryPanel({ athletes, liftLogs, sports, liftTyp
           </div>
         </div>
 
-        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px' }}>
+        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', border: '1px solid rgb(var(--tint) / 0.08)', borderRadius: '10px' }}>
           {roster.length === 0 ? (
             <div className="p-4 font-body-sm text-body-sm text-on-surface-variant">No athletes on this team.</div>
           ) : states.map(([a, s]) => {
             const pr = prBy.get(a.id);
             return (
-              <div key={a.id} data-testid="team-lift-row" className="flex items-center gap-3 px-3 py-2" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', background: s.invalid ? 'rgba(239,68,68,0.08)' : undefined }}>
+              <div key={a.id} data-testid="team-lift-row" className="flex items-center gap-3 px-3 py-2" style={{ borderBottom: '1px solid rgb(var(--tint) / 0.05)', background: s.invalid ? 'rgba(239,68,68,0.08)' : undefined }}>
                 <div className="flex-1 min-w-0">
                   <div className="font-label-md text-label-md text-on-surface truncate">{a.name}</div>
                   <div className="font-label-sm text-label-sm text-on-surface-variant">
                     {pr ? `Best est. ${round5(pr)}` : 'No ' + lift + ' yet'}
-                    {s.est && <span style={{ marginLeft: '8px', color: s.isPr ? '#10b981' : undefined, fontWeight: s.isPr ? 700 : undefined }}>→ est. {round5(s.est)}{s.isPr ? ' · PR' : s.isFirst ? ' · first' : ''}</span>}
-                    {s.invalid && <span style={{ marginLeft: '8px', color: '#ef4444', fontWeight: 700 }}>Check weight / reps</span>}
+                    {s.est && <span style={{ marginLeft: '8px', color: s.isPr ? 'var(--status-success-deep)' : undefined, fontWeight: s.isPr ? 700 : undefined }}>→ est. {round5(s.est)}{s.isPr ? ' · PR' : s.isFirst ? ' · first' : ''}</span>}
+                    {s.invalid && <span style={{ marginLeft: '8px', color: 'var(--status-danger)', fontWeight: 700 }}>Check weight / reps</span>}
                   </div>
                 </div>
                 <input
@@ -171,7 +171,7 @@ export default function LiftTeamEntryPanel({ athletes, liftLogs, sports, liftTyp
         </div>
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <span className="font-body-sm text-body-sm" role="status" style={{ color: message ? '#10b981' : 'var(--color-text-muted)' }}>
+          <span className="font-body-sm text-body-sm" role="status" style={{ color: message ? 'var(--status-success-deep)' : 'var(--color-text-muted)' }}>
             {message || (invalidCount ? `${invalidCount} row${invalidCount === 1 ? '' : 's'} need fixing.` : `${ready.length} ready to save.`)}
           </span>
           <div className="flex gap-2">

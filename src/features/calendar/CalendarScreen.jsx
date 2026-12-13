@@ -10,6 +10,7 @@ import {
   cleanSeasonPlans, mondayOf, weekStart, spansOf, colourFor, actualLoads, applyOps, weeksBetween, DAY_NAMES, cleanPlanDays, EMPTY_PLAN_DAYS, mergeDays,
 } from './seasonPlan';
 import { EMPTY_EXTRA, cleanExtra, mergeExtra, setWeekExtra, setRangeExtra, setSeason, setColour, colourWith, markAt, setMarkAt, MARK_NEXT, MARK_COLOUR, MARK_LABEL, DAY_SHORT, SEASONS } from './seasonExtra';
+import { PageTitle } from '../../components/PageTitle';
 
 // Rows the chart can show (v6.2.0): a coach hides the ones they don't use. Kept on this device.
 const ROW_KEYS = [['ha', 'Home / away'], ['game', 'Game'], ['period', 'Period'], ['phase', 'Phase'], ['block', 'Block'], ['em', 'Emphasis'], ['pct', '% range'], ['micro', 'Week number'], ['days', 'Training days'], ['ready', 'Readiness'], ['test', 'Testing'], ['screen', 'Screening'], ['recovery', 'Recovery'], ['focus', 'Training focus'], ['load', 'Workload']];
@@ -258,7 +259,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   const viewTabs = (
     <div role="tablist" aria-label="Calendar view" className="flex p-1 rounded-xl bg-surface-container">
       {[['year', 'Year'], ['month', 'Month'], ['week', 'Week']].map(([k, l]) => (
-        <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => pickView(k)} className={`h-9 px-4 rounded-lg font-semibold ${view === k ? 'bg-[#1e2b47] text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{l}</button>
+        <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => pickView(k)} className={`h-9 px-4 rounded-lg font-semibold ${view === k ? 'bg-[var(--navy-700)] text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{l}</button>
       ))}
     </div>
   );
@@ -270,22 +271,19 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   }
 
   const head = (
-    <header className="flex flex-wrap items-end justify-between gap-4 no-print">
-      <div>
-        <div className={label}>{current ? `${current}${plan ? ` · ${fmt(weekStart(plan, 0), { month: 'short', day: 'numeric', year: 'numeric' })} – ${fmt(new Date(weekStart(plan, n - 1).getTime() + 6 * 86400000), { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}` : 'No teams yet'}</div>
-        <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600 }}>Calendar</h1>
-      </div>
+    <header className="page-head no-print">
+      <PageTitle eyebrow="Programs" sub={current ? `${current}${plan ? ` · ${fmt(weekStart(plan, 0), { month: 'short', day: 'numeric', year: 'numeric' })} – ${fmt(new Date(weekStart(plan, n - 1).getTime() + 6 * 86400000), { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}` : 'No teams yet'}>Calendar</PageTitle>
       <div className="flex flex-wrap items-center gap-2">
         {viewTabs}
         <label className="sr-only" htmlFor="cal-team">Team</label>
-        <select id="cal-team" data-testid="cal-team" value={current} onChange={e => switchTeam(e.target.value)} className="h-11 px-3 rounded-xl bg-surface-container border border-[#2c3b5c] text-on-surface font-semibold">
+        <select id="cal-team" data-testid="cal-team" value={current} onChange={e => switchTeam(e.target.value)} className="h-11 px-3 rounded-xl bg-surface-container border border-[var(--navy-600)] text-on-surface font-semibold">
           {teams.map(t => <option key={t} value={t}>{t}{shared.plans[t] ? '' : ' (no plan yet)'}</option>)}
         </select>
         {plan && <button type="button" onClick={() => setSetup({ start: plan.start, weeks: n })} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Dates & length</button>}
         {plan && status && <span data-testid="cal-status" className="text-sm text-on-surface-variant" aria-live="polite">{status}</span>}
         {plan && (
           <div role="group" aria-label="Season" className="flex p-1 rounded-xl bg-surface-container">
-            {SEASONS.map(([k, l]) => <button key={k} type="button" data-testid={`cal-season-${k}`} aria-pressed={(plan.season || 'off') === k} onClick={() => editExtra(e => setSeason(e, current, k))} className={`h-9 px-3 rounded-lg font-semibold ${(plan.season || 'off') === k ? 'bg-[#1e2b47] text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{l}</button>)}
+            {SEASONS.map(([k, l]) => <button key={k} type="button" data-testid={`cal-season-${k}`} aria-pressed={(plan.season || 'off') === k} onClick={() => editExtra(e => setSeason(e, current, k))} className={`h-9 px-3 rounded-lg font-semibold ${(plan.season || 'off') === k ? 'bg-[var(--navy-700)] text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{l}</button>)}
           </div>
         )}
         {plan && <button type="button" data-testid="cal-rows-btn" aria-expanded={rowsOpen} onClick={() => setRowsOpen(v => !v)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Rows & view</button>}
@@ -297,12 +295,12 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   const setupForm = setup && (
     <section aria-label="Plan dates" data-testid="cal-setup" className="rounded-2xl bg-surface-container p-5 flex flex-wrap items-end gap-4 no-print">
       <label className="flex flex-col gap-1.5"><span className={label}>First week starts (Monday)</span>
-        <input type="date" value={setup.start} onChange={e => setSetup({ ...setup, start: e.target.value })} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
+        <input type="date" value={setup.start} onChange={e => setSetup({ ...setup, start: e.target.value })} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface" />
       </label>
       <label className="flex flex-col gap-1.5"><span className={label}>Number of weeks (1–{MAX_WEEKS})</span>
-        <input type="number" min="1" max={MAX_WEEKS} value={setup.weeks} onChange={e => setSetup({ ...setup, weeks: e.target.value })} className="h-11 w-28 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
+        <input type="number" min="1" max={MAX_WEEKS} value={setup.weeks} onChange={e => setSetup({ ...setup, weeks: e.target.value })} className="h-11 w-28 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface" />
       </label>
-      <button type="button" data-testid="cal-create" onClick={createOrResize} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#060d1a] font-bold">{plan ? 'Update plan' : `Start ${current} plan`}</button>
+      <button type="button" data-testid="cal-create" onClick={createOrResize} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[var(--on-accent)] font-bold">{plan ? 'Update plan' : `Start ${current} plan`}</button>
       <button type="button" onClick={() => setSetup(null)} className="h-11 px-3 rounded-xl font-semibold text-on-surface-variant">Cancel</button>
       {plan && setup.weeks < n && <span className="text-sm text-primary">Weeks after week {setup.weeks} and what's in them will be removed.</span>}
       {plan && setup.start && mondayOf(setup.start) !== plan.start && <span className="text-sm text-primary">Every week's games, phases and marks move with the new start date.</span>}
@@ -313,7 +311,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
     <section aria-label="Rows and view" data-testid="cal-rows" className="rounded-2xl bg-surface-container p-5 flex flex-col gap-3 no-print">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-on-surface font-semibold mr-2">Layout</span>
-        {PRESETS.map(([k, l, hide]) => <button key={k} type="button" data-testid={`cal-preset-${k}`} onClick={() => setHidden(hide)} className="h-9 px-3 rounded-lg border border-[#2c3b5c] text-on-surface font-semibold hover:bg-surface-container-high">{l}</button>)}
+        {PRESETS.map(([k, l, hide]) => <button key={k} type="button" data-testid={`cal-preset-${k}`} onClick={() => setHidden(hide)} className="h-9 px-3 rounded-lg border border-[var(--navy-600)] text-on-surface font-semibold hover:bg-surface-container-high">{l}</button>)}
         <label className="flex items-center gap-2 ml-4 text-on-surface"><input type="checkbox" data-testid="cal-fit" checked={fit} onChange={e => setFit(e.target.checked)} /> Fit the whole year on screen (and print it on one page)</label>
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -324,17 +322,17 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   );
 
   if (!current) {
-    return <div className="flex flex-col gap-5 pt-space-md" style={{ maxWidth: '1400px' }}>{head}<p className="text-on-surface-variant">Add athletes with a sport first; each team gets its own season plan.</p></div>;
+    return <div className="flex flex-col gap-5" style={{ maxWidth: '1400px' }}>{head}<p className="text-on-surface-variant">Add athletes with a sport first; each team gets its own season plan.</p></div>;
   }
   if (!plan) {
     return (
-      <div data-testid="calendar-year" className="flex flex-col gap-5 pt-space-md pb-space-xl" style={{ maxWidth: '1400px' }}>
+      <div data-testid="calendar-year" className="flex flex-col gap-5 pb-space-xl" style={{ maxWidth: '1400px' }}>
         {head}
         {setupForm || (
           <section className="rounded-2xl bg-surface-container p-8 flex flex-col items-start gap-3">
             <h2 className="m-0 text-lg font-semibold text-on-surface">No season plan for {current} yet</h2>
             <p className="m-0 text-on-surface-variant max-w-xl">Lay out the season week by week: games, phases and blocks, readiness, testing and recovery weeks, training focus and planned load. Everything can be changed later.</p>
-            <button type="button" data-testid="cal-start" onClick={() => setSetup({ start: defaultStart, weeks: 52 })} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[#060d1a] font-bold">Start a plan</button>
+            <button type="button" data-testid="cal-start" onClick={() => setSetup({ start: defaultStart, weeks: 52 })} className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-[var(--on-accent)] font-bold">Start a plan</button>
           </section>
         )}
       </div>
@@ -388,7 +386,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
         {spans.map(sp => (
           <button key={sp.from} type="button" tabIndex={-1} data-testid={`cal-${key}-span`} onClick={() => { setSel(sp.from); setEditing(true); }} title={sp.label ? `${name}: ${sp.label}, weeks ${sp.from + 1}–${sp.to + 1}` : `${name}: not set, weeks ${sp.from + 1}–${sp.to + 1}`}
             className={`cal-span ${s >= sp.from && s <= sp.to ? 'cal-span-sel' : ''}`}
-            style={{ gridColumn: `${sp.from + 2} / ${sp.to + 3}`, background: coloured && sp.label ? colourWith(sp.label, plan.colours, colourFor) : undefined }}>
+            style={{ gridColumn: `${sp.from + 2} / ${sp.to + 3}`, ...(coloured && sp.label ? { background: colourWith(sp.label, plan.colours, colourFor), color: 'var(--on-fill)' } : {}) }}>
             <span className="truncate">{sp.label || ''}</span>
           </button>
         ))}
@@ -408,7 +406,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
   const knownLabels = (key) => [...new Set(weeks.map(x => x[key]).filter(Boolean))];
 
   return (
-    <div data-testid="calendar-year" className="flex flex-col gap-5 pt-space-md pb-space-xl" style={{ maxWidth: '1600px' }}>
+    <div data-testid="calendar-year" className="flex flex-col gap-5 pb-space-xl" style={{ maxWidth: '1600px' }}>
       {head}
       {setupForm}
       {rowsPanel}
@@ -417,9 +415,9 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
       <a href="#cal-week-panel" className="sr-only focus:not-sr-only focus:self-start text-primary font-semibold no-print">Skip to the selected week</a>
       {scroll.can && (
         <div className="flex flex-wrap items-center gap-2 no-print" data-testid="cal-scroll-controls">
-          <button type="button" onClick={() => scrollWeeks(-1)} disabled={scroll.left === 0} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-on-surface font-semibold disabled:opacity-40">‹ Earlier weeks</button>
-          {todayIdx >= 0 && todayIdx < n && <button type="button" onClick={() => goToThisWeek(true)} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-primary font-semibold">This week</button>}
-          <button type="button" onClick={() => scrollWeeks(1)} disabled={scroll.left === 'end'} className="h-10 px-3 rounded-lg border border-[#2c3b5c] text-on-surface font-semibold disabled:opacity-40">Later weeks ›</button>
+          <button type="button" onClick={() => scrollWeeks(-1)} disabled={scroll.left === 0} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-on-surface font-semibold disabled:opacity-40">‹ Earlier weeks</button>
+          {todayIdx >= 0 && todayIdx < n && <button type="button" onClick={() => goToThisWeek(true)} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-primary font-semibold">This week</button>}
+          <button type="button" onClick={() => scrollWeeks(1)} disabled={scroll.left === 'end'} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-on-surface font-semibold disabled:opacity-40">Later weeks ›</button>
           <span className="text-[13px] text-on-surface-variant">or swipe / drag the bar below sideways</span>
         </div>
       )}
@@ -430,7 +428,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
       )}
       <section ref={sheetRef} data-testid="cal-sheet" aria-label={`${current} season plan. Arrow keys move between cells; Enter changes a cell.`} className="cal-sheet cal-scroll rounded-2xl bg-surface-container py-3 overflow-x-auto">
         <div className={`cal-grid px-4 ${fit ? 'cal-fit' : ''}`} onKeyDown={onGridKey} style={{ gridTemplateColumns: cols, minWidth: fit ? 0 : `${150 + n * 34}px`, '--cal-weeks': n }}>
-          <style>{`@media screen { .cal-grid .cal-cell[data-c="${s}"] { background: #1e2b47; box-shadow: inset 0 0 0 1px #d9b866; } }`}</style>
+          <style>{`@media screen { .cal-grid .cal-cell[data-c="${s}"] { box-shadow: inset 0 0 0 1px var(--color-accent); } .cal-grid .cal-cell[data-c="${s}"]:not(.cal-r1, .cal-r2, .cal-r3) { background: var(--navy-700); } }`}</style>
           <Row sig={`${base}|months`} render={() => (<>
           {rowLabel('Month')}
           {months.map(m => <div key={m.from} className="cal-month" style={{ gridColumn: `${m.from + 2} / ${m.to + 3}` }}>{m.m}</div>)}
@@ -452,7 +450,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
                 return cellBtn(i, dt.getDate(), () => editExtra(e => {
                   const cur = e.teams?.[current]?.weeks?.[i]?.d;
                   return setWeekExtra(e, current, i, { d: setMarkAt(cur, d, MARK_NEXT[markAt(cur, d)]) });
-                }), `Week ${i + 1} ${DAY_NAMES[d]} ${fmt(dt, { month: 'short', day: 'numeric' })}: ${MARK_LABEL[m] || 'no mark'}${game ? ', game day' : ''} (click to change)`, 'cal-dg', { background: m ? MARK_COLOUR[m] : undefined, color: m === 'K' ? '#111' : m ? '#fff' : undefined, boxShadow: game ? 'inset 0 0 0 2px #fff' : undefined });
+                }), `Week ${i + 1} ${DAY_NAMES[d]} ${fmt(dt, { month: 'short', day: 'numeric' })}: ${MARK_LABEL[m] || 'no mark'}${game ? ', game day' : ''} (click to change)`, 'cal-dg', { background: m ? MARK_COLOUR[m] : undefined, color: m === 'K' ? '#111' : m ? 'var(--on-fill)' : undefined, boxShadow: game ? 'inset 0 0 0 2px #fff' : undefined });
               })}
             </>)} />
           ))}
@@ -526,7 +524,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
 
       <div className="cal-legend flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-on-surface-variant">
         <span><b className="text-on-surface">H</b> home · <b className="text-on-surface">A</b> away</span>
-        <span><span className="text-primary">★</span> testing · <span className="text-[#9fb7ea]">⬢</span> screening</span>
+        <span><span className="text-primary">★</span> testing · <span className="text-[var(--chart-blue-soft)]">⬢</span> screening</span>
         <span><b className="text-on-surface">R</b> recovery week · <b className="text-on-surface">U</b> unload</span>
         <span>Readiness 1 = most ready … 5 = least</span>
         <span>Focus <b className="text-on-surface">H / M / L</b> = high / medium / low</span>
@@ -538,54 +536,54 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
       <section id="cal-week-panel" tabIndex={-1} aria-label="Selected week" data-testid="cal-week-panel" className="rounded-2xl bg-surface-container p-5 flex flex-col gap-4 no-print">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="m-0 font-display uppercase text-on-surface" style={{ fontSize: '24px', fontWeight: 500 }}>Week {s + 1} · {fmt(weekStart(plan, s), { month: 'short', day: 'numeric' })}{s === todayIdx ? ' · this week' : ''}</h2>
-          <span className="flex items-center gap-3"><span className="text-sm text-on-surface-variant">{status}</span><button type="button" data-testid="cal-modal-close" onClick={() => setEditing(false)} className="h-10 px-4 rounded-lg bg-primary text-[#060d1a] font-bold">Done</button></span>
+          <span className="flex items-center gap-3"><span className="text-sm text-on-surface-variant">{status}</span><button type="button" data-testid="cal-modal-close" onClick={() => setEditing(false)} className="h-10 px-4 rounded-lg bg-primary text-[var(--on-accent)] font-bold">Done</button></span>
         </div>
         <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <label className="flex flex-col gap-1.5"><span className={label}>Game</span>
-            <input data-testid="cal-game" value={w.game} maxLength={60} placeholder="e.g. vs Eagles (Fri)" onChange={e => setWeek(s, { game: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== e.target.value) setWeek(s, { game: v }); }} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
+            <input data-testid="cal-game" value={w.game} maxLength={60} placeholder="e.g. vs Eagles (Fri)" onChange={e => setWeek(s, { game: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== e.target.value) setWeek(s, { game: v }); }} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface" />
           </label>
           <label className="flex flex-col gap-1.5"><span className={label}>Home or away</span>
-            <select value={w.ha} onChange={e => setWeek(s, { ha: e.target.value })} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface">
+            <select value={w.ha} onChange={e => setWeek(s, { ha: e.target.value })} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface">
               <option value="">No game</option><option value="H">Home</option><option value="A">Away</option>
             </select>
           </label>
           <label className="flex flex-col gap-1.5"><span className={label}>Game day</span>
-            <select data-testid="cal-game-day" value={w.gameDay} onChange={e => setDay(s, 'game', Number(e.target.value))} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface">
+            <select data-testid="cal-game-day" value={w.gameDay} onChange={e => setDay(s, 'game', Number(e.target.value))} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface">
               {DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1.5"><span className={label}>Testing / screening day</span>
-            <select data-testid="cal-test-day" value={w.testDay} onChange={e => setDay(s, 'test', Number(e.target.value))} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface">
+            <select data-testid="cal-test-day" value={w.testDay} onChange={e => setDay(s, 'test', Number(e.target.value))} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface">
               {DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1.5"><span className={label}>Planned load (0–100)</span>
-            <input data-testid="cal-load" type="number" min="0" max="100" value={w.load ?? ''} onChange={e => setWeek(s, { load: e.target.value === '' ? null : Math.max(0, Math.min(100, Number(e.target.value))) })} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
+            <input data-testid="cal-load" type="number" min="0" max="100" value={w.load ?? ''} onChange={e => setWeek(s, { load: e.target.value === '' ? null : Math.max(0, Math.min(100, Number(e.target.value))) })} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface" />
           </label>
           <div className="flex flex-col gap-1.5"><span className={label}>Actual load (from RPE)</span>
-            <span className="h-11 flex items-center text-on-surface">{act == null ? <span className="text-[#6c778b]">Nothing logged{s > todayIdx ? ' yet' : ''}</span> : <>{act} <span className="text-on-surface-variant text-sm ml-2">{Math.round(actual.raw[s])} AU avg · {actual.reported[s]} athlete{actual.reported[s] === 1 ? "" : "s"}</span></>}</span>
+            <span className="h-11 flex items-center text-on-surface">{act == null ? <span className="text-[var(--neutral-550)]">Nothing logged{s > todayIdx ? ' yet' : ''}</span> : <>{act} <span className="text-on-surface-variant text-sm ml-2">{Math.round(actual.raw[s])} AU avg · {actual.reported[s]} athlete{actual.reported[s] === 1 ? "" : "s"}</span></>}</span>
           </div>
         </div>
         <SpanEditor key={`${current}-${s}`} weeks={weeks} sel={s} n={n} known={{ period: knownLabels('period'), phase: knownLabels('phase'), block: knownLabels('block'), em: knownLabels('em'), pct: knownLabels('pct') }}
           onApply={(key, value, from, to) => (key === 'em' || key === 'pct' ? editExtra(e => setRangeExtra(e, current, from, to, { [key]: value })) : commit({ t: 'range', key, value, from, to }))} />
-        <div className="flex flex-col gap-2 rounded-xl bg-[#0a1324] p-4">
+        <div className="flex flex-col gap-2 rounded-xl bg-[var(--navy-925)] p-4">
           <span className="text-on-surface font-semibold">Days this week</span>
           <div className="flex flex-wrap gap-2">
             {DAY_SHORT.map((dn, d) => { const m = markAt(w.marks, d); return (
-              <button key={dn} type="button" data-testid={`cal-daymark-${d}`} onClick={() => editExtra(e => { const cur = e.teams?.[current]?.weeks?.[s]?.d; return setWeekExtra(e, current, s, { d: setMarkAt(cur, d, MARK_NEXT[markAt(cur, d)]) }); })} className="h-11 min-w-[88px] px-3 rounded-lg border border-[#2c3b5c] font-semibold" style={{ background: m ? MARK_COLOUR[m] : 'transparent', color: m === 'K' ? '#111' : m ? '#fff' : undefined }}>{dn}{m ? ` · ${MARK_LABEL[m]}` : ''}</button>
+              <button key={dn} type="button" data-testid={`cal-daymark-${d}`} onClick={() => editExtra(e => { const cur = e.teams?.[current]?.weeks?.[s]?.d; return setWeekExtra(e, current, s, { d: setMarkAt(cur, d, MARK_NEXT[markAt(cur, d)]) }); })} className="h-11 min-w-[88px] px-3 rounded-lg border border-[var(--navy-600)] font-semibold" style={{ background: m ? MARK_COLOUR[m] : 'transparent', color: m === 'K' ? '#111' : m ? 'var(--on-fill)' : undefined }}>{dn}{m ? ` · ${MARK_LABEL[m]}` : ''}</button>
             ); })}
           </div>
           <span className="text-sm text-on-surface-variant">Tap a day to cycle: high intensity, low intensity, off, key day, none.</span>
         </div>
         {w.phase && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#0a1324] p-4">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--navy-925)] p-4">
             <span className="text-on-surface font-semibold mr-2">Colour for “{w.phase}”</span>
             {SWATCHES.map(c => <button key={c} type="button" data-testid={`cal-swatch-${c.slice(1)}`} aria-label={`Colour ${c}`} onClick={() => editExtra(e => setColour(e, current, w.phase, c))} className="w-9 h-9 rounded-lg" style={{ background: c, outline: colourWith(w.phase, plan.colours, colourFor) === c ? '2px solid #fff' : 'none' }} />)}
-            <button type="button" data-testid="cal-swatch-auto" onClick={() => editExtra(e => setColour(e, current, w.phase, ''))} className="h-9 px-3 rounded-lg border border-[#2c3b5c] text-on-surface-variant font-semibold">Automatic</button>
+            <button type="button" data-testid="cal-swatch-auto" onClick={() => editExtra(e => setColour(e, current, w.phase, ''))} className="h-9 px-3 rounded-lg border border-[var(--navy-600)] text-on-surface-variant font-semibold">Automatic</button>
           </div>
         )}
         <label className="flex flex-col gap-1.5"><span className={label}>Note for this week</span>
-          <input value={w.note} maxLength={200} onChange={e => setWeek(s, { note: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== e.target.value) setWeek(s, { note: v }); }} className="h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface" />
+          <input value={w.note} maxLength={200} onChange={e => setWeek(s, { note: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== e.target.value) setWeek(s, { note: v }); }} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface" />
         </label>
       </section>
       </div></div>)}
@@ -599,11 +597,11 @@ function SpanEditor({ weeks, sel, n, known, onApply }) {
   const span = (key) => spansOf(weeks, key).find(sp => sel >= sp.from && sel <= sp.to);
   const [range, setRange] = React.useState(() => { const sp = span('phase'); return { from: sp.from + 1, to: sp.to + 1 }; });
   const label = 'text-sm text-on-surface-variant';
-  const field = 'h-11 px-3 rounded-lg bg-[#0a1324] border border-[#2c3b5c] text-on-surface';
+  const field = 'h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface';
   const clamp = (v) => Math.max(1, Math.min(n, Math.round(Number(v) || 1)));
   const apply = (key) => { const a = clamp(range.from), b = clamp(range.to); onApply(key, vals[key].trim().slice(0, key === 'block' ? 20 : key === 'pct' ? 20 : 40), Math.min(a, b) - 1, Math.max(a, b) - 1); };
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-[#0a1324] p-4">
+    <div className="flex flex-col gap-3 rounded-xl bg-[var(--navy-925)] p-4">
       <div className="flex flex-wrap items-end gap-3">
         <span className="text-on-surface font-semibold mr-2">Set for weeks</span>
         <label className="flex items-center gap-2"><span className="sr-only">From week</span><input data-testid="cal-from" type="number" min="1" max={n} value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className={`${field} w-20`} /></label>
@@ -617,7 +615,7 @@ function SpanEditor({ weeks, sel, n, known, onApply }) {
             <div className="flex gap-2">
               <input data-testid={`cal-${key}`} list={`cal-${key}-list`} value={vals[key]} placeholder={ph} maxLength={key === 'block' || key === 'pct' ? 20 : 40} onChange={e => setVals({ ...vals, [key]: e.target.value })} className={`${field} flex-1 min-w-0`} aria-label={name} />
               <datalist id={`cal-${key}-list`}>{known[key].map(v => <option key={v} value={v} />)}</datalist>
-              <button type="button" data-testid={`cal-apply-${key}`} onClick={() => apply(key)} className="h-11 px-3 rounded-lg border border-[#2c3b5c] text-primary font-semibold hover:bg-surface-container-high">Apply</button>
+              <button type="button" data-testid={`cal-apply-${key}`} onClick={() => apply(key)} className="h-11 px-3 rounded-lg border border-[var(--navy-600)] text-primary font-semibold hover:bg-surface-container-high">Apply</button>
             </div>
           </div>
         ))}

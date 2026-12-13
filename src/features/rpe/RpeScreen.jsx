@@ -1,10 +1,11 @@
 import React from 'react';
-import { Activity, ChevronDown, ChevronUp, Search, ListPlus } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search, ListPlus } from 'lucide-react';
 import RpeTeamEntryPanel from './RpeTeamEntryPanel';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts';
 import { initialsFor } from '../../utils/athleteData';
 import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle } from '../../components/DeepDiveUi';
 import { buildRpeRows, flagsFor, sessionLoad } from './rpeMetrics';
+import { PageTitle } from '../../components/PageTitle';
 
 // Performance > RPE: the in-depth, per-athlete session-RPE view. Analytics keeps its
 // quick team load chart; this is where S&C staff dig into who is spiking, who is
@@ -34,13 +35,13 @@ function AthleteDetail({ row, settings, onOpenProfile }) {
               <XAxis dataKey="week" tick={axis} tickLine={false} axisLine={false} />
               <YAxis tick={axis} tickLine={false} axisLine={false} width={44} />
               <RechartsTooltip
-                cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                cursor={{ fill: 'rgb(var(--tint) / 0.04)' }}
                 contentStyle={tooltipStyle}
                 formatter={(v, n, p) => [`${v} AU · ${p.payload.sessions} session${p.payload.sessions === 1 ? '' : 's'}`, 'Load']}
               />
-              {chronic > 0 && <ReferenceLine y={chronic} stroke="#d9b866" strokeDasharray="4 4" />}
+              {chronic > 0 && <ReferenceLine y={chronic} stroke="var(--color-accent)" strokeDasharray="4 4" />}
               <Bar dataKey="load" radius={[6, 6, 0, 0]}>
-                {chart.map((c, i) => <Cell key={i} fill={i === chart.length - 1 ? '#a78bfa' : 'rgba(167, 139, 250, 0.45)'} />)}
+                {chart.map((c, i) => <Cell key={i} fill={i === chart.length - 1 ? 'var(--chart-violet)' : 'rgba(167, 139, 250, 0.45)'} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -51,7 +52,7 @@ function AthleteDetail({ row, settings, onOpenProfile }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
         <span style={label}>By session type (all history)</span>
         {[...byLabel.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, v]) => (
-          <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13px' }}>
+          <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 0', borderBottom: '1px solid rgb(var(--tint) / 0.06)', fontSize: '13px' }}>
             <span style={{ fontWeight: 700 }}>{k}</span>
             <span style={{ color: 'var(--color-text-muted)' }}>{v.n} session{v.n === 1 ? '' : 's'} · avg RPE {(v.rpe / v.n).toFixed(1)} · {Math.round(v.load / v.n)} AU avg</span>
           </div>
@@ -70,10 +71,10 @@ function AthleteDetail({ row, settings, onOpenProfile }) {
             </thead>
             <tbody>
               {recent.map(l => (
-                <tr key={l.id} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                <tr key={l.id} style={{ borderTop: '1px solid rgb(var(--tint) / 0.05)' }}>
                   <td style={{ padding: '6px', color: 'var(--color-text-muted)' }}>{shortDate(l.created_at)}</td>
                   <td style={{ padding: '6px' }}>{l.session_label || '—'}</td>
-                  <td style={{ padding: '6px', fontWeight: 700, color: Number(l.rpe) >= (settings.rpeHighThreshold || 8) ? '#ef4444' : undefined }}>{l.rpe}</td>
+                  <td style={{ padding: '6px', fontWeight: 700, color: Number(l.rpe) >= (settings.rpeHighThreshold || 8) ? 'var(--status-danger)' : undefined }}>{l.rpe}</td>
                   {track && <td style={{ padding: '6px' }}>{l.session_minutes || '—'}</td>}
                   <td style={{ padding: '6px', fontWeight: 700 }}>{Math.round(sessionLoad(l, track))}</td>
                 </tr>
@@ -81,7 +82,7 @@ function AthleteDetail({ row, settings, onOpenProfile }) {
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: '#e8ecf4', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--ink-soft)', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
           Open full profile
         </button>
       </div>
@@ -142,14 +143,8 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {teamOpen && <RpeTeamEntryPanel athletes={athletes} reportData={reportData} settings={settings} addRpeSessions={addRpeSessions} onClose={() => setTeamOpen(false)} />}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>SESSION RPE</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            Per-athlete training load · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>Per-athlete training load · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Session RPE</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select aria-label="Sport filter" value={sport} onChange={e => setSport(e.target.value)} className="input-glass" style={selectStyle}>
             <option value="ALL" style={optionStyle}>All Sports</option>
@@ -162,7 +157,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
             {SORTS.map(s => <option key={s.id} value={s.id} style={optionStyle}>Sort: {s.label}</option>)}
           </select>
           {addRpeSessions && (
-            <button type="button" data-testid="rpe-team-open" onClick={() => setTeamOpen(true)} style={{ ...selectStyle, border: 'none', background: 'var(--color-accent)', color: 'var(--navy-950)', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 700 }}>
+            <button type="button" data-testid="rpe-team-open" onClick={() => setTeamOpen(true)} style={{ ...selectStyle, border: 'none', background: 'var(--color-accent)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 700 }}>
               <ListPlus size={15} /> Team log
             </button>
           )}
@@ -178,7 +173,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
 
       <div className="card-glass" style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <h2 style={h3}><Activity size={16} style={{ verticalAlign: '-2px', marginRight: '6px', color: '#a78bfa' }} />Athlete load table</h2>
+          <h2 style={h3}>Athlete load table</h2>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: '0 1 420px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <MoreColumnsToggle more={more} onToggle={toggleMore} />
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: '1 1 200px' }}>
@@ -196,7 +191,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
           <div ref={scrollRef} style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
                   <th style={th}>Athlete</th>
                   <th style={th} title="7-day load ÷ chronic weekly average">A:C</th>
                   <th style={th}>7-day load</th>
@@ -221,13 +216,13 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
                       <tr
                         data-testid="rpe-row"
                         onClick={() => setOpenId(open ? null : r.athlete.id)}
-                        style={{ borderTop: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', background: open ? 'rgba(167, 139, 250, 0.08)' : 'transparent' }}
+                        style={{ borderTop: '1px solid rgb(var(--tint) / 0.05)', cursor: 'pointer', background: open ? 'rgba(167, 139, 250, 0.08)' : 'transparent' }}
                       >
                         <td style={td}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(167, 139, 250, 0.18)', color: '#c4b5fd', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
+                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(167, 139, 250, 0.18)', color: 'var(--chart-violet)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span style={{ fontWeight: 700, color: 'var(--white)' }}>{r.athlete.name}</span>
+                              <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>{r.athlete.name}</span>
                               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{r.athlete.sport || 'No sport'} · last {shortDate(r.lastSession)}</span>
                             </div>
                           </div>
@@ -235,8 +230,8 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
                         <td style={td}><Chip tone={ratioTone(r.ratio, spike)}>{fmt(r.ratio, 2)}</Chip></td>
                         <td style={{ ...td, fontWeight: 700 }}>{fmt(r.acuteLoad)}</td>
                         {more && <td style={td}>{fmt(r.chronicWeekly)}</td>}
-                        <td style={{ ...td, color: r.weekChange == null ? undefined : r.weekChange > 0.3 ? '#ef4444' : r.weekChange < -0.3 ? '#f59e0b' : undefined }}>{pct(r.weekChange)}</td>
-                        {more && <td style={{ ...td, color: r.monotony > 2 ? '#f59e0b' : undefined }}>{fmt(r.monotony, 2)}</td>}
+                        <td style={{ ...td, color: r.weekChange == null ? undefined : r.weekChange > 0.3 ? 'var(--status-danger)' : r.weekChange < -0.3 ? 'var(--status-amber)' : undefined }}>{pct(r.weekChange)}</td>
+                        {more && <td style={{ ...td, color: r.monotony > 2 ? 'var(--status-amber)' : undefined }}>{fmt(r.monotony, 2)}</td>}
                         {more && <td style={td}>{fmt(r.strain)}</td>}
                         {more && <td style={td}>{r.sessions}</td>}
                         <td style={td}>{fmt(r.avgRpe, 1)}</td>

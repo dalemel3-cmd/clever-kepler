@@ -1,15 +1,16 @@
 import React from 'react';
-import { Dumbbell, ChevronDown, ChevronUp, Search, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search, Pencil } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { initialsFor } from '../../utils/athleteData';
 import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle } from '../../components/DeepDiveUi';
 import { estimate1RM, round5 } from './liftRanking';
 import { buildStrengthRows, strengthFlags, latestBodyWeights, prHistory } from './liftMetrics';
+import { PageTitle } from '../../components/PageTitle';
 
 // Performance > Strength: the in-depth, per-athlete view of the lifts logged in the
 // Lift Tracker. The tracker keeps its leaderboard for quick looks; this is where S&C
 // staff see who is progressing, who has plateaued, and each athlete's PR history.
-const GOLD = '#d9b866';
+const GOLD = 'var(--gold-text)';
 
 // One recent set, edited in place (v5.16.4): lift type, weight and reps. No delete here: removing a PR
 // set changes the PR, so deleting stays on the Lifts screen. The date is not editable.
@@ -19,7 +20,7 @@ function EditSetRow({ l, liftTypes, onSave, onCancel }) {
   const [r, setR] = React.useState(String(l.reps ?? ''));
   const [saving, setSaving] = React.useState(false);
   const bad = !type || !/^\d+(\.\d+)?$/.test(w.trim()) || !(Number(w) > 0 && Number(w) <= 2000) || !/^\d+$/.test(r.trim()) || !(Number(r) > 0 && Number(r) <= 100);
-  const input = { height: '44px', padding: '0 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(0,0,0,0.3)', color: 'var(--white)', fontSize: '14px', fontWeight: 700 };
+  const input = { height: '44px', padding: '0 10px', borderRadius: '8px', border: '1px solid rgb(var(--tint) / 0.15)', background: 'rgb(var(--well) / calc(0.3 * var(--well-k)))', color: 'var(--color-text)', fontSize: '14px', fontWeight: 700 };
   const save = async () => {
     if (bad || saving) return;
     const patch = { lift_type: type, weight_lbs: Number(w), reps: Number(r) };
@@ -30,7 +31,7 @@ function EditSetRow({ l, liftTypes, onSave, onCancel }) {
     if (res?.ok !== false) onCancel();
   };
   return (
-    <tr data-testid="strength-edit-row" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+    <tr data-testid="strength-edit-row" style={{ borderTop: '1px solid rgb(var(--tint) / 0.05)' }}>
       <td colSpan={100} style={{ padding: '8px 6px' }}>
         <form onSubmit={e => { e.preventDefault(); save(); }} onKeyDown={e => { if (e.key === 'Escape') onCancel(); }} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
           <select aria-label="Edit lift type" value={type} onChange={e => setType(e.target.value)} style={{ ...input, minWidth: '130px' }}>
@@ -40,8 +41,8 @@ function EditSetRow({ l, liftTypes, onSave, onCancel }) {
           <span style={{ color: 'var(--color-text-muted)' }}>lb ×</span>
           <input aria-label="Edit reps" inputMode="numeric" value={r} onChange={e => setR(e.target.value)} style={{ ...input, width: '64px' }} />
           <div style={{ display: 'flex', gap: '8px' }}>
-          <button type="submit" disabled={bad || saving} style={{ height: '44px', padding: '0 16px', borderRadius: '8px', border: 'none', background: 'var(--color-accent)', color: 'var(--navy-950)', fontWeight: 700, fontSize: '13px', cursor: bad || saving ? 'not-allowed' : 'pointer', opacity: bad || saving ? 0.5 : 1 }}>{saving ? 'Saving…' : 'Save'}</button>
-          <button type="button" onClick={onCancel} style={{ height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'transparent', color: 'var(--color-text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cancel</button>
+          <button type="submit" disabled={bad || saving} style={{ height: '44px', padding: '0 16px', borderRadius: '8px', border: 'none', background: 'var(--color-accent)', color: 'var(--on-accent)', fontWeight: 700, fontSize: '13px', cursor: bad || saving ? 'not-allowed' : 'pointer', opacity: bad || saving ? 0.5 : 1 }}>{saving ? 'Saving…' : 'Save'}</button>
+          <button type="button" onClick={onCancel} style={{ height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid rgb(var(--tint) / 0.15)', background: 'transparent', color: 'var(--color-text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cancel</button>
           </div>
         </form>
       </td>
@@ -87,10 +88,10 @@ function AthleteDetail({ row, lift, allLogs, onOpenProfile, liftTypes = [], onEd
             <LineChart data={chart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
               <XAxis dataKey="week" tick={axis} tickLine={false} axisLine={false} />
-              <YAxis tick={axis} tickLine={false} axisLine={false} width={44} domain={['dataMin - 20', 'dataMax + 20']} allowDecimals={false} />
+              <YAxis tick={axis} tickLine={false} axisLine={false} width={44} domain={['auto', 'auto']} allowDecimals={false} />
               <RechartsTooltip contentStyle={tooltipStyle} formatter={(v, n, p) => [`${v} lb · ${p.payload.sets} set${p.payload.sets === 1 ? '' : 's'}`, 'Best est. 1RM']} />
               <ReferenceLine y={row.pr} stroke={GOLD} strokeDasharray="4 4" />
-              <Line type="monotone" dataKey="best" stroke="#60a5fa" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
+              <Line type="linear" dataKey="best" stroke="var(--chart-blue)" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -109,13 +110,13 @@ function AthleteDetail({ row, lift, allLogs, onOpenProfile, liftTypes = [], onEd
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
         <span style={label}>All lifts: PRs</span>
         {liftPrs.map(x => (
-          <div key={x.name} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13px' }}>
+          <div key={x.name} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 0', borderBottom: '1px solid rgb(var(--tint) / 0.06)', fontSize: '13px' }}>
             <span style={{ fontWeight: 700, color: x.name === lift ? GOLD : undefined }}>{x.name}</span>
             <span style={{ color: 'var(--color-text-muted)' }}>{x.pr.weight_lbs}×{x.pr.reps} · est. {x.pr.est} · {shortDate(x.pr.created_at)} · {x.sets} set{x.sets === 1 ? "" : "s"}</span>
           </div>
         ))}
         <span style={{ ...label, marginTop: '8px' }}>Recent {lift} sets</span>
-        {editError && <div role="alert" style={{ color: '#fbbf24', fontSize: '12px', fontWeight: 700 }}>{editError}</div>}
+        {editError && <div role="alert" style={{ color: 'var(--status-warning)', fontSize: '12px', fontWeight: 700 }}>{editError}</div>}
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
@@ -133,7 +134,7 @@ function AthleteDetail({ row, lift, allLogs, onOpenProfile, liftTypes = [], onEd
                 const est = round5(exact);
                 if (editingId === l.id && onEditLift) return <EditSetRow key={l.id} l={l} liftTypes={liftTypes} onSave={saveEdit} onCancel={() => setEditingId(null)} />;
                 return (
-                  <tr key={l.id} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                  <tr key={l.id} style={{ borderTop: '1px solid rgb(var(--tint) / 0.05)' }}>
                     <td style={{ padding: '6px', color: 'var(--color-text-muted)' }}>{shortDate(l.created_at)}</td>
                     <td style={{ padding: '6px', fontWeight: 700 }}>{l.weight_lbs} × {l.reps}{prIds.has(l.id) && <span style={{ marginLeft: '6px', color: GOLD, fontSize: '11px', fontWeight: 800 }}>PR</span>}</td>
                     <td style={{ padding: '6px' }}>{est}</td>
@@ -151,7 +152,7 @@ function AthleteDetail({ row, lift, allLogs, onOpenProfile, liftTypes = [], onEd
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: '#e8ecf4', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--ink-soft)', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
           Open full profile
         </button>
       </div>
@@ -204,14 +205,8 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>STRENGTH</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            {lift} progress per athlete · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>{lift} progress per athlete · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Strength</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select aria-label="Lift" value={lift} onChange={e => { setLift(e.target.value); setOpenId(null); }} className="input-glass" style={selectStyle}>
             {liftTypes.map(l => <option key={l} value={l} style={optionStyle}>{l}</option>)}
@@ -239,7 +234,7 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
 
       <div className="card-glass" style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <h2 style={h3}><Dumbbell size={16} style={{ verticalAlign: '-2px', marginRight: '6px', color: '#60a5fa' }} />{lift} progress table</h2>
+          <h2 style={h3}>{lift} progress table</h2>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: '0 1 420px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <MoreColumnsToggle more={more} onToggle={toggleMore} />
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: '1 1 200px' }}>
@@ -257,7 +252,7 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
           <div ref={scrollRef} style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
                   <th style={th}>Athlete</th>
                   <th style={th} title="All-time best estimated 1RM (Epley)">PR (est.)</th>
                   {more && <th style={th}>PR set</th>}
@@ -281,13 +276,13 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
                       <tr
                         data-testid="strength-row"
                         onClick={() => setOpenId(open ? null : r.athlete.id)}
-                        style={{ borderTop: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', background: open ? 'rgba(96, 165, 250, 0.08)' : 'transparent' }}
+                        style={{ borderTop: '1px solid rgb(var(--tint) / 0.05)', cursor: 'pointer', background: open ? 'rgba(96, 165, 250, 0.08)' : 'transparent' }}
                       >
                         <td style={td}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(96, 165, 250, 0.18)', color: '#93c5fd', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
+                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(96, 165, 250, 0.18)', color: 'var(--chart-blue-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span style={{ fontWeight: 700, color: 'var(--white)' }}>{r.athlete.name}</span>
+                              <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>{r.athlete.name}</span>
                               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{r.athlete.sport || 'No sport'} · last {shortDate(r.lastSet.created_at)}</span>
                             </div>
                           </div>
@@ -295,12 +290,12 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
                         <td style={{ ...td, fontWeight: 800, color: GOLD }}>{r.pr}</td>
                         {more && <td style={td}>{r.prSet.weight_lbs}×{r.prSet.reps} <span style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>{shortDate(r.prSet.created_at)}</span></td>}
                         {more && <td style={td}>{r.relative == null ? '—' : `${r.relative.toFixed(2)}×`}</td>}
-                        <td style={{ ...td, color: r.change == null ? undefined : r.change > 0 ? '#10b981' : r.change < -0.05 ? '#ef4444' : undefined }}>{pct(r.change)}</td>
+                        <td style={{ ...td, color: r.change == null ? undefined : r.change > 0 ? 'var(--status-success-deep)' : r.change < -0.05 ? 'var(--status-danger)' : undefined }}>{pct(r.change)}</td>
                         <td style={td}>{r.pctOfPr == null ? '—' : `${Math.round(r.pctOfPr * 100)}%`}</td>
                         {more && <td style={td}>{r.prsInWindow}</td>}
                         {more && <td style={td}>{r.sets}</td>}
                         {more && <td style={td}>{r.volume ? fmt(r.volume) : '—'}</td>}
-                        <td style={td}><Sparkline values={r.weeks.map(w => w.best)} color="#60a5fa" ariaLabel={`Weekly best ${lift}, last ${r.weeks.length} weeks`} /></td>
+                        <td style={td}><Sparkline values={r.weeks.map(w => w.best)} color="var(--chart-blue)" ariaLabel={`Weekly best ${lift}, last ${r.weeks.length} weeks`} /></td>
                         <td style={td}><div style={{ display: 'flex', gap: '4px' }}>{flags.map(f => <Chip key={f.key} tone={f.tone}>{f.label}</Chip>)}</div></td>
                         <td style={td} aria-hidden="true">{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</td>
                       </tr>

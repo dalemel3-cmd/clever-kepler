@@ -45,9 +45,9 @@ export default function FullBackupRow({ showToast }) {
   };
 
   return (
-    <div data-testid="full-backup" style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(0, 0, 0, 0.25)', padding: '16px 20px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+    <div data-testid="full-backup" style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', background: 'rgb(var(--well) / calc(0.25 * var(--well-k)))', padding: '16px 20px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.05)' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 260px' }}>
-        <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--white)', letterSpacing: '0.04em' }}>
+        <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-text)', letterSpacing: '0.04em' }}>
           FULL BACKUP OF ALL RECORDS
         </span>
         <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
@@ -62,7 +62,7 @@ export default function FullBackupRow({ showToast }) {
         onClick={ready ? () => finish(ready.file, ready.total) : prepare}
         disabled={busy}
         className="btn-primary glow-card"
-        style={{ padding: '12px 24px', fontSize: '13px', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--color-accent)', border: '1px solid var(--color-accent)', fontWeight: 800, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.6 : 1, display: 'flex', alignItems: 'center', gap: '8px', height: '44px', whiteSpace: 'nowrap' }}
+        style={{ padding: '12px 24px', fontSize: '13px', background: 'rgba(184, 156, 91, 0.2)', color: 'var(--gold-text)', border: '1px solid var(--color-accent)', fontWeight: 800, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.6 : 1, display: 'flex', alignItems: 'center', gap: '8px', height: '44px', whiteSpace: 'nowrap' }}
       >
         <Download size={16} /> {busy ? 'PREPARING…' : ready ? 'SAVE BACKUP FILE' : 'DOWNLOAD FULL BACKUP'}
       </button>

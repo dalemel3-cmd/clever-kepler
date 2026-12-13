@@ -85,7 +85,7 @@ export default function RpeTeamEntryPanel({ athletes, reportData, settings, addR
   };
 
   return createPortal(
-    <div className="modal-overlay animate-fade-in" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+    <div className="modal-overlay animate-fade-in" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', background: 'rgb(var(--well) / calc(0.7 * var(--well-k)))', backdropFilter: 'blur(4px)' }}>
       <div role="dialog" aria-modal="true" aria-labelledby="rpe-team-title" onClick={e => e.stopPropagation()}
         className="card-glass animate-slide-up bg-surface-container-low shadow-lg"
         style={{ width: '100%', maxWidth: '640px', maxHeight: '92vh', display: 'flex', flexDirection: 'column', borderRadius: '16px', border: '1px solid rgba(167, 139, 250, 0.45)', padding: '24px', gap: '16px' }}>
@@ -129,18 +129,18 @@ export default function RpeTeamEntryPanel({ athletes, reportData, settings, addR
           )}
         </div>
 
-        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px' }}>
+        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', border: '1px solid rgb(var(--tint) / 0.08)', borderRadius: '10px' }}>
           {roster.length === 0 ? (
             <div className="p-4 font-body-sm text-body-sm text-on-surface-variant">No athletes on this team.</div>
           ) : states.map(([a, s]) => {
             const prior = already.get(a.id);
             return (
-              <div key={a.id} data-testid="team-rpe-row" className="flex items-center gap-3 px-3 py-2" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', background: s.invalid ? 'rgba(239,68,68,0.08)' : undefined }}>
+              <div key={a.id} data-testid="team-rpe-row" className="flex items-center gap-3 px-3 py-2" style={{ borderBottom: '1px solid rgb(var(--tint) / 0.05)', background: s.invalid ? 'rgba(239,68,68,0.08)' : undefined }}>
                 <div className="flex-1 min-w-0">
                   <div className="font-label-md text-label-md text-on-surface truncate">{a.name}</div>
                   <div className="font-label-sm text-label-sm text-on-surface-variant">
-                    {prior ? <span style={{ color: '#f59e0b', fontWeight: 700 }}>Already logged: RPE {prior.rpe}{prior.session_minutes ? ` · ${prior.session_minutes} min` : ''}</span> : (a.sport || 'No sport')}
-                    {s.invalid && <span style={{ marginLeft: '8px', color: '#ef4444', fontWeight: 700 }}>RPE 1–{maxRpe}{track ? `, 1–${maxMin} min` : ''}</span>}
+                    {prior ? <span style={{ color: 'var(--status-amber)', fontWeight: 700 }}>Already logged: RPE {prior.rpe}{prior.session_minutes ? ` · ${prior.session_minutes} min` : ''}</span> : (a.sport || 'No sport')}
+                    {s.invalid && <span style={{ marginLeft: '8px', color: 'var(--status-danger)', fontWeight: 700 }}>RPE 1–{maxRpe}{track ? `, 1–${maxMin} min` : ''}</span>}
                   </div>
                 </div>
                 <input type="text" inputMode="numeric" className={cell} style={{ width: '64px' }}
@@ -157,7 +157,7 @@ export default function RpeTeamEntryPanel({ athletes, reportData, settings, addR
         </div>
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <span className="font-body-sm text-body-sm" role="status" style={{ color: message ? '#10b981' : 'var(--color-text-muted)' }}>
+          <span className="font-body-sm text-body-sm" role="status" style={{ color: message ? 'var(--status-success-deep)' : 'var(--color-text-muted)' }}>
             {message || (invalidCount ? `${invalidCount} row${invalidCount === 1 ? '' : 's'} need fixing.` : `${ready.length} ready to save.`)}
           </span>
           <div className="flex gap-2">

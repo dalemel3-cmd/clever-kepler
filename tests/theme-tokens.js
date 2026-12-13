@@ -46,7 +46,7 @@ function stripCssScopes(css) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
-    if (!inSkipBlock && (trimmed.startsWith(':root') || trimmed.startsWith('@media print') || /^\.cal-/.test(trimmed))) {
+    if (!inSkipBlock && (trimmed.startsWith(':root') || trimmed.startsWith('html.theme-light {') || trimmed.startsWith('@media print') || /^\.cal-/.test(trimmed))) {
       inSkipBlock = true;
       skipDepth = 0;
     }

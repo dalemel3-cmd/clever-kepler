@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v6.4.2, 2026-12-13**. Read this whole file before
+Current as of **v6.4.4, 2026-12-13**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -177,7 +177,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§211**, and **§212 is Next up**.
+   numbered section is currently **§212**, and **§213 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -211,7 +211,8 @@ not on re-checking:
     per 30 s) and saves that apply the returned row instead of refetching.
   - It's large; touch it carefully.
 - `src/navigation.js` is the nav. The sidebar nests each open group's screens (v5.21.0); `SubTabs` is phones only; the bottom nav is `position: fixed`. `src/settings.js` holds the defaults and `normalizeSettings`
-  bounds. `src/theme.js` toggles dark/light (`html.theme-light`); `src/pageWidth.js` picks 1400 px vs 2000 px container width. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2), `exercise_library` (v5.17.6), `day_templates` (v5.23.0), `season_plans` (v5.17.9), `season_plan_days` (v5.18.0), `whiteboard` (v5.40.0).
+  bounds. `src/theme.js` toggles dark/light (`html.theme-light` swaps the tokens in `styles.css`; new colours need a value in both blocks; text on gold is `--on-accent`, gold text is `--gold-text`); `src/pageWidth.js` picks 1400 px vs 2000 px container width. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2), `exercise_library` (v5.17.6), `day_templates` (v5.23.0), `season_plans` (v5.17.9), `season_plan_days` (v5.18.0), `whiteboard` (v5.40.0).
+- `src/components/`: `PageTitle.jsx` (the header on every screen), `AskDialog.jsx` (`useAsk()`, never `window.confirm`). The design backlog and rules are in `docs/design/UI-BACKLOG.md`.
 - `src/utils/`:
   - `athleteData.js`: `APP_VERSION`, `getCentralDateString`, `isRpeLog`,
     `isPostPracticeLog`, `hasWeight`, baselines, A:C load.
@@ -323,7 +324,7 @@ They inject `@page` only while open, and are sized for US Letter.
 - **Usage:**
   - Fetch brakes on every bulk load.
   - Automatic loads of rack programs, shared settings and the full programs list reuse a download
-    under a minute old (v6.4.2, HANDOFF §211). A save, pull to refresh or Force Sync must end that
+    under a minute old (v6.4.4, HANDOFF §212). A save, pull to refresh or Force Sync must end that
     early: program saves go through `write()` in `usePrograms.js`, refreshes call `noteUserRefresh()`.
   - Any read that can pass 1,000 rows goes through `fetchAllRows()`. Supabase returns at
     most 1,000 rows per request, silently.
@@ -376,7 +377,7 @@ They inject `@page` only while open, and are sized for US Letter.
 
 ## 11. Open items / next up (most useful first)
 
-**Done in v6.4.2:** screens reuse what was downloaded in the last minute instead of downloading it again (rack programs, shared settings, all programs), after 14 fetch-brake trips on 12/7–12/11. No layout or data changes.
+**Done in v6.4.4:** screens reuse what was downloaded in the last minute instead of downloading it again (rack programs, shared settings, all programs), after 14 fetch-brake trips on 12/7–12/11. No layout or data changes.
 
 **Done in v6.4.1:** Archive block and Delete block controls on Programs home are now visually quieter while keeping their labels, hit areas and actions. No layout or data changes. The existing open items below are unchanged.
 
@@ -388,7 +389,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
    per-week planned intensity (hollow dot), actual intensity from logged sets ÷ max, or time
    under tension for capacity blocks. Waiting on the owner's choice.
 2. Optional: split front and back squat in the Periodization main lifts (offered, not asked).
-3. Older open items are in `docs/HANDOFF.md` §212 (Next up): leaked-password protection,
+3. Older open items are in `docs/HANDOFF.md` §213 (Next up): leaked-password protection,
    grades for athletes missing them, the Cheer & Dance jump technique, PPS/RSI test types, and a nicer Vercel domain.
 4. Sustainability: deactivate Supabase's legacy anon key now that the publishable key is in
    use. The owner may move to Supabase Pro: the Free plan pauses after about 7 days of
@@ -415,7 +416,7 @@ egress and speed pass, and 44 px checkboxes / no sideways scroll on #entry and #
 
 ## 13. Docs index
 
-- `docs/HANDOFF.md`: full change history (§1–§211) and the live Next-up list (§212).
+- `docs/HANDOFF.md`: full change history (§1–§212) and the live Next-up list (§213).
 - `docs/OPS.md`: the operations playbook (agent team, cadence, budgets, rules).
 - `.claude/agents/`: the agent role briefs (`hpd-qa`, `hpd-reliability`, `hpd-performance`,
   `hpd-reviewer`).

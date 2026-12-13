@@ -109,7 +109,7 @@ const rowLogSet = (page, name) => page.locator('div, li, tr')
     const page = await newPage(browser);
     await page.goto(`${APP}/#lifts`); await page.waitForTimeout(1800);
     const body = await page.locator('body').innerText();
-    check('a recent weigh-in weight shows on the row', /172\.5 lbs/.test(body), body.match(/Recent Bencher[\s\S]{0,60}/i)?.[0]);
+    check('a recent weigh-in weight shows on the row', /172\.5 lb/.test(body), body.match(/Recent Bencher[\s\S]{0,60}/i)?.[0]);
     // Badges render with CSS text-transform: uppercase, so innerText reads back
     // "CURRENT"/"STALE" even though the JSX literal is mixed-case - match
     // case-insensitively rather than the source casing.

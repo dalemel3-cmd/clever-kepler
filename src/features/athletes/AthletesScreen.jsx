@@ -4,6 +4,7 @@ import { isPostPracticeLog, hasWeight, isRpeLog, hasSleep, getAthleteBaseline, g
 import { bestTestFor, rankAthleteForTest } from '../profiles/ProfilesScreen';
 import { formatMetric, TEST_TYPES, VARIANT_LABEL } from '../analytics/SpeedPowerPanel';
 import { estimate1RM, round5 } from '../lifts/liftRanking';
+import { PageTitle } from '../../components/PageTitle';
 
 // One badge per athlete - the same "needs attention" signal drives both the list's
 // sort order and its right-hand badge, so a coach never sees a flagged badge on a
@@ -106,7 +107,7 @@ export default function AthletesScreen({
     return (
       <div className="animate-slide-up flex flex-col gap-5">
         <div className="bg-slate-900 rounded-2xl border border-white/10 p-6 flex flex-col gap-4">
-          <div onClick={() => setIsAddingAthlete(false)} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-accent)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', marginBottom: '8px' }}>
+          <div onClick={() => setIsAddingAthlete(false)} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--gold-text)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', marginBottom: '8px' }}>
             <ChevronLeft size={16} /> Back
           </div>
 
@@ -128,9 +129,9 @@ export default function AthletesScreen({
                   onClick={() => setNewAthlete({ ...newAthlete, sport })}
                   style={{
                     padding: '6px 12px', borderRadius: '16px',
-                    border: newAthlete.sport === sport ? '1px solid var(--color-accent)' : '1px solid rgba(255,255,255,0.1)',
-                    background: newAthlete.sport === sport ? 'var(--color-accent)' : 'rgba(255,255,255,0.03)',
-                    color: newAthlete.sport === sport ? 'var(--navy-950)' : 'var(--color-text-muted)',
+                    border: newAthlete.sport === sport ? '1px solid var(--color-accent)' : '1px solid rgb(var(--tint) / 0.1)',
+                    background: newAthlete.sport === sport ? 'var(--color-accent)' : 'rgb(var(--tint) / 0.03)',
+                    color: newAthlete.sport === sport ? 'var(--on-accent)' : 'var(--color-text-muted)',
                     fontSize: '11px', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
                   }}
                 >
@@ -169,7 +170,7 @@ export default function AthletesScreen({
                 onClick={() => handleArchiveAthlete(editingAthleteId, true)}
                 disabled={saving}
                 title="Hide from every roster and report but keep all their history. Restore anytime from Archived."
-                style={{ height: '56px', background: 'transparent', color: 'var(--color-accent)', border: '1px solid rgba(184, 156, 91, 0.4)', borderRadius: 'var(--radius-md)', fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer' }}
+                style={{ height: '56px', background: 'transparent', color: 'var(--gold-text)', border: '1px solid rgba(184, 156, 91, 0.4)', borderRadius: 'var(--radius-md)', fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer' }}
               >
                 Archive Athlete (keeps history)
               </button>
@@ -194,12 +195,9 @@ export default function AthletesScreen({
   const pill = (on) => `h-9 px-3.5 rounded-full text-sm font-semibold transition-colors ${on ? 'bg-primary text-navy-950' : 'border border-navy-600 text-on-surface-variant hover:text-on-surface'}`;
 
   return (
-    <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5 pt-space-md">
-      <header className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <div className="text-sm text-on-surface-variant">{athletes.length} athlete{athletes.length === 1 ? '' : 's'}</div>
-          <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '44px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>Athletes</h1>
-        </div>
+    <div data-testid="athletes-clean" className="flex flex-col w-full pb-space-xl animate-fade-in gap-5">
+      <header className="page-head">
+        <PageTitle eyebrow="Teams" sub={`${athletes.length} athlete${athletes.length === 1 ? '' : 's'}`}>Athletes</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
           {archivedAthletes.length > 0 && (
             <button type="button" onClick={() => setShowArchived(v => !v)} aria-expanded={showArchived} className="h-11 px-4 rounded-xl font-semibold text-on-surface-variant hover:text-on-surface">
@@ -435,8 +433,8 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
           {chart ? (
             <svg viewBox="0 0 440 120" role="img" aria-label={`Weight from ${chart.first.weight_lbs} lb on ${shortDate(chart.first.created_at)} to ${chart.last.weight_lbs} lb on ${shortDate(chart.last.created_at)}`} className="w-full h-auto mt-2">
               {chart.base != null && <line x1="0" x2="440" y1={chart.base} y2={chart.base} stroke="var(--neutral-400)" strokeDasharray="5 5" />}
-              <polyline fill="none" stroke="var(--gold-500)" strokeWidth="2" strokeLinejoin="round" points={chart.line} />
-              <circle cx="432" cy={chart.lastY} r="4.5" fill="var(--gold-500)" stroke="var(--navy-925)" strokeWidth="2" />
+              <polyline fill="none" stroke="var(--chart-blue)" strokeWidth="2" strokeLinejoin="round" points={chart.line} />
+              <circle cx="432" cy={chart.lastY} r="4.5" fill="var(--chart-blue)" stroke="var(--navy-925)" strokeWidth="2" />
               <text x="0" y="118" fill="var(--neutral-400)" fontSize="11">{shortDate(chart.first.created_at)}</text>
               <text x="440" y="118" fill="var(--neutral-400)" fontSize="11" textAnchor="end">{shortDate(chart.last.created_at)} · {chart.last.weight_lbs} lb</text>
             </svg>

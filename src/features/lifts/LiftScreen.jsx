@@ -25,6 +25,7 @@ import { workoutChoices, readSession } from '../programs/workoutSession';
 import { DEFAULT_REST_SEC, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
 import { formatGearNote, pctOf1RM } from './plateMath';
 import './shilohRack.css';
+import { PageTitle } from '../../components/PageTitle';
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
 export { estimate1RM };
 const IDLE_RESET_MS = 5 * 60 * 1000;
@@ -700,11 +701,11 @@ export default function LiftScreen({
           <div style={{ height: '110px' }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={todaysSetsForLift} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
-                <XAxis dataKey="set" stroke="rgba(255,255,255,0.3)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(s) => `Set ${s}`} />
+                <XAxis dataKey="set" stroke="rgb(var(--tint) / 0.3)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(s) => `Set ${s}`} />
                 <YAxis hide domain={[0, (max) => Math.ceil((max || 1) * 1.15)]} />
                 <Bar dataKey="weight" radius={[6, 6, 0, 0]}>
                   {todaysSetsForLift.map((s, i) => (
-                    <Cell key={i} fill={i === todaysSetsForLift.length - 1 ? '#d9b866' : '#60a5fa'} fillOpacity={0.9} />
+                    <Cell key={i} fill={i === todaysSetsForLift.length - 1 ? 'var(--color-accent)' : 'var(--chart-blue)'} fillOpacity={0.9} />
                   ))}
                 </Bar>
               </BarChart>
@@ -1019,9 +1020,10 @@ export default function LiftScreen({
                           type="button"
                           onClick={(e) => { e.stopPropagation(); removeFromRack(id); }}
                           aria-label={`Remove ${athlete.name} from your rack`}
-                          className="absolute -top-1 right-1 w-6 h-6 rounded-full bg-[var(--sr-neutral-100)] hover:bg-[var(--sr-danger-bg)] text-[var(--sr-neutral-700)] hover:text-[var(--sr-danger)] border border-[var(--sr-neutral-300)] flex items-center justify-center transition-colors cursor-pointer"
+                          className="group/x absolute -top-3.5 -right-1.5 w-11 h-11 p-0 border-0 bg-transparent flex items-center justify-center cursor-pointer"
                         >
-                          <X size={12} />
+                          {/* 44 px to tap, 24 px to look at: a full-size circle hid the initials on iPads (v6.4.3). */}
+                          <span aria-hidden="true" style={{ borderRadius: '9999px' }} className="w-6 h-6 bg-[var(--sr-neutral-100)] group-hover/x:bg-[var(--sr-danger-bg)] text-[var(--sr-neutral-700)] group-hover/x:text-[var(--sr-danger)] border border-[var(--sr-neutral-300)] flex items-center justify-center transition-colors"><X size={12} /></span>
                         </button>
                       </div>
                     );
@@ -1052,40 +1054,35 @@ export default function LiftScreen({
       ) : (
         <>
           {/* Hero Header & Action Toolbar */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md py-space-sm">
-            <div className="flex flex-col gap-1">
-              <div className="font-body-sm text-body-sm text-on-surface-variant">Log</div>
-              <h1 className="font-display uppercase text-on-surface m-0" style={{ fontSize: '40px', lineHeight: 1.1, fontWeight: 600, letterSpacing: '0.01em' }}>
-                LIFT TRACKER
-              </h1>
-            </div>
+          <div className="page-head">
+            <PageTitle eyebrow="Log" sub={`${athletes.length} athlete${athletes.length === 1 ? '' : 's'}`}>Lift Tracker</PageTitle>
 
             {/* Action Toolbar & Segmented View */}
-            <div className="flex flex-wrap items-center gap-space-xs">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 data-testid="log-a-lift"
                 onClick={() => { setView('log'); setPickQ(''); setPickWho(true); }}
-                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'log' ? 'bg-primary text-[#0b1220] hover:bg-primary-hover' : 'bg-transparent border border-[#2c3b5c] text-on-surface hover:bg-surface-container-high'}`}
+                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'log' ? 'bg-primary text-[var(--on-accent)] hover:bg-primary-hover' : 'bg-transparent border border-[var(--navy-600)] text-on-surface hover:bg-surface-container-high'}`}
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">add</span>
                 <span>Log a lift</span>
               </button>
               <button
                 onClick={() => setView('leaderboard')}
-                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'leaderboard' ? 'bg-primary text-[#0b1220] hover:bg-primary-hover' : 'bg-transparent border border-[#2c3b5c] text-on-surface hover:bg-surface-container-high'}`}
+                className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'leaderboard' ? 'bg-primary text-[var(--on-accent)] hover:bg-primary-hover' : 'bg-transparent border border-[var(--navy-600)] text-on-surface hover:bg-surface-container-high'}`}
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-lg text-primary">military_tech</span>
                 <span>Leaderboard</span>
               </button>
-              <button onClick={() => setTeamLogOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Team Log: enter one lift for a whole team at once" aria-label="Team log: mass-enter a lift">
+              <button onClick={() => setTeamLogOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Team Log: enter one lift for a whole team at once" aria-label="Team log: mass-enter a lift">
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">group_add</span>
               </button>
-              <button onClick={() => setExportOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Export CSV Data" aria-label="Export lifts to CSV">
+              <button onClick={() => setExportOpen(true)} className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Export CSV Data" aria-label="Export lifts to CSV">
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">download</span>
               </button>
               <button
                 onClick={openBulkEdit}
-                className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+                className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
                 title="Bulk Edit: reassign a day's mislabeled lift type across every matching set at once"
                 aria-label="Bulk edit lift type"
               >
@@ -1094,7 +1091,7 @@ export default function LiftScreen({
               {onActivateLiftKioskMode && (
                 <button
                   onClick={onActivateLiftKioskMode}
-                  className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#2c3b5c] bg-transparent text-on-surface hover:bg-surface-container-high transition-colors"
+                  className="flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent text-on-surface hover:bg-surface-container-high transition-colors"
                   title="Lift Kiosk Mode: hand the device to athletes to log their own sets"
                   aria-label="Activate Lift Kiosk Mode"
                 >
@@ -1183,7 +1180,7 @@ export default function LiftScreen({
                 <div className="relative w-full">
                   <span aria-hidden="true" className={`material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-xl ${isKioskMode ? 'text-[var(--sr-neutral-500)]' : 'text-on-surface-variant'}`}>search</span>
                   <input
-                    className={isKioskMode ? 'sr-input w-full pl-10 pr-24 py-2.5 text-sm font-medium' : 'w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-10 pr-24 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-outline'}
+                    className={isKioskMode ? 'sr-input w-full pl-10 pr-24 py-2.5 text-sm font-medium' : 'w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-10 pr-24 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-ink-dim'}
                     placeholder="Search athlete by name..."
                     type="text"
                     value={search}
@@ -1192,9 +1189,7 @@ export default function LiftScreen({
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
                     {search ? (
                       <button onClick={() => setSearch('')} className={isKioskMode ? 'px-2 py-1 rounded bg-[var(--sr-neutral-100)] text-[var(--sr-navy-900)] text-xs font-bold uppercase' : 'px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm uppercase'}>Clear</button>
-                    ) : (
-                      <span className={isKioskMode ? 'px-2 py-1 rounded bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-500)] text-[11px] font-semibold' : 'px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm'}>Esc to clear</span>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
@@ -1206,7 +1201,7 @@ export default function LiftScreen({
                       onClick={() => setSportFilter(sport)}
                       className={isKioskMode
                         ? `sport-pill shrink-0 min-h-[44px] min-w-[44px] px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-[var(--sr-navy-900)] text-white' : 'bg-[var(--sr-neutral-100)] text-[var(--sr-neutral-700)] hover:bg-[var(--sr-navy-100)]'}`
-                        : `sport-pill shrink-0 min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[#16213a] text-[#f0d28a] border-[#d9b866]' : 'bg-transparent text-on-surface-variant border-[#2c3b5c] hover:bg-surface-container-high hover:text-on-surface'}`}
+                        : `sport-pill shrink-0 min-h-[40px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap border transition-colors ${sportFilter === sport ? 'bg-[var(--navy-800)] text-[var(--gold-text-soft)] border-[var(--color-accent)]' : 'bg-transparent text-on-surface-variant border-[var(--navy-600)] hover:bg-surface-container-high hover:text-on-surface'}`}
                     >
                       {sport === 'ALL' ? 'All' : sport}
                     </button>
@@ -1305,7 +1300,7 @@ export default function LiftScreen({
 
             {isKioskMode && filteredAthletes.length > ROSTER_PAGE_SIZE && (
               <div className="flex items-center justify-between p-space-md flex-wrap gap-2">
-                <span className="font-label-sm text-label-sm text-outline">
+                <span className="font-label-sm text-label-sm text-on-surface-variant">
                   Showing {rosterPage * ROSTER_PAGE_SIZE + 1}–{Math.min((rosterPage + 1) * ROSTER_PAGE_SIZE, filteredAthletes.length)} of {filteredAthletes.length}
                 </span>
                 <div className="flex gap-2">
@@ -1330,14 +1325,14 @@ export default function LiftScreen({
             )}
 
             {!isKioskMode && filteredAthletes.length > 0 && (
-              <div className="bg-[#0d172b] rounded-2xl overflow-hidden">
+              <div className="bg-[var(--color-surface)] rounded-2xl overflow-hidden">
                 {/* Table Header Bar */}
-                <div className="grid grid-cols-12 px-space-md py-3 border-b border-[#1e2b47] text-on-surface-variant text-[14px]">
-                  <div className="col-span-6 sm:col-span-3">Athlete</div>
-                  <div className="col-span-2 hidden md:block">Body weight</div>
-                  <div className="col-span-3 hidden sm:block">Status</div>
-                  <div className="col-span-3 sm:col-span-2">Last logged set</div>
-                  <div className="col-span-3 sm:col-span-2 text-right"><span className="sr-only">Action</span></div>
+                <div className="lift-row lift-head px-space-md py-3 border-b border-[var(--navy-700)] text-on-surface-variant text-[14px]">
+                  <div>Athlete</div>
+                  <div className="lift-wide">Body weight</div>
+                  <div className="lift-wide">Status</div>
+                  <div>Last logged set</div>
+                  <div className="text-right"><span className="sr-only">Action</span></div>
                 </div>
 
                 {/* Rows Container */}
@@ -1352,56 +1347,56 @@ export default function LiftScreen({
                         : 'current';
 
                     return (
-                      <div key={a.id} className="roster-row grid grid-cols-12 items-center px-space-md py-3.5 bg-surface-container hover:bg-surface-container-highest transition-colors border-b border-surface-container-high last:border-b-0 cursor-pointer" onClick={() => openEntry(a.id)}>
-                        <div className="col-span-6 sm:col-span-3 flex items-center gap-space-sm min-w-0">
-                          <div className={`w-9 h-9 rounded bg-surface-container-highest ${status === 'stale' ? 'text-error' : (status === 'never' ? 'text-outline' : 'text-primary')} font-headline-md text-headline-md flex items-center justify-center shrink-0`}>
+                      <div key={a.id} className="roster-row lift-row items-center px-space-md py-2.5 bg-surface-container hover:bg-surface-container-highest transition-colors border-b border-surface-container-high last:border-b-0 cursor-pointer" onClick={() => openEntry(a.id)}>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`w-9 h-9 rounded-[10px] bg-surface-container-highest ${status === 'stale' ? 'text-error' : (status === 'never' ? 'text-on-surface-variant' : 'text-primary')} text-[13px] font-bold flex items-center justify-center shrink-0`}>
                             {initialsOf(a.name).slice(0, 2)}
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="font-label-lg text-label-lg text-on-surface uppercase truncate">{a.name}</span>
+                            <span className="text-[16px] leading-[21px] font-semibold text-on-surface truncate">{a.name}</span>
                             <div className="flex items-center gap-1">
-                              <span className="font-label-sm text-label-sm text-on-surface-variant">{a.sport || 'General'}</span>
+                              <span className="text-[13px] leading-[18px] text-on-surface-variant truncate">{a.sport || 'General'}{lastWeightRow && <span className="lift-narrow"> · {Number(lastWeightRow.weight_lbs)} lb</span>}</span>
                             </div>
                           </div>
                         </div>
                         
-                        <div className="col-span-2 hidden md:flex flex-col">
+                        <div className="lift-wide">
                           {lastWeightRow ? (
-                            <span className="font-metric-val text-metric-val text-on-surface">{Number(lastWeightRow.weight_lbs)} <span className="font-normal text-xs text-outline">lbs</span></span>
+                            <span className="text-[16px] font-semibold text-on-surface">{Number(lastWeightRow.weight_lbs)} <span className="font-normal text-[13px] text-on-surface-variant">lb</span></span>
                           ) : (
-                            <span className="font-metric-val text-metric-val text-outline">—</span>
+                            <span className="text-[16px] text-on-surface-variant">—</span>
                           )}
                         </div>
 
-                        <div className="col-span-3 hidden sm:flex flex-col">
+                        <div className="lift-wide">
                           {status === 'stale' && <span className="px-2 py-0.5 rounded bg-error-container/30 text-error text-[13px] font-semibold w-fit">Stale</span>}
-                          {status === 'never' && <span className="px-2 py-0.5 rounded bg-surface-container-highest text-outline text-[13px] w-fit">Never logged</span>}
-                          {status === 'current' && <span className="px-2 py-0.5 rounded bg-secondary-container/20 text-secondary text-[13px] w-fit">Current</span>}
+                          {status === 'never' && <span className="text-[14px] text-on-surface-variant">Never logged</span>}
+                          {status === 'current' && <span className="text-[14px] text-on-surface-variant">Current</span>}
                         </div>
 
-                        <div className="col-span-3 sm:col-span-2 flex flex-col">
+                        <div className="flex flex-col min-w-0">
                           {lastLog ? (
                             <>
                               <div className="flex items-center gap-1.5">
-                                <span className="font-label-lg text-label-lg text-on-surface">{lastLog.weight_lbs} × {lastLog.reps}</span>
+                                <span className="text-[16px] leading-[21px] font-semibold text-on-surface">{lastLog.weight_lbs} × {lastLog.reps}</span>
                               </div>
-                              <span className="font-label-sm text-label-sm text-outline">{lastLog.lift_type} • {shortDate(lastLog.created_at)}</span>
+                              <span className="text-[13px] leading-[18px] text-on-surface-variant truncate">{lastLog.lift_type} · {shortDate(lastLog.created_at)}</span>
                             </>
                           ) : (
-                            <span className="font-label-sm text-label-sm text-outline">No logs</span>
+                            <span className="text-[13px] text-on-surface-variant">No logs</span>
                           )}
                         </div>
 
-                        <div className="col-span-3 sm:col-span-2 flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button 
                             onClick={(e) => { e.stopPropagation(); openEntry(a.id); }}
-                            className="min-h-[40px] px-4 rounded-[10px] border border-[#2c3b5c] bg-transparent text-primary hover:bg-surface-container-high font-semibold text-[14px] transition-colors"
+                            className="min-h-[40px] px-4 whitespace-nowrap rounded-[10px] border border-[var(--navy-600)] bg-transparent text-primary hover:bg-surface-container-high font-semibold text-[14px] transition-colors"
                           >
                             Log set
                           </button>
                           <button 
                             onClick={(e) => { e.stopPropagation(); openProfile(a.id); }}
-                            className="hidden sm:inline-flex p-1.5 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface" 
+                            className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-[10px] bg-transparent hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface" 
                             title="Open athlete profile"
                             aria-label="Open athlete profile"
                           >
@@ -1415,7 +1410,7 @@ export default function LiftScreen({
 
                 {filteredAthletes.length > ROSTER_PAGE_SIZE && (
                   <div className="flex items-center justify-between p-space-md border-t border-surface-container-high flex-wrap gap-2">
-                    <span className="font-label-sm text-label-sm text-outline">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">
                       Showing {rosterPage * ROSTER_PAGE_SIZE + 1}–{Math.min((rosterPage + 1) * ROSTER_PAGE_SIZE, filteredAthletes.length)} of {filteredAthletes.length}
                     </span>
                     <div className="flex gap-2">
@@ -1486,13 +1481,13 @@ export default function LiftScreen({
               {/* Ranking + window: drive both this board and the PNG export. */}
               <div className="flex flex-wrap items-end gap-space-sm">
                 <label className="flex flex-col gap-1">
-                  <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">Rank by</span>
+                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Rank by</span>
                   <select value={rankBy} onChange={e => setRankBy(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
                     {RANK_MODES.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
                   </select>
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">Time frame</span>
+                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Time frame</span>
                   <select value={lbFrame} onChange={e => setLbFrame(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
                     {TIMEFRAMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
                   </select>
@@ -1500,18 +1495,18 @@ export default function LiftScreen({
                 {lbFrame === 'custom' && (
                   <>
                     <label className="flex flex-col gap-1">
-                      <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">From</span>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">From</span>
                       <input type="date" value={lbFrom} onChange={e => setLbFrom(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">To</span>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">To</span>
                       <input type="date" value={lbTo} onChange={e => setLbTo(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
                     </label>
                   </>
                 )}
                 <div className="flex items-end gap-space-xs ml-auto">
                   <label className="flex flex-col gap-1">
-                    <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">Image shows</span>
+                    <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Image shows</span>
                     <select value={pngLimit} onChange={e => setPngLimit(Number(e.target.value))} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
                       {[5, 10, 15].map(n => <option key={n} value={n}>Top {n}</option>)}
                     </select>
@@ -1554,7 +1549,7 @@ export default function LiftScreen({
                     {[leaderboardRows[1], leaderboardRows[0], leaderboardRows[2]].map((row, col) => {
                       const rank = col === 1 ? 1 : col === 0 ? 2 : 3;
                       const isGold = rank === 1;
-                      const podiumColor = rank === 1 ? 'text-primary' : rank === 2 ? 'text-[#94a3b8]' : 'text-[#b45309]';
+                      const podiumColor = rank === 1 ? 'text-primary' : rank === 2 ? 'text-[var(--neutral-400)]' : 'text-[#b45309]';
                       const podiumBg = rank === 1 ? 'bg-primary-container/10 border-primary/40' : 'bg-surface-container border-surface-container-highest';
                       
                       return (
@@ -1563,16 +1558,16 @@ export default function LiftScreen({
                           onClick={() => openProfile(row.athlete_id)}
                           className={`cursor-pointer rounded-xl flex flex-col items-center gap-1 text-center border p-3 transition-transform hover:-translate-y-1 ${podiumBg} ${isGold ? '-translate-y-2' : ''}`}
                         >
-                          <span className={`w-6 h-6 rounded-full flex items-center justify-center font-display text-xs font-bold ${rank === 1 ? 'bg-primary text-on-primary' : rank === 2 ? 'bg-[#94a3b8] text-surface' : 'bg-[#b45309] text-surface'}`}>
+                          <span className={`w-6 h-6 rounded-full flex items-center justify-center font-display text-xs font-bold ${rank === 1 ? 'bg-primary text-on-primary' : rank === 2 ? 'bg-[var(--neutral-400)] text-surface' : 'bg-[#b45309] text-surface'}`}>
                             {rank}
                           </span>
                           <div className="w-10 h-10 rounded bg-surface-container-highest flex items-center justify-center font-headline-md text-headline-md mt-2 text-on-surface">
                             {initialsOf(row.athlete_name).slice(0, 2)}
                           </div>
                           <div className={`font-headline-md text-headline-md text-on-surface uppercase truncate max-w-full ${isGold ? 'mt-1' : ''}`}>{row.athlete_name}</div>
-                          <div className="font-label-sm text-label-sm text-outline uppercase">{row.sport || 'GENERAL'}</div>
+                          <div className="font-label-sm text-label-sm text-on-surface-variant uppercase">{row.sport || 'GENERAL'}</div>
                           <div className={`font-display font-bold leading-none mt-1 ${isGold ? 'text-3xl' : 'text-2xl'} ${podiumColor}`}>{row.display}</div>
-                          <div className="font-label-sm text-label-sm text-outline uppercase tracking-wider">{rankMode.short}</div>
+                          <div className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">{rankMode.short}</div>
                           <div className="font-label-sm text-label-sm text-on-surface-variant mt-1">{row.weight_lbs} lbs × {row.reps}</div>
                         </div>
                       );
@@ -1598,12 +1593,12 @@ export default function LiftScreen({
                         </div>
                         <div className="min-w-0 flex flex-col">
                           <span className="font-label-lg text-label-lg text-on-surface uppercase truncate">{row.athlete_name}</span>
-                          <span className="font-label-sm text-label-sm text-outline">{row.sport || 'GENERAL'} • best: {row.weight_lbs}×{row.reps}</span>
+                          <span className="font-label-sm text-label-sm text-on-surface-variant">{row.sport || 'GENERAL'} • best: {row.weight_lbs}×{row.reps}</span>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
                         <div className={`font-display text-xl font-bold ${idx === 0 ? 'text-primary' : 'text-on-surface'}`}>{row.display}</div>
-                        <div className="font-label-sm text-label-sm text-outline uppercase tracking-wider">{rankMode.short}</div>
+                        <div className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">{rankMode.short}</div>
                       </div>
                     </div>
                   ))}
@@ -1618,12 +1613,12 @@ export default function LiftScreen({
           pinned inline at the top of the screen - see entryPanelInner above. */}
       {pickWho && !isKioskMode && createPortal(
         <div className="modal-overlay animate-fade-in" role="dialog" aria-modal="true" aria-label="Who is this lift for?" data-testid="log-who"
-          style={{ position: 'fixed', inset: 0, zIndex: 2500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgba(5, 11, 20, 0.9)' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 2500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgb(var(--scrim) / calc(0.9 * var(--scrim-k)))' }}
           onClick={(e) => { if (e.target === e.currentTarget) setPickWho(false); }}>
           <div className="bg-surface-container-low rounded-2xl p-5 flex flex-col gap-3 w-full" style={{ maxWidth: '480px', maxHeight: '80vh' }}>
             <div className="flex items-center justify-between gap-3">
               <h2 className="m-0 text-xl font-semibold text-on-surface">Who is this lift for?</h2>
-              <button type="button" aria-label="Close" onClick={() => setPickWho(false)} className="w-10 h-10 rounded-lg border border-[#2c3b5c] text-on-surface">✕</button>
+              <button type="button" aria-label="Close" onClick={() => setPickWho(false)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface">✕</button>
             </div>
             <input autoFocus data-testid="log-who-search" value={pickQ} onChange={e => setPickQ(e.target.value)} placeholder="Search athlete by name..." aria-label="Search athlete"
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
@@ -1643,7 +1638,7 @@ export default function LiftScreen({
       {selectedAthlete && !isKioskMode && createPortal(
         <div
           className="modal-overlay animate-fade-in"
-          style={{ position: 'fixed', inset: 0, zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgba(5, 11, 20, 0.9)', overflowY: 'auto' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgb(var(--scrim) / calc(0.9 * var(--scrim-k)))', overflowY: 'auto' }}
           onClick={(e) => { if (e.target === e.currentTarget) closeEntry(); }}
         >
           <div className="card-glass glow-card animate-slide-up bg-surface-container-low shadow-lg" style={{ width: '100%', maxWidth: '480px', maxHeight: '90vh', overflowY: 'auto', borderRadius: '16px', border: '1px solid rgba(255, 193, 116, 0.4)', padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -1692,7 +1687,7 @@ export default function LiftScreen({
       {bulkEditOpen && createPortal(
         <div
           className="modal-overlay animate-fade-in"
-          style={{ position: 'fixed', inset: 0, zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgba(5, 11, 20, 0.9)', overflowY: 'auto' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 2600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: 'rgb(var(--scrim) / calc(0.9 * var(--scrim-k)))', overflowY: 'auto' }}
           onClick={(e) => { if (e.target === e.currentTarget) closeBulkEdit(); }}
         >
           <div className="card-glass glow-card animate-slide-up bg-surface-container-low shadow-lg" style={{ width: '100%', maxWidth: '480px', maxHeight: '90vh', overflowY: 'auto', borderRadius: '16px', border: '1px solid rgba(255, 193, 116, 0.4)', padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -1804,7 +1799,7 @@ export default function LiftScreen({
                         <input type="checkbox" checked={on} onChange={() => setBulkSkip(prev => { const n = new Set(prev); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n; })} />
                         <span className="flex-1 min-w-0">
                           <span className="block font-body-md text-body-md text-on-surface">{g.name}</span>
-                          {hint && <span className="block font-label-sm text-label-sm" style={{ color: '#fbbf24' }}>{hint}</span>}
+                          {hint && <span className="block font-label-sm text-label-sm" style={{ color: 'var(--status-warning)' }}>{hint}</span>}
                         </span>
                         <span className="font-label-sm text-label-sm text-on-surface-variant">{g.sport}</span>
                         <span className="font-label-md text-label-md text-on-surface text-right">{sets}</span>

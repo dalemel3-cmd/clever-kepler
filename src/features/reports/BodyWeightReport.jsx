@@ -16,7 +16,7 @@ const C = {
   danger: 'oklch(0.55 0.16 25)', dangerBg: 'oklch(0.95 0.04 25)',
 };
 const DISPLAY = "'Oswald', Impact, sans-serif";
-const BODY = "'Manrope', 'Inter', system-ui, sans-serif";
+const BODY = "'Manrope', system-ui, sans-serif";
 const th = (align = 'left') => ({ padding: '7px 6px', textAlign: align, fontWeight: 700, whiteSpace: 'nowrap' });
 const td = (align = 'left', extra = {}) => ({ padding: '6px 6px', textAlign: align, ...extra });
 const theadRow = { background: C.navy900, color: C.gold300, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase' };
@@ -229,7 +229,7 @@ export default function BodyWeightReport({ athletes, reportData, settings, initi
           .bw-sheet { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
         }
       `}</style>
-      <div className="bw-controls" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <div className="bw-controls always-dark" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'rgba(3,10,20,0.96)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '14px 16px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label htmlFor="bw-team" style={label}>Team</label>
           <select id="bw-team" className="input-glass" style={field} value={sport} onChange={e => setSport(e.target.value)}>

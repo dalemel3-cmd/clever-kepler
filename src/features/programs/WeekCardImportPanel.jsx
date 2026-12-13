@@ -7,11 +7,11 @@ import { cardCounts, cardGroups, weekCardPrograms, weekNo } from './programWeekC
 // tab is one week. Tabs are grouped by team (the name before the date, "SH_9.14.26"),
 // each group gets a program name and team, each week a phase; past weeks can go in
 // archived (still counted in Periodization, never shown on the rack tablets).
-const btn = (primary) => ({ height: '44px', padding: '0 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', border: primary ? 'none' : '1px solid rgba(255,255,255,0.18)', background: primary ? 'var(--color-accent)' : 'transparent', color: primary ? '#030a14' : 'var(--color-text)' });
+const btn = (primary) => ({ height: '44px', padding: '0 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', border: primary ? 'none' : '1px solid rgb(var(--tint) / 0.18)', background: primary ? 'var(--color-accent)' : 'transparent', color: primary ? 'var(--on-accent)' : 'var(--color-text)' });
 const fld = { height: '44px', padding: '0 10px', fontSize: '14px', borderRadius: '10px', minWidth: 0 };
 const lbl = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };
 const optS = { background: 'var(--navy-900)', color: 'var(--color-text)' };
-const td = { padding: '6px 8px', fontSize: '13px', borderTop: '1px solid rgba(255,255,255,0.06)', verticalAlign: 'middle' };
+const td = { padding: '6px 8px', fontSize: '13px', borderTop: '1px solid rgb(var(--tint) / 0.06)', verticalAlign: 'middle' };
 const weekOf = (ymd) => (ymd ? new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', timeZone: 'UTC' }) : '?');
 
 export default function WeekCardImportPanel({ fileName, cards, teams = [], liftTypes = [], existing = [], onImport, onClose }) {
@@ -42,8 +42,8 @@ export default function WeekCardImportPanel({ fileName, cards, teams = [], liftT
   React.useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Upload programs" data-testid="pb-import" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(3,10,20,0.85)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '24px 16px', overflowY: 'auto' }}>
-      <div className="card-glass" style={{ width: '100%', maxWidth: '860px', padding: '20px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '14px', background: 'var(--navy-900, #0b1220)' }}>
+    <div role="dialog" aria-modal="true" aria-label="Upload programs" data-testid="pb-import" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgb(var(--scrim) / calc(0.85 * var(--scrim-k)))', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '24px 16px', overflowY: 'auto' }}>
+      <div className="card-glass" style={{ width: '100%', maxWidth: '860px', padding: '20px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '14px', background: 'var(--navy-930)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'flex-start' }}>
           <div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 700, textTransform: 'uppercase' }}>Upload programs</div>
@@ -54,7 +54,7 @@ export default function WeekCardImportPanel({ fileName, cards, teams = [], liftT
         <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Sets, reps, % and tempo are read from each card. The weights on a card were worked out for the athlete named on it, so they aren't copied - written notes like "30 MIN" or "Add Wt" are kept.</div>
 
         {groups.map((g, gi) => (
-          <div key={g.prefix} data-testid="pb-wc-group" style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)' }}>
+          <div key={g.prefix} data-testid="pb-wc-group" style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.12)' }}>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
               <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 220px' }}><span style={lbl}>Program name</span>
                 <input data-testid={`pb-wc-name-${gi}`} className="input-glass" style={fld} value={opts[g.prefix]?.name ?? ''} onChange={e => setOpt(g.prefix, { name: e.target.value })} />
@@ -101,14 +101,14 @@ export default function WeekCardImportPanel({ fileName, cards, teams = [], liftT
 
         {warnings.length > 0 && (
           <div data-testid="pb-import-warnings" style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(184,156,91,0.1)', border: '1px solid rgba(184,156,91,0.35)' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-accent)' }}><AlertTriangle size={14} /> {warnings.length} thing{warnings.length === 1 ? '' : 's'} to check</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--gold-text)' }}><AlertTriangle size={14} /> {warnings.length} thing{warnings.length === 1 ? '' : 's'} to check</span>
             <div style={{ maxHeight: '180px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               {warnings.slice(0, 100).map((w, i) => <span key={i} style={{ fontSize: '12px' }}>{w.tab}: {w.message}</span>)}
             </div>
           </div>
         )}
 
-        {error && <div style={{ fontSize: '13px', color: '#f87171' }}>{error}</div>}
+        {error && <div style={{ fontSize: '13px', color: 'var(--status-error)' }}>{error}</div>}
         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <button type="button" style={btn(false)} onClick={onClose}>Cancel</button>
           <button type="button" data-testid="pb-import-go" style={{ ...btn(true), opacity: programs.length && !busy ? 1 : 0.5 }} disabled={!programs.length || busy} onClick={go}>

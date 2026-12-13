@@ -4,6 +4,7 @@ import { KioskNumpad } from '../../components/KioskNumpad';
 import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
 import AthleteCard from './AthleteCard';
 import { getCentralDateString, isPlausibleWeight, parseWeightInput, initialsFor, cleanDecimalTyping, hasWeight, isPostPracticeLog, isRpeLog } from '../../utils/athleteData';
+import { PageTitle } from '../../components/PageTitle';
 
 export default function EntryScreen({
   entrySportFilter,
@@ -148,20 +149,14 @@ export default function EntryScreen({
           and overflow left a ~90px empty gap under the sub-tabs and a second scroller. */}
       <div className="flex flex-col w-full pb-20">
         {/* Top Command & Kiosk HUD Bar */}
-        <div className="flex flex-col 2xl:flex-row 2xl:items-end justify-between gap-6 mb-6 mt-6">
-          <div className="flex flex-col gap-1">
-            <div className="text-sm text-ink-muted">Log · {headerDateLabel}</div>
-            <h1 className="font-display uppercase text-white m-0 leading-none" style={{ fontSize: '38px', fontWeight: 600 }}>
-              {kioskTrackMode === 'sleep_only' ? 'Sleep check-in' : (kioskTrackMode === 'rpe' ? 'Session RPE' : 'Weigh-in')}
-            </h1>
-            <p className="text-sm text-ink-muted m-0">Tap your name to log today.</p>
-          </div>
+        <div className="flex flex-col 2xl:flex-row 2xl:items-end justify-between gap-5 mb-6">
+          <PageTitle eyebrow={`Log · ${headerDateLabel}`} sub="Tap your name to log today.">{kioskTrackMode === 'sleep_only' ? 'Sleep check-in' : (kioskTrackMode === 'rpe' ? 'Session RPE' : 'Weigh-in')}</PageTitle>
           
           {/* Mode Selectors & Quick Action Hub */}
           <div data-testid="kiosk-mode-hub" className="grid grid-cols-2 gap-2 w-full 2xl:flex 2xl:flex-wrap 2xl:items-center 2xl:w-auto">
             <div className="col-span-2 flex flex-wrap items-stretch bg-surface-card p-1 rounded-xl">
               <button 
-                className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'both' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-white'}`}
+                className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'both' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-on-surface'}`}
                 onClick={() => {
                   setKioskTrackMode('both');
                   try { localStorage.setItem('shiloh_kiosk_track_mode', 'both'); } catch {}
@@ -172,7 +167,7 @@ export default function EntryScreen({
                 <span>Weight + Sleep</span>
               </button>
               <button 
-                className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'sleep_only' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-white'}`}
+                className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'sleep_only' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-on-surface'}`}
                 onClick={() => {
                   setKioskTrackMode('sleep_only');
                   try { localStorage.setItem('shiloh_kiosk_track_mode', 'sleep_only'); } catch {}
@@ -184,7 +179,7 @@ export default function EntryScreen({
               </button>
               {settings?.enableRpe && (
                 <button 
-                  className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'rpe' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-white'}`}
+                  className={`mode-btn flex flex-1 2xl:flex-none items-center justify-center gap-1.5 px-4 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg text-sm transition-all ${kioskTrackMode === 'rpe' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-on-surface'}`}
                   onClick={() => {
                     setKioskTrackMode('rpe');
                     setFocusedField('rpe');
@@ -225,7 +220,7 @@ export default function EntryScreen({
         )}
         {/* Progress (v5.17.8 Clean Navy: one line instead of two boxes) */}
         <div data-testid="kiosk-progress" className="mb-5 flex flex-col gap-1.5">
-          <div className="flex justify-between text-sm"><span className="font-semibold text-white">{athletesRecordedToday.size} of {filteredAthletes.length} checked in</span><span className="text-ink-muted">{Math.max(0, filteredAthletes.length - athletesRecordedToday.size)} to go</span></div>
+          <div className="flex justify-between text-sm"><span className="font-semibold text-on-surface">{athletesRecordedToday.size} of {filteredAthletes.length} checked in</span><span className="text-ink-muted">{Math.max(0, filteredAthletes.length - athletesRecordedToday.size)} to go</span></div>
           <div className="h-2 rounded bg-navy-750"><div className="h-2 rounded bg-gold-500 transition-all" style={{ width: `${filteredAthletes.length > 0 ? Math.min(100, (athletesRecordedToday.size / filteredAthletes.length) * 100) : 0}%` }} /></div>
         </div>
 
@@ -235,7 +230,7 @@ export default function EntryScreen({
             <div className="relative flex-1 max-w-xl">
               <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-lg">search</span>
               <input
-                className="w-full pl-10 pr-4 py-2.5 bg-surface-card border border-navy-400 rounded-xl text-white font-body-md text-[15px] placeholder:text-ink-muted focus:outline-none focus:border-gold-500 transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 bg-surface-card border border-navy-400 rounded-xl text-on-surface font-body-md text-[15px] placeholder:text-ink-muted focus:outline-none focus:border-gold-500 transition-colors"
                 id="athlete-search"
                 title="Search athletes"
                 placeholder="Search athletes"
@@ -244,7 +239,7 @@ export default function EntryScreen({
                 onChange={e => setSearch(e.target.value)}
               />
               {search && (
-                <button type="button" aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-white" onClick={closeSearchOverlay}>
+                <button type="button" aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-on-surface" onClick={closeSearchOverlay}>
                   <span aria-hidden="true" className="material-symbols-outlined text-sm">close</span>
                 </button>
               )}
@@ -253,11 +248,11 @@ export default function EntryScreen({
               <span className="text-sm text-ink-muted">Sort by</span>
               <div className="flex items-center bg-surface-card p-0.5 rounded-lg">
                 <button 
-                  className={`px-3 py-1.5 rounded-md text-sm ${nameSortOrder === 'first' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-md text-sm ${nameSortOrder === 'first' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-on-surface'}`}
                   onClick={() => setNameSortOrder('first')}
                 >First name</button>
                 <button 
-                  className={`px-3 py-1.5 rounded-md text-sm ${nameSortOrder === 'last' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-md text-sm ${nameSortOrder === 'last' ? 'bg-navy-680 text-gold-300 font-semibold' : 'text-ink-muted hover:text-on-surface'}`}
                   onClick={() => setNameSortOrder('last')}
                 >Last name</button>
               </div>
@@ -274,7 +269,7 @@ export default function EntryScreen({
               <button
                 key={sport}
                 onClick={() => setLocalSportFilter(sport)}
-                className={`sport-filter flex-none min-h-[40px] px-4 py-1.5 rounded-full text-sm whitespace-nowrap ${localSportFilter === sport ? 'bg-gold-500 text-navy-950 font-semibold' : 'border border-navy-400 text-ink-secondary hover:text-white'}`}
+                className={`sport-filter flex-none min-h-[40px] px-4 py-1.5 rounded-full text-sm whitespace-nowrap ${localSportFilter === sport ? 'bg-gold-500 text-navy-950 font-semibold' : 'border border-navy-400 text-ink-secondary hover:text-on-surface'}`}
               >
                 {sport === 'All' ? 'All' : sport}
               </button>
@@ -289,7 +284,7 @@ export default function EntryScreen({
             {groupedAthletes.map(({ sport, items, loggedCount }) => (
               <div key={sport} className="mb-6">
                 <div className="flex items-center justify-between mb-2 px-1">
-                  <h2 className="m-0 text-lg font-semibold text-white">{sport}</h2>
+                  <h2 className="m-0 text-lg font-semibold text-on-surface">{sport}</h2>
                   <span className="text-sm text-ink-muted">{loggedCount} of {items.length} checked in</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3" id="athletes-grid">
@@ -331,7 +326,7 @@ export default function EntryScreen({
 
         {/* Modal replacing old modal logic */}
         {entryAthleteId && selectedAthlete && (
-          <div className="fixed inset-0 bg-navy-950/95 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-4">
             <div className="bg-surface-card border border-navy-700 rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200">
               {/* Modal Header */}
               <div className="border-b border-navy-700 p-6 flex items-center justify-between">
@@ -346,7 +341,7 @@ export default function EntryScreen({
                     </span>
                   </div>
                 </div>
-                <button className="w-10 h-10 rounded-full bg-transparent hover:bg-navy-900 border border-navy-600 text-white flex items-center justify-center" onClick={() => setEntryAthleteId(null)} aria-label="Close" title="Close modal">
+                <button className="w-10 h-10 rounded-full bg-transparent hover:bg-navy-900 border border-navy-600 text-on-surface flex items-center justify-center" onClick={() => setEntryAthleteId(null)} aria-label="Close" title="Close modal">
                   <span aria-hidden="true" className="material-symbols-outlined text-lg">close</span>
                 </button>
               </div>
@@ -363,7 +358,7 @@ export default function EntryScreen({
                         type="text"
                         inputMode="decimal"
                         aria-label="Body weight (lbs)"
-                        className="font-display text-4xl text-white tracking-wider font-bold bg-transparent border-none outline-none w-full mt-1"
+                        className="font-display text-4xl text-on-surface tracking-wider font-bold bg-transparent border-none outline-none w-full mt-1"
                         placeholder={lastLoggedWeight ? String(lastLoggedWeight) : '0.0'}
                         value={weightInput || ''}
                         onChange={(e) => setWeightInput(cleanDecimalTyping(e.target.value))}
@@ -403,7 +398,7 @@ export default function EntryScreen({
                         type="text"
                         inputMode="decimal"
                         aria-label="Session RPE"
-                        className="font-display text-2xl text-white tracking-wider font-bold bg-navy-950 border border-navy-600 rounded-xl p-3 outline-none"
+                        className="font-display text-2xl text-on-surface tracking-wider font-bold bg-navy-950 border border-navy-600 rounded-xl p-3 outline-none"
                         placeholder="e.g. 7"
                         value={rpeInput || ''}
                         onChange={(e) => setRpeInput(e.target.value.replace(/[^0-9]/g, ''))}
@@ -460,7 +455,7 @@ export default function EntryScreen({
               </div>
 
                 <button
-                  className="w-full min-h-[52px] mt-2 rounded-xl bg-gold-500 hover:bg-gold-300 text-navy-930 text-[16px] font-bold flex items-center justify-center gap-2 shadow-xl active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+                  className="w-full min-h-[52px] mt-2 rounded-xl bg-gold-500 hover:bg-gold-300 text-on-primary text-[16px] font-bold flex items-center justify-center gap-2 shadow-xl active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                   onClick={() => handleSave(isBaselineTestingMode && kioskTrackMode === 'both')}
                   disabled={!canSave}
                 >
@@ -475,7 +470,7 @@ export default function EntryScreen({
         {/* Add Guest / Trial Athlete Modal */}
         {isAddingAthlete && (
           <div
-            className="fixed inset-0 bg-navy-950/95 z-[10001] flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 scrim z-[10001] flex items-center justify-center p-4 overflow-y-auto"
             onClick={(e) => { if (e.target === e.currentTarget) setIsAddingAthlete(false); }}
           >
             <div className="bg-navy-940 border border-gold-500/40 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col gap-5 p-7 animate-in fade-in zoom-in-95 duration-200">
@@ -485,11 +480,11 @@ export default function EntryScreen({
                     <User size={22} />
                   </div>
                   <div>
-                    <h2 className="font-display text-xl font-bold text-white uppercase m-0 tracking-wide">New Athlete Profile</h2>
+                    <h2 className="font-display text-xl font-bold text-on-surface uppercase m-0 tracking-wide">New Athlete Profile</h2>
                     <span className="font-body-sm text-xs text-ink-muted">Enter details to add to roster and log weigh-in</span>
                   </div>
                 </div>
-                <button type="button" aria-label="Close" onClick={() => setIsAddingAthlete(false)} className="w-10 h-10 rounded-full bg-transparent hover:bg-navy-900 border border-navy-600 text-white flex items-center justify-center" title="Close modal">
+                <button type="button" aria-label="Close" onClick={() => setIsAddingAthlete(false)} className="w-10 h-10 rounded-full bg-transparent hover:bg-navy-900 border border-navy-600 text-on-surface flex items-center justify-center" title="Close modal">
                   <X size={20} />
                 </button>
               </div>
@@ -500,7 +495,7 @@ export default function EntryScreen({
                   <input
                     type="text"
                     placeholder="e.g. Jordan Miller"
-                    className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-white font-body-md text-base font-semibold focus:outline-none focus:border-gold-500 transition-colors"
+                    className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-on-surface font-body-md text-base font-semibold focus:outline-none focus:border-gold-500 transition-colors"
                     value={newAthlete.name}
                     onChange={e => setNewAthlete({ ...newAthlete, name: e.target.value })}
                   />
@@ -511,7 +506,7 @@ export default function EntryScreen({
                   <select
                     value={newAthlete.sport || ''}
                     onChange={e => setNewAthlete({ ...newAthlete, sport: e.target.value })}
-                    className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-white font-body-md text-sm font-semibold focus:outline-none focus:border-gold-500 transition-colors"
+                    className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-on-surface font-body-md text-sm font-semibold focus:outline-none focus:border-gold-500 transition-colors"
                   >
                     <option value="">Select a sport...</option>
                     {sportsList.map(sport => (
@@ -535,21 +530,21 @@ export default function EntryScreen({
                 <div className="flex flex-wrap gap-3">
                   <div className="flex-1 min-w-[140px] flex flex-col gap-1.5">
                     <span className="text-[14px] text-ink-muted font-medium">Team / Group</span>
-                    <input type="text" placeholder="e.g. Varsity" className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-white font-body-md text-base focus:outline-none focus:border-gold-500 transition-colors" value={newAthlete.team || ''} onChange={e => setNewAthlete({ ...newAthlete, team: e.target.value })} />
+                    <input type="text" placeholder="e.g. Varsity" className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-on-surface font-body-md text-base focus:outline-none focus:border-gold-500 transition-colors" value={newAthlete.team || ''} onChange={e => setNewAthlete({ ...newAthlete, team: e.target.value })} />
                   </div>
                   <div className="flex-1 min-w-[120px] flex flex-col gap-1.5">
                     <span className="text-[14px] text-ink-muted font-medium">Grade</span>
-                    <input type="text" placeholder="e.g. Freshman" className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-white font-body-md text-base focus:outline-none focus:border-gold-500 transition-colors" value={newAthlete.grade || ''} onChange={e => setNewAthlete({ ...newAthlete, grade: e.target.value })} />
+                    <input type="text" placeholder="e.g. Freshman" className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-on-surface font-body-md text-base focus:outline-none focus:border-gold-500 transition-colors" value={newAthlete.grade || ''} onChange={e => setNewAthlete({ ...newAthlete, grade: e.target.value })} />
                   </div>
                   <div className="flex-1 min-w-[120px] flex flex-col gap-1.5">
                     <span className="text-[14px] text-ink-muted font-medium">Position</span>
-                    <input type="text" placeholder="e.g. WR / PG" className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-white font-body-md text-base focus:outline-none focus:border-gold-500 transition-colors" value={newAthlete.position || ''} onChange={e => setNewAthlete({ ...newAthlete, position: e.target.value })} />
+                    <input type="text" placeholder="e.g. WR / PG" className="h-12 px-4 rounded-xl bg-navy-900 border border-navy-600 text-on-surface font-body-md text-base focus:outline-none focus:border-gold-500 transition-colors" value={newAthlete.position || ''} onChange={e => setNewAthlete({ ...newAthlete, position: e.target.value })} />
                   </div>
                 </div>
               </div>
 
               <div className="flex gap-3 mt-1">
-                <button onClick={() => setIsAddingAthlete(false)} className="flex-1 h-14 rounded-xl border border-white/20 text-white font-headline-md text-base uppercase tracking-wider transition-colors hover:bg-white/5">
+                <button onClick={() => setIsAddingAthlete(false)} className="flex-1 h-14 rounded-xl border border-white/20 text-on-surface font-headline-md text-base uppercase tracking-wider transition-colors hover:bg-white/5">
                   Cancel
                 </button>
                 <button

@@ -25,6 +25,10 @@ const check = (name, ok, detail = '') => { if (ok) { pass++; console.log(`  PASS
   check('starts dark', !(await isLight()));
   await page.getByTestId('theme-light').click(); await page.waitForTimeout(200);
   check('Light switches the whole page and is remembered on this device', await isLight() && (await page.evaluate(() => localStorage.getItem('hpd_theme'))) === 'light' && (await page.getByTestId('theme-light').getAttribute('aria-pressed')) === 'true');
+  // v6.4.3: light mode has its own colours; the page is no longer flipped with a filter.
+  const look = await page.evaluate(() => { const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return { filter: getComputedStyle(document.documentElement).filter, page: v('--navy-950'), h1s: document.querySelectorAll('h1').length }; });
+  check('light mode uses its own colours, not a filter', look.filter === 'none' && look.page === '#f4f6fa', JSON.stringify(look));
+  check('one page title', look.h1s === 1, String(look.h1s));
   await page.reload(); await page.waitForTimeout(1500);
   check('still light after a reload', await isLight());
   await page.getByTestId('theme-dark').click(); await page.waitForTimeout(200);

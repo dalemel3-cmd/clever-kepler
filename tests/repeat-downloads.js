@@ -1,5 +1,5 @@
 // Run with:  node tests/repeat-downloads.js   (preview on :4173; Supabase stubbed)
-// v6.4.2: the same data isn't downloaded again seconds later (the 12/7-12/11 fetch-brake trips).
+// v6.4.4: the same data isn't downloaded again seconds later (the 12/7-12/11 fetch-brake trips).
 //  A. Rack programs: screens that open within a minute of the last download reuse it.
 //  B. Shared settings: the same, one read per setting.
 //  C. Programs with their days: one shared copy for Programs home, Periodization and Today.
@@ -22,8 +22,7 @@ const browser = await chromium.launch(LAUNCH_OPTS);
 async function open(programs) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
-  const db = { programs, shared: {}, n: {}, brake: [], gate: {}, failSaves: false, emptyRack: false, dialogs: [] };
-  page.on('dialog', d => { db.dialogs.push(d.message()); d.accept(); });
+  const db = { programs, shared: {}, n: {}, brake: [], gate: {}, failSaves: false, emptyRack: false };
   const hit = (k) => { db.n[k] = (db.n[k] || 0) + 1; };
   await stubAuth(page);
   await page.addInitScript(() => {
@@ -198,7 +197,7 @@ console.log('\n[C] Programs with their days');
   const t = await open(Array.from({ length: 12 }, (_, i) => program(i + 1, `Cycle ${String.fromCharCode(65 + i)}`)));
   const { page, db, go, count } = t;
   const names = async () => (await page.getByTestId('ph-block').allInnerTexts()).map(x => x.match(/Cycle [A-L]/)?.[0]).filter(Boolean).sort().join('');
-  const archive = async (letter) => { await page.getByTestId('ph-block').filter({ hasText: `Cycle ${letter}` }).getByTestId('ph-block-archive').click(); };
+  const archive = async (letter) => { await page.getByTestId('ph-block').filter({ hasText: `Cycle ${letter}` }).getByTestId('ph-block-archive').click(); await page.getByTestId('ask-ok').click(); };
   for (let i = 0; i < 5; i++) { await go('programs', i ? 350 : 1500); await go('athletes', 150); }
   check('Programs opened 5 times in a minute: one full download', count('all') === 1, String(count('all')));
   await go('programs', 600);
@@ -241,7 +240,7 @@ console.log('\n[C] Programs with their days');
   await archive('K'); await go('athletes', 150); await go('programs', 300);
   slow(); await page.waitForTimeout(700);
   check('a save still on its way is included, with one download', count('all') === c5 + 1 && !/Cycle K/.test(await names()), `${c5} -> ${count('all')} ${await names()}`);
-  await page.getByTestId('ph-block').filter({ hasText: 'Cycle L' }).getByTestId('ph-block-delete').click(); await page.waitForTimeout(500);
+  await page.getByTestId('ph-block').filter({ hasText: 'Cycle L' }).getByTestId('ph-block-delete').click(); await page.getByTestId('ask-ok').click(); await page.waitForTimeout(500);
   check('a delete is applied too', !/Cycle L/.test(await names()) && !db.programs.some(p => p.name === 'Cycle L') && count('all') === c5 + 1, await names());
   await t.close();
 

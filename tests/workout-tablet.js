@@ -127,6 +127,15 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('max and velocity target shown', /Max 300/.test(await panel.innerText()) && /Velocity \.55–\.65/.test(await panel.innerText()));
   check('progress starts 0/4, timer running', (await page.getByTestId('wo-progress').innerText()) === '0/4' && /\d+ min/i.test(await page.getByTestId('wo-timer').innerText()), `${await page.getByTestId('wo-progress').innerText()} | ${await page.getByTestId('wo-timer').innerText()}`);
 
+  // v6.4.3: nothing covers Log set on an iPad, upright or sideways (the finish bar used to).
+  const size = page.viewportSize(); const covered = [];
+  for (const [width, height] of [[834, 1194], [820, 1180], [1194, 834], [1180, 820], [1080, 810]]) {
+    await page.setViewportSize({ width, height }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
+    const hit = await page.getByTestId('wo-log').evaluate((el) => { const r = el.getBoundingClientRect(); if (r.bottom > innerHeight) el.scrollIntoView({ block: 'end' }); const q = el.getBoundingClientRect(); const t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return el === t || el.contains(t); });
+    if (!hit) covered.push(`${width}x${height}`);
+  }
+  await page.setViewportSize(size); await page.waitForTimeout(250);
+  check('Log set is never covered, upright or sideways', covered.length === 0, covered.join(', '));
   await page.getByTestId('wo-log').click(); await page.waitForTimeout(800);
   const p1 = liftPosts[0] || {};
   check('Log saves the set to Lift Tracker: Squat 210 × 5, kiosk, note names the block', p1.lift_type === 'Squat' && Number(p1.weight_lbs) === 210 && Number(p1.reps) === 5 && p1.source === 'kiosk' && /Workout: Football Strength · 1a set 1/.test(p1.notes || ''), JSON.stringify(p1));

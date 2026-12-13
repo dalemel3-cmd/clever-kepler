@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from 'recharts';
 import { initialsFor, getCentralDateString } from '../../utils/athleteData';
 import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle } from '../../components/DeepDiveUi';
@@ -9,6 +9,7 @@ import { trendSeries } from '../../utils/trendLine';
 import { baselineOf, changeVs } from '../../utils/swc';
 import { useSharedSesoi } from '../../utils/sharedSesoi';
 import SesoiPanel from '../../components/SesoiPanel';
+import { PageTitle } from '../../components/PageTitle';
 
 // The latest result against the athlete's usual: their previous (up to 10) results of this test
 // and technique. SWC = 0.2 x the spread of those; a change counts only past the larger of SWC
@@ -41,7 +42,7 @@ function usualChip({ base, ch }, testKey, sesoi, unit) {
 // looks; this shows each athlete's PB, where they are against it, and their history.
 // Results are only ever compared within one test *and* technique (variant) - an arm
 // swing vertical and a hands-on-hips vertical are different tests.
-const GREEN = '#34d399';
+const GREEN = 'var(--status-success)';
 const variantName = (k) => (k === 'untagged' ? UNTAGGED_VARIANT_LABEL : VARIANT_LABEL[k] || k);
 const dec = (unit) => (unit === 'sec' ? 2 : 1);
 
@@ -79,10 +80,10 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
               <XAxis dataKey="date" tick={axis} tickLine={false} axisLine={false} minTickGap={16} />
               <YAxis tick={axis} tickLine={false} axisLine={false} width={44} domain={['auto', 'auto']} tickFormatter={v => Number(v).toFixed(dec(unit))} />
               <RechartsTooltip contentStyle={tooltipStyle} formatter={(v) => [formatMetric(v, unit), tt?.label || 'Result']} />
-              {(() => { const b = usualFor(row, sesoi, testKey, unit).base; return b ? <ReferenceArea y1={b.mean - b.threshold} y2={b.mean + b.threshold} fill="#94a3b8" fillOpacity={0.22} stroke="none" ifOverflow="extendDomain" /> : null; })()}
-              <ReferenceLine y={row.pb} stroke="#d9b866" strokeDasharray="4 4" />
-              <Line type="monotone" dataKey="value" stroke={GREEN} strokeWidth={2.5} dot={{ r: 3 }} />
-              {speed && chart.length > 1 && <Line className="trend-line" type="linear" dataKey="trend" stroke="#cbd5e1" strokeWidth={1.5} strokeDasharray="6 4" dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />}
+              {(() => { const b = usualFor(row, sesoi, testKey, unit).base; return b ? <ReferenceArea y1={b.mean - b.threshold} y2={b.mean + b.threshold} fill="var(--neutral-400)" fillOpacity={0.22} stroke="none" ifOverflow="extendDomain" /> : null; })()}
+              <ReferenceLine y={row.pb} stroke="var(--color-accent)" strokeDasharray="4 4" />
+              <Line type="linear" dataKey="value" stroke={GREEN} strokeWidth={2.5} dot={{ r: 3 }} />
+              {speed && chart.length > 1 && <Line className="trend-line" type="linear" dataKey="trend" stroke="var(--ink-secondary)" strokeWidth={1.5} strokeDasharray="6 4" dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />}
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -97,8 +98,8 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
           const u = TEST_TYPE_BY_KEY[x.type]?.unit || '';
           const current = x.type === testKey && x.v === variant;
           return (
-            <div key={x.key} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13px' }}>
-              <span style={{ fontWeight: 700, color: current ? '#d9b866' : undefined }}>{TEST_TYPE_BY_KEY[x.type]?.label || x.type}{TEST_TYPE_BY_KEY[x.type]?.variants.length > 1 || x.v === 'untagged' ? ` · ${variantName(x.v)}` : ''}</span>
+            <div key={x.key} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 0', borderBottom: '1px solid rgb(var(--tint) / 0.06)', fontSize: '13px' }}>
+              <span style={{ fontWeight: 700, color: current ? 'var(--gold-text)' : undefined }}>{TEST_TYPE_BY_KEY[x.type]?.label || x.type}{TEST_TYPE_BY_KEY[x.type]?.variants.length > 1 || x.v === 'untagged' ? ` · ${variantName(x.v)}` : ''}</span>
               <span style={{ color: 'var(--color-text-muted)' }}>{formatMetric(x.pb.metric, u)} · {shortDate(x.pb.created_at)} · {x.n} result{x.n === 1 ? '' : 's'}</span>
             </div>
           );
@@ -119,9 +120,9 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
                 const v = Number(r.metric);
                 const off = isAsc(testKey) ? (v - row.pb) / row.pb : (row.pb - v) / row.pb;
                 return (
-                  <tr key={r.id} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                  <tr key={r.id} style={{ borderTop: '1px solid rgb(var(--tint) / 0.05)' }}>
                     <td style={{ padding: '6px', color: 'var(--color-text-muted)' }}>{shortDate(r.created_at)}</td>
-                    <td style={{ padding: '6px', fontWeight: 700 }}>{formatMetric(v, unit)}{pbIds.has(r.id) && <span style={{ marginLeft: '6px', color: '#d9b866', fontSize: '11px', fontWeight: 800 }}>PB</span>}</td>
+                    <td style={{ padding: '6px', fontWeight: 700 }}>{formatMetric(v, unit)}{pbIds.has(r.id) && <span style={{ marginLeft: '6px', color: 'var(--gold-text)', fontSize: '11px', fontWeight: 800 }}>PB</span>}</td>
                     <td style={{ padding: '6px', color: 'var(--color-text-muted)' }}>{off <= 0 ? 'PB' : `-${(off * 100).toFixed(1)}%`}</td>
                     <td style={{ padding: '6px', color: 'var(--color-text-muted)' }}>{r.source === 'plyomat' ? 'Plyomat' : 'Manual'}</td>
                   </tr>
@@ -130,7 +131,7 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: '#e8ecf4', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--ink-soft)', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
           Open full profile
         </button>
       </div>
@@ -193,14 +194,8 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>JUMPS &amp; SPRINTS</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-            {tt?.label} · {variantName(variant)} · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}
-          </div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>{tt?.label} · {variantName(variant)} · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Jumps &amp; Sprints</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select aria-label="Test" value={testKey} onChange={e => { setTestKey(e.target.value); setVariantPick(null); setOpenId(null); }} className="input-glass" style={selectStyle}>
             {TEST_TYPES.map(x => <option key={x.key} value={x.key} style={optionStyle}>{x.label}</option>)}
@@ -221,10 +216,10 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
             {SORTS.map(s => <option key={s.id} value={s.id} style={optionStyle}>Sort: {s.label}</option>)}
           </select>
           <SesoiPanel items={TEST_TYPES.map(t => ({ key: t.key, label: t.label, unit: t.unit }))} values={sesoi} onSave={saveSesoi} />
-          <button type="button" onClick={() => setPrintLbOpen(true)} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: '#e8ecf4', cursor: 'pointer' }}>
+          <button type="button" onClick={() => setPrintLbOpen(true)} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--ink-soft)', cursor: 'pointer' }}>
             Printable leaderboard
           </button>
-          <button type="button" data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfReadyOpen(true); }} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: '#e8ecf4', cursor: 'pointer' }}>
+          <button type="button" data-testid="pr-open" onClick={() => { ensureReportWindow?.(180); setPerfReadyOpen(true); }} style={{ ...selectStyle, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--ink-soft)', cursor: 'pointer' }}>
             Perf vs readiness
           </button>
         </div>
@@ -265,7 +260,7 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
 
       <div className="card-glass" style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <h2 style={h3}><Zap size={16} style={{ verticalAlign: '-2px', marginRight: '6px', color: GREEN }} />{tt?.label} results table</h2>
+          <h2 style={h3}>{tt?.label} results table</h2>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: '0 1 420px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <MoreColumnsToggle more={more} onToggle={toggleMore} />
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: '1 1 200px' }}>
@@ -283,7 +278,7 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
           <div ref={scrollRef} style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
                   <th style={th}>Athlete</th>
                   <th style={th} title="Rank by PB within the athletes shown">Rank</th>
                   <th style={th}>PB</th>
@@ -308,24 +303,24 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
                       <tr
                         data-testid="power-row"
                         onClick={() => setOpenId(open ? null : r.athlete.id)}
-                        style={{ borderTop: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', background: open ? 'rgba(52, 211, 153, 0.08)' : 'transparent' }}
+                        style={{ borderTop: '1px solid rgb(var(--tint) / 0.05)', cursor: 'pointer', background: open ? 'rgba(52, 211, 153, 0.08)' : 'transparent' }}
                       >
                         <td style={td}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(52, 211, 153, 0.18)', color: '#6ee7b7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
+                            <span style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(52, 211, 153, 0.18)', color: 'var(--status-done-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flex: 'none' }}>{initialsFor(r.athlete.name)}</span>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span style={{ fontWeight: 700, color: 'var(--white)' }}>{r.athlete.name}</span>
+                              <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>{r.athlete.name}</span>
                               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{r.athlete.sport || 'No sport'} · last {shortDate(r.latestResult.created_at)}</span>
                             </div>
                           </div>
                         </td>
                         <td style={td}>#{r.rank}</td>
-                        <td style={{ ...td, fontWeight: 800, color: '#d9b866' }}>{formatMetric(r.pb, unit)} <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 600 }}>{shortDate(r.pbResult.created_at)}</span></td>
+                        <td style={{ ...td, fontWeight: 800, color: 'var(--gold-text)' }}>{formatMetric(r.pb, unit)} <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 600 }}>{shortDate(r.pbResult.created_at)}</span></td>
                         <td style={td}>{formatMetric(r.latest, unit)}</td>
-                        <td style={{ ...td, color: flags.some(f => f.key === 'down') ? '#ef4444' : undefined }}>{r.offPb > 0 ? `-${(r.offPb * 100).toFixed(1)}%` : 'At PB'}</td>
+                        <td style={{ ...td, color: flags.some(f => f.key === 'down') ? 'var(--status-danger)' : undefined }}>{r.offPb > 0 ? `-${(r.offPb * 100).toFixed(1)}%` : 'At PB'}</td>
                         <td style={td} data-testid="power-vs-usual">{usualChip(usualFor(r, sesoi[testKey], testKey, unit), testKey, sesoi[testKey], unit)}</td>
-                        {more && <td style={{ ...td, color: r.change > 0 ? '#10b981' : undefined }}>{pct(r.change)}</td>}
-                        {more && <td style={{ ...td, color: r.vsSport == null ? undefined : r.vsSport > 0 ? '#10b981' : '#f59e0b' }}>{pct(r.vsSport)}</td>}
+                        {more && <td style={{ ...td, color: r.change > 0 ? 'var(--status-success-deep)' : undefined }}>{pct(r.change)}</td>}
+                        {more && <td style={{ ...td, color: r.vsSport == null ? undefined : r.vsSport > 0 ? 'var(--status-success-deep)' : 'var(--status-amber)' }}>{pct(r.vsSport)}</td>}
                         {more && <td style={td}>{r.pbsInWindow}</td>}
                         {more && <td style={td}>{r.testsInWindow} / {r.tests}</td>}
                         <td style={td}><Sparkline values={r.recent} trend={isAsc(testKey)} color={GREEN} ariaLabel={`Last ${r.recent.length} ${tt?.label} results`} /></td>

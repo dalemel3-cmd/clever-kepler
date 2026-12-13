@@ -131,18 +131,18 @@ const lift = { id: uuid(5), athlete_id: uuid(1), athlete_name: 'A', sport: 'Foot
   await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(2500);
   reqs.length = 0;
   const row = { id: uuid(77), athlete_id: uuid(1), athlete_name: 'A', sport: 'Football', weight_lbs: 180, sleep_hrs: 0, session_type: null, is_baseline: false, rpe: null, session_minutes: null, session_label: null, created_at: new Date().toISOString() };
-  const logged = async () => ((await page.locator('body').innerText()).match(/(\d+) OF (\d+) LOGGED/i) || [])[0] || '';
+  const logged = async () => ((await page.locator('body').innerText()).match(/CHECKED IN TODAY\s+(\d+)\s+OF (\d+)/i) || [])[0] || '';
   const before = await logged();
   await page.evaluate((r) => window.__hpdApplyWeighInChange({ eventType: 'INSERT', new: r, old: {} }), row);
   await page.waitForTimeout(400);
   const afterIns = await logged();
-  check('realtime INSERT updates the dashboard without a download', /1 OF 1 LOGGED/i.test(afterIns) && of('weigh_ins').filter(u => /select=id,created_at,athlete_id/.test(u)).length === 0, `${before} -> ${afterIns} | ${JSON.stringify(of('weigh_ins'))}`);
+  check('realtime INSERT updates the dashboard without a download', /1\s+OF 1/i.test(afterIns) && of('weigh_ins').filter(u => /select=id,created_at,athlete_id/.test(u)).length === 0, `${before} -> ${afterIns} | ${JSON.stringify(of('weigh_ins'))}`);
   await page.evaluate((r) => window.__hpdApplyWeighInChange({ eventType: 'INSERT', new: r, old: {} }), row);
   await page.waitForTimeout(200);
   check('same row twice is not duplicated', JSON.parse(await page.evaluate(() => localStorage.getItem('shiloh_reports'))).filter(r => r.id === '00000077-0000-4000-8000-000000000077').length === 1);
   await page.evaluate(() => window.__hpdApplyWeighInChange({ eventType: 'DELETE', new: {}, old: { id: '00000077-0000-4000-8000-000000000077' } }));
   await page.waitForTimeout(400);
-  check('realtime DELETE removes it', /0 OF 1 LOGGED/i.test(await logged()), await logged());
+  check('realtime DELETE removes it', /0\s+OF 1/i.test(await logged()), await logged());
   // v5.8.1: another device's check-in arrives twice (broadcast copy + realtime row), in
   // either order - it must show once, as the real row.
   const rows = () => page.evaluate(() => JSON.parse(localStorage.getItem('shiloh_reports') || '[]').filter(r => r.athlete_id === '00000001-0000-4000-8000-000000000001'));

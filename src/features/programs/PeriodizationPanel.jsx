@@ -7,15 +7,15 @@ import { fetchAllSessions } from './sessionCloud';
 // Programs > Periodization (v5.11.0, docs/HANDOFF.md §137): how the prescribed training
 // moves across days, weeks and months - volume and intensity as two charts on the same
 // timeline (never one dual-axis chart), a phase strip, and the numbers as a table.
-const VOLUME_COLOR = '#d9b866';    // brand gold (bars)
-const COMPLETED_COLOR = '#34d399'; // emerald (completed volume on rack tablets)
-const INTENSITY_COLOR = '#60a5fa'; // blue line; both >= 3:1 on the dark card
+const VOLUME_COLOR = 'var(--color-accent)';    // brand gold (bars)
+const COMPLETED_COLOR = 'var(--status-success)'; // emerald (completed volume on rack tablets)
+const INTENSITY_COLOR = 'var(--chart-blue)'; // blue line; both >= 3:1 on the dark card
 const lbl = { fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' };
 const field = { height: '40px', padding: '0 10px', fontSize: '13px', fontWeight: 700, borderRadius: '10px' };
 const opt = { background: 'var(--navy-900)', color: 'var(--color-text)' };
-const seg = (on) => ({ ...field, cursor: 'pointer', minWidth: '76px', border: `1px solid ${on ? 'var(--color-accent)' : 'rgba(255,255,255,0.18)'}`, background: on ? 'rgba(184,156,91,0.18)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-text-muted)' });
-const th = { textAlign: 'left', padding: '8px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-text-muted)', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,0.12)' };
-const td = { padding: '8px', fontSize: '13px', borderBottom: '1px solid rgba(255,255,255,0.06)', verticalAlign: 'top' };
+const seg = (on) => ({ ...field, cursor: 'pointer', minWidth: '76px', border: `1px solid ${on ? 'var(--color-accent)' : 'rgb(var(--tint) / 0.18)'}`, background: on ? 'rgba(184,156,91,0.18)' : 'transparent', color: on ? 'var(--gold-text)' : 'var(--color-text-muted)' });
+const th = { textAlign: 'left', padding: '8px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-text-muted)', whiteSpace: 'nowrap', borderBottom: '1px solid rgb(var(--tint) / 0.12)' };
+const td = { padding: '8px', fontSize: '13px', borderBottom: '1px solid rgb(var(--tint) / 0.06)', verticalAlign: 'top' };
 const num = (v, dp = 0) => (v == null ? '—' : Number(v).toFixed(dp));
 const fmtVol = (m, v) => (m === 'load' ? num(v, 1) : num(v));
 
@@ -24,7 +24,7 @@ function Tip({ active, payload, view, measure }) {
   const b = payload[0].payload;
   const vName = (VOLUME_MEASURES.find(([k]) => k === measure) || [])[1];
   return (
-    <div style={{ background: 'rgba(3,10,20,0.96)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: '10px', padding: '10px 12px', fontSize: '12px', color: 'var(--color-text)', minWidth: '180px' }}>
+    <div style={{ background: 'rgb(var(--scrim) / calc(0.96 * var(--scrim-k)))', border: '1px solid rgb(var(--tint) / 0.18)', borderRadius: '10px', padding: '10px 12px', fontSize: '12px', color: 'var(--color-text)', minWidth: '180px' }}>
       <div style={{ fontWeight: 800, marginBottom: '4px' }}>{bucketLabel(b.key, view, true)}</div>
       {b.sessions === 0 ? <div style={{ color: 'var(--color-text-muted)' }}>No training</div> : (
         <>
@@ -76,17 +76,16 @@ export default function PeriodizationPanel({ loadAll, sports = [], initialSport,
   }));
   const vName = (VOLUME_MEASURES.find(([k]) => k === measure) || [])[1];
   const unitWord = view === 'day' ? 'day' : view === 'week' ? 'week' : 'month';
-  const axis = { stroke: 'rgba(255,255,255,0.35)', fontSize: 11, tickLine: false };
+  const axis = { stroke: 'var(--color-text-muted)', fontSize: 11, tickLine: false };
   const chartWidth = Math.max(100, chartData.length * (view === 'day' ? 34 : 46));
 
   return (
     <div data-testid="periodization" className="card-glass" style={{ padding: '18px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 700, textTransform: 'uppercase' }}>Periodization</div>
           <div style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>Prescribed volume and intensity from your programs, by {unitWord}.</div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close periodization" style={{ ...field, width: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'transparent', color: 'var(--color-text)', border: '1px solid rgba(255,255,255,0.18)' }}><X size={18} /></button>
+        <button type="button" onClick={onClose} aria-label="Close periodization" style={{ ...field, width: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'transparent', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.18)' }}><X size={18} /></button>
       </div>
 
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -121,7 +120,7 @@ export default function PeriodizationPanel({ loadAll, sports = [], initialSport,
         </label>
       </div>
 
-      {error && <div style={{ fontSize: '13px', color: '#f87171' }}>{error}</div>}
+      {error && <div style={{ fontSize: '13px', color: 'var(--status-error)' }}>{error}</div>}
       {!rows && !error && <div style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>Loading programs…</div>}
       {rows && sessions.length === 0 && (
         <div data-testid="pz-empty" style={{ fontSize: '14px', color: 'var(--color-text-muted)', padding: '12px 0' }}>
@@ -135,7 +134,7 @@ export default function PeriodizationPanel({ loadAll, sports = [], initialSport,
             <span style={lbl}>Phases</span>
             <div data-testid="pz-phases" style={{ display: 'flex', gap: '2px', margin: '6px 0 14px', paddingLeft: '44px' }}>
               {segments.map((s, i) => (
-                <div key={`${s.start}_${i}`} title={s.label} style={{ flex: s.span, minWidth: 0, padding: '6px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', background: s.label === 'Off' ? 'transparent' : i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(184,156,91,0.14)', border: s.label === 'Off' ? '1px dashed rgba(255,255,255,0.15)' : 'none', color: s.label === 'Off' ? 'var(--color-text-muted)' : 'var(--color-text)' }}>{s.label}</div>
+                <div key={`${s.start}_${i}`} title={s.label} style={{ flex: s.span, minWidth: 0, padding: '6px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', background: s.label === 'Off' ? 'transparent' : i % 2 ? 'rgb(var(--tint) / 0.06)' : 'rgba(184,156,91,0.14)', border: s.label === 'Off' ? '1px dashed rgb(var(--tint) / 0.15)' : 'none', color: s.label === 'Off' ? 'var(--color-text-muted)' : 'var(--color-text)' }}>{s.label}</div>
               ))}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
@@ -150,10 +149,10 @@ export default function PeriodizationPanel({ loadAll, sports = [], initialSport,
             <div data-testid="pz-volume-chart" style={{ height: '180px', marginTop: '6px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="22%">
-                  <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
+                  <CartesianGrid vertical={false} stroke="rgb(var(--tint) / 0.06)" />
                   <XAxis dataKey="label" {...axis} axisLine={false} interval="preserveStartEnd" />
                   <YAxis {...axis} axisLine={false} width={44} allowDecimals={measure === 'load'} />
-                  <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} content={<Tip view={view} measure={measure} />} />
+                  <Tooltip cursor={{ fill: 'rgb(var(--tint) / 0.05)' }} content={<Tip view={view} measure={measure} />} />
                   <Bar dataKey="vol" name="Prescribed" fill={VOLUME_COLOR} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
                   {hasCompleted && <Bar dataKey="compVol" name="Completed (avg)" fill={COMPLETED_COLOR} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />}
                 </BarChart>
@@ -164,12 +163,12 @@ export default function PeriodizationPanel({ loadAll, sports = [], initialSport,
             <div data-testid="pz-intensity-chart" style={{ height: '160px', marginTop: '6px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
+                  <CartesianGrid vertical={false} stroke="rgb(var(--tint) / 0.06)" />
                   {/* Band scale: each point sits over its bar in the volume chart above. */}
                   <XAxis dataKey="label" scale="band" {...axis} axisLine={false} interval="preserveStartEnd" />
                   <YAxis {...axis} axisLine={false} width={44} domain={[(min) => Math.max(0, Math.floor((min - 5) / 5) * 5), (max) => Math.min(110, Math.ceil((max + 5) / 5) * 5)]} unit="%" />
-                  <Tooltip cursor={{ stroke: 'rgba(255,255,255,0.25)' }} content={<Tip view={view} measure={measure} />} />
-                  <Line type="monotone" dataKey="avgPlot" stroke={INTENSITY_COLOR} strokeWidth={2} dot={{ r: 4, fill: INTENSITY_COLOR, stroke: 'rgba(11,18,32,1)', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false} />
+                  <Tooltip cursor={{ stroke: 'rgb(var(--tint) / 0.25)' }} content={<Tip view={view} measure={measure} />} />
+                  <Line type="linear" dataKey="avgPlot" stroke={INTENSITY_COLOR} strokeWidth={2} dot={{ r: 4, fill: INTENSITY_COLOR, stroke: 'var(--color-surface)', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -207,7 +206,7 @@ export default function PeriodizationPanel({ loadAll, sports = [], initialSport,
       )}
 
       {completedList.length > 0 && (
-        <div data-testid="pz-completed-log" style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '6px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+        <div data-testid="pz-completed-log" style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '6px', borderTop: '1px solid rgb(var(--tint) / 0.1)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <span style={lbl}>Completed workouts (rack tablets) · {completedList.length} session{completedList.length === 1 ? '' : 's'}</span>
           </div>
@@ -234,7 +233,7 @@ export default function PeriodizationPanel({ loadAll, sports = [], initialSport,
                   <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>{ws.completedSets} sets · {ws.completedReps} reps</td>
                   <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>{ws.minutes != null ? `${ws.minutes} min` : '—'}</td>
                   <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{ws.rpe != null ? ws.rpe : '—'}</td>
-                  <td style={{ ...td, color: ws.finished_at ? COMPLETED_COLOR : 'var(--color-accent)', fontWeight: 700, fontSize: '12px' }}>{ws.finished_at ? 'Finished' : 'In progress'}</td>
+                  <td style={{ ...td, color: ws.finished_at ? COMPLETED_COLOR : 'var(--gold-text)', fontWeight: 700, fontSize: '12px' }}>{ws.finished_at ? 'Finished' : 'In progress'}</td>
                 </tr>
               ))}</tbody>
             </table>

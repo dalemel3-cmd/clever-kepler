@@ -88,12 +88,13 @@ export function useAlertFeeds({ athletes, dehydrationThreshold, reportData, sett
           athlete_name: r.athlete_name,
           sport: r.sport,
           type: 'LOW SLEEP DEFICIT',
-          color: '#f59e0b',
+          color: 'var(--status-amber)',
           icon: <Activity size={22} />,
           message: `${r.sport}${positionStr} · ${r.sleep_hrs} hrs sleep logged today`,
           action: 'MONITOR CNS LOAD',
           streak,
-          magnitude: sleepThreshold - Number(r.sleep_hrs)
+          magnitude: sleepThreshold - Number(r.sleep_hrs),
+          figure: `${r.sleep_hrs} h`, figureNote: `sleep last night · ${r.sport}${positionStr}`
         });
       }
 
@@ -119,7 +120,8 @@ export function useAlertFeeds({ athletes, dehydrationThreshold, reportData, sett
             message: `${r.sport}${positionStr} · -${drop.toFixed(1)} lbs drop (-${(dropPercent*100).toFixed(1)}% vs Baseline: ${activeBaseline.weight_lbs} lbs on ${baselineDateStr})`,
             action: recommendation,
             streak,
-            magnitude: drop
+            magnitude: drop,
+            figure: `−${drop.toFixed(1)}`, figureNote: `lb (−${(dropPercent * 100).toFixed(1)}%) · ${r.sport}${positionStr}`
           });
         }
       }
@@ -153,12 +155,13 @@ export function useAlertFeeds({ athletes, dehydrationThreshold, reportData, sett
               athlete_name: athlete.name,
               sport: athlete.sport,
               type: 'ACUTE LOAD SPIKE',
-              color: '#ef4444',
+              color: 'var(--status-error)',
               icon: <Target size={22} />,
               message: `${athlete.sport || 'General'} · A:C Ratio spiked to ${acRatio.toFixed(2)}x (Acute: ${acuteLoad} vs Chronic: ${chronicAvgWeeklyLoad.toFixed(0)})`,
               action: 'MONITOR TRAINING VOLUME',
               streak,
-              magnitude: acRatio
+              magnitude: acRatio,
+              figure: `${acRatio.toFixed(2)}×`, figureNote: `load spike · ${athlete.sport || 'General'}${athlete.position ? ` · ${athlete.position}` : ''}`
             });
           }
         }

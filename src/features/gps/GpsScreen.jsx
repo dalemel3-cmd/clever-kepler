@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceArea } from 'recharts';
 import { supabase } from '../../supabaseClient';
 import { reportDataError } from '../../errorReporting';
@@ -11,6 +11,7 @@ import { baselineOf, changeVs } from '../../utils/swc';
 import { useSharedSesoi } from '../../utils/sharedSesoi';
 import { useSharedValue, cleanGameDays } from '../../utils/sharedValue';
 import SesoiPanel from '../../components/SesoiPanel';
+import { PageTitle } from '../../components/PageTitle';
 
 // Performance > GPS (v5.16.7, docs/HANDOFF.md §162): football's Titan GPS numbers. A day's table
 // for the team, weekly trends per athlete, and an upload of the Titan "synced data" CSV that
@@ -29,8 +30,8 @@ const COLS = [
 const fmt = (n, d = 0) => (n == null || Number.isNaN(Number(n)) ? '—' : d ? fmt1(n, d) : Math.round(Number(n)).toLocaleString('en-US'));
 const sel = { ...selectStyle, height: '44px' };
 const longDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const btn = { height: '44px', padding: '0 14px', borderRadius: '10px', border: '1px solid var(--color-border)', background: 'transparent', color: '#e8ecf4', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' };
-const goldBtn = { ...btn, border: 'none', background: 'var(--color-accent)', color: 'var(--navy-950)', fontWeight: 700 };
+const btn = { height: '44px', padding: '0 14px', borderRadius: '10px', border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--ink-soft)', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' };
+const goldBtn = { ...btn, border: 'none', background: 'var(--color-accent)', color: 'var(--on-accent)', fontWeight: 700 };
 
 const Chart = ({ k, title, color, unit, chart, band }) => (
   <div style={{ minWidth: 0 }}>
@@ -40,10 +41,10 @@ const Chart = ({ k, title, color, unit, chart, band }) => (
         <LineChart data={chart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
           <XAxis dataKey="week" tick={axis} tickLine={false} axisLine={false} />
-          <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={k === 'top' ? ['dataMin - 1', 'dataMax + 1'] : [0, 'auto']} />
+          <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={k === 'top' ? ['auto', 'auto'] : [0, 'auto']} />
           <RechartsTooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} ${unit}`, title]} />
-          {band && <ReferenceArea y1={band.lo} y2={band.hi} fill="#94a3b8" fillOpacity={0.22} stroke="none" ifOverflow="extendDomain" />}
-          <Line type="monotone" dataKey={k} stroke={color} strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
+          {band && <ReferenceArea y1={band.lo} y2={band.hi} fill="var(--neutral-400)" fillOpacity={0.22} stroke="none" ifOverflow="extendDomain" />}
+          <Line type="linear" dataKey={k} stroke={color} strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -60,9 +61,9 @@ function AthleteDetail({ totals, daily, bands = {} }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', background: 'var(--navy-950)', borderRadius: '12px' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '16px' }}>
-        <Chart chart={chart} band={bands.distance_yd} k="distance" title="Daily distance (yd)" color="#60a5fa" unit="yd" />
-        <Chart chart={chart} band={bands.high_speed_yd} k="fast" title="Daily speed band (yd)" color="#fbbf24" unit="yd" />
-        <Chart chart={chart} band={bands.top_speed_mph} k="top" title="Daily top speed (mph)" color="#34d399" unit="mph" />
+        <Chart chart={chart} band={bands.distance_yd} k="distance" title="Daily distance (yd)" color="var(--chart-blue)" unit="yd" />
+        <Chart chart={chart} band={bands.high_speed_yd} k="fast" title="Daily speed band (yd)" color="var(--status-warning)" unit="yd" />
+        <Chart chart={chart} band={bands.top_speed_mph} k="top" title="Daily top speed (mph)" color="var(--status-success)" unit="mph" />
       </div>
       {Object.keys(bands).length > 0 && <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Grey band: the athlete's usual (average of the 28 days before the chosen day) plus or minus the larger of SWC and SESOI. The chosen day outside it is a real change.</div>}
       {last.distance_yd != null && avg != null && (
@@ -78,7 +79,7 @@ function AthleteDetail({ totals, daily, bands = {} }) {
           </tr></thead>
           <tbody>
             {[...totals].reverse().filter(w => w.days).map(w => (
-              <tr key={w.week} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+              <tr key={w.week} style={{ borderTop: '1px solid rgb(var(--tint) / 0.05)' }}>
                 <td style={{ padding: '6px' }}>{longDate(w.week)}</td><td style={{ padding: '6px' }}>{w.days}</td>
                 {COLS.map(c => <td key={c.key} style={{ padding: '6px', fontVariantNumeric: 'tabular-nums' }}>{fmt(w[c.key], c.d)}</td>)}
               </tr>
@@ -92,18 +93,18 @@ function AthleteDetail({ totals, daily, bands = {} }) {
 }
 
 const shortDay = (iso) => { const [, m, d] = iso.split('-'); return `${Number(m)}/${Number(d)}`; };
-const viewBtn = (on) => ({ height: '44px', padding: '0 16px', borderRadius: '10px', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-border)'}`, background: on ? 'rgba(217, 184, 102, 0.14)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-text-muted)', fontWeight: 600, fontSize: '13px', cursor: 'pointer' });
+const viewBtn = (on) => ({ height: '44px', padding: '0 16px', borderRadius: '10px', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-border)'}`, background: on ? 'rgba(217, 184, 102, 0.14)' : 'transparent', color: on ? 'var(--gold-text)' : 'var(--color-text-muted)', fontWeight: 600, fontSize: '13px', cursor: 'pointer' });
 
 // Trends (v5.16.9): every athlete by every session day for one number, shaded light (less) to
 // dark (more) on one hue, with the team average as a line on top. Tap a cell for that day's numbers.
 // Grid cell look, built once (v5.17.3: tapping a cell used to redraw all 1,400 of them).
-const TREND_CELL = { width: '52px', minWidth: '52px', height: '44px', padding: 0, border: 'none', borderRadius: '6px', color: 'var(--white)', fontSize: '12px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', cursor: 'pointer' };
+const TREND_CELL = { width: '52px', minWidth: '52px', height: '44px', padding: 0, border: 'none', borderRadius: '6px', color: 'var(--color-text)', fontSize: '12px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', cursor: 'pointer' };
 const STICKY = { position: 'sticky', left: 0, background: 'var(--navy-900)', zIndex: 1 };
 // Lowest value in the grid = faint (almost the card), highest = bright blue, so day-to-day
 // differences show. Bright cells get dark text so the number stays readable.
 const gridAlpha = (v, min, max) => 0.06 + 0.84 * (max > min ? (v - min) / (max - min) : 0.5);
 const gridShade = (v, min, max) => (v == null ? 'transparent' : `rgba(96, 165, 250, ${gridAlpha(v, min, max).toFixed(3)})`);
-const gridInk = (v, min, max) => (v != null && gridAlpha(v, min, max) > 0.6 ? '#0a1120' : 'var(--white)');
+const gridInk = (v, min, max) => (v != null && gridAlpha(v, min, max) > 0.6 ? 'var(--on-accent)' : 'var(--color-text)');
 
 // One athlete's row; redrawn only when its own values or its picked cell change.
 const TrendRow = React.memo(function TrendRow({ athleteId, name, values, avg, dates, metric, d, head, min, max, pickedDate, onPick }) {
@@ -113,7 +114,7 @@ const TrendRow = React.memo(function TrendRow({ athleteId, name, values, avg, da
       {values.map((v, i) => (
         <td key={dates[i]} style={{ padding: 0 }}>
           {v == null
-            ? <div role="img" style={{ ...TREND_CELL, cursor: 'default', border: '1px dashed rgba(255,255,255,0.08)' }} aria-label={`${name}, ${longDate(dates[i])}: no session`} />
+            ? <div role="img" style={{ ...TREND_CELL, cursor: 'default', border: '1px dashed rgb(var(--tint) / 0.08)' }} aria-label={`${name}, ${longDate(dates[i])}: no session`} />
             : <button type="button" data-testid="gps-cell" onClick={() => onPick(athleteId, dates[i])} aria-label={`${name}, ${longDate(dates[i])}: ${fmt(v, d)} ${head}`} title={`${fmt(v, d)}`} style={{ ...TREND_CELL, background: gridShade(v, min, max), color: gridInk(v, min, max), outline: pickedDate === dates[i] ? '2px solid var(--color-accent)' : undefined }}>{compact(v, metric)}</button>}
         </td>
       ))}
@@ -170,9 +171,9 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
             <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
               <XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} />
-              <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={metric === 'top_speed_mph' ? ['dataMin - 1', 'dataMax + 1'] : [0, 'auto']} />
+              <YAxis tick={axis} tickLine={false} axisLine={false} width={44} allowDecimals={false} domain={metric === 'top_speed_mph' ? ['auto', 'auto'] : [0, 'auto']} />
               <RechartsTooltip contentStyle={tooltipStyle} formatter={(v) => [fmt(v, col.d), `Team average, ${col.head}`]} />
-              <Line type="monotone" dataKey="avg" stroke="#60a5fa" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+              <Line type="linear" dataKey="avg" stroke="var(--chart-blue)" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -182,7 +183,7 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
           <thead>
             <tr>
               <th style={{ ...th, ...STICKY }}>Athlete</th>
-              {dates.map(d => <th key={d} style={{ ...th, padding: '4px', textAlign: 'center', color: games.has(d) ? 'var(--color-accent)' : th.color }} title={games.has(d) ? 'Game day' : undefined}>{shortDay(d)}{games.has(d) ? ' ★' : ''}</th>)}
+              {dates.map(d => <th key={d} style={{ ...th, padding: '4px', textAlign: 'center', color: games.has(d) ? 'var(--gold-text)' : th.color }} title={games.has(d) ? 'Game day' : undefined}>{shortDay(d)}{games.has(d) ? ' ★' : ''}</th>)}
               <th style={{ ...th, padding: '4px 8px' }} title="Average of this athlete's session days in the window">Avg</th>
             </tr>
           </thead>
@@ -191,9 +192,9 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
               <TrendRow key={r.athlete.id} athleteId={r.athlete.id} name={r.athlete.name} values={r.values} avg={r.avg} dates={dates} metric={metric} d={col.d} head={col.head} min={min} max={max} pickedDate={picked && picked.athleteId === r.athlete.id ? picked.date : null} onPick={onPick} />
             ))}
             <tr data-testid="gps-trend-avg">
-              <td style={{ ...td, fontWeight: 700, color: 'var(--color-accent)', ...STICKY }}>TEAM AVERAGE</td>
+              <td style={{ ...td, fontWeight: 700, color: 'var(--gold-text)', ...STICKY }}>TEAM AVERAGE</td>
               {avgs.map((v, i) => <td key={dates[i]} style={{ padding: 0 }}><div style={{ ...cell, cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', background: shade(v), color: ink(v), border: '1px solid var(--color-accent)' }}>{compact(v, metric)}</div></td>)}
-              <td style={{ ...td, fontWeight: 800, color: 'var(--color-accent)', padding: '0 8px' }} title="Average of the athletes' averages">{compact(meanOf(rows.map(r => r.avg)), metric)}</td>
+              <td style={{ ...td, fontWeight: 800, color: 'var(--gold-text)', padding: '0 8px' }} title="Average of the athletes' averages">{compact(meanOf(rows.map(r => r.avg)), metric)}</td>
             </tr>
           </tbody>
         </table>
@@ -205,7 +206,7 @@ function TrendsView({ sessions, roster, end, games = new Set() }) {
         <span>· dashed: no session · k = thousand</span>
       </div>
       {pick && (
-        <div data-testid="gps-cell-detail" role="status" style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.04)', fontSize: '13px' }}>
+        <div data-testid="gps-cell-detail" role="status" style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.04)', fontSize: '13px' }}>
           <strong>{pickName} · {longDate(pick.session_date)}</strong>{' · '}
           {COLS.map(c => `${c.head} ${fmt(pick[c.key], c.d)}`).join(' · ')}
         </div>
@@ -271,7 +272,7 @@ function AcuteChronicView({ sessions, roster, end, spike, loadedFrom }) {
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+            <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
               <th style={th}>Athlete</th>
               <th style={th} title="Total over the last 7 days">7 days</th>
               <th style={th} title="Total over the last 14 days">14 days</th>
@@ -284,7 +285,7 @@ function AcuteChronicView({ sessions, roster, end, spike, loadedFrom }) {
           </thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.athlete.id} data-testid="gps-ac-row" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+              <tr key={r.athlete.id} data-testid="gps-ac-row" style={{ borderBottom: '1px solid rgb(var(--tint) / 0.05)' }}>
                 <td style={{ ...td, fontWeight: 700 }}>{r.athlete.name}</td>
                 <td style={td}>{fmt(r.sum7)}</td>
                 <td style={td}>{fmt(r.sum14)}</td>
@@ -449,12 +450,8 @@ export default function GpsScreen({ athletes, settings = {} }) {
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>Performance</div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.01em', lineHeight: 1.1 }}>GPS</h1>
-          <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{SPORT} · Titan{dayNow ? ` · ${longDate(dayNow)}` : ''}</div>
-        </div>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub={<>{SPORT} · Titan{dayNow ? ` · ${longDate(dayNow)}` : ''}</>}>GPS</PageTitle>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select aria-label="Day" value={dayNow} onChange={e => { setDay(e.target.value); setOpenId(null); setGameMsg(''); }} className="input-glass" style={sel} disabled={!days.length}>
             {days.length === 0 && <option value="">No days yet</option>}
@@ -464,7 +461,7 @@ export default function GpsScreen({ athletes, settings = {} }) {
             {COLS.map(c => <option key={c.key} value={c.key} style={optionStyle}>Sort: {c.head}</option>)}
             <option value="name" style={optionStyle}>Sort: Name (A–Z)</option>
           </select>}
-          {dayNow && <button type="button" data-testid="gps-game-toggle" aria-pressed={games.has(dayNow)} aria-busy={gameBusy} disabled={gameBusy} onClick={toggleGame} title="Mark the chosen day as a game day (for every device)" style={{ ...btn, ...(games.has(dayNow) ? { border: '1px solid var(--color-accent)', background: 'rgba(217, 184, 102, 0.14)', color: 'var(--color-accent)' } : {}) }}>{games.has(dayNow) ? '★ Game day' : 'Mark game day'}</button>}
+          {dayNow && <button type="button" data-testid="gps-game-toggle" aria-pressed={games.has(dayNow)} aria-busy={gameBusy} disabled={gameBusy} onClick={toggleGame} title="Mark the chosen day as a game day (for every device)" style={{ ...btn, ...(games.has(dayNow) ? { border: '1px solid var(--color-accent)', background: 'rgba(217, 184, 102, 0.14)', color: 'var(--gold-text)' } : {}) }}>{games.has(dayNow) ? '★ Game day' : 'Mark game day'}</button>}
           {view === 'day' && <select aria-label="Usual from" value={usualMode} onChange={e => pickUsualMode(e.target.value)} className="input-glass" style={sel}>
             <option value="all" style={optionStyle}>Usual: all days</option>
             <option value="type" style={optionStyle}>Usual: game vs practice</option>
@@ -475,7 +472,7 @@ export default function GpsScreen({ athletes, settings = {} }) {
         </div>
       </div>
 
-      {notice && <div role="status" data-testid="gps-notice" style={{ padding: '12px 16px', borderRadius: '10px', background: notice.tone === 'ok' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)', color: notice.tone === 'ok' ? '#34d399' : '#f87171', fontWeight: 700, fontSize: '13px' }}>{notice.text}</div>}
+      {notice && <div role="status" data-testid="gps-notice" style={{ padding: '12px 16px', borderRadius: '10px', background: notice.tone === 'ok' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)', color: notice.tone === 'ok' ? 'var(--status-success)' : 'var(--status-error)', fontWeight: 700, fontSize: '13px' }}>{notice.text}</div>}
 
       {preview && result && (
         <div className="card-glass" style={card} data-testid="gps-preview">
@@ -497,15 +494,15 @@ export default function GpsScreen({ athletes, settings = {} }) {
                 {roster.map(a => <option key={a.id} value={a.id} style={optionStyle}>{a.name}</option>)}
                 <option value="skip" style={optionStyle}>Skip these rows</option>
               </select>
-              {!u.chosen && <span style={{ color: '#fbbf24', fontWeight: 700 }}>not saved until matched</span>}
+              {!u.chosen && <span style={{ color: 'var(--status-warning)', fontWeight: 700 }}>not saved until matched</span>}
             </div>
           ))}
-          {preview.parsed.badRows > 0 && <div style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 700 }}>{preview.parsed.badRows} row{preview.parsed.badRows === 1 ? '' : 's'} had no readable date or name and will be skipped.</div>}
-          {result.present.length < 6 && <div style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 700 }}>This file has no {['distance_yd', 'top_speed_mph', 'accel_count', 'decel_count', 'high_speed_yd', 'personal_band_yd'].filter(k => !result.present.includes(k)).join(', ')} column; what is already saved for it stays as it is.</div>}
-          {preview.parsed.blankCells > 0 && <div style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 700 }}>{preview.parsed.blankCells} blank cell{preview.parsed.blankCells === 1 ? '' : 's'} will be saved as empty.</div>}
-          {preview.parsed.badNumbers > 0 && <div style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 700 }}>{preview.parsed.badNumbers} value{preview.parsed.badNumbers === 1 ? ' is' : 's are'} not a number and will be saved as empty.</div>}
-          {result.outOfRange > 0 && <div style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 700 }}>{result.outOfRange} row{result.outOfRange === 1 ? ' has' : 's have'} a distance over 30,000 or a top speed over 35 mph: check the units in Titan are yards and mph.</div>}
-          {result.duplicates > 0 && <div style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 700 }}>{result.duplicates} row{result.duplicates === 1 ? ' repeats' : 's repeat'} an athlete already in the file for that day; the later row is used.</div>}
+          {preview.parsed.badRows > 0 && <div style={{ fontSize: '12px', color: 'var(--status-warning)', fontWeight: 700 }}>{preview.parsed.badRows} row{preview.parsed.badRows === 1 ? '' : 's'} had no readable date or name and will be skipped.</div>}
+          {result.present.length < 6 && <div style={{ fontSize: '12px', color: 'var(--status-warning)', fontWeight: 700 }}>This file has no {['distance_yd', 'top_speed_mph', 'accel_count', 'decel_count', 'high_speed_yd', 'personal_band_yd'].filter(k => !result.present.includes(k)).join(', ')} column; what is already saved for it stays as it is.</div>}
+          {preview.parsed.blankCells > 0 && <div style={{ fontSize: '12px', color: 'var(--status-warning)', fontWeight: 700 }}>{preview.parsed.blankCells} blank cell{preview.parsed.blankCells === 1 ? '' : 's'} will be saved as empty.</div>}
+          {preview.parsed.badNumbers > 0 && <div style={{ fontSize: '12px', color: 'var(--status-warning)', fontWeight: 700 }}>{preview.parsed.badNumbers} value{preview.parsed.badNumbers === 1 ? ' is' : 's are'} not a number and will be saved as empty.</div>}
+          {result.outOfRange > 0 && <div style={{ fontSize: '12px', color: 'var(--status-warning)', fontWeight: 700 }}>{result.outOfRange} row{result.outOfRange === 1 ? ' has' : 's have'} a distance over 30,000 or a top speed over 35 mph: check the units in Titan are yards and mph.</div>}
+          {result.duplicates > 0 && <div style={{ fontSize: '12px', color: 'var(--status-warning)', fontWeight: 700 }}>{result.duplicates} row{result.duplicates === 1 ? ' repeats' : 's repeat'} an athlete already in the file for that day; the later row is used.</div>}
           <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Days already saved are replaced by this file, not added to.</div>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button type="button" style={{ ...goldBtn, opacity: !result.rows.length || saving ? 0.5 : 1, cursor: !result.rows.length || saving ? 'not-allowed' : 'pointer' }} disabled={!result.rows.length || saving} onClick={confirm}>{saving ? 'Saving…' : `Save ${result.rows.length} athlete-days`}</button>
@@ -514,8 +511,8 @@ export default function GpsScreen({ athletes, settings = {} }) {
         </div>
       )}
 
-      {gameMsg && <div role="alert" style={{ color: '#f87171', fontWeight: 700, fontSize: '13px' }}>{gameMsg}</div>}
-      {loadError && <div role="alert" style={{ color: '#f87171', fontWeight: 700, fontSize: '13px' }}>{loadError}</div>}
+      {gameMsg && <div role="alert" style={{ color: 'var(--status-error)', fontWeight: 700, fontSize: '13px' }}>{gameMsg}</div>}
+      {loadError && <div role="alert" style={{ color: 'var(--status-error)', fontWeight: 700, fontSize: '13px' }}>{loadError}</div>}
 
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
         <Tile value={dayRows.length} text={`Athletes tracked · ${dayNow ? longDate(dayNow) : '—'}`} />
@@ -527,7 +524,7 @@ export default function GpsScreen({ athletes, settings = {} }) {
 
       <div className="card-glass" style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <h2 style={h3}><Activity size={16} style={{ verticalAlign: '-2px', marginRight: '6px', color: '#60a5fa' }} />{view === 'ac' ? 'Acute : chronic load' : view === 'trends' ? 'Team trends' : dayNow ? `${longDate(dayNow)} · ${games.has(dayNow) ? 'game day' : 'team'}` : 'Team'}</h2>
+          <h2 style={h3}>{view === 'ac' ? 'Acute : chronic load' : view === 'trends' ? 'Team trends' : dayNow ? `${longDate(dayNow)} · ${games.has(dayNow) ? 'game day' : 'team'}` : 'Team'}</h2>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }} role="group" aria-label="GPS view">
             <button type="button" aria-pressed={view === 'day'} onClick={() => setView('day')} style={viewBtn(view === 'day')}>Day table</button>
             <button type="button" aria-pressed={view === 'trends'} onClick={() => setView('trends')} style={viewBtn(view === 'trends')}>Trends</button>
@@ -546,7 +543,7 @@ export default function GpsScreen({ athletes, settings = {} }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                <tr style={{ borderBottom: '1px solid rgb(var(--tint) / 0.1)' }}>
                   <th style={th}>Athlete</th>
                   {COLS.map(c => <th key={c.key} style={th} title={`${c.head}: ${c.tip}`}>{c.short}</th>)}
                   <th style={th} title={`${trendCol.head} on each session day in the 28 days up to the chosen day; follows the Sort`}>28-day trend</th>
@@ -556,10 +553,10 @@ export default function GpsScreen({ athletes, settings = {} }) {
               <tbody>
                 {dayRows.map(r => (
                   <React.Fragment key={`${r.athlete_id}|${r.session_date}`}>
-                    <tr data-testid="gps-row" tabIndex={0} aria-expanded={openId === r.athlete_id} onClick={() => setOpenId(openId === r.athlete_id ? null : r.athlete_id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(openId === r.athlete_id ? null : r.athlete_id); } }} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', background: openId === r.athlete_id ? 'rgba(255,255,255,0.04)' : undefined }}>
+                    <tr data-testid="gps-row" tabIndex={0} aria-expanded={openId === r.athlete_id} onClick={() => setOpenId(openId === r.athlete_id ? null : r.athlete_id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(openId === r.athlete_id ? null : r.athlete_id); } }} style={{ borderBottom: '1px solid rgb(var(--tint) / 0.05)', cursor: 'pointer', background: openId === r.athlete_id ? 'rgb(var(--tint) / 0.04)' : undefined }}>
                       <td style={{ ...td, fontWeight: 700 }}>{r.athlete.name}</td>
                       {COLS.map(c => <td key={c.key} style={td}>{fmt(r[c.key], c.d)}</td>)}
-                      <td style={td} data-testid="gps-spark"><Sparkline values={sparkValues.get(r.athlete_id) || []} fromZero={trendCol.key !== 'top_speed_mph'} color="#60a5fa" ariaLabel={`${r.athlete.name}: ${trendCol.head} on each session day, last 28 days`} /></td>
+                      <td style={td} data-testid="gps-spark"><Sparkline values={sparkValues.get(r.athlete_id) || []} fromZero={trendCol.key !== 'top_speed_mph'} color="var(--chart-blue)" ariaLabel={`${r.athlete.name}: ${trendCol.head} on each session day, last 28 days`} /></td>
                       <td style={td} data-testid="gps-vs-usual">{usualChip(vsUsual.get(r.athlete_id), trendCol, sesoi[trendCol.key])}</td>
                     </tr>
                     {openId === r.athlete_id && (

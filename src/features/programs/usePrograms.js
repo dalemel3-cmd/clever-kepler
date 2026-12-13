@@ -35,7 +35,7 @@ export const programWrites = () => writes;
 export const programsVersion = () => version + writes;
 
 // One full copy (every program with its days) for Programs home, Periodization and the
-// Calendar (v6.4.2). Each used to download the whole table when it opened, and Programs
+// Calendar (v6.4.4). Each used to download the whole table when it opened, and Programs
 // home again after every edit. Now a copy under a minute old is reused, requests made
 // together share one download, and a save this page made is applied to the copy once the
 // database has it, instead of downloading everything again.

@@ -25,7 +25,7 @@ export function allowFetch(key, { max = 6, windowMs = 60000 } = {}) {
   return true;
 }
 
-// Short de-duplication (v6.4.2). The brake above is the emergency stop; this keeps ordinary
+// Short de-duplication (v6.4.4). The brake above is the emergency stop; this keeps ordinary
 // use from reaching it. Rack programs, shared settings and the full programs list used to
 // download again every time a screen opened, even seconds after the last time. An automatic
 // load now reuses a download this page made under REUSE_MS ago, and joins one already on its
