@@ -173,7 +173,7 @@ export function RackPlanPreview({ plan, onAddAthlete, onClear }) {
 }
 
 // Stand-alone logger. Only the numbers live here; the screen decides who the set is for.
-export function RackDock({ lifts, lift, onLift, weight, onWeight, reps, onReps, onLog, busy, message }) {
+export function RackDock({ lifts, lift, onLift, weight, onWeight, reps, onReps, onLog, who, busy, message }) {
   const step = (n, d, lo = 0) => Math.max(lo, (Number(n) || 0) + d);
   const box = 'min-h-[56px] rounded-xl bg-[var(--sr-neutral-100)] flex items-center justify-between gap-1 px-2';
   const btn = 'w-11 h-11 rounded-full flex items-center justify-center bg-white border border-[var(--sr-neutral-300)] text-[var(--sr-navy-900)] cursor-pointer';
@@ -205,7 +205,7 @@ export function RackDock({ lifts, lift, onLift, weight, onWeight, reps, onReps, 
         </div>
       </div>
       <button type="button" data-testid="rack-dock-log" disabled={busy} onClick={onLog}
-        className="mx-auto min-h-[56px] w-full max-w-sm rounded-xl bg-[var(--sr-navy-900)] text-white text-2xl font-bold cursor-pointer disabled:opacity-50">Log</button>
+        className="mx-auto min-h-[56px] w-full max-w-sm rounded-xl bg-[var(--sr-navy-900)] text-white text-2xl font-bold cursor-pointer disabled:opacity-50">{who ? `Log for ${who}` : 'Log'}</button>
     </div>
   );
 }

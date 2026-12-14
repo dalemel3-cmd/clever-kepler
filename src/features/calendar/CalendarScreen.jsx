@@ -546,7 +546,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
             <input data-testid="cal-game" value={w.game} maxLength={60} placeholder="e.g. vs Eagles (Fri)" onChange={e => setWeek(s, { game: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== e.target.value) setWeek(s, { game: v }); }} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface" />
           </label>
           <label className="flex flex-col gap-1.5"><span className={label}>Home or away</span>
-            <select value={w.ha} onChange={e => setWeek(s, { ha: e.target.value })} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface">
+            <select value={w.ha} onChange={e => setWeek(s, e.target.value ? { ha: e.target.value } : { ha: '', game: '' })} className="h-11 px-3 rounded-lg bg-[var(--navy-925)] border border-[var(--navy-600)] text-on-surface">
               <option value="">No game</option><option value="H">Home</option><option value="A">Away</option>
             </select>
           </label>

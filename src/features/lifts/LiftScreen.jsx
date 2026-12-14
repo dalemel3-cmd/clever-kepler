@@ -717,7 +717,7 @@ export default function LiftScreen({
           onSetLogged={triggerRestFor}
           onOpenPlates={(cfg) => setPlateModal(cfg)}
           onActiveLiftChange={setActiveDetailLift}
-          sharedBarWeight={sharedBarWeight}
+          sharedBarWeight={sharedBarWeight?.ids?.includes(selectedAthlete?.id) ? sharedBarWeight : null}
           preferKey={planKeyPicked}
           preferAt={planPickedAt}
           preferTeam={plan?.program.sport || ''}
@@ -1185,7 +1185,7 @@ export default function LiftScreen({
         document.body)}
       {showDock && createPortal(
         <RackDock lifts={dockLifts} lift={dockLiftNow} onLift={setDockLift} weight={dockWeight} onWeight={setDockWeight}
-          reps={dockReps} onReps={setDockReps} onLog={onDockLog} busy={dockBusy} message={dockMsg} />,
+          reps={dockReps} onReps={setDockReps} onLog={onDockLog} who={rackAthleteIds.length === 1 ? athletes.find(a => a.id === rackAthleteIds[0])?.name || '' : ''} busy={dockBusy} message={dockMsg} />,
         document.body)}
       {askStay > 0 && createPortal(<StillLifting seconds={askStay} onStay={() => stayRef.current()} />, document.body)}
       {whoOpen && createPortal(
@@ -1975,7 +1975,7 @@ export default function LiftScreen({
           }}
           onApplyAll={rackAthleteIds.length > 1 ? (res) => {
             if (plateModal.onApply) plateModal.onApply(res);
-            setSharedBarWeight({ ...res, seq: Date.now() });
+            setSharedBarWeight({ ...res, seq: Date.now(), ids: [...rackAthleteIds] });
             setPlateModal(null);
           } : undefined}
           onClose={() => setPlateModal(null)}

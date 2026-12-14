@@ -78,6 +78,8 @@ import {
   getCentralDateString,
   getCentralTimeString,
   isPlausibleWeight,
+  sameTeamName,
+  firstLast,
   parseWeightInput,
   getBaselinesMap,
   invalidateAthleteDataCache,
@@ -86,6 +88,7 @@ import {
   isRpeLog,
   hasWeight,
 } from './utils/athleteData';
+import { parseCsv } from './features/programs/programCsv';
 import { loadSettings, saveSettings, DEFAULT_SETTINGS } from './settings';
 
 const getLastName = (fullName) => {
@@ -1855,11 +1858,11 @@ export default function App() {
         text = text.slice(1);
       }
       
-      const lines = text.split(/\r\n|\r|\n/).filter(line => line.trim() !== '');
+      const lines = parseCsv(text).filter(row => row.some(c => String(c).trim()));
       if (lines.length < 2) return showToast("CSV appears empty or missing headers.", 'error');
       
       // Strip quotes and spaces from headers
-      const headers = lines[0].toLowerCase().split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+      const headers = lines[0].map(h => String(h).trim().toLowerCase());
       const nameIdx = headers.indexOf('athlete');
       const sportIdx = headers.indexOf('sport');
       const teamIdx = headers.indexOf('team');
@@ -1872,11 +1875,11 @@ export default function App() {
 
       const athletesToInsert = [];
       for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+        const cols = lines[i].map(c => String(c).trim());
         if (cols[nameIdx]) {
           athletesToInsert.push({
-            name: cols[nameIdx],
-            sport: sportIdx !== -1 ? (cols[sportIdx] || '') : '',
+            name: firstLast(cols[nameIdx]),
+            sport: sportIdx !== -1 ? sameTeamName(cols[sportIdx], [...sportsList, ...athletesToInsert.map(a => a.sport)]) : '',
             team: teamIdx !== -1 ? (cols[teamIdx] || '') : '',
             grade: gradeIdx !== -1 ? (cols[gradeIdx] || '') : '',
             position: posIdx !== -1 ? (cols[posIdx] || '') : '',
@@ -2690,7 +2693,7 @@ export default function App() {
 
   const handleCreateAthlete = async () => {
     if (!newAthlete.name || !newAthlete.name.trim()) return;
-    const sanitizedAthlete = { ...newAthlete, name: newAthlete.name.trim() };
+    const sanitizedAthlete = { ...newAthlete, name: newAthlete.name.trim(), sport: sameTeamName(newAthlete.sport, sportsList) };
     setSaving(true);
     try {
       let createdAthlete = null;
@@ -2817,7 +2820,7 @@ export default function App() {
 
   const handleUpdateAthlete = async () => {
     if (!newAthlete.name || !newAthlete.name.trim()) return;
-    const sanitizedAthlete = { ...newAthlete, name: newAthlete.name.trim() };
+    const sanitizedAthlete = { ...newAthlete, name: newAthlete.name.trim(), sport: sameTeamName(newAthlete.sport, sportsList) };
 
     // The cloud `position` column can carry JSON-encoded baseline metadata
     // ({pos, bw, bd, lid}). The edit form works with the DECODED position, so writing

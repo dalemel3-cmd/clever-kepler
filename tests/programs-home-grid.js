@@ -97,6 +97,8 @@ check('grid: weeks across and exercises down for Monday', /Week 1/.test(gridText
 check('grid: day switch lists both days', await page.getByTestId('bg-day').count() === 2);
 await page.getByTestId('bg-pick').selectOption({ label: 'Front Squat' });
 await page.getByTestId('bg-start').fill('4 × 6 @ 65%'); await page.getByTestId('bg-each').fill('+2.5%'); await page.getByTestId('bg-drop').fill('−1 every 2 wks'); await page.getByTestId('bg-deload').fill('Week 3 @ 60%');
+await page.getByTestId('bg-fill').click(); await page.waitForTimeout(500);
+check('fill: changing this week asks for a second tap, nothing saved yet', saved.length === 0 && await page.getByText(/changes this week\'s workout/).count() === 1);
 await page.getByTestId('bg-fill').click(); await page.waitForTimeout(800);
 const cellsFront = (await page.getByTestId('bg-cell').allInnerTexts()).slice(3, 6).map(t => t.trim());
 check('fill: Front Squat gets the progression, deload week at 60%', JSON.stringify(cellsFront) === JSON.stringify(['4 × 6 @ 65%', '4 × 6 @ 67.5%', '4 × 5 @ 60%']), JSON.stringify(cellsFront));
@@ -109,6 +111,7 @@ await page.getByTestId('bg-cell').nth(3).click();
 await page.getByTestId('bg-cell-input').fill('5 × 3 @ 80%'); await page.getByTestId('bg-cell-input').press('Enter'); await page.waitForTimeout(700);
 check('hand edit: saves that week and marks the cell with a gold dot', saved.length === before + 1 && await page.getByTestId('bg-hand').count() === 1 && /5 × 3 @ 80%/.test(await page.getByTestId('block-grid').innerText()));
 await page.getByTestId('bg-start').fill('4 × 6 @ 70%');
+await page.getByTestId('bg-fill').click(); await page.waitForTimeout(400);
 await page.getByTestId('bg-fill').click(); await page.waitForTimeout(800);
 const afterFill = programs.find(p => p.id === saved[before].id).days[0].blocks[1].sets;
 check('a later fill keeps the hand-edited cell', afterFill.length === 5 && afterFill[0].pct === '80', JSON.stringify(afterFill[0]));

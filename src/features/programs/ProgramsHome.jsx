@@ -11,11 +11,12 @@ const pill = (bg, fg) => ({ alignSelf: 'flex-start', padding: '3px 8px', borderR
 const chip = (on) => ({ height: '36px', padding: '0 12px', borderRadius: '999px', border: on ? 'none' : '1px solid var(--navy-600)', background: on ? 'var(--color-accent)' : 'transparent', color: on ? 'var(--on-accent)' : 'var(--ink-secondary)', fontWeight: 600, fontSize: '13px', cursor: 'pointer' });
 const STATE = { done: ['Done', 'var(--neutral-400)'], now: ['This week · on tablets', 'var(--status-done-text)'], ready: ['Ready', 'var(--gold-300)'], draft: ['Draft', 'var(--neutral-400)'] };
 
-export default function ProgramsHome({ loadAll, programs, opening, onOpen, onGrid, prefetch, archivedToggle, onBlockAction }) {
+export default function ProgramsHome({ loadAll, programs, opening, onOpen, onGrid, prefetch, archivedToggle, onBlockAction, onTeam }) {
   const [rows, setRows] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [team, setTeam] = React.useState('');
+  React.useEffect(() => { onTeam?.(team); }, [team]); // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = React.useState({}); // finished blocks expanded
   const today = getCentralDateString();
   const listKey = programs.map(p => `${p.id}${p.updated_at}${p.archived_at || ''}`).join(',');

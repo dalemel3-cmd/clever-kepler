@@ -56,6 +56,7 @@ export default function BlockGrid({ block, load, save, onBack, onOpenWeek }) {
   const nowIdx = block.weeks.findIndex(w => w.state === 'now');
   const deloadWeek = parseDeload(form.deload).week;
 
+  const confirmNow = React.useRef('');
   const saveAll = async (changed) => {
     setBusy(true);
     let ok = true;
@@ -67,9 +68,12 @@ export default function BlockGrid({ block, load, save, onBack, onOpenWeek }) {
   const fill = async () => {
     const plan = planFill({ start: form.start, each: parseEach(form.each), ...parseDrop(form.drop), deloadWeek, deloadPct: parseDeload(form.deload).pct }, weeks.length);
     if (!plan) { setMsg('Type the start like 4 × 6 @ 65%.'); return; }
-    const next = weeks.map((w, i) => fillWeek(w, day, pickKey, plan[i]));
+    const next = weeks.map((w, i) => (block.weeks[i]?.state === 'done' ? null : fillWeek(w, day, pickKey, plan[i])));
     const changed = next.filter(Boolean);
-    if (!changed.length) { setMsg('Nothing to change - every week already matches, or was set by hand.'); return; }
+    if (!changed.length) { setMsg('Nothing to change - finished weeks are left alone, and the rest already match or were set by hand.'); return; }
+    const ask = `${day}|${pickKey}|${form.start}|${form.each}`;
+    if (next.some((w, i) => w && block.weeks[i]?.state === 'now') && confirmNow.current !== ask) { confirmNow.current = ask; setMsg("This changes this week's workout too. Tap Fill weeks again to go ahead."); return; }
+    confirmNow.current = '';
     const ok = await saveAll(changed);
     if (ok) setFull(weeks.map((w, i) => next[i] || w));
     setMsg(ok ? `Filled ${changed.length} ${changed.length === 1 ? 'week' : 'weeks'} and saved.` : "Couldn't save every week - check the connection and try again.");

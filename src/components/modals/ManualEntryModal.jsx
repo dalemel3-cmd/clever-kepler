@@ -1,5 +1,5 @@
 import { X, Zap } from 'lucide-react';
-import { centralWallTimeToISO, isPlausibleWeight, markLogAsPostPractice, parseWeightInput } from '../../utils/athleteData';
+import { centralWallTimeToISO, getCentralDateString, isPlausibleWeight, markLogAsPostPractice, parseWeightInput } from '../../utils/athleteData';
 
 // Coach manual / post-practice weigh-in + RPE entry form. Split out of App.jsx;
 // form state (manualEntryForm) still lives in App and is passed in.
@@ -144,6 +144,7 @@ export function ManualEntryModal({
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>Date</label>
               <input
                 type="date"
+                max={getCentralDateString()}
                 className="input-glass"
                 value={manualEntryForm.date}
                 onChange={e => setManualEntryForm(p => ({ ...p, date: e.target.value, successMsg: '' }))}
@@ -249,6 +250,10 @@ export function ManualEntryModal({
               const rpeNum = parseFloat(manualEntryForm.rpe);
               const durationNum = parseInt(manualEntryForm.rpeDuration, 10);
 
+              if (manualEntryForm.date > getCentralDateString()) {
+                showToast('That date is in the future.', 'error');
+                return;
+              }
               if (!manualEntryForm.athleteId) {
                 showToast('Select an athlete.', 'error');
                 return;

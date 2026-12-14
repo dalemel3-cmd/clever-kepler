@@ -1,5 +1,5 @@
 // App Version Tracking & Cloud Helpers
-export const APP_VERSION = 'v6.4.9';
+export const APP_VERSION = 'v6.4.10';
 
 // Anchoring "today"/date-picker defaults to the program's timezone (rather than
 // each device's own OS timezone) keeps every coach's device agreeing on what
@@ -424,3 +424,8 @@ export const initialsFor = (name) => {
   const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
   return (first + last).toUpperCase();
 };
+
+// "football" typed where "Football" exists is the same team.
+export const sameTeamName = (sport, known = []) => { const t = String(sport || '').trim(); return known.find(k => String(k).toLowerCase() === t.toLowerCase()) || t; };
+// A roster file's "Smith, John" is John Smith. Suffixes ("John Smith, Jr.") stay as typed.
+export const firstLast = (name) => { const t = String(name || '').trim(); const m = t.match(/^([^,]+),\s*([^,]+)$/); return m && !/^(jr|sr|ii|iii|iv)\.?$/i.test(m[2].trim()) ? `${m[2].trim()} ${m[1].trim()}` : t; };

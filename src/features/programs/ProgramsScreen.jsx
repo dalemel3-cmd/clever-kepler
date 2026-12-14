@@ -419,6 +419,15 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     setMsg('');
   }, []);
   const open = async (p) => { setOpening(true); const full = await load(p.id); setOpening(false); if (full) edit(full); else setMsg('Could not open that program - check the connection and try again.'); };
+  const unsaved = React.useRef(null);
+  unsaved.current = dirty ? draft : null;
+  React.useEffect(() => {
+    const KEY = 'hpd_program_draft';
+    let kept = null;
+    try { kept = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); if (sessionStorage.getItem('hpd_open_program')) kept = null; } catch { /* ignore */ }
+    if (kept) { setDraft(kept); setDirty(true); }
+    return () => { try { if (unsaved.current) sessionStorage.setItem(KEY, JSON.stringify(unsaved.current)); } catch { /* ignore */ } };
+  }, []);
   // Calendar > Week: "Edit in week builder" leaves the program's id here (v5.19.0).
   React.useEffect(() => {
     let id = null;
@@ -441,10 +450,10 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   const railWeeks = React.useMemo(() => {
     if (!draft || draft._tplId) return [];
     const nm = String(draft.name || '').trim().toLowerCase();
-    const same = programs.filter(p => !p.archived_at && String(p.name || '').trim().toLowerCase() === nm && p.id !== draft.id);
+    const same = programs.filter(p => !p.archived_at && String(p.name || '').trim().toLowerCase() === nm && p.id !== draft.id && (p.sport || '') === (draft.sport || ''));
     const num = (p) => Number(String(p.week_label || '').match(/\d+/)?.[0] || 0);
     return [...same, { id: draft.id, name: draft.name, week_label: draft.week_label, phase: draft.phase }].sort((x, y) => num(x) - num(y));
-  }, [programs, draft?.id, draft?.name, draft?.week_label, draft?.phase, draft?._tplId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [programs, draft?.sport, draft?.id, draft?.name, draft?.week_label, draft?.phase, draft?._tplId]); // eslint-disable-line react-hooks/exhaustive-deps
   const switchTo = async (p) => {
     if (dirty && !(await ask(LEAVE))) return;
     open(p);
@@ -549,6 +558,16 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   // Next week (v6.1.0): copy a week a week later, optionally bumping every % of max. Used by
   // "Copy last week" on the list and "+ Week" on the builder's week rail.
   const [bump, setBump] = React.useState(null); // null | 'list' | 'rail'
+  const [homeTeam, setHomeTeam] = React.useState('');
+  // "Copy last week" starts from the latest dated week (of the team picked), not the last one edited.
+  const copySource = async () => {
+    const live = programs.filter(p => !p.archived_at && (!homeTeam || p.sport === homeTeam));
+    const all = await loadAll();
+    const byId = new Map((all.ok ? all.rows : []).map(r => [r.id, r]));
+    const last = (p) => datesOf(byId.get(p.id) || p).slice(-1)[0] || '';
+    return live.sort((x, y) => last(y).localeCompare(last(x)) || (y.updated_at || '').localeCompare(x.updated_at || ''))[0];
+  };
+  const [source, setSource] = React.useState(null);
   const [bumpN, setBumpN] = React.useState(0);
   const [bumpCustom, setBumpCustom] = React.useState('');
   const makeNextWeek = async (kind, n) => {
@@ -559,8 +578,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
       if (last.id === draft?.id) full = draft;
       else { setOpening(true); full = await load(last.id); setOpening(false); }
     } else {
-      const dated = programs.filter(p => !p.archived_at).sort((x, y) => (y.updated_at || '').localeCompare(x.updated_at || ''));
-      const latest = dated[0];
+      const latest = source;
       if (!latest) { setMsg('Nothing to copy yet - start a new program first.'); return; }
       setOpening(true); full = await load(latest.id); setOpening(false);
     }
@@ -572,6 +590,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   };
   const askBump = async (kind) => {
     if (kind === 'rail' && dirty && !(await ask(LEAVE))) return;
+    if (kind === 'list') setSource(await copySource());
     setBumpN(0); setBumpCustom(''); setBump(kind);
   };
   const confirmBump = async () => {
@@ -614,7 +633,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
     </React.Suspense>
   ) : (
     <React.Suspense fallback={null}>
-      <ProgramsHome loadAll={loadAll} programs={programs} opening={opening} onOpen={open} onGrid={setGrid} prefetch={prefetch} onBlockAction={blockAction} archivedToggle={{ on: showArchived, count: archivedCount, flip: () => setShowArchived(!showArchived) }} />
+      <ProgramsHome loadAll={loadAll} programs={programs} opening={opening} onOpen={open} onGrid={setGrid} prefetch={prefetch} onBlockAction={blockAction} onTeam={setHomeTeam} archivedToggle={{ on: showArchived, count: archivedCount, flip: () => setShowArchived(!showArchived) }} />
     </React.Suspense>
   );
 
@@ -714,6 +733,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
               <button type="button" data-testid="pb-bump-custom" className={bumpN === 'custom' ? 'btn-primary' : 'btn-quiet'} style={{ height: '40px', padding: '0 12px' }} onClick={() => setBumpN('custom')}>Custom</button>
               {bumpN === 'custom' && <input data-testid="pb-bump-custom-input" className="input-glass" type="number" step="0.5" placeholder="%" value={bumpCustom} onChange={e => setBumpCustom(e.target.value)} style={{ height: '40px', width: '80px', padding: '0 10px', borderRadius: '10px' }} />}
             </div>
+            {bump === 'list' && source && <div data-testid="pb-bump-source" style={{ fontSize: '13px', fontWeight: 700 }}>Copying {[source.name, source.week_label, source.sport].filter(Boolean).join(' · ')}</div>}
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Hand-typed weights and text-only exercises stay as they are.</div>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn-quiet" style={{ height: '40px', padding: '0 14px' }} onClick={() => setBump(null)}>Cancel</button>

@@ -163,7 +163,7 @@ export default function DashboardScreen({
     if (openWeighInStatus) openWeighInStatus(sport); else setScreen('entry');
   };
   const openPostPractice = () => {
-    setManualEntryForm(prev => ({ ...prev, athleteId: athletes.length > 0 ? athletes[0].id : '', date: getCentralDateString(), time: getCentralTimeString(), weight: '', successMsg: '' }));
+    setManualEntryForm(prev => ({ ...prev, athleteId: '', date: getCentralDateString(), time: getCentralTimeString(), weight: '', successMsg: '' }));
     setShowManualEntryModal(true);
   };
   const sessions = Math.max(todaySessions, executiveInsights?.todayCount || executiveInsights?.todayRecordedCount || 0);

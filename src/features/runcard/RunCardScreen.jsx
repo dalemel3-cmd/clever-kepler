@@ -33,15 +33,21 @@ export default function RunCardScreen() {
   const timer = React.useRef(null);
   // Take the shared copy once it arrives, unless this person has already started typing.
   React.useEffect(() => { if (!loaded.current && stored.cards.length) { loaded.current = true; setCards(stored.cards); } }, [stored]);
+  const waiting = React.useRef(null); // typed, not yet sent
+  const send = (next) => { waiting.current = null; return save(() => cleanRunCards({ cards: next }) || EMPTY_RUN_CARDS); };
+  const sendRef = React.useRef(send);
+  sendRef.current = send;
   const commit = (next) => {
     loaded.current = true; setCards(next); setMsg('');
     clearTimeout(timer.current);
+    waiting.current = next;
     timer.current = setTimeout(async () => {
-      const res = await save(() => cleanRunCards({ cards: next }) || EMPTY_RUN_CARDS);
+      const res = await send(next);
       setMsg(res?.ok ? 'Saved.' : "Couldn't save. Check the connection and try again.");
     }, 700);
   };
-  React.useEffect(() => () => clearTimeout(timer.current), []);
+  // Leaving within the pause after typing still saves (backlog B5).
+  React.useEffect(() => () => { clearTimeout(timer.current); if (waiting.current) sendRef.current(waiting.current); }, []);
   const cur = cards.find(c => c.id === selId) || cards[0] || null;
   const patch = (p) => commit(cards.map(c => (c.id === cur.id ? { ...c, ...p } : c)));
   const patchBlock = (id, p) => patch({ blocks: cur.blocks.map(b => (b.id === id ? { ...b, ...p } : b)) });

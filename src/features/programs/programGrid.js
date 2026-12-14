@@ -162,11 +162,14 @@ const isCircuit = (e, cells) => /round/i.test(cells.sr || '') || (!/[a-z]$/i.tes
 export function buildGridPrograms(grid, { name = '', team = '', phase = '', dayOffsets = null, liftTypes = [] } = {}) {
   const warnings = [...grid.warnings];
   const offsets = dayOffsets || defaultDayOffsets(grid.days.length);
+  // The days picked are weekdays (counted from the first week's date).
+  const first = grid.weeks.find(w => w.date)?.date;
+  const shift = (date, off) => (first ? (weekdayOf(first) + off - weekdayOf(date) + 7) % 7 : off);
   const programs = grid.weeks.map((wk, k) => ({
     id: uid(), name: name || 'Imported program', week_label: wk.label, phase: phase || null, sport: team || '',
     max_map: { ...defaultMaxMap(liftTypes), window: 'all' },
     days: grid.days.map((d, di) => {
-      const day = { id: uid(), date: wk.date ? addDays(wk.date, offsets[di] ?? di) : '', focus: '', warmTitle: 'Warm-Up', warm: [], blocks: [], finTitle: 'Finisher', fin: [] };
+      const day = { id: uid(), date: wk.date ? addDays(wk.date, shift(wk.date, offsets[di] ?? di)) : '', focus: '', warmTitle: 'Warm-Up', warm: [], blocks: [], finTitle: 'Finisher', fin: [] };
       for (const e of d.exercises) {
         const cells = e.weeks[k] || {};
         if (isCircuit(e, cells)) {

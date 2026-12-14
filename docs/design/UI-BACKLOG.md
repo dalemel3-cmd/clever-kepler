@@ -145,3 +145,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-13: v6.4.6 released ("push it"). Batch A and B1 built as v6.4.7, independent review done and its 12 findings fixed; in preview, waiting for "push it".
 - 2026-12-14: v6.4.7 released ("push the fixes"). v6.4.8 built: every logged weight shows on Progress; barbell split squat and single-leg RDL are their own lifts. Waiting for "push it".
 - 2026-12-14: batch C (C1 to C6, C8, C9) and B8 built as v6.4.9 on `claude/misleading-screens`; C7 only partly (archive message). Waiting for "push it".
+- 2026-12-14: v6.4.9 released. Batch B built as v6.4.10 on `claude/right-person-week`, except B10 and part of B11. Waiting for "push it".

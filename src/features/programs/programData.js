@@ -183,7 +183,7 @@ export function sampleProgram(liftTypes = []) {
 // One printable card for one athlete: maxes + every set's working weight.
 export function buildCard(program, athlete, liftLogs, { showVelocity = true, seasonStartDate } = {}) {
   const maxes = maxesFor(athlete.id, liftLogs, program.max_map || {}, { seasonStartDate });
-  const days = (program.days || []).map(d => ({
+  const days = (program.days || []).map(day => dayForAthlete(day, athlete.id)).map(d => ({
     ...d,
     dateLabel: d.date ? new Date(`${d.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : '',
     blocks: (d.blocks || []).filter(b => b.name).map((b, i, arr) => {
