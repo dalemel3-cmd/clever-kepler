@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gate test</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px 32px; background: #111; color: #eee; text-align: center; }
+  button, input { font-size: 20px; padding: 12px 18px; border-radius: 10px; border: 0; }
+  button { background: #3fb3e8; color: #000; font-weight: 600; }
+  input { width: 90px; text-align: center; }
+  #time { font-size: 84px; font-weight: 700; margin: 24px 0 0; font-variant-numeric: tabular-nums; }
+  #mph { font-size: 36px; color: #3fb3e8; }
+  #log { text-align: left; font: 13px ui-monospace, monospace; white-space: pre-wrap; margin-top: 20px; color: #aaa; }
+</style>
+</head>
+<body>
+<h2>Gate test (saves nothing)</h2>
+<p>Distance <input id="yards" type="number" inputmode="decimal" value="10" min="1"> yd</p>
+<button id="connect">Connect gate</button>
+<p id="status">Not connected</p>
+<div id="time">-.---</div>
+<div id="mph">&nbsp;</div>
+<div id="log"></div>
+<script>
+const SERVICE = 'da036726-cc99-471d-b8fd-0250d98d8443';
+const LIVE = 'b2e3fad7-7f5a-4dc5-9c8e-bc9d58f118ef';
+const $ = id => document.getElementById(id);
+
+function onData(view) {
+  const hex = [...new Uint8Array(view.buffer, view.byteOffset, view.byteLength)]
+    .map(b => b.toString(16).padStart(2, '0')).join(' ');
+  const ms = view.byteLength >= 4 ? view.getUint32(0, true) : 0;
+  $('log').textContent = new Date().toLocaleTimeString() + '  ' + hex + '  =  ' + ms + ' ms\n' + $('log').textContent;
+  if (!ms) return;
+  const seconds = ms / 1000;
+  const yards = Number($('yards').value);
+  $('time').textContent = seconds.toFixed(3);
+  $('mph').textContent = yards > 0 ? (yards / seconds * 3600 / 1760).toFixed(2) + ' mph' : '';
+}
+
+$('connect').onclick = async () => {
+  if (!navigator.bluetooth) { $('status').textContent = 'This browser has no Bluetooth. Open this page in Bluefy.'; return; }
+  try {
+    $('status').textContent = 'Looking for the gate...';
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'OVR_Sprint' }],
+      optionalServices: [SERVICE]
+    });
+    device.addEventListener('gattserverdisconnected', () => { $('status').textContent = 'Disconnected. Tap Connect again.'; });
+    const server = await device.gatt.connect();
+    const live = await (await server.getPrimaryService(SERVICE)).getCharacteristic(LIVE);
+    live.addEventListener('characteristicvaluechanged', e => onData(e.target.value));
+    await live.startNotifications();
+    $('status').textContent = 'Listening to ' + device.name + '. Run through the gates.';
+  } catch (err) {
+    $('status').textContent = 'Could not connect: ' + err.message;
+  }
+};
+</script>
+</body>
+</html>
