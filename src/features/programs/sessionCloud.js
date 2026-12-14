@@ -7,6 +7,9 @@
 import { supabase } from '../../supabaseClient';
 import { allowFetch, fetchAllRows } from '../../utils/fetchBrake';
 import { reportDataError } from '../../errorReporting';
+import { isPendingAthlete } from '../../utils/pendingAthletes';
+import { announceSession, readAside, readSession, setAside, writeSession } from './workoutSession';
+import { mergeWork, sameWork, workCount, workOfRow, workOfSession } from './sessionMerge';
 
 const PENDING_KEY = 'hpd_ws_pending';
 const FAILED_KEY = 'hpd_ws_failed'; // rows the database refused, kept on the tablet for a look
@@ -23,8 +26,27 @@ const writePending = (p) => { try { localStorage.setItem(PENDING_KEY, JSON.strin
 // tablet's clock, which can run minutes off.
 const ACKED_KEY = 'hpd_ws_acked';
 const readAcked = () => { try { return JSON.parse(localStorage.getItem(ACKED_KEY) || '{}') || {}; } catch { return {}; } };
-const recordAcked = (rows) => {
+// What the server held for each session when this tablet last saved or read it (v6.4.7):
+// the common copy two racks' changes are compared with (sessionMerge.js).
+const BASE_KEY = 'hpd_ws_base';
+const readBase = () => { try { return JSON.parse(localStorage.getItem(BASE_KEY) || '{}') || {}; } catch { return {}; } };
+const baseOf = (k) => { const b = readBase()[k]; return b ? workOfRow(b) : null; };
+export function rememberServerCopy(rows) {
+  const b = readBase();
+  for (const r of [].concat(rows || [])) {
+    if (!r?.athlete_id) continue;
+    const k = keyOf(r);
+    delete b[k];
+    b[k] = { sets: r.sets || {}, done: r.done || {}, finished_at: r.finished_at || null, rpe: r.rpe ?? null, minutes: r.minutes ?? null };
+  }
+  const keys = Object.keys(b);
+  for (const k of keys.slice(0, Math.max(0, keys.length - 80))) delete b[k];
+  try { localStorage.setItem(BASE_KEY, JSON.stringify(b)); } catch { /* ignore */ }
+}
+const recordAcked = (rows, sent = []) => {
   if (!Array.isArray(rows) || !rows.length) return;
+  const saved = new Set(rows.map(keyOf));
+  rememberServerCopy(sent.filter(r => saved.has(keyOf(r))));
   const a = readAcked();
   for (const r of rows) if (r?.athlete_id && r.updated_at) { const k = keyOf(r); delete a[k]; a[k] = r.updated_at; }
   const keys = Object.keys(a);
@@ -39,7 +61,8 @@ export function ackedSaveAt(athleteId, sessionDate, dayId) {
 // last saved it, or took it over (`s`, the tablet's session)? Compared with the database's
 // stamp for this tablet's last save, or the other rack's it took over from (v5.15.9): a
 // tablet clock running ahead used to make its own save look later than another rack's.
-// Only a session this tablet never saved or restored falls back to its own clock.
+// A session this tablet never saved or restored always counts as saved elsewhere (v6.4.7):
+// the copies are put together, so nothing here is at risk (adoptServerCopy).
 // A save still queued here hides the server's copy in `row`; its `server` copy is compared
 // instead (v5.16.0), so a newer save from another rack still wins. Take over from
 // serverCopy(row), and drop the queued save with discardPendingSave().
@@ -48,7 +71,24 @@ export function savedElsewhere(row, s, athleteId, sessionDate) {
   if (!src || !s) return false;
   const known = Math.max(ackedSaveAt(athleteId, sessionDate, String(s.dayId ?? '')) || 0, s.serverUpdatedAt || 0);
   const t = Date.parse(src.updated_at);
-  return known ? t > known : t > (s.savedAt || 0) + 1000;
+  return known ? t > known : true;
+}
+
+// Puts another rack's saved copy (`src`, a database row) together with this tablet's session.
+// Returns the session to keep; `changed` when this tablet has something the server doesn't.
+export function adoptServerCopy(s, src) {
+  const theirs = workOfRow(src);
+  const w = mergeWork(workOfSession(s), theirs, baseOf(keyOf(src)));
+  rememberServerCopy(src);
+  const started = Math.min(s.startedAt || Infinity, Date.parse(src.started_at || '') || Infinity);
+  return {
+    session: {
+      ...s, sets: w.sets, done: w.done, finishedAt: w.fin.at, rpe: w.fin.rpe, minutes: w.fin.minutes,
+      startedAt: Number.isFinite(started) ? started : Date.now(), progress: { done: workCount(w), total: s.progress?.total || src.items_total || 0 }, saved: true,
+      serverUpdatedAt: Math.max(s.serverUpdatedAt || 0, Date.parse(src.updated_at) || 0),
+    },
+    changed: !sameWork(w, theirs),
+  };
 }
 export const serverCopy = (row) => (row?.pendingHere ? row.server || null : row || null);
 export function discardPendingSave(athleteId, sessionDate, dayId) {
@@ -107,9 +147,54 @@ export function queueSessionSave(row) {
 // rack's is left out of the reply).
 const saveRows = async (rows) => {
   const { data, error } = await supabase.from('workout_sessions').upsert(rows, { onConflict: 'athlete_id,session_date,day_id' }).select('athlete_id,session_date,day_id,updated_at');
-  if (!error) recordAcked(data);
+  if (!error) recordAcked(data, rows);
   return error || null;
 };
+// Before a save goes up, whatever another rack saved since is added to it (v6.4.7). The whole
+// row is written at once, so a tablet that had been offline, or simply open, used to replace
+// the other rack's sets with its own. One small query per save.
+async function withOtherRacks(rows) {
+  const { data, error } = await supabase.from('workout_sessions').select(SESSION_COLS)
+    .in('athlete_id', [...new Set(rows.map(r => r.athlete_id))]).in('session_date', [...new Set(rows.map(r => r.session_date))]).limit(1000);
+  if (error) return { error };
+  const server = new Map((data || []).map(r => [keyOf(r), r]));
+  const acked = readAcked();
+  return {
+    rows: rows.map((r) => {
+      const k = keyOf(r), src = server.get(k);
+      if (!src || (acked[k] && Date.parse(acked[k]) === Date.parse(src.updated_at))) return r;
+      const mine = workOfRow(r);
+      const w = mergeWork(mine, workOfRow(src), baseOf(k));
+      if (sameWork(w, mine)) return r;
+      const fit = (x, work) => ({
+        ...x, sets: work.sets, done: work.done, finished_at: iso(work.fin.at), rpe: work.fin.rpe, minutes: work.fin.minutes,
+        started_at: [x.started_at, src.started_at].filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0] || null,
+        items_done: x.items_total ? Math.min(x.items_total, workCount(work)) : workCount(work),
+        updated_at: new Date(Math.max(Date.parse(x.updated_at) || 0, (Date.parse(src.updated_at) || 0) + 1)).toISOString(),
+      });
+      const merged = fit(r, w);
+      // The same goes into the copies on this tablet, including a change made since `r` was read.
+      const onto = (work) => mergeWork(work, w, mine);
+      const p = readPending();
+      if (p[k]) {
+        if (p[k].updated_at === r.updated_at) p[k] = { ...p[k], ...merged };
+        else { const later = fit(p[k], onto(workOfRow(p[k]))); p[k] = { ...later, updated_at: new Date(Math.max(Date.parse(later.updated_at), Date.parse(merged.updated_at) + 1)).toISOString() }; }
+        writePending(p);
+        lastStamp.set(k, Math.max(lastStamp.get(k) || 0, Date.parse(p[k].updated_at)));
+      }
+      const open = readSession(r.athlete_id, r.session_date);
+      const isOpen = !!open && String(open.dayId ?? '') === r.day_id;
+      const s = isOpen ? open : readAside(r.athlete_id, r.session_date, r.day_id);
+      if (s) {
+        const now = onto(workOfSession(s));
+        const next = { ...s, sets: now.sets, done: now.done, finishedAt: now.fin.at, rpe: now.fin.rpe, minutes: now.fin.minutes, progress: { done: workCount(now), total: s.progress?.total || r.items_total || 0 } };
+        if (isOpen) writeSession(r.athlete_id, r.session_date, next); else setAside(r.athlete_id, r.session_date, next);
+        announceSession(r.athlete_id, r.session_date);
+      }
+      return merged;
+    }),
+  };
+}
 // Postgres data errors (22xxx bad value, 23xxx constraint) are about one row. Anything else
 // (network, sign-in, server) is about the connection, and the whole queue waits for it.
 const isRowError = (e) => /^2[23]/.test(String(e?.code || ''));
@@ -149,8 +234,9 @@ async function saveOneByOne(rows) {
 export function flushSessions() {
   if (flushing) return flushing;
   flushing = (async () => {
-    const rows = Object.values(readPending()).map(({ sendFailed, ...r }) => r); // eslint-disable-line no-unused-vars
-    if (!rows.length) return { ok: true, count: 0 };
+    // Someone added without signal has to upload first (their workout points at them).
+    let rows = Object.values(readPending()).filter(r => !isPendingAthlete(r.athlete_id)).map(({ sendFailed, ...r }) => r); // eslint-disable-line no-unused-vars
+    if (!rows.length) { if (pendingSessionCount()) scheduleRetry(); return { ok: true, count: 0 }; }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { scheduleRetry(); return { ok: false, offline: true }; }
     if (!allowFetch('workout_sessions:save', { max: 30, windowMs: 60000 })) { scheduleRetry(); return { ok: false }; }
     let done = rows;
@@ -158,6 +244,11 @@ export function flushSessions() {
     // Marked on disk before sending (v5.16.2): a reload mid-send forgets `inFlight`, and the
     // server may already hold this save. Sent and acknowledged, dropSent clears it.
     markSendFailed(rows);
+    try {
+      const res = await withOtherRacks(rows);
+      if (res.error) { reportDataError(res.error, 'workout_sessions:save-check'); scheduleRetry(); return { ok: false, error: res.error }; }
+      rows = res.rows; done = rows;
+    } catch { scheduleRetry(); return { ok: false }; }
     try {
       const error = await saveRows(rows);
       if (error && !isRowError(error)) { reportDataError(error, 'workout_sessions:save'); markSendFailed(rows); scheduleRetry(); return { ok: false, error }; }
@@ -203,6 +294,22 @@ export async function fetchAthleteSessions(athleteId, since) {
     const out = (data || []).map(r => (p[keyOf(r)] ? { ...r, ...p[keyOf(r)], pendingHere: true, server: maybeOwn(keyOf(r)) ? null : r } : r));
     for (const r of Object.values(p)) if (r.athlete_id === athleteId && r.session_date >= since && !out.some(x => keyOf(x) === keyOf(r))) out.push({ ...r, pendingHere: true });
     return out;
+  } catch { return null; }
+}
+
+// Today's saved copy of one workout, read just before a set is logged on a tablet that has been
+// open a while (v6.4.7), so a set another rack already logged isn't logged twice. One row.
+// Returns null when it couldn't be checked, { none: true } when nothing is saved yet.
+export async function fetchSessionNow(athleteId, sessionDate, dayId) {
+  if (!athleteId || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
+  if (!allowFetch('workout_sessions:check', { max: 40, windowMs: 60000 })) return null;
+  try {
+    const { data, error } = await supabase.from('workout_sessions').select(SESSION_COLS).eq('athlete_id', athleteId).eq('session_date', sessionDate).eq('day_id', dayId).limit(1);
+    if (error) { reportDataError(error, 'workout_sessions:check'); return null; }
+    const r = (data || []).find(x => x.athlete_id === athleteId && x.session_date === sessionDate && x.day_id === dayId);
+    if (!r) return { none: true };
+    const p = readPending()[keyOf(r)];
+    return p ? { ...r, ...p, pendingHere: true, server: p.sendFailed || inFlight.has(keyOf(r)) ? null : r } : r;
   } catch { return null; }
 }
 

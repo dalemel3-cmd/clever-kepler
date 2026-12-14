@@ -50,6 +50,7 @@ const MAIN_RULES = [
   ['ohp', /military|overhead press|push press|\bohp\b/i, /kneeling|landmine|\bdb\b/i],
 ];
 const VARIATION = new RegExp(`split|\\biso\\b|single|\\bsl\\b|step|lunge|jump|\\bdb\\b|dumbbell|pigeon|${RDL.source}`, 'i');
+export const isVariation = (b) => VARIATION.test(String(b?.name || ''));
 export function mainLiftOf(b) {
   const name = String(b?.name || '');
   for (const [k, yes, no] of MAIN_RULES) if (yes.test(name) && !(no && no.test(name))) return k;

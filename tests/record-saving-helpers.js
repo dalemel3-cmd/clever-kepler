@@ -1,0 +1,66 @@
+// Run with:  node tests/record-saving-helpers.js   (no browser needed)
+// v6.4.7: two racks' copies of a workout are put together, the weigh-in queue keeps one item
+// per record, and a set logs under the exercise's own name.
+import { register } from 'node:module';
+register('./lib/fake-supabase-hook.mjs', import.meta.url);
+const store = new Map();
+globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: (k) => { store.delete(k); }, key: (i) => [...store.keys()][i] ?? null, get length() { return store.size; } };
+const { mergeWork, sameWork, workCount } = await import('../src/features/programs/sessionMerge.js');
+const { queueWeighIn, readWeighInQueue, queuedWeighIn, prepareWeighInQueue, settleWeighInQueue, dropQueuedWeighIn, isServerId } = await import('../src/utils/weighInQueue.js');
+const { liftNamed, buildWorkoutDay } = await import('../src/features/programs/workoutSession.js');
+const { clearDownloads } = await import('../src/utils/clearDownloads.js');
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; console.log(`  FAIL  ${name}${detail ? ` -> ${detail}` : ''}`); } };
+
+const none = { at: null, rpe: null, minutes: null };
+const work = (sets = {}, done = {}, fin = none) => ({ sets, done, fin });
+const s = (w, id) => ({ w, r: 5, liftId: id });
+console.log('\n[merge]');
+let m = mergeWork(work({ b: { 0: s(200, 'a') } }), work({ b: { 1: s(210, 'b') }, c: { 0: s(95, 'c') } }), null);
+check('sets from both racks are kept', workCount(m) === 3, JSON.stringify(m));
+const base = work({ b: { 0: s(200, 'a'), 1: s(210, 'b') } });
+m = mergeWork(work({ b: { 0: s(200, 'a') } }), base, base);
+check('an undo here is not brought back by the server copy', workCount(m) === 1, JSON.stringify(m));
+m = mergeWork(base, work({ b: { 0: s(200, 'a') } }), base);
+check('an undo on the other rack is respected', workCount(m) === 1);
+m = mergeWork(work({ b: { 0: s(205, 'a') } }), work({ b: { 0: s(200, 'a') } }), work({ b: { 0: s(200, 'a') } }));
+check('a correction here wins over the old number', m.sets.b[0].w === 205);
+m = mergeWork(work({}, { x: true }), work({}, { y: true }, { at: 5000, rpe: 7, minutes: 50 }), work());
+check('check-offs join, the other rack\'s Finish is kept', m.done.x && m.done.y && m.fin.rpe === 7);
+check('same work in another key order is the same', sameWork(work({ b: { 0: { w: 1, r: 2, liftId: 'q' } } }), work({ b: { 0: { liftId: 'q', r: 2, w: 1 } } })));
+
+console.log('\n[weigh-in queue]');
+const real = '00000009-0000-4000-8000-000000000009';
+check('stand-in ids are told from database ids', isServerId(real) && !['opt_1', 'offline_a_1', 'broadcast_1', 'manual_1', null].some(isServerId));
+queueWeighIn({ action: 'insert', record: { cloud_id: 'c1', weight_lbs: 119, sleep_hrs: 8 } });
+queueWeighIn({ action: 'update', id: 'opt_5', record: { cloud_id: 'c1', weight_lbs: 191 } });
+let q = readWeighInQueue();
+check('a correction joins the waiting record', q.length === 1 && q[0].action === 'insert' && q[0].record.weight_lbs === 191 && q[0].record.sleep_hrs === 8, JSON.stringify(q));
+queueWeighIn({ action: 'update', id: real, record: { weight_lbs: 180 } });
+check('found by id', queuedWeighIn('c1') && queuedWeighIn(real) && !queuedWeighIn('zz') && !queuedWeighIn(null));
+const sent = prepareWeighInQueue();
+queueWeighIn({ action: 'update', id: 'opt_5', record: { cloud_id: 'c1', weight_lbs: 192 } }); // changed while sending
+q = settleWeighInQueue(sent, []);
+check('a change made during the upload still goes up', q.length === 1 && q[0].record.weight_lbs === 192, JSON.stringify(q));
+const sent2 = prepareWeighInQueue(); dropQueuedWeighIn('c1');
+check('one deleted during the upload does not come back', settleWeighInQueue(sent2, sent2).length === 0);
+store.set('shiloh_offline_weigh_ins', JSON.stringify([{ action: 'insert', id: null, record: { weight_lbs: 150 } }]));
+check('rows queued by the old version get an id, once', prepareWeighInQueue()[0].record.cloud_id === prepareWeighInQueue()[0].record.cloud_id);
+
+console.log('\n[lift names]');
+const list = ['Bench', 'Front Squat', 'Squat', 'Belt Squat', 'Deadlift', 'Hang Clean', 'Power Clean'];
+const named = (n) => liftNamed(n, list);
+check('front squat and hang clean are their own lifts', named('FRONT SQUAT') === 'Front Squat' && named('Hang Clean') === 'Hang Clean' && named('Barbell Front Squat (pause)') === 'Front Squat');
+check('complexes and pulls are not', named('Hang Clean + Front Squat') === '' && named('Hang Clean Pull') === '');
+const block = (name, maxKey) => buildWorkoutDay({ max_map: { squat: 'Squat', dl: 'Deadlift' } }, { id: 'd', blocks: [{ id: 'b', name, maxKey, sets: [{ reps: '3', pct: '70' }] }] }, { squat: 300, dl: 400 }, list)[0];
+check('front squat: weight from the squat max, logged as Front Squat', block('FRONT SQUAT', 'squat').sets[0].wt === 210 && block('FRONT SQUAT', 'squat').lift === 'Front Squat' && block('FRONT SQUAT', 'squat').loggable);
+check('back squat still logs as Squat', block('Back Squat', 'squat').lift === 'Squat' && block('Back Squat', 'squat').loggable);
+check('single-leg RDL is checked off, not saved as Deadlift', !block('SINGLE LEG BARBELL RDL', 'dl').loggable);
+
+console.log('\n[clear cache]');
+store.clear(); for (const k of ['shiloh_reports', 'shiloh_roster', 'shiloh_offline_weigh_ins', 'hpd_pending_lift_logs', 'hpd_ws_pending', 'hpd_pending_athletes', 'hpd_auth', 'shiloh_permanent_vault']) store.set(k, '1');
+clearDownloads();
+check('only downloaded copies go', [...store.keys()].join() === 'shiloh_offline_weigh_ins,hpd_pending_lift_logs,hpd_ws_pending,hpd_pending_athletes,hpd_auth,shiloh_permanent_vault', [...store.keys()].join());
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

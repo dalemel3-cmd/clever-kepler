@@ -8,6 +8,11 @@ import { Users, Plus, CheckCircle, RefreshCw, Grid, Activity, Settings, Dumbbell
 import { supabase, clearSignedInBefore } from './supabaseClient';
 import { reportDataError } from './errorReporting';
 import { allowFetch, fetchAllRows, noteUserRefresh } from './utils/fetchBrake';
+import { newRowId, isNetworkError } from './utils/insertQueue';
+import { addPendingAthlete, flushPendingAthletes, pendingAthletes, removePendingAthlete, withPendingAthletes } from './utils/pendingAthletes';
+import { dropQueuedWeighIn, isServerId, prepareWeighInQueue, queueWeighIn, queuedWeighIn, settleWeighInQueue } from './utils/weighInQueue';
+import { clearDownloads } from './utils/clearDownloads';
+import { pendingSessionCount } from './features/programs/sessionCloud';
 import { fetchSharedLiftTypes, saveSharedLiftTypes, adoptDecision, cleanLiftTypes, sameList, cachedSharedLiftTypes } from './utils/sharedLiftTypes';
 import './styles.css';
 import { AppSidebar } from './components/AppSidebar';
@@ -79,6 +84,7 @@ import {
   configureProgramContext,
   configureWeightBounds,
   isRpeLog,
+  hasWeight,
 } from './utils/athleteData';
 import { loadSettings, saveSettings, DEFAULT_SETTINGS } from './settings';
 
@@ -396,6 +402,7 @@ export default function App() {
   const [isBaselineTestingMode, setIsBaselineTestingMode] = useState(false);
   const [lastSavedWasBaseline, setLastSavedWasBaseline] = useState(false);
   const [lastSavedAthleteName, setLastSavedAthleteName] = useState('');
+  const [lastSaveWaiting, setLastSaveWaiting] = useState(false); // kept on this device, not uploaded yet (v6.4.7)
   // The kiosk remembers its last entry mode across reloads. Only restore a mode that is
   // still available: a device left in 'rpe' after RPE was switched off came back with the
   // RPE header and no RPE inputs, because the mode button that would let you leave is
@@ -677,7 +684,7 @@ export default function App() {
           const t = new Date(row.created_at).getTime();
           // A device's own optimistic/offline copy of this row - or the copy another
           // device's broadcast put here a moment earlier - is replaced by the real one.
-          const isTwin = (r) => /^(opt_|offline_|broadcast_|manual_)/.test(String(r.id))
+          const isTwin = (r) => (!!r.cloud_id && r.cloud_id === row.id && r.id !== row.id) || /^(opt_|offline_|broadcast_|manual_)/.test(String(r.id))
             && r.athlete_id === row.athlete_id && Math.abs(new Date(r.created_at) - t) < 5000;
           let rec = row;
           try {
@@ -750,6 +757,10 @@ export default function App() {
       if (payload.payload && payload.payload.type === 'NEW_WEIGH_IN_LOGGED' && payload.payload.record) {
         const incoming = payload.payload.record;
         setReportData(prev => {
+          // A correction to a row already here changes it in place (v6.4.7).
+          if (incoming.cloud_id && prev.some(r => r.id === incoming.cloud_id || r.cloud_id === incoming.cloud_id)) {
+            return prev.map(r => (r.id === incoming.cloud_id || r.cloud_id === incoming.cloud_id ? { ...r, ...incoming, id: r.id } : r));
+          }
           // A broadcast copy has a made-up id, so it's matched on athlete + time + weight
           // (the real row may already be here from the realtime stream).
           const realId = (id) => id && !/^(opt_|offline_|broadcast_)/.test(String(id));
@@ -1044,6 +1055,7 @@ export default function App() {
     // the queues can only upload while authenticated. Warn before that happens.
     let pending = (pendingLiftCount || 0) + (pendingTestCount || 0);
     try { pending += JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]').length; } catch {}
+    pending += pendingAthletes().length + pendingSessionCount();
     setConfirmModal({
       isOpen: true,
       title: pending > 0 ? `Sign Out With ${pending} Unsynced ${pending === 1 ? 'Log' : 'Logs'}?` : 'Sign Out',
@@ -1119,12 +1131,12 @@ export default function App() {
   const handleClearAppCache = () => {
     setConfirmModal({
       isOpen: true,
-      title: 'Clear Local Browser Cache',
-      message: 'Are you sure you want to clear browser local cache? This will reset local unsynced queues and refresh your current session.',
+      title: 'Clear Local App Cache',
+      message: 'Clears the downloaded copies on this device and downloads them again. Anything still waiting to upload, your sign-in and this device\'s settings all stay.',
       isDanger: true,
       actionText: 'Clear & Refresh',
       onConfirm: () => {
-        localStorage.clear();
+        clearDownloads();
         sessionStorage.clear();
         window.location.reload();
       }
@@ -1238,6 +1250,11 @@ export default function App() {
       offlineQueue.forEach(item => {
         const rec = item.record || item;
         if (rec && rec.athlete_id && rec.created_at) {
+          // A correction still waiting shows its own numbers, not the database's old ones, and
+          // not as a second row (v6.4.7).
+          const rowId = item.action === 'update' && isServerId(item.id) ? item.id : rec.cloud_id;
+          const at = item.restore ? -1 : merged.findIndex(r => r.id === rowId);
+          if (at >= 0) { merged[at] = { ...merged[at], ...rec, id: merged[at].id }; return; }
           const alreadyExists = merged.some(r => 
             (r.id && rec.id && r.id === rec.id && !String(r.id).startsWith('opt_')) || 
             (r.athlete_id === rec.athlete_id && Math.abs(new Date(r.created_at) - new Date(rec.created_at)) < 5000)
@@ -1347,7 +1364,9 @@ export default function App() {
     if (syncInFlight.current) return;
     syncInFlight.current = true;
     try {
-      const offlineQueue = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
+      // Athletes added without signal go first: their weigh-ins point at them.
+      if (await flushPendingAthletes()) fetchAthletes();
+      const offlineQueue = prepareWeighInQueue();
       if (offlineQueue.length === 0) {
         if (isClick) {
           showToast("No offline logs pending — fully synchronized with the cloud.", 'info');
@@ -1382,27 +1401,32 @@ export default function App() {
           session_label: rec.session_label ?? null,
         };
         let success = false;
-        if (item.action === 'update' && item.id && !String(item.id).startsWith('opt_') && !String(item.id).startsWith('offline_')) {
+        // A row the database already has is only ever corrected in place. It used to be
+        // inserted again when the correction failed, which left two (v6.4.7).
+        if (item.action === 'update' && isServerId(item.id)) {
           const res = await supabase.from('weigh_ins').update(cleanPayload).eq('id', item.id);
           if (!res.error) success = true;
-        }
-
-        if (!success && isValidUuid(cleanPayload.athlete_id)) {
-          const res = await supabase.from('weigh_ins').insert([cleanPayload]);
+        } else if (isValidUuid(cleanPayload.athlete_id)) {
+          // The row's id was made on this device, so sending it twice can't make two rows. A row
+          // from a backup file never overwrites the one in the database.
+          const opts = { onConflict: 'id', ignoreDuplicates: !!item.restore };
+          const res = await supabase.from('weigh_ins').upsert([{ id: rec.cloud_id, ...cleanPayload }], opts);
           if (!res.error) success = true;
-          else {
+          else if (!isNetworkError(res.error)) {
             // Minimalist fallback without strict constraints
             const mini = {
+              id: rec.cloud_id,
               athlete_id: cleanPayload.athlete_id,
               athlete_name: cleanPayload.athlete_name,
               sport: cleanPayload.sport,
               weight_lbs: cleanPayload.weight_lbs || 0,
               sleep_hrs: cleanPayload.sleep_hrs || 0,
               created_at: cleanPayload.created_at,
+              session_type: cleanPayload.session_type,
               // Never drop an RPE session's values in the fallback either.
               ...(cleanPayload.session_type === 'rpe' ? { session_type: 'rpe', rpe: cleanPayload.rpe, session_minutes: cleanPayload.session_minutes, session_label: cleanPayload.session_label } : {}),
             };
-            const resMini = await supabase.from('weigh_ins').insert([mini]);
+            const resMini = await supabase.from('weigh_ins').upsert([mini], opts);
             if (!resMini.error) success = true;
           }
         }
@@ -1426,20 +1450,8 @@ export default function App() {
         }
       }
 
-      // Merge any newly queued offline items that arrived while the cloud network request was processing
-      const currentQueue = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
-      const newlyAdded = currentQueue.filter(i => {
-        const idx = offlineQueue.findIndex(old => {
-          if (old.id && i.id && old.id === i.id) return true;
-          const oldRec = old.record || old;
-          const iRec = i.record || i;
-          return oldRec.created_at && iRec.created_at && oldRec.created_at === iRec.created_at && oldRec.athlete_id === iRec.athlete_id;
-        });
-        return idx === -1;
-      });
-      const finalQueue = [...failedItems, ...newlyAdded];
-
-      localStorage.setItem('shiloh_offline_weigh_ins', JSON.stringify(finalQueue));
+      // What failed stays, with anything queued (or corrected) while this pass ran.
+      const finalQueue = settleWeighInQueue(offlineQueue, failedItems);
       if (syncedCount > 0) fetchReportData();
       setUnsyncedQueueCount(finalQueue.length);
 
@@ -1563,7 +1575,8 @@ export default function App() {
     } catch {}
 
     for (const rec of logs) {
-      if (rec.id && cloudIds.has(rec.id)) { skippedCount++; continue; }
+      const rowId = [rec.cloud_id, rec.id].find(isValidUuid);
+      if (rowId && cloudIds.has(rowId)) { skippedCount++; continue; }
       if (rec.athlete_id && rec.created_at && cloudKeys.has(`${rec.athlete_id}_${new Date(rec.created_at).getTime()}`)) { skippedCount++; continue; }
       const cleanPayload = {
         athlete_id: rec.athlete_id,
@@ -1571,7 +1584,8 @@ export default function App() {
         sport: rec.sport || '',
         weight_lbs: (rec.weight_lbs !== undefined && rec.weight_lbs !== null) ? rec.weight_lbs : 0,
         sleep_hrs: !isNaN(parseFloat(rec.sleep_hrs)) ? parseFloat(rec.sleep_hrs) : 0,
-        created_at: rec.created_at || new Date().toISOString()
+        created_at: rec.created_at || new Date().toISOString(),
+        ...(rowId ? { id: rowId } : {}),
       };
       if (rec.is_baseline !== undefined) cleanPayload.is_baseline = rec.is_baseline;
       if (rec.session_type !== undefined) cleanPayload.session_type = rec.session_type;
@@ -1589,6 +1603,7 @@ export default function App() {
       }
       if (!res.error) {
         successCount++;
+        if (rowId) cloudIds.add(rowId); // older copies of the same row are skipped
       } else {
         failCount++;
       }
@@ -1677,7 +1692,8 @@ export default function App() {
 
         const currentOffline = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
         validRecords.forEach(rec => {
-          currentOffline.push({ action: 'insert', id: rec.id || 'imp_' + Date.now() + Math.random().toString(36).substr(2, 4), record: rec });
+          // Under the id it already had, so a record the database still holds isn't added twice.
+          currentOffline.push({ action: 'insert', restore: true, id: rec.id || 'imp_' + Date.now() + Math.random().toString(36).substr(2, 4), record: isValidUuid(rec.id) ? { ...rec, cloud_id: rec.id } : rec });
         });
         localStorage.setItem('shiloh_offline_weigh_ins', JSON.stringify(currentOffline));
         
@@ -1747,7 +1763,7 @@ export default function App() {
         // Their baselines too, over the download's older copy (alarms read the map first) (v5.16.0).
         for (const o of late) if (o.raw) decodeAthlete(o.raw, cloudMap);
         try { localStorage.setItem('shiloh_baselines_map', JSON.stringify(cloudMap)); invalidateAthleteDataCache('shiloh_baselines_map'); } catch {}
-        const roster = late.length ? applyAthleteOps(decodedAthletes, late) : decodedAthletes;
+        const roster = withPendingAthletes(late.length ? applyAthleteOps(decodedAthletes, late) : decodedAthletes);
         setAthletes(roster);
         if (roster.length) localStorage.setItem('shiloh_roster', JSON.stringify(roster));
       } else {
@@ -1965,13 +1981,20 @@ export default function App() {
       return getCentralDateString(new Date(r.created_at)) === todayCentralStr;
     });
     
-    if (existingRecord && !skipOverrideConfirm) {
+    // Sleep added to a morning weigh-in (or a weight added to a sleep entry) fills in what was
+    // blank, so there is nothing to ask about (v6.4.7).
+    const fillsBlank = !!existingRecord && !isRpeEntry && (kioskTrackMode === 'sleep_only'
+      ? !(Number(existingRecord.sleep_hrs) > 0)
+      : !hasWeight(existingRecord) && !(parseFloat(sleepInput) > 0 && Number(existingRecord.sleep_hrs) > 0));
+    const already = existingRecord && [hasWeight(existingRecord) && `${Number(existingRecord.weight_lbs)} lb`, Number(existingRecord.sleep_hrs) > 0 && `${Number(existingRecord.sleep_hrs)} h sleep`].filter(Boolean).join(', ');
+
+    if (existingRecord && !skipOverrideConfirm && !fillsBlank) {
       setConfirmModal({
         isOpen: true,
         title: 'Overwrite Today Log?',
         message: isRpeEntry
           ? `${selectedAthlete.name} already logged a ${rpeLabelInput} session today. Replace it? (A different session - e.g. a Run after a Lift - is saved separately; pick that session type instead.)`
-          : `A record already exists for ${selectedAthlete.name} today. Do you want to update and override their recorded entry?`,
+          : `A record already exists for ${selectedAthlete.name} today${already ? ` (${already})` : ''}. Do you want to update and override their recorded entry?`,
         isDanger: false,
         actionText: 'Override Log',
         onConfirm: () => handleSave(isBaselineOverride, true)
@@ -1998,6 +2021,18 @@ export default function App() {
       created_at: new Date().toISOString()
     };
 
+    // Only what was typed is replaced (v6.4.7): Sleep Only used to write 0 over the morning
+    // weight, and a second weigh-in wiped the sleep.
+    if (existingRecord && !isRpeEntry) {
+      if (kioskTrackMode === 'sleep_only') {
+        record.weight_lbs = hasWeight(existingRecord) ? Number(existingRecord.weight_lbs) : null;
+        record.created_at = existingRecord.created_at || record.created_at; // still the time they were weighed
+        if (existingRecord.is_baseline) record.is_baseline = true;
+      } else if (!(parseFloat(sleepInput) > 0)) record.sleep_hrs = Number(existingRecord.sleep_hrs) || 0;
+    }
+    // A new row's id is made here, so a retry or a correction before it uploads stays one row.
+    if (!existingRecord || !isServerId(existingRecord.id)) record.cloud_id = existingRecord?.cloud_id || newRowId();
+
     const shouldSetBaseline = isBaselineTestingMode || isBaselineOverride === true || (typeof isBaselineOverride === 'object' && isBaselineOverride?.isBaseline === true);
     if (shouldSetBaseline && weightVal) {
       record.is_baseline = true;
@@ -2023,19 +2058,28 @@ export default function App() {
     // Write to Permanent Local Hardware Vault as bulletproof fallback protection
     try {
       const vault = JSON.parse(localStorage.getItem('shiloh_permanent_vault') || '[]');
-      vault.unshift({ saved_at: new Date().toISOString(), record });
+      vault.unshift({ saved_at: new Date().toISOString(), record: record.cloud_id ? record : { ...record, id: existingRecord.id } });
       localStorage.setItem('shiloh_permanent_vault', JSON.stringify(vault.slice(0, 1000)));
     } catch {}
 
     // Optimistic UI updates right away regardless of network connectivity
+    const optId = 'opt_' + Date.now();
     if (existingRecord) {
       setReportData(prev => prev.map(r => r.id === existingRecord.id ? { ...existingRecord, ...record } : r));
     } else {
-      setReportData(prev => [{ id: 'opt_' + Date.now(), ...record }, ...prev]);
+      setReportData(prev => [{ id: optId, ...record }, ...prev]);
       setTodaySessions(prev => prev + 1);
     }
 
+    // How other devices know which row this is.
+    const liveRecord = { id: 'broadcast_' + Date.now(), ...record, cloud_id: record.cloud_id || existingRecord.id };
+    let waiting = false;
+    let behindEarlier = false;
     try {
+      // An earlier version of this row (or the athlete) is still waiting to upload: this one
+      // joins it, so they go up in order.
+      behindEarlier = !!queuedWeighIn(record.cloud_id || existingRecord?.id) || pendingAthletes().some(a => a.id === record.athlete_id);
+      if (behindEarlier) throw new Error('Earlier save still waiting');
       let targetAthId = record.athlete_id;
       if (!isValidUuid(targetAthId)) {
         const match = athletes.find(a => a.name && a.name.trim().toLowerCase() === (record.athlete_name || '').trim().toLowerCase() && isValidUuid(a.id));
@@ -2063,14 +2107,16 @@ export default function App() {
         is_baseline: !!record.is_baseline
       };
 
-      let insertedId = existingRecord && !String(existingRecord.id).startsWith('opt_') && !String(existingRecord.id).startsWith('offline_') ? existingRecord.id : null;
+      let insertedId = existingRecord && isServerId(existingRecord.id) ? existingRecord.id : null;
       let savedRow = null;
       if (insertedId) {
         let { error } = await supabase.from('weigh_ins').update(cloudPayload).eq('id', insertedId);
         if (error) throw error;
         savedRow = { ...cloudPayload, id: insertedId };
       } else {
-        let { data, error } = await supabase.from('weigh_ins').insert([cloudPayload]).select();
+        // A correction to a row saved moments ago replaces it (same id).
+        const row = { id: record.cloud_id, ...cloudPayload };
+        let { data, error } = await (existingRecord ? supabase.from('weigh_ins').upsert([row], { onConflict: 'id' }) : supabase.from('weigh_ins').insert([row])).select();
         if (error) throw error;
         insertedId = data && data[0] && data[0].id;
         savedRow = insertedId ? data[0] : null;
@@ -2088,23 +2134,23 @@ export default function App() {
       if (savedRow) applyWeighInChangeRef.current({ eventType: existingRecord ? 'UPDATE' : 'INSERT', new: savedRow, old: {} });
       if (!savedRow || cloudPayload.is_baseline || targetAthId !== record.athlete_id) fetchReportData(true);
       syncOfflineCache();
-      const liveRecord = { id: 'broadcast_' + Date.now(), ...record, created_at: record.created_at || new Date().toISOString() };
       broadcastDeviceSync({ type: 'NEW_WEIGH_IN_LOGGED', record: liveRecord });
     } catch (err) {
       console.warn("Supabase offline or unreachable, queuing payload locally for background sync:", err);
-      try {
-        const existing = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
-        existing.push({
-          action: existingRecord ? 'update' : 'insert',
-          id: existingRecord ? existingRecord.id : null,
-          record
-        });
-        localStorage.setItem('shiloh_offline_weigh_ins', JSON.stringify(existing));
-        setUnsyncedQueueCount(existing.length);
-      } catch (e) {
-        console.warn("LocalStorage warning:", e);
+      if (!behindEarlier && !isNetworkError(err)) reportDataError(err, 'weigh_ins:save');
+      waiting = true;
+      const n = queueWeighIn({ action: existingRecord ? 'update' : 'insert', id: existingRecord ? existingRecord.id : null, record });
+      if (n < 0) {
+        // Nothing holds it, so it must not look saved: the form keeps what was typed.
+        setReportData(prev => (existingRecord ? prev.map(r => r.id === existingRecord.id ? existingRecord : r) : prev.filter(r => r.id !== optId)));
+        if (!existingRecord) setTodaySessions(prev => prev - 1);
+        kioskSaveInFlight.current = false;
+        setSaving(false);
+        showToast(`${selectedAthlete.name}'s entry was not saved: no connection, and this device is out of storage. Try again when the signal is back.`, 'error');
+        return;
       }
-      const liveRecord = { id: 'broadcast_' + Date.now(), ...record, created_at: record.created_at || new Date().toISOString() };
+      setUnsyncedQueueCount(n);
+      if (behindEarlier) syncOfflineCache();
       broadcastDeviceSync({ type: 'NEW_WEIGH_IN_LOGGED', record: liveRecord });
     }
       
@@ -2113,6 +2159,7 @@ export default function App() {
     setSaving(false);
     setLastSavedWasBaseline(!!shouldSetBaseline);
     setLastSavedAthleteName(selectedAthlete.name);
+    setLastSaveWaiting(waiting);
     setSaved(true);
     setTimeout(() => {
       setSaved(false);
@@ -2140,38 +2187,40 @@ export default function App() {
       weight_lbs: weightVal, sleep_hrs: existing?.sleep_hrs || 0, rpe: null, session_minutes: null,
       session_label: null, session_type: null, created_at: new Date().toISOString(),
     };
+    const rowId = existing && isServerId(existing.id) ? null : existing?.cloud_id || newRowId();
+    if (rowId) record.cloud_id = rowId;
     try {
       const vault = JSON.parse(localStorage.getItem('shiloh_permanent_vault') || '[]');
-      vault.unshift({ saved_at: record.created_at, record });
+      vault.unshift({ saved_at: record.created_at, record: rowId ? record : { ...record, id: existing.id } });
       localStorage.setItem('shiloh_permanent_vault', JSON.stringify(vault.slice(0, 1000)));
     } catch {}
     if (existing) setReportData(prev => prev.map(r => r.id === existing.id ? { ...existing, ...record } : r));
     else { setReportData(prev => [{ id: 'opt_' + Date.now(), ...record }, ...prev]); setTodaySessions(prev => prev + 1); }
     try {
       if (!isValidUuid(athlete.id)) throw new Error('local athlete');
-      const payload = { ...record, is_baseline: false };
-      const existingId = existing && !String(existing.id).startsWith('opt_') && !String(existing.id).startsWith('offline_') ? existing.id : null;
+      if (queuedWeighIn(rowId || existing?.id) || pendingAthletes().some(a => a.id === athlete.id)) throw new Error('Earlier save still waiting');
+      const { cloud_id: _c, ...columns } = record; // eslint-disable-line no-unused-vars
+      const payload = { ...columns, is_baseline: false };
+      const existingId = rowId ? null : existing.id;
       let saved = null;
       if (existingId) {
         const { error } = await supabase.from('weigh_ins').update(payload).eq('id', existingId);
         if (error) throw error;
         saved = { ...payload, id: existingId };
       } else {
-        const { data, error } = await supabase.from('weigh_ins').insert([payload]).select();
+        const row = { id: rowId, ...payload };
+        const { data, error } = await (existing ? supabase.from('weigh_ins').upsert([row], { onConflict: 'id' }) : supabase.from('weigh_ins').insert([row])).select();
         if (error) throw error;
         saved = data && data[0] ? data[0] : null;
       }
       if (saved) applyWeighInChangeRef.current({ eventType: existingId ? 'UPDATE' : 'INSERT', new: saved, old: {} });
       else fetchReportData(true);
-      broadcastDeviceSync({ type: 'NEW_WEIGH_IN_LOGGED', record: { id: 'broadcast_' + Date.now(), ...record } });
+      broadcastDeviceSync({ type: 'NEW_WEIGH_IN_LOGGED', record: { id: 'broadcast_' + Date.now(), ...record, cloud_id: rowId || existing.id } });
     } catch (err) {
       console.warn('Coach weight queued for background sync:', err);
-      try {
-        const q = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
-        q.push({ action: existing ? 'update' : 'insert', id: existing ? existing.id : null, record });
-        localStorage.setItem('shiloh_offline_weigh_ins', JSON.stringify(q));
-        setUnsyncedQueueCount(q.length);
-      } catch {}
+      const n = queueWeighIn({ action: existing ? 'update' : 'insert', id: existing ? existing.id : null, record });
+      if (n < 0) { fetchReportData(true); return { ok: false }; }
+      setUnsyncedQueueCount(n);
     }
     return { ok: true };
   };
@@ -2179,6 +2228,7 @@ export default function App() {
   const handleSaveManualLog = async (newRec) => {
     if (manualSaveInFlight.current) return; // rapid double-click => duplicate rows
     manualSaveInFlight.current = true;
+    newRec = { ...newRec, cloud_id: newRowId() }; // one row, however often it is sent (v6.4.7)
     // 1. Optimistic UI updates right away
     setReportData(prev => [newRec, ...prev]);
     setTodaySessions(prev => prev + 1);
@@ -2213,7 +2263,8 @@ export default function App() {
         session_label: newRec.session_label ?? null,
       };
 
-      const { data, error } = await supabase.from('weigh_ins').insert([cloudPayload]).select(WEIGH_IN_COLS);
+      if (pendingAthletes().some(a => a.id === targetAthId)) throw new Error('Athlete still waiting to upload');
+      const { data, error } = await supabase.from('weigh_ins').insert([{ id: newRec.cloud_id, ...cloudPayload }]).select(WEIGH_IN_COLS);
       if (error) throw error;
 
       if (data && data[0] && newRec.session_type === 'post_practice') {
@@ -2242,12 +2293,9 @@ export default function App() {
       }
     } catch (err) {
       console.warn("Cloud save failed or offline, adding to offline sync queue:", err);
-      try {
-        const offline = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
-        offline.push({ action: 'insert', record: newRec, queue_id: 'q_' + Date.now() });
-        localStorage.setItem('shiloh_offline_weigh_ins', JSON.stringify(offline));
-        setUnsyncedQueueCount(offline.length);
-      } catch {}
+      const n = queueWeighIn({ action: 'insert', record: newRec, queue_id: 'q_' + Date.now() });
+      if (n >= 0) setUnsyncedQueueCount(n);
+      else showToast('Not saved: no connection, and this device is out of storage.', 'error');
     } finally {
       manualSaveInFlight.current = false;
     }
@@ -2258,11 +2306,11 @@ export default function App() {
   // same offline queue the kiosk uses, so nothing typed is lost.
   const addRpeSessions = async (rows) => {
     const recs = rows.map(r => ({
-      athlete_id: r.athlete_id, athlete_name: r.athlete_name || 'Unknown', sport: r.sport || '',
+      id: newRowId(), athlete_id: r.athlete_id, athlete_name: r.athlete_name || 'Unknown', sport: r.sport || '',
       weight_lbs: 0, sleep_hrs: 0, created_at: r.created_at, session_type: 'rpe', is_baseline: false,
       rpe: r.rpe, session_minutes: r.session_minutes ?? null, session_label: r.session_label || null,
     }));
-    const opt = recs.map((r, i) => ({ id: `opt_rpe_${Date.now()}_${i}`, ...r }));
+    const opt = recs.map(({ id, ...r }, i) => ({ ...r, id: `opt_rpe_${Date.now()}_${i}`, cloud_id: id }));
     setReportData(prev => [...opt, ...prev]);
     try {
       const { data, error } = await supabase.from('weigh_ins').insert(recs).select(WEIGH_IN_COLS);
@@ -2281,12 +2329,14 @@ export default function App() {
       return { ok: true, ids: (data || []).map(r => r.id) };
     } catch (err) {
       console.warn('RPE team log offline, queueing:', err);
-      try {
-        const offline = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
-        recs.forEach((r, i) => offline.push({ action: 'insert', record: r, queue_id: `q_${Date.now()}_${i}` }));
-        localStorage.setItem('shiloh_offline_weigh_ins', JSON.stringify(offline));
-        setUnsyncedQueueCount(offline.length);
-      } catch {}
+      let n = -1;
+      recs.forEach(({ id, ...r }, i) => { n = queueWeighIn({ action: 'insert', record: { ...r, cloud_id: id }, queue_id: `q_${Date.now()}_${i}` }); });
+      if (n < 0) {
+        recs.forEach(r => dropQueuedWeighIn(r.id)); // all or none, so saving again can't double some
+        setReportData(prev => prev.filter(r => !opt.includes(r)));
+        return { ok: false };
+      }
+      setUnsyncedQueueCount(n);
       return { ok: true, queued: true };
     }
   };
@@ -2301,7 +2351,7 @@ export default function App() {
     // checks (those carry no sleep), and became destructive the moment morning weigh-ins
     // became editable. Anything the editor does not actually collect is carried over
     // from the row being edited rather than assumed.
-    const existing = reportData.find(r => r.id === logId) || {};
+    const existing = reportData.find(r => r.id === logId) || (profileData || []).find(r => r.id === logId) || {};
     const merged = {
       ...updatedRec,
       sleep_hrs: updatedRec.sleep_hrs != null && updatedRec.sleep_hrs !== 0
@@ -2341,6 +2391,8 @@ export default function App() {
         cloudPayload.session_label = merged.session_label ?? null;
       }
 
+      // Not uploaded yet, or an earlier correction still waiting: this one joins it.
+      if (!isServerId(logId) || queuedWeighIn(logId)) throw new Error('Earlier save still waiting');
       const { error } = await supabase.from('weigh_ins').update(cloudPayload).eq('id', logId);
       if (error) throw error;
 
@@ -2354,12 +2406,10 @@ export default function App() {
       profileCacheRef.current.delete(updatedRec.athlete_id);
     } catch (err) {
       console.warn("Cloud edit failed or offline, queuing correction for background sync:", err);
-      try {
-        const offline = JSON.parse(localStorage.getItem('shiloh_offline_weigh_ins') || '[]');
-        offline.push({ action: 'update', id: logId, record: updatedRec, queue_id: 'q_' + Date.now() });
-        localStorage.setItem('shiloh_offline_weigh_ins', JSON.stringify(offline));
-        setUnsyncedQueueCount(offline.length);
-      } catch {}
+      // Everything the row holds, not only what was edited: the upload writes the whole row.
+      const n = queueWeighIn({ action: 'update', id: logId, record: { ...existing, ...merged, cloud_id: existing.cloud_id }, queue_id: 'q_' + Date.now() });
+      if (n >= 0) setUnsyncedQueueCount(n);
+      else showToast('The correction was not saved: no connection, and this device is out of storage.', 'error');
     }
   };
 
@@ -2588,8 +2638,14 @@ export default function App() {
       return;
     }
     try {
-      const { error } = await supabase.from('weigh_ins').delete().eq('id', id);
-      if (error) throw error;
+      const local = reportData.find(r => r.id === id);
+      const rowId = isServerId(id) ? id : local?.cloud_id;
+      if (rowId) {
+        const { error } = await supabase.from('weigh_ins').delete().eq('id', rowId);
+        // One that only ever lived on this device can go without a connection.
+        if (error && !(isNetworkError(error) && !isServerId(id) && queuedWeighIn(rowId))) throw error;
+        setUnsyncedQueueCount(dropQueuedWeighIn(rowId));
+      }
       applyWeighInChangeRef.current({ eventType: 'DELETE', new: {}, old: { id } });
       setProfileData(prev => prev.filter(r => r.id !== id));
       profileCacheRef.current.clear();
@@ -2630,14 +2686,21 @@ export default function App() {
     setSaving(true);
     try {
       let createdAthlete = null;
+      let waits = false;
+      const row = { id: newRowId(), ...sanitizedAthlete };
       const { data, error } = await supabase
         .from('athletes')
-        .insert([sanitizedAthlete])
+        .insert([row])
         .select();
-        
-      if (error) {
-        console.warn("Could not insert athlete online, saving locally:", error);
-        createdAthlete = { ...sanitizedAthlete, id: 'local_' + Date.now(), created_at: new Date().toISOString() };
+
+      if (error && isNetworkError(error)) {
+        // No signal: kept on this device and uploaded when it is back (v6.4.7). It used to look
+        // added and then vanish at the next refresh.
+        createdAthlete = { ...row, created_at: new Date().toISOString() };
+        if (!addPendingAthlete(createdAthlete)) throw new Error('This device is out of storage');
+        waits = true;
+      } else if (error) {
+        throw error;
       } else if (data && data.length > 0) {
         createdAthlete = data[0];
       }
@@ -2660,10 +2723,15 @@ export default function App() {
       }
       setIsAddingAthlete(false);
       setNewAthlete({ name: '', sport: '', team: '', grade: '', position: '' });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      if (waits) showToast(`${sanitizedAthlete.name} is added on this device and uploads when the signal is back.`, 'info');
+      else {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 3000);
+      }
     } catch (err) {
       console.error("Error adding athlete:", err);
+      reportDataError(err, 'athletes:add');
+      showToast(`${sanitizedAthlete.name} was not added. ${err.message || 'Try again.'}`, 'error');
     } finally {
       setSaving(false);
     }
@@ -2764,9 +2832,10 @@ export default function App() {
         .eq('id', editingAthleteId)
         .select();
 
-      if (error || !data || data.length === 0) {
-        console.warn("Supabase update error or offline, falling back to local update.");
-      }
+      // The form stays open with what was typed (v6.4.7). It used to close and show the change,
+      // which then disappeared at the next refresh.
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error(pendingAthletes().some(a => a.id === editingAthleteId) ? 'They are still waiting to upload.' : 'They may have been removed on another device.');
       setAthletes(prev => {
         const next = prev.map(a => a.id === editingAthleteId ? { ...a, ...localPatch } : a);
         try { localStorage.setItem('shiloh_roster', JSON.stringify(next)); } catch {}
@@ -2779,6 +2848,8 @@ export default function App() {
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
       console.error("Error updating athlete:", err);
+      reportDataError(err, 'athletes:edit');
+      showToast(isNetworkError(err) ? 'Not saved: no connection. Your changes are still in the form, so try again when the signal is back.' : `Not saved. ${err.message}`, 'error');
     } finally {
       setSaving(false);
     }
@@ -2812,6 +2883,7 @@ export default function App() {
         .eq('id', editingAthleteId);
         
       if (error) throw error;
+      removePendingAthlete(editingAthleteId);
       
       setAthletes(prev => {
         const next = prev.filter(a => a.id !== editingAthleteId);
@@ -2870,6 +2942,11 @@ export default function App() {
     if (!mergeSourceId || !mergeTargetId || mergeSourceId === mergeTargetId) return;
     const targetAthlete = athletes.find(a => a.id === mergeTargetId);
     if (!targetAthlete) return;
+    // Records still on this device carry the duplicate's id; once it is gone they'd be refused.
+    if (pendingLiftCount || pendingTestCount || unsyncedQueueCount || pendingSessionCount() || pendingAthletes().length) {
+      showToast('This device still has records waiting to upload. Let them finish, then merge.', 'error');
+      return;
+    }
     setSaving(true);
     try {
       const moves = [
@@ -2882,7 +2959,28 @@ export default function App() {
         const { error } = await supabase.from(table).update(patch).eq('athlete_id', mergeSourceId);
         if (error) throw new Error(`moving ${table.replace('_', ' ')}: ${error.message}`);
       }
-      const { error: delError } = await supabase.from('athletes').delete().eq('id', mergeSourceId);
+      // GPS days and completed workouts (v6.4.7). These were never moved, and the database
+      // deletes them along with the athlete. There is one per athlete per day, so a day both
+      // profiles have can't move: it stays with the duplicate, which is then archived, not deleted.
+      let left = 0;
+      for (const [table, cols, patch, sameDay] of [
+        ['gps_sessions', 'id,athlete_id,session_date', { athlete_id: targetAthlete.id }, r => r.session_date],
+        ['workout_sessions', 'id,athlete_id,session_date,day_id', { athlete_id: targetAthlete.id, athlete_name: targetAthlete.name, sport: targetAthlete.sport }, r => `${r.session_date}|${r.day_id}`],
+      ]) {
+        const { data, error } = await fetchAllRows(() => supabase.from(table).select(cols).in('athlete_id', [mergeSourceId, targetAthlete.id]).order('session_date').order('id'));
+        if (error) throw new Error(`reading ${table.replace('_', ' ')}: ${error.message}`);
+        const taken = new Set((data || []).filter(r => r.athlete_id === targetAthlete.id).map(sameDay));
+        const theirs = (data || []).filter(r => r.athlete_id === mergeSourceId);
+        const ids = theirs.filter(r => !taken.has(sameDay(r))).map(r => r.id);
+        left += theirs.length - ids.length;
+        for (let i = 0; i < ids.length; i += 100) {
+          const { error: moveErr } = await supabase.from(table).update(patch).in('id', ids.slice(i, i + 100));
+          if (moveErr) throw new Error(`moving ${table.replace('_', ' ')}: ${moveErr.message}`);
+        }
+      }
+      const { error: delError } = left
+        ? await supabase.from('athletes').update({ archived_at: new Date().toISOString() }).eq('id', mergeSourceId)
+        : await supabase.from('athletes').delete().eq('id', mergeSourceId);
       if (delError) throw new Error(`removing the duplicate: ${delError.message}`);
 
       setReportData(prev => prev.map(log => (log.athlete_id === mergeSourceId
@@ -2891,13 +2989,15 @@ export default function App() {
       reassignLiftAthlete(mergeSourceId, targetAthlete.id, targetAthlete.name, targetAthlete.sport || '');
       reassignTestAthlete(mergeSourceId, targetAthlete.id, targetAthlete.name, targetAthlete.sport || '');
       setAthletes(prev => {
-        const next = prev.filter(a => a.id !== mergeSourceId);
+        const next = left ? prev.map(a => (a.id === mergeSourceId ? { ...a, archived_at: new Date().toISOString() } : a)) : prev.filter(a => a.id !== mergeSourceId);
         try { localStorage.setItem('shiloh_roster', JSON.stringify(next)); } catch {}
         return next;
       });
       setMergeSourceId('');
       setMergeTargetId('');
-      showToast(`Merged into ${targetAthlete.name}: weigh-ins, lifts and test results moved, duplicate removed.`);
+      showToast(left
+        ? `Merged into ${targetAthlete.name}. ${left} GPS or workout day${left === 1 ? '' : 's'} existed on both, so the duplicate was archived with ${left === 1 ? 'it' : 'them'} instead of deleted.`
+        : `Merged into ${targetAthlete.name}: weigh-ins, lifts, test results, GPS and workouts moved, duplicate removed.`);
     } catch (e) {
       reportDataError(e, 'athletes:merge');
       // Nothing is lost on a partial failure: every move is an update, and the duplicate
@@ -2968,7 +3068,7 @@ export default function App() {
             <span style={{ fontSize: '15px', fontWeight: 800, display: 'block', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
               {lastSavedWasBaseline ? 'BASELINE SET SUCCESSFULLY!' : 'LOG RECORDED SUCCESSFULLY!'}
             </span>
-            {lastSavedAthleteName && <span style={{ fontSize: '12px', opacity: 0.95, fontWeight: 700 }}>{lastSavedAthleteName} &middot; {lastSavedWasBaseline ? 'New Baseline Mass Established & ' : ''}{isOnline ? 'Synced & Live' : 'Cached Offline in Sync Queue'}</span>}
+            {lastSavedAthleteName && <span style={{ fontSize: '12px', opacity: 0.95, fontWeight: 700 }}>{lastSavedAthleteName} &middot; {lastSavedWasBaseline ? 'New Baseline Mass Established & ' : ''}{lastSaveWaiting ? 'Saved on this device. Uploads when the signal is back' : 'Synced & Live'}</span>}
           </div>
         </div>
       )}

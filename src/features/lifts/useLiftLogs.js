@@ -139,7 +139,7 @@ export function useLiftLogs() {
   // Many sets (Team Log) go up in one request.
   const addLifts = useCallback(async (recs) => {
     if (!recs.length) return { ok: true, count: 0 };
-    const rows = recs.map(rec => ({ source: 'manual', ...rec, id: newRowId(), created_at: rec.created_at || new Date().toISOString(), pending: true }));
+    const rows = recs.map(rec => ({ source: 'manual', ...rec, id: rec.id || newRowId(), created_at: rec.created_at || new Date().toISOString(), pending: true }));
     mergeRows(rows);
     const res = await queue.insert(rows.map(toPayload));
     return { ...res, count: recs.length, ids: rows.map(r => r.id) };
@@ -148,12 +148,17 @@ export function useLiftLogs() {
 
   // Corrects a mis-entered lift in place - a fat-fingered weight or rep count should
   // not require deleting the row and losing the rest of its history.
+  // If the server can't be reached the old numbers go back (v6.4.7): the correction used to
+  // stay on this screen only, so it looked saved.
   const updateLift = useCallback(async (id, patch) => {
+    let before = null;
     setRows(prev => {
+      before = prev.find(r => r.id === id) || null;
       const next = prev.map(r => (r.id === id ? { ...r, ...patch } : r)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       writeCache(next);
       return next;
     });
+    await queue.settled(id);
     // Not uploaded yet: fix the queued copy; the queue sends the corrected row.
     if (queue.isQueued(id)) { queue.patchQueued(id, patch); return { ok: true }; }
     try {
@@ -162,9 +167,10 @@ export function useLiftLogs() {
       return { ok: true };
     } catch (e) {
       reportDataError(e, 'lift_logs:write');
+      if (before) mergeRows([before]);
       return { ok: false, error: e };
     }
-  }, [queue]);
+  }, [mergeRows, queue]);
 
   // Reassigns a batch of already-logged sets to a different lift type in one shot,
   // leaving their weight/reps/athlete/date untouched - for the common mislabel case
@@ -178,6 +184,7 @@ export function useLiftLogs() {
       writeCache(next);
       return next;
     });
+    await Promise.all(ids.map(id => queue.settled(id)));
     ids.forEach(id => queue.patchQueued(id, { lift_type: newLiftType }));
     const cloudIds = ids.filter(id => !queue.isQueued(id));
     if (!cloudIds.length) return { ok: true, count: ids.length };
@@ -202,6 +209,7 @@ export function useLiftLogs() {
       writeCache(next);
       return next;
     });
+    await queue.settled(id);
     if (queue.isQueued(id)) { queue.dropQueued(id); return { ok: true }; }
     try {
       const { error } = await supabase.from('lift_logs').delete().eq('id', id);

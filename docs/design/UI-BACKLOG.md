@@ -48,10 +48,10 @@ Checked at 390x844, keypad also at 390x664 and 375x553. Nothing scrolls the whol
 ## What-if review, whole app (2026-12-13)
 
 Six testers played coaches and athletes against a stubbed copy of v6.4.6. R = re-run or read again by the
-designer. A read-only look at the live tables found no doubled sets, no 0 lb weigh-ins and no rejected
-uploads so far. Nothing here is built; waiting on the owner.
+designer. Batch A and B1 are built (v6.4.7). A read-only look at the live tables found no doubled sets, no 0 lb weigh-ins and no rejected
+uploads so far. The rest waits on the owner.
 
-**Batch A: never lose or double a record (recommended first, own release, one independent review)**
+**Batch A: never lose or double a record (built in v6.4.7, all 13)**
 
 | # | What happens | Where |
 |---|---|---|
@@ -73,7 +73,7 @@ uploads so far. Nothing here is built; waiting on the owner.
 
 | # | What happens | Where |
 |---|---|---|
-| B1 | Front Squat saves as Squat; Hang Clean swapped in saves as Power Clean. Needs the owner's rule | `workoutSession.js` buildWorkoutDay |
+| B1 | Built in v6.4.7 (owner: keep them separate). Front Squat saved as Squat; Hang Clean as Power Clean | `workoutSession.js` buildWorkoutDay |
 | B2 R | Printed card ignores an athlete's changed (rehab) day | `programData.js` buildCard |
 | B3 R | Copy last week ignores the team filter, reuses dates, never names the source | `ProgramsScreen.jsx` |
 | B4 R | Fill weeks overwrites finished weeks and this week without asking | `BlockGrid.jsx` |
@@ -141,4 +141,5 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
   Built as v6.4.6 (safe areas, compact Lift Tracker, phone layout for the kiosk workout screen); in preview, waiting for "push it".
 - 2026-12-13: the owner approved a "today first" kiosk Home after mockups and a what-if review. Added to
   v6.4.6 with two fixes (day picks, idle reset). Full suite passes; in preview, waiting for "push it".
-- 2026-12-13: what-if review of the whole app (batches A to C above). Waiting on the owner.
+- 2026-12-13: what-if review of the whole app (batches A to C above).
+- 2026-12-13: v6.4.6 released ("push it"). Batch A and B1 built as v6.4.7, in preview, waiting for "push it".

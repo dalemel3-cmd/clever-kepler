@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
 import { reportDataError } from '../errorReporting';
+import { isPendingAthlete } from './pendingAthletes';
 
 // Offline-safe inserts for lift_logs and performance_tests (weigh-ins have their own
 // older queue in App.jsx). A set logged in a weight room with no signal used to look
@@ -9,10 +10,13 @@ import { reportDataError } from '../errorReporting';
 //  - every new row gets its real UUID on the device, so a retry is an idempotent
 //    "insert, skip if that id already exists" (upsert + ignoreDuplicates): a save whose
 //    response was lost can never become a duplicate;
-//  - a network failure parks the rows in a localStorage queue that retries on
-//    reconnect, on the next app start, and every 30s while anything is waiting;
-//  - a real rejection (bad data, permissions) is NOT queued - it's reported and the
-//    caller removes the row, instead of retrying something that can never succeed.
+//  - every row is written to a localStorage queue before it is sent and taken out once the
+//    server has it (v6.4.7), so closing the app mid-save can't lose it. Whatever is left
+//    retries on reconnect, on the next app start, and every 30s while anything is waiting;
+//  - only a data error (a value or constraint the database refuses) drops a row: it's
+//    reported and the caller removes it, instead of retrying something that can never
+//    succeed. A server hiccup or an expired sign-in is not the row's fault, so it waits
+//    (v6.4.7; those used to throw the sets away).
 
 export const newRowId = () => (globalThis.crypto?.randomUUID
   ? crypto.randomUUID()
@@ -27,6 +31,11 @@ export const isNetworkError = (e) => {
   return e?.status === 0 || /failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout|aborted/i.test(msg);
 };
 
+// Postgres 22xxx (bad value) and 23xxx (constraint) are about the row itself. A row for an
+// athlete who is still waiting to upload fails its link (23503) only until they have.
+export const isRowError = (e) => /^2[23]/.test(String(e?.code || ''));
+const rejects = (e, row) => isRowError(e) && !(String(e.code) === '23503' && isPendingAthlete(row?.athlete_id));
+
 const readQueue = (key) => { try { const q = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(q) ? q : []; } catch { return []; } };
 const writeQueue = (key, q) => { try { localStorage.setItem(key, JSON.stringify(q)); } catch {} };
 
@@ -37,6 +46,7 @@ const CHUNK = 200;
 export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
   const [pending, setPending] = useState(() => readQueue(queueKey));
   const flushing = useRef(false);
+  const inFlight = useRef(new Map()); // id -> promise of the save it is part of right now
   const cb = useRef({ onSaved, onRejected });
   cb.current = { onSaved, onRejected };
 
@@ -45,7 +55,7 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
   const setQueue = useCallback((updater) => {
     const next = typeof updater === 'function' ? updater(readQueue(queueKey)) : updater;
     writeQueue(queueKey, next);
-    setPending(next);
+    setPending(next.filter(p => !inFlight.current.has(p.id))); // "waiting" leaves out what is being sent
   }, [queueKey]);
 
   const send = useCallback(async (payloads) => {
@@ -63,7 +73,7 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
   // Retry everything waiting. On a hard rejection of the batch, fall back to one row
   // at a time so a single bad row can't hold the rest hostage.
   const flush = useCallback(async () => {
-    const queue = readQueue(queueKey);
+    const queue = readQueue(queueKey).filter(p => !inFlight.current.has(p.id));
     if (!queue.length || flushing.current) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     flushing.current = true;
@@ -73,14 +83,16 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
       setQueue(prev => prev.filter(p => !ids.includes(p.id)));
       cb.current.onSaved(ids, data);
     } catch (e) {
-      if (!isNetworkError(e)) {
+      if (!isRowError(e)) reportDataError(e, `${table}:queued-write`); // (offline errors aren't reported)
+      else {
         for (const p of queue) {
           try {
             const data = await send([p]);
             setQueue(prev => prev.filter(x => x.id !== p.id));
             cb.current.onSaved([p.id], data);
           } catch (err) {
-            if (isNetworkError(err)) break;
+            if (!isRowError(err)) break;
+            if (!rejects(err, p)) continue;
             reportDataError(err, `${table}:queued-write`);
             setQueue(prev => prev.filter(x => x.id !== p.id));
             cb.current.onRejected([p.id]);
@@ -92,22 +104,37 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
     }
   }, [queueKey, send, setQueue, table]);
 
-  // Save now; if the network is the problem, queue instead.
+  // Save now. The rows wait in the queue until the server has them.
   // Returns { ok: true } | { ok: true, queued: true } | { ok: false, error }.
   const insert = useCallback(async (payloads) => {
     if (!payloads.length) return { ok: true };
+    const ids = payloads.map(p => p.id);
+    const mine = new Set(ids);
+    let landed;
+    const settled = new Promise(r => { landed = r; });
+    ids.forEach(id => inFlight.current.set(id, settled));
+    setQueue(prev => [...prev.filter(p => !mine.has(p.id)), ...payloads]);
+    // `keep`: the rows stay queued (and now count as waiting).
+    const done = (keep) => {
+      ids.forEach(id => inFlight.current.delete(id));
+      setQueue(prev => (keep ? prev : prev.filter(p => !mine.has(p.id))));
+      landed();
+    };
     try {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Offline');
       const data = await send(payloads);
-      cb.current.onSaved(payloads.map(p => p.id), data);
+      done(false);
+      cb.current.onSaved(ids, data);
       return { ok: true };
     } catch (e) {
-      if (isNetworkError(e)) {
-        setQueue(prev => [...prev.filter(p => !payloads.some(x => x.id === p.id)), ...payloads]);
+      if (!payloads.some(p => rejects(e, p))) {
+        if (!isNetworkError(e)) reportDataError(e, `${table}:write`);
+        done(true);
         return { ok: true, queued: true };
       }
       reportDataError(e, `${table}:write`);
-      cb.current.onRejected(payloads.map(p => p.id));
+      done(false);
+      cb.current.onRejected(ids);
       return { ok: false, error: e };
     }
   }, [send, setQueue, table]);
@@ -125,6 +152,9 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
     if (readQueue(queueKey).some(p => p.id === id)) setQueue(prev => prev.filter(p => p.id !== id));
   }, [queueKey, setQueue]);
   const isQueued = useCallback((id) => readQueue(queueKey).some(p => p.id === id), [queueKey]);
+  // Resolves once a save that is on its way has landed (or been put back in the queue), so an
+  // edit or delete right after it goes to the right copy.
+  const settled = useCallback((id) => inFlight.current.get(id) || Promise.resolve(), []);
 
   useEffect(() => {
     flush();
@@ -142,6 +172,6 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
   // Memoized: callers list `queue` in effect/callback deps. A fresh object every render
   // made those effects re-run on every render - v5.7.6-5.7.9 refetched all of lift_logs
   // and performance_tests (and re-subscribed realtime) ~140 times a second (v5.7.10).
-  return useMemo(() => ({ insert, enqueue, flush, patchQueued, dropQueued, isQueued, pendingCount: pending.length }),
-    [insert, enqueue, flush, patchQueued, dropQueued, isQueued, pending.length]);
+  return useMemo(() => ({ insert, enqueue, flush, patchQueued, dropQueued, isQueued, settled, pendingCount: pending.length }),
+    [insert, enqueue, flush, patchQueued, dropQueued, isQueued, settled, pending.length]);
 }

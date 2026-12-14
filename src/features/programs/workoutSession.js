@@ -3,6 +3,7 @@
 // working weights, and the per-athlete session kept on the rack's tablet (start time for
 // the automatic duration, sets logged, finish + RPE).
 import { dayForAthlete, isBarbell, manualLb, maxesFor, setWeight } from './programData';
+import { isVariation } from './periodization';
 
 // The athlete's team program(s) with a day dated today. Programs without a team never
 // show on the tablets (no guessing who "Any" was meant for).
@@ -40,14 +41,34 @@ export const sameDay = (s, choice) => !!s && !!choice && (s.dayId || null) === (
 
 const firstInt = (v) => { const m = String(v ?? '').match(/\d+/); return m ? Number(m[0]) : null; };
 
+// Which Lift Tracker lift a set is logged under (v6.4.7, owner's call): the exercise's own
+// name, not the lift its % comes from. A Front Squat programmed at 70% of the squat max used to
+// be saved as Squat, and a Hang Clean at a % of the power clean as Power Clean, which mixed
+// their histories and maxes. A name on the lift list is that lift; these variations are told
+// apart even inside a longer name; anything else logs under the lift its % is read from.
+const tidy = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+const VARIANTS = [['Front Squat', /\bfront squats?\b/], ['Belt Squat', /\bbelt squats?\b/], ['Hang Clean', /\bhang (power |squat )?cleans?\b/], ['Power Clean', /\bpower cleans?\b/]];
+const COMPLEX = /[+&/]|\bpulls?\b|\bjerk\b|\binto\b|\bto\b/i; // "Clean + Front Squat", "Hang Clean Pull"
+export function liftNamed(name, liftTypes = []) {
+  const n = tidy(name);
+  if (!n) return '';
+  const listed = (liftTypes || []).find(t => tidy(t) === n);
+  if (listed) return listed;
+  if (COMPLEX.test(String(name)) || isVariation({ name })) return '';
+  const v = VARIANTS.find(([, re]) => re.test(n));
+  return v ? (liftTypes || []).find(t => tidy(t) === tidy(v[0])) || v[0] : '';
+}
+
 // The day's blocks with weights from `maxes` (frozen when the session starts, so a PR
 // halfway through doesn't move the rest of today's numbers). A block whose max key maps
 // to a Lift Tracker lift logs its sets to lift_logs; anything else is checked off.
-export function buildWorkoutDay(program, day, maxes = {}) {
+export function buildWorkoutDay(program, day, maxes = {}, liftTypes = []) {
   const map = program.max_map || {};
   const named = (day.blocks || []).filter(b => b && b.name);
   return named.map((b, i) => {
-    const lift = b.maxKey ? map[b.maxKey] || '' : '';
+    const maxLift = b.maxKey ? map[b.maxKey] || '' : '';
+    const own = maxLift && isBarbell(b) ? liftNamed(b.name, liftTypes) : '';
+    const lift = own || maxLift;
     const max = b.maxKey ? maxes[b.maxKey] ?? null : null;
     // A manual weight on the set (v5.15.1) is used as typed; athletes adjust it with the
     // same stepper as a %-of-max weight.
@@ -60,8 +81,8 @@ export function buildWorkoutDay(program, day, maxes = {}) {
       id: b.id || `${day.id || 'day'}_${i}`, code: b.code || '', name: b.name, note: b.note || '', rx: b.rx || '',
       // Only barbell work logs into Lift Tracker under the mapped lift; a dumbbell / each-hand
       // exercise prescribed as a % of it (RFE split squat at 20% of squat) is checked off,
-      // so it never lands in that lift's history.
-      velocity: b.velocity || '', lift, max, sets, loggable: !!lift && sets.length > 0 && isBarbell(b),
+      // so it never lands in that lift's history. Nor does a barbell split squat or RDL (v6.4.7).
+      velocity: b.velocity || '', lift, maxLift, max, sets, loggable: !!lift && sets.length > 0 && isBarbell(b) && (!!own || !isVariation(b)),
       newGroup: i > 0 && String(named[i - 1].code || '')[0] !== String(b.code || '')[0],
     };
   });
@@ -81,6 +102,21 @@ export function readSession(athleteId, day) {
 export function writeSession(athleteId, day, s) {
   try { localStorage.setItem(KEY(athleteId, day), JSON.stringify({ ...s, savedAt: Date.now() })); } catch { /* ignore */ }
 }
+// A workout put aside when the athlete opens another day (v6.4.7): the tablet keeps one open
+// session per athlete, and a finished one was replaced by an empty one on the way back.
+const ASIDE = (athleteId, dayId, day) => `hpd_workout_${athleteId}#${dayId || ''}_${day}`;
+export function setAside(athleteId, day, s) {
+  try { localStorage.setItem(ASIDE(athleteId, s.dayId, day), JSON.stringify(s)); } catch { /* ignore */ }
+}
+export function readAside(athleteId, day, dayId) {
+  try { return JSON.parse(localStorage.getItem(ASIDE(athleteId, dayId, day)) || 'null'); } catch { return null; }
+}
+// Tells an open workout screen that the saved session changed under it.
+export const SESSION_EVENT = 'hpd:workout-session';
+export const announceSession = (athleteId, day) => {
+  if (typeof window !== 'undefined' && window.dispatchEvent && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: { athleteId, day } }));
+};
+
 // A session saved from another rack (workout_sessions row) as this tablet's session.
 export function sessionFromRow(row, maxes = {}) {
   const ms = (v) => (v ? Date.parse(v) : null);

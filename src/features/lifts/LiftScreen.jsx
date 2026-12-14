@@ -108,6 +108,7 @@ export default function LiftScreen({
   // rather than deleting and re-adding.
   const [editingLiftId, setEditingLiftId] = React.useState(null);
   const [editLiftType, setEditLiftType] = React.useState('');
+  const [editError, setEditError] = React.useState('');
   const [editWeight, setEditWeight] = React.useState('');
   const [editReps, setEditReps] = React.useState('');
   const [editSaving, setEditSaving] = React.useState(false);
@@ -515,6 +516,7 @@ export default function LiftScreen({
   const disableSave = saving || !liftType || !(parseFloat(weight) > 0) || !(parseInt(reps, 10) > 0);
 
   const startEditLift = (l) => {
+    setEditError('');
     setEditingLiftId(l.id);
     setEditLiftType(l.lift_type);
     setEditWeight(String(l.weight_lbs));
@@ -528,12 +530,15 @@ export default function LiftScreen({
   const handleSaveEditLift = async () => {
     if (disableEditSave) return;
     setEditSaving(true);
-    await updateLift(editingLiftId, {
+    setEditError('');
+    const res = await updateLift(editingLiftId, {
       lift_type: editLiftType,
       weight_lbs: parseFloat(editWeight),
       reps: parseInt(editReps, 10),
     });
     setEditSaving(false);
+    // The form stays open with what was typed (v6.4.7); it used to close as if it had saved.
+    if (res?.ok === false) { setEditError("Not saved, so the old numbers are still there. Check the signal and try again."); return; }
     setEditingLiftId(null);
   };
 
@@ -546,8 +551,10 @@ export default function LiftScreen({
       actionText: 'Delete Entry',
       onConfirm: async () => {
         setEditSaving(true);
-        await deleteLift(id);
+        setEditError('');
+        const res = await deleteLift(id);
         setEditSaving(false);
+        if (res?.ok === false) { setEditError("Not deleted. Check the signal and try again."); return; }
         setEditingLiftId(null);
       },
     });
@@ -691,6 +698,7 @@ export default function LiftScreen({
           liftLogs={liftLogs}
           settings={settings}
           addLift={addLift}
+          updateLift={updateLift}
           deleteLift={deleteLift}
           addRpeSessions={addRpeSessions}
           updateRpeSession={updateRpeSession}
@@ -950,6 +958,7 @@ export default function LiftScreen({
                       onChange={e => setEditReps(e.target.value.replace(/[^0-9]/g, ''))}
                     />
                   </div>
+                  {editError && <div role="alert" data-testid="lift-edit-error" className="font-label-md text-label-md text-error">{editError}</div>}
                   <div className="flex gap-2">
                     <button
                       type="button"

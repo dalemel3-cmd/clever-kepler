@@ -5816,7 +5816,37 @@ the Lift Tracker, the screen that matters most on the phone, was cut off with bo
 Tests: `tests/rack-home.js`, `rack-floor.js`. `tests/phone-layout.js` sets the iPhone's real insets with `Emulation.setSafeAreaInsetsOverride`.
 Use that for any phone check. No database change.
 
-## 215. Next up
+## 215. Records are never lost or doubled (v6.4.7)
+
+Batch A of the 2026-12-13 what-if review (`docs/design/UI-BACKLOG.md`), plus B1. No database change.
+
+- **Logging a set.** It counts in the workout and waits in the queue before it is sent, with an id made
+  on the tablet, so tapping another name, closing the app or a lost reply can't lose or double it. A
+  server or sign-in error keeps the whole queue; only a refused row (22xxx / 23xxx) is dropped.
+- **Double taps.** Taps near Log set are ignored for 0.7 s after it: the second one used to land on Edit.
+  Edit keeps the old set until the new numbers are saved (Save set / Cancel).
+- **Two iPads, one athlete.** `sessionMerge.js` puts both copies together (three-way, against the last copy
+  both agreed on, `hpd_ws_base`). `withOtherRacks()` reads the server's copy before each save, one small
+  query. After 20 s open, the panel also looks before logging and says when a set is already there.
+- **Two workouts in a day.** The first is set aside (`setAside`) and reopens as it was.
+- **Own names (owner's call).** `liftNamed()`: Front Squat, Belt Squat, Hang Clean and Power Clean log as
+  themselves; the weight can still come from the squat or clean max. Barbell split squats and RDLs are
+  checked off, no longer saved as Squat or Deadlift.
+- **Weigh-ins.** Sleep Only keeps the morning weight, and a re-weigh keeps the sleep. `weighInQueue.js`
+  holds one waiting item per record, so a typo fixed offline uploads once. The banner and the header pill
+  say when something is only on this device.
+- **Athletes.** Added offline: kept in `hpd_pending_athletes`, uploaded first. A failed edit keeps the form.
+- **Merge** also moves GPS days and workouts. If both profiles have the same day, the duplicate is archived
+  with it instead of deleted. It refuses while this device has uploads waiting.
+- **Clear Local App Cache** (`clearDownloads.js`) removes downloaded copies only.
+- **Lint** now fails on an undefined name in `src/` (`no-undef`).
+
+Known limit: two iPads that log the same set within 20 s of opening, or with no signal, still make two lift
+rows; the workout shows one.
+
+Tests: `record-saving.js`, `workout-saving.js`, `record-saving-helpers.js`.
+
+## 216. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
@@ -5873,10 +5903,6 @@ name tabs (6A); TV whiteboard with rack groups set once per team. VBT later.
   min(change time + skew, send time), so it overwrites another rack's save made less than
   `skew` after the change. Saves sent at once are fine, and late saves from correct or slow
   clocks are skipped as intended. Needs a database change (owner go-ahead).
-- **Two racks' copies of one session aren't merged.** When an athlete logs on two racks and
-  one rack's save is older, newer-wins drops that rack's sets from the session (the
-  lift_logs rows stay). Merging the `sets`/`done` maps would keep both.
-
 - **Old app copies still running.** The review found a copy from before v5.8.0 (no request
   brake) still open on a weight-room device (an iPad on iPadOS 17.6; iPads report as Macs)
   that downloaded the full lift and test tables about 50 times in a minute on 11/2 and once

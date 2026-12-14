@@ -87,7 +87,8 @@ const browser = await chromium.launch(LAUNCH_OPTS);
   check('athlete bumps it up: 65 -> 75', (await w())[0] === '75', JSON.stringify(await w()));
   await page.getByTestId('wo-log').first().click(); await page.waitForTimeout(800);
   const p = liftPosts[0] || {};
-  check('logs to Lift Tracker as Power Clean 75 × 3', p.lift_type === 'Power Clean' && Number(p.weight_lbs) === 75 && Number(p.reps) === 3, JSON.stringify(p));
+  // Under its own name since v6.4.7: a hang clean saved as Power Clean mixed the two histories.
+  check('logs to Lift Tracker as Hang Clean 75 × 3', p.lift_type === 'Hang Clean' && Number(p.weight_lbs) === 75 && Number(p.reps) === 3, JSON.stringify(p));
   check('the RDL (no lift link) shows 95 lb and is checked off', /8 reps · 95 lb/.test(await page.getByTestId('workout-panel').innerText()) && await page.getByTestId('wo-log-set').count() === 1);
 }
 

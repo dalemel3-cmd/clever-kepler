@@ -249,7 +249,8 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   // Rae started on another rack: this tablet picks up where she left off.
   await addAthlete('Rack Rae'); await tapName('Rack Rae'); await page.waitForTimeout(900);
   check('another rack\'s session carries on here: 1/4 done, her logged set shown', (await page.getByTestId('wo-progress').innerText()) === '1/4' && /200 × 5/.test(await page.getByTestId('workout-panel').innerText()), await page.getByTestId('workout-panel').innerText().catch(() => ''));
-  check('one small sessions query per athlete opened', sessionGets.every(u => /athlete_id=eq\./.test(u) && /session_date=gte\./.test(u)), JSON.stringify(sessionGets.slice(0, 2)));
+  // The read before a save (v6.4.7, another iPad's sets are kept) names athletes and dates too.
+  check('sessions queries only ever ask for named athletes and dates', sessionGets.every(u => (/athlete_id=eq\./.test(u) && /session_date=gte\./.test(u)) || (/athlete_id=in\./.test(u) && /session_date=in\./.test(u))), JSON.stringify(sessionGets.slice(0, 2)));
 
   // Tablet loses WiFi: the workout still opens from what the tablet saved.
   programsDown = true;

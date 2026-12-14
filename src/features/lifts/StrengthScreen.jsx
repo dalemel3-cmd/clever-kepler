@@ -53,14 +53,12 @@ function EditSetRow({ l, liftTypes, onSave, onCancel }) {
 function AthleteDetail({ row, lift, allLogs, onOpenProfile, liftTypes = [], onEditLift }) {
   const [editingId, setEditingId] = React.useState(null);
   const [editError, setEditError] = React.useState('');
-  // A failed save must not leave unsaved numbers in the PRs and charts: the old values go back
-  // on this screen at once, and the message sits here so it survives the row moving.
+  // A failed save must not leave unsaved numbers in the PRs and charts: updateLift puts the old
+  // values back, and the message sits here so it survives the row moving.
   const saveEdit = async (id, patch) => {
     setEditError('');
-    const orig = allLogs.find(x => x.id === id);
     const res = await onEditLift(id, patch);
     if (res?.ok === false) {
-      if (orig) await onEditLift(id, { lift_type: orig.lift_type, weight_lbs: orig.weight_lbs, reps: orig.reps });
       setEditError("Couldn't save that change, so the set was left as it was. Try again; if it keeps failing, check your connection.");
     }
     return res;

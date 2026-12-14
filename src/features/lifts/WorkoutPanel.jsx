@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { Check, X, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3, Pencil } from 'lucide-react';
 import { estimate1RM, round5 } from './liftRanking';
 import { formatGearNote } from './plateMath';
-import { buildWorkoutDay, capOf, doneItems, elapsedMinutes, readSession, sameDay, sessionFromRow, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
-import { discardPendingSave, fetchAthleteSessions, queueSessionSave, savedElsewhere, serverCopy, sessionRow } from '../programs/sessionCloud';
+import { buildWorkoutDay, capOf, doneItems, elapsedMinutes, announceSession, readAside, readSession, sameDay, SESSION_EVENT, sessionFromRow, setAside, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
+import { adoptServerCopy, discardPendingSave, fetchAthleteSessions, fetchSessionNow, queueSessionSave, rememberServerCopy, savedElsewhere, serverCopy, sessionRow } from '../programs/sessionCloud';
+import { newRowId } from '../../utils/insertQueue';
 import { weekWindow } from '../programs/useTodaysWorkouts';
 import BlockSetEditor from './BlockSetEditor';
 
@@ -61,6 +62,7 @@ export default function WorkoutPanel({
   liftLogs,
   settings,
   addLift,
+  updateLift,
   deleteLift,
   addRpeSessions,
   updateRpeSession,
@@ -93,9 +95,18 @@ export default function WorkoutPanel({
   const [recent, setRecent] = React.useState([]); // this athlete's saved sessions (Done marks)
   const cur = choices.find(c => c.key === selKey) || null;
   const [session, setSession] = React.useState(() => readSession(athlete.id, today));
-  const dirtyRef = React.useRef(false);
+  const sessionRef = React.useRef(session); // the newest copy, also between renders
+  sessionRef.current = session;
+  const aliveRef = React.useRef(true);
+  React.useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
+  const keep = (next) => { writeSession(athlete.id, today, next); sessionRef.current = next; if (aliveRef.current) setSession(next); };
+  const tapRef = React.useRef({ x: -1, y: -1 }); // where the last tap landed (onTap)
+  const guardRef = React.useRef(null);
+  const recentRef = React.useRef([]);
+  const checkedAt = React.useRef(0); // when this tablet last saw the database's copy
   const [vals, setVals] = React.useState({});
   const [busy, setBusy] = React.useState({});
+  const busyRef = React.useRef({});
   const [msg, setMsg] = React.useState('');
   const [step, setStep] = React.useState('workout'); // 'workout' | 'rpe'
   const [rpe, setRpe] = React.useState(null);
@@ -106,35 +117,63 @@ export default function WorkoutPanel({
   const [showFin, setShowFin] = React.useState(true);
   const [collapsedBlocks, setCollapsedBlocks] = React.useState({});
   const [selectedSetKey, setSelectedSetKey] = React.useState(null);
+  const [editKey, setEditKey] = React.useState(null); // a logged set being corrected: it stays logged until the new numbers are saved
   const [pop, setPop] = React.useState(null); // weight popup for a set that is not a tracked lift: { b, s, w, r }
   const [now, setNow] = React.useState(Date.now());
   React.useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
 
+  // A saved row opened on this tablet.
+  const fromRow = (row, c) => {
+    if (serverCopy(row)) rememberServerCopy(serverCopy(row));
+    return { ...sessionFromRow(row, startSession({ athlete, program: c.program, day: c.day, liftLogs, seasonStartDate: settings.seasonStartDate }).maxes), saved: true };
+  };
+  // Adds what another rack saved to the workout open here (v6.4.7; one copy used to replace
+  // the other). Both racks' sets stay.
+  const takeIn = (row) => {
+    const s = sessionRef.current && String(sessionRef.current.dayId ?? '') === row.day_id ? sessionRef.current : null;
+    if (!savedElsewhere(row, s, athlete.id, today)) return;
+    const { session: next, changed } = adoptServerCopy(s, serverCopy(row));
+    keep(next);
+    const c = choices.find(x => sameDay(next, x));
+    if (changed && c) queueSessionSave(sessionRow({ athlete, program: c.program, day: c.day, dayLabel: c.label, session: next, today }));
+    else if (row.pendingHere) discardPendingSave(athlete.id, today, row.day_id);
+  };
+  // The saved session can change under the screen: a set finishes saving after the athlete
+  // switched names and came back, or a save brings in another rack's sets.
+  React.useEffect(() => {
+    const onChanged = (e) => {
+      if (e.detail?.athleteId !== athlete.id || e.detail?.day !== today) return;
+      const s = readSession(athlete.id, today);
+      if (s) { sessionRef.current = s; setSession(s); }
+    };
+    window.addEventListener(SESSION_EVENT, onChanged);
+    return () => window.removeEventListener(SESSION_EVENT, onChanged);
+  }, [athlete.id, today]);
+
   React.useEffect(() => {
     let live = true;
+    let gaveUp = false; // the list took too long, so a day was opened without it
     const decide = (rows) => {
       if (!live) return;
+      // The list came after all, and nothing is logged yet: choose the day with it (v6.4.7).
+      // Before, a rack on slow Wi-Fi opened the workout empty and the sets were logged again.
+      if (gaveUp && rows && !(sessionRef.current?.progress?.done > 0) && !sessionRef.current?.finishedAt
+        && rows.some(r => r.session_date === today && !r.finished_at && r.items_done > 0 && r.day_id !== String(sessionRef.current?.dayId ?? ''))) resolvedRef.current = false;
       if (resolvedRef.current) {
-        // Already going on this tablet - unless another rack has saved it since.
+        // Already going on this tablet. Anything another rack has saved since is added to it.
         const s = readSession(athlete.id, today);
-        const r = (rows || []).find(x => x.session_date === today && s && x.day_id === s.dayId);
-        if (savedElsewhere(r, s, athlete.id, today)) {
-          // Another rack's newer save wins over one still queued here (v5.16.0).
-          if (r.pendingHere) discardPendingSave(athlete.id, today, r.day_id);
-          const next = sessionFromRow(serverCopy(r), s.maxes);
-          writeSession(athlete.id, today, next);
-          setSession(next);
-        }
+        const r = (rows || []).find(x => x.session_date === today && s && x.day_id === String(s.dayId ?? ''));
+        if (r) takeIn(r);
         return;
       }
       resolvedRef.current = true;
+      if (!rows) gaveUp = true;
       const todays = (rows || []).filter(r => r.session_date === today && choices.some(c => String(c.day.id || '') === r.day_id));
       const picked = preferKey && choices.find(x => x.key === preferKey);
       const saved = todays.find(r => !r.finished_at && r.items_done > 0) || (picked ? todays.find(r => r.day_id === String(picked.day.id || '')) : todays[0]);
       const c = saved && choices.find(x => String(x.day.id || '') === saved.day_id);
       if (c) {
-        const maxes = startSession({ athlete, program: c.program, day: c.day, liftLogs, seasonStartDate: settings.seasonStartDate }).maxes;
-        writeSession(athlete.id, today, sessionFromRow(saved, maxes));
+        keep(fromRow(saved, c));
         setSelKey(c.key);
       } else {
         const def = picked || choices.find(x => x.isToday);
@@ -145,7 +184,7 @@ export default function WorkoutPanel({
     const fallback = setTimeout(() => decide(null), 3000);
     fetchAthleteSessions(athlete.id, shiftDays(weekWindow(today).from, -7)).then(rows => {
       clearTimeout(fallback);
-      if (live && rows) setRecent(rows);
+      if (live && rows) { setRecent(rows); recentRef.current = rows; checkedAt.current = Date.now(); }
       decide(rows);
     });
     return () => { live = false; clearTimeout(fallback); };
@@ -156,11 +195,15 @@ export default function WorkoutPanel({
   React.useEffect(() => {
     if (!cur || !resolved) return;
     const s = readSession(athlete.id, today);
-    if (s && sameDay(s, cur)) { setSession(s); return; }
-    const keepClock = s && !s.finishedAt && !(s.progress?.done > 0);
-    const fresh = { ...startSession({ athlete, program: cur.program, day: cur.day, liftLogs, seasonStartDate: settings.seasonStartDate }), ...(keepClock ? { startedAt: s.startedAt } : {}) };
-    writeSession(athlete.id, today, fresh);
-    setSession(fresh);
+    if (s && sameDay(s, cur)) { sessionRef.current = s; setSession(s); return; }
+    const worked = s && (s.finishedAt || s.progress?.done > 0);
+    if (worked) setAside(athlete.id, today, s);
+    // Already done (or started) today: that one opens again, not an empty copy (v6.4.7).
+    const aside = readAside(athlete.id, today, cur.day.id || null);
+    const row = recentRef.current.find(r => r.session_date === today && r.day_id === String(cur.day.id || '') && (r.finished_at || r.items_done > 0));
+    const before = aside && sameDay(aside, cur) ? aside : row ? fromRow(row, cur) : null;
+    if (before) { keep({ ...before, openedAt: Date.now() }); return; }
+    keep({ ...startSession({ athlete, program: cur.program, day: cur.day, liftLogs, seasonStartDate: settings.seasonStartDate }), ...(s && !worked ? { startedAt: s.startedAt } : {}) });
   }, [athlete.id, today, cur?.key, resolved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opened before Lift Tracker history had loaded (first start of the day): fill the maxes
@@ -171,24 +214,11 @@ export default function WorkoutPanel({
     if (!empty || Object.keys(session.sets || {}).length) return;
     const again = startSession({ athlete, program: cur.program, day: cur.day, liftLogs, seasonStartDate: settings.seasonStartDate });
     if (Object.entries(again.maxes).some(([k, v]) => k !== 'entered' && v != null)) {
-      const next = { ...session, maxes: again.maxes };
-      writeSession(athlete.id, today, next);
-      setSession(next);
+      keep({ ...session, maxes: again.maxes });
     }
   }, [liftLogs, session?.maxes]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Saved to the database once something is logged or checked off (opening a day and
-  // switching to another one doesn't leave an empty session behind).
-  React.useEffect(() => {
-    if (!dirtyRef.current || !cur || !session || !sameDay(session, cur)) return;
-    dirtyRef.current = false;
-    if (!(session.progress?.done > 0) && !session.finishedAt) return;
-    const row = sessionRow({ athlete, program: cur.program, day: cur.day, dayLabel: cur.label, session, today });
-    queueSessionSave(row);
-    setRecent(prev => [row, ...prev.filter(x => !(x.day_id === row.day_id && x.session_date === row.session_date))]);
-  }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const blocks = React.useMemo(() => (cur && session && sameDay(session, cur) ? buildWorkoutDay(cur.program, cur.day, session.maxes || {}) : []), [cur, session?.maxes, session?.dayId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const blocks = React.useMemo(() => (cur && session && sameDay(session, cur) ? buildWorkoutDay(cur.program, cur.day, session.maxes || {}, settings.liftTypes) : []), [cur, session?.maxes, session?.dayId, settings.liftTypes]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = totalItems(blocks);
   const locked = !!session && !session.finishedAt && (session.progress?.done > 0) && !!cur && sameDay(session, cur);
 
@@ -198,13 +228,13 @@ export default function WorkoutPanel({
     for (const b of blocks) {
       if (!b.loggable || !b.sets.length) continue;
       for (const s of b.sets) {
-        if (!session?.sets?.[b.id]?.[s.k]) {
+        if (!session?.sets?.[b.id]?.[s.k] || editKey === `${b.id}_${s.k}`) {
           out.push({ key: `${b.id}_${s.k}`, block: b, set: s });
         }
       }
     }
     return out;
-  }, [blocks, session?.sets]);
+  }, [blocks, session?.sets, editKey]);
 
   const activeEntry = openLoggableSets.find(e => e.key === selectedSetKey) || openLoggableSets[0] || null;
   const activeKey = activeEntry?.key || null;
@@ -247,6 +277,7 @@ export default function WorkoutPanel({
     const idx = openLoggableSets.findIndex(e => e.key === activeKey);
     const next = openLoggableSets[(idx + 1) % openLoggableSets.length];
     if (next) {
+      setEditKey(null);
       setSelectedSetKey(next.key);
       setCollapsedBlocks(prev => ({ ...prev, [next.block.id]: false }));
     }
@@ -265,7 +296,7 @@ export default function WorkoutPanel({
     setPicking(false);
     if (cur && c.key === cur.key) return;
     if (locked) return;
-    setVals({}); setMsg(''); setStep('workout'); setSelectedSetKey(null); setCollapsedBlocks({});
+    setVals({}); setMsg(''); setStep('workout'); setSelectedSetKey(null); setEditKey(null); setCollapsedBlocks({});
     setSelKey(c.key);
   };
 
@@ -389,62 +420,132 @@ export default function WorkoutPanel({
   const capped = !finished && timerCapped(session.startedAt, now, cap);
   const mins = finished ? session.minutes : elapsedMinutes(session.startedAt, now, cap);
 
-  const update = (fn) => setSession(prev => {
-    const next = fn(JSON.parse(JSON.stringify(prev)));
+  // Every change goes to the tablet's storage and the upload queue right here, not after a
+  // render (v6.4.7): a set that finishes saving after the athlete tapped another name still
+  // counts in this workout. `cur` and `blocks` are the ones on screen when it was tapped.
+  const update = (fn) => {
+    const held = aliveRef.current && sameDay(sessionRef.current, cur) ? sessionRef.current : null;
+    const stored = held || readSession(athlete.id, today);
+    const open = sameDay(stored, cur);
+    const s = open ? stored : readAside(athlete.id, today, cur.day.id || null);
+    if (!s) return;
+    const next = fn(JSON.parse(JSON.stringify(s)));
     next.progress = { done: doneItems(blocks, next), total };
-    writeSession(athlete.id, today, next);
-    dirtyRef.current = true;
+    // Saved once something is logged or checked off (opening a day and switching to another one
+    // doesn't leave an empty session behind), and again if it is all undone, so other racks see it.
+    const save = next.progress.done > 0 || !!next.finishedAt || !!next.saved;
+    if (save) next.saved = true;
+    if (open) keep(next); else setAside(athlete.id, today, next);
+    if (save) {
+      const row = sessionRow({ athlete, program: cur.program, day: cur.day, dayLabel: cur.label, session: next, today });
+      queueSessionSave(row);
+      recentRef.current = [row, ...recentRef.current.filter(x => !(x.day_id === row.day_id && x.session_date === row.session_date))];
+      if (aliveRef.current) setRecent(recentRef.current);
+    }
+    if (!aliveRef.current) announceSession(athlete.id, today);
     if (onChange) setTimeout(onChange, 0);
-    return next;
-  });
+  };
+
+  // A fast double tap used to land its second tap on whatever moved under the finger (v6.4.7):
+  // after Log set that was Edit, which deleted the set. For a moment after a save, another tap
+  // in the same spot does nothing.
+  const guardTaps = () => { guardRef.current = { t: Date.now(), ...tapRef.current }; };
+  const onTap = (e) => {
+    const g = guardRef.current;
+    if (g && e.detail > 0 && Date.now() - g.t < 700 && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 40) { e.preventDefault(); e.stopPropagation(); return; }
+    tapRef.current = { x: e.clientX, y: e.clientY };
+  };
   const valFor = (b, s) => vals[`${b.id}_${s.k}`] || { w: num(s.wt), r: num(s.repsNum) };
   const setVal = (b, s, patch) => setVals(v => ({ ...v, [`${b.id}_${s.k}`]: { ...valFor(b, s), ...patch } }));
 
+  // Kept in a ref too: two taps in the same moment both saw "not busy".
+  const setBusyKey = (key, on) => { busyRef.current = { ...busyRef.current, [key]: on }; setBusy(busyRef.current); };
   const logSet = async (b, s) => {
     const key = `${b.id}_${s.k}`;
     const { w, r } = valFor(b, s);
     const wn = parseFloat(w), rn = parseInt(r, 10);
-    if (!(wn > 0) || !(rn > 0) || busy[key]) return;
-    setBusy(x => ({ ...x, [key]: true }));
-    // PR check against everything logged before this set (same rule as Lift Tracker).
-    let prevBest = 0;
-    for (const l of liftLogs || []) if (l.athlete_id === athlete.id && l.lift_type === b.lift) prevBest = Math.max(prevBest, estimate1RM(Number(l.weight_lbs), Number(l.reps)));
+    if (!(wn > 0) || !(rn > 0) || busyRef.current[key]) return;
     const gear = gearBySet[key];
     const gearTxt = formatGearNote(gear?.chains, gear?.bands);
     const noteBase = `Workout: ${cur.program.name} · ${b.code} set ${s.k + 1}`;
-    const res = await addLift({ athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: b.lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes: gearTxt ? `${noteBase} · ${gearTxt}` : noteBase });
-    setBusy(x => ({ ...x, [key]: false }));
-    if (!res?.ok) { setMsg("That set wasn't saved. Check the numbers and try again."); return; }
-    update(n => { n.sets[b.id] = { ...(n.sets[b.id] || {}), [s.k]: { w: wn, r: rn, liftId: res.ids?.[0] || null } }; return n; });
-    if (onSetLogged) onSetLogged(athlete.id);
-    const est = estimate1RM(wn, rn);
+    const notes = gearTxt ? `${noteBase} · ${gearTxt}` : noteBase;
+    if (editKey === key) { await saveEdit(b, s, key, wn, rn, gear ? { notes } : {}); return; }
+    setBusyKey(key, true);
+    // Open a while without a look at the database: see whether another rack logged this set.
+    if (Date.now() - checkedAt.current > 20000) {
+      const row = await Promise.race([fetchSessionNow(athlete.id, today, String(cur.day.id || '')), new Promise(r => setTimeout(() => r(null), 1500))]);
+      if (row) checkedAt.current = Date.now();
+      if (row && !row.none && aliveRef.current) takeIn(row);
+      const there = aliveRef.current && sameDay(sessionRef.current, cur) ? sessionRef.current.sets?.[b.id]?.[s.k] : null;
+      if (there) {
+        setBusyKey(key, false);
+        setMsg(`Set ${s.k + 1} was already logged on another iPad: ${there.w} × ${there.r}. Tap Edit to change it.`);
+        return;
+      }
+    }
+    // PR check against everything logged before this set (same rule as Lift Tracker).
+    let prevBest = 0;
+    for (const l of liftLogs || []) if (l.athlete_id === athlete.id && l.lift_type === b.lift) prevBest = Math.max(prevBest, estimate1RM(Number(l.weight_lbs), Number(l.reps)));
+    // The set counts in the workout and waits on the tablet before it is sent (v6.4.7), so
+    // nothing that happens during the upload (another name, a closed app) can lose or double it.
+    const liftId = newRowId();
     followRef.current = true;
-    setMsg(prevBest && est > prevBest ? `New PR! ${b.lift} est. 1RM ${round5(est)} (was ${round5(prevBest)}).` : res.queued ? 'Saved on this tablet. It uploads when the signal is back.' : '');
+    update(n => { n.sets[b.id] = { ...(n.sets[b.id] || {}), [s.k]: { w: wn, r: rn, liftId } }; return n; });
+    guardTaps();
+    const est = estimate1RM(wn, rn);
+    const pr = prevBest && est > prevBest ? `New PR! ${b.lift} est. 1RM ${round5(est)} (was ${round5(prevBest)}).` : '';
+    setMsg(pr);
+    const saving = addLift({ id: liftId, athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: b.lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes });
+    setBusyKey(key, false);
+    if (onSetLogged) onSetLogged(athlete.id);
+    const res = await saving;
+    if (!res?.ok) {
+      update(n => { if (n.sets[b.id]?.[s.k]?.liftId === liftId) delete n.sets[b.id][s.k]; return n; });
+      setMsg(`Set ${s.k + 1} wasn't saved. Check the numbers and try again.`);
+    } else if (res.queued && !pr) setMsg('Saved on this tablet. It uploads when the signal is back.');
+  };
+
+  // New numbers for a logged set: the same lift is corrected in place, so the old ones stay
+  // until the new ones are saved.
+  const saveEdit = async (b, s, key, wn, rn, extra) => {
+    const logged = sessionRef.current?.sets?.[b.id]?.[s.k];
+    if (!logged) { setEditKey(null); return; }
+    setBusyKey(key, true);
+    const res = logged.liftId ? await updateLift(logged.liftId, { weight_lbs: wn, reps: rn, ...extra }) : { ok: true };
+    setBusyKey(key, false);
+    if (!res?.ok) { setMsg(`Couldn't change set ${s.k + 1}, so it still says ${logged.w} × ${logged.r}. Try again when the signal is back.`); return; }
+    followRef.current = true;
+    update(n => { if (n.sets[b.id]?.[s.k]) n.sets[b.id][s.k] = { ...n.sets[b.id][s.k], w: wn, r: rn }; return n; });
+    guardTaps();
+    setEditKey(null); setSelectedSetKey(null); setMsg('');
   };
 
   const undoSet = async (b, s) => {
     const key = `${b.id}_${s.k}`;
     const logged = session.sets?.[b.id]?.[s.k];
-    if (!logged || busy[key]) return;
-    setBusy(x => ({ ...x, [key]: true }));
+    if (!logged || busyRef.current[key]) return;
+    setBusyKey(key, true);
     const res = logged.liftId ? await deleteLift(logged.liftId) : { ok: true };
-    setBusy(x => ({ ...x, [key]: false }));
+    setBusyKey(key, false);
     if (!res?.ok) { setMsg("Couldn't undo that set. Try again."); return; }
     update(n => { if (n.sets[b.id]) delete n.sets[b.id][s.k]; return n; });
     setSelectedSetKey(key);
     setMsg('');
   };
 
-  // Edit a logged set (also after Finish): puts its weight and reps back in the entry boxes and clears
-  // the set, so the corrected numbers are logged in its place (a kid logged the wrong weight).
-  const editSet = async (b, s) => {
+  // Edit a logged set (also after Finish): its weight and reps go back in the entry boxes (a kid
+  // logged the wrong weight). The set stays logged until the new numbers are saved (v6.4.7);
+  // tapping Edit used to delete it, so walking away lost it.
+  const editSet = (b, s) => {
     const logged = session.sets?.[b.id]?.[s.k];
     if (!logged) return;
     const key = `${b.id}_${s.k}`;
     setVals(v => ({ ...v, [key]: { w: String(logged.w), r: String(logged.r) } }));
-    await undoSet(b, s);
+    setEditKey(key);
     setSelectedSetKey(key);
+    setMsg('');
   };
+  const cancelEdit = () => { setEditKey(null); setSelectedSetKey(null); };
 
   const toggleDone = (k) => {
     const wasDone = !!session.done?.[k];
@@ -470,6 +571,7 @@ export default function WorkoutPanel({
     const was = !!session.done?.[k2];
     update(n => { n.done[k2] = wn > 0 || rn > 0 ? { ...(wn > 0 ? { w: wn } : {}), ...(rn > 0 ? { r: rn } : {}) } : true; return n; });
     if (!was && onSetLogged) onSetLogged(athlete.id);
+    guardTaps();
     setPop(null);
   };
   const undoPop = () => {
@@ -653,9 +755,12 @@ export default function WorkoutPanel({
                   disabled={activeBusy || !activeCanLog}
                   className="sr-btn sr-btn-primary min-h-[48px] min-w-[132px] px-6 sr-display text-lg uppercase tracking-wider"
                 >
-                  <Check size={18} /> {activeBusy ? 'Saving...' : 'Log Set'}
+                  <Check size={18} /> {activeBusy ? 'Saving...' : editKey === activeKey ? 'Save set' : 'Log Set'}
                 </button>
-                {openLoggableSets.length > 1 && (
+                {editKey === activeKey && (
+                  <button type="button" data-testid="wo-edit-cancel" onClick={cancelEdit} className="sr-btn sr-btn-outline min-h-[48px] px-4 text-xs uppercase tracking-wider font-bold">Cancel</button>
+                )}
+                {openLoggableSets.length > 1 && editKey !== activeKey && (
                   <button
                     type="button"
                     data-testid="wo-next"
@@ -688,7 +793,7 @@ export default function WorkoutPanel({
   ) : null;
 
   return (
-    <div data-testid="workout-panel" className="flex flex-col gap-3.5">
+    <div data-testid="workout-panel" className="flex flex-col gap-3.5" onClickCapture={onTap}>
       {/* Sticky-style Workout Header Bar (Day Dropdown + Finish Workout) */}
       <div className="wk-head flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--sr-neutral-200)]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -822,7 +927,7 @@ export default function WorkoutPanel({
                         {b.name}
                       </span>
                       {b.lift && b.max ? (
-                        <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">Max {b.max}</span>
+                        <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">{b.maxLift !== b.lift ? `${b.maxLift} max` : 'Max'} {b.max}</span>
                       ) : null}
                       {b.velocity ? (
                         <span className="px-2 py-0.5 rounded-full bg-[var(--sr-gold-50)] text-[var(--sr-gold-900)] text-[11px] font-semibold">
@@ -884,7 +989,7 @@ export default function WorkoutPanel({
                           s.tempo || '',
                         ].filter(Boolean).join(' ');
 
-                        if (logged) {
+                        if (logged && editKey !== key) {
                           return (
                             <div
                               key={key}
@@ -972,7 +1077,7 @@ export default function WorkoutPanel({
                             data-testid="wo-set"
                             data-active={isActive ? '1' : undefined}
                             aria-pressed={isActive}
-                            onClick={() => setSelectedSetKey(key)}
+                            onClick={() => { if (editKey !== key) setEditKey(null); setSelectedSetKey(key); }}
                             className={`w-full min-h-[48px] px-3 py-2 rounded-lg flex items-center justify-between gap-3 text-left transition-colors ${
                               isActive
                                 ? 'bg-transparent border-0'

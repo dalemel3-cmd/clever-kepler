@@ -86,6 +86,7 @@ export default function LiftTeamEntryPanel({ athletes, liftLogs, sports, liftTyp
       : res.queued
         ? `No connection. ${ready.length} ${lift} set${ready.length === 1 ? ' is' : 's are'} saved on this device and will upload automatically.${prNote}`
         : `Saved ${ready.length} ${lift} set${ready.length === 1 ? '' : 's'} for ${date}.${prNote}`);
+    if (!res.ok) return; // what was typed stays, so it can be saved again (v6.4.7)
     setValues(prev => {
       const next = { ...prev };
       ready.forEach(([a]) => delete next[a.id]);

@@ -813,7 +813,7 @@ export default function SettingsScreen({
                   setConfirmModal({
                     isOpen: true,
                     title: 'Confirm Athlete Record Merge',
-                    message: `Are you sure you want to merge all records from "${sourceObj?.name}" into "${targetObj?.name}"? The duplicate profile "${sourceObj?.name}" will be permanently deleted after transferring its logs.`,
+                    message: `Are you sure you want to merge all records from "${sourceObj?.name}" into "${targetObj?.name}"? The duplicate profile "${sourceObj?.name}" will be permanently deleted after transferring its weigh-ins, lifts, tests, GPS days and workouts.`,
                     isDanger: true,
                     actionText: 'Execute Merge',
                     onConfirm: () => handleMergeAthletes(mergeSourceId, mergeTargetId)

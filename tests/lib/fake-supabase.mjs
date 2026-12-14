@@ -9,7 +9,7 @@ function query(table) {
   const q = { table, range: null };
   const chain = {
     select() { return chain; }, order() { return chain; }, gt() { return chain; }, gte() { return chain; }, lt() { return chain; },
-    eq() { return chain; }, is() { return chain; }, not() { return chain; }, contains() { return chain; }, limit() { return chain; },
+    eq() { return chain; }, in() { return chain; }, is() { return chain; }, not() { return chain; }, contains() { return chain; }, limit() { return chain; },
     range(a, b) { q.range = [a, b]; return chain; },
     upsert(rows) { q.upsert = rows; return chain; },
     then(res, rej) { return run().then(res, rej); },

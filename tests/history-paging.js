@@ -136,7 +136,7 @@ const row = (extra) => ({ athlete_id: 'a1', session_date: '2026-11-02', day_id: 
   check('...but not its own last save', C.savedElsewhere({ ...other, updated_at: new Date(serverNow).toISOString() }, mine, 'b7', '2026-11-02') === false);
   check('...nor its own save still waiting to go up', C.savedElsewhere({ ...other, pendingHere: true }, mine, 'b7', '2026-11-02') === false);
   check('a rack it took over from counts as known', C.savedElsewhere(other, { dayId: 'd1', serverUpdatedAt: serverNow + 60000 }, 'nobody', '2026-11-02') === false);
-  check('a session never saved here falls back to the tablet clock', C.savedElsewhere(other, { dayId: 'd1', savedAt: serverNow }, 'nobody', '2026-11-02') === true && C.savedElsewhere(other, { dayId: 'd1', savedAt: ahead }, 'nobody', '2026-11-02') === false);
+  check('a session never saved here is put together with the server copy, whatever the tablet clock says (v6.4.7)', C.savedElsewhere(other, { dayId: 'd1', savedAt: serverNow }, 'nobody', '2026-11-02') === true && C.savedElsewhere(other, { dayId: 'd1', savedAt: ahead }, 'nobody', '2026-11-02') === true);
   check('a pending row restored here is not taken for the server\'s clock', sessionFromRow({ ...other, pendingHere: true }).serverUpdatedAt === null);
   // A save the database skipped (older than another rack's) is left out of the reply.
   fake.onUpsert = () => ({ data: [] });
@@ -190,7 +190,7 @@ const row = (extra) => ({ athlete_id: 'a1', session_date: '2026-11-02', day_id: 
   C.queueSessionSave(row({ athlete_id: 'b10', items_done: 3, updated_at: new Date(Date.now() + 5).toISOString() }));
   await sleep(1650); // set 3's save is in flight
   C.queueSessionSave(row({ athlete_id: 'b10', items_done: 4, updated_at: new Date(Date.now() + 1).toISOString() }));
-  await sleep(600); // ...and its reply is lost
+  await sleep(1000); // ...and its reply is lost (a save now reads the server copy first, v6.4.7)
   fake.delay = 0;
   const m10 = (await C.fetchAthleteSessions('b10', '2026-11-01')).find(x => x.day_id === 'd1');
   check('a newer change queued behind a lost reply is kept (the server copy is its own)', m10?.items_done === 4 && C.savedElsewhere(m10, { dayId: 'd1', savedAt: Date.now() }, 'b10', '2026-11-02') === false, JSON.stringify({ items: m10?.items_done, failed: m10?.sendFailed }));
