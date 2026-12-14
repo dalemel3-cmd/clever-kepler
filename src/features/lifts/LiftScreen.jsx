@@ -698,6 +698,7 @@ export default function LiftScreen({
           liftLogs={liftLogs}
           settings={settings}
           addLift={addLift}
+          addLifts={addLifts}
           updateLift={updateLift}
           deleteLift={deleteLift}
           addRpeSessions={addRpeSessions}

@@ -78,6 +78,11 @@ check('seconds are not reps', timedSet('Belt Squat Hold', '20') && timedSet('DB 
 const acc = (lift_type, notes) => isAccessoryLog({ lift_type, notes }, list);
 check('accessory work is told apart from tracked lifts', acc('DB Row', 'Workout: A · 1b set 1') && !acc('Bench', 'Workout: A · 1a set 1') && !acc('Single Leg RDL', 'Workout: A · 1a set 1') && !acc('Trap Bar', 'Standalone'));
 
+const rx = (name, text) => buildWorkoutDay({}, { id: 'd', blocks: [{ id: 'b', name, rx: text, sets: [] }] }, {}, list)[0].rxSets;
+check('text-only exercises read as sets and reps', rx('Cable Tricep', '5x 10')?.length === 5 && rx('DB Curl', '4x 10 ea')[3].r === '10' && rx('DB Curl', '3x 10 - 20')[0].r === '10' && rx('Barbell Row', '5x 5 · @ 45 lb · tempo 5XXX')[0].w === '45' && rx('Row', '3x 4 · @ 65-85 lb')[0].w === '' && rx('Shrug', '')?.length === 1);
+check('but not timed work, holds or jumps', !rx('Belt March', '3x 30 s') && !rx('Hip Hinge', '2 x 90 seconds each') && !rx('Side Plank', '3x 10') && !rx('Box Jump', '3x 3') && !rx('Nordic ISO', '4x 1 x 10s'));
+check('their weights count as one item', workCount(work({}, { b: true, 'b~0': { w: 5, r: 5, liftId: 'a' }, 'b~1': { w: 5, r: 5, liftId: 'b' } })) === 1);
+
 console.log('\n[clear cache]');
 store.clear(); for (const k of ['shiloh_reports', 'shiloh_roster', 'shiloh_offline_weigh_ins', 'hpd_pending_lift_logs', 'hpd_ws_pending', 'hpd_pending_athletes', 'hpd_auth', 'shiloh_permanent_vault']) store.set(k, '1');
 clearDownloads();

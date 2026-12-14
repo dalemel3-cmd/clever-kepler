@@ -239,7 +239,9 @@ export function completedFrom(workoutSessions = [], programs = [], { sport = 'AL
           reps += Number(st?.r) || 0;
         }
       }
-      sets += Object.keys(wsDone).length;
+      // A text-only exercise with weights has a key per set ("id~0") next to its own check-off.
+      const keys = Object.keys(wsDone);
+      sets += keys.filter(k => !keys.includes(`${k}~0`)).length;
     }
     out.push({
       ...ws,

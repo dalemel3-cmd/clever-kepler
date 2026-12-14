@@ -185,6 +185,41 @@ console.log('\n[G] Dumbbell and single-leg work goes to lift history (v6.4.8)');
   await p.context().close(); await two.context().close();
   program.days[0].blocks = was; program.max_map = map;
 }
+console.log('\n[H] Weights for a text-only exercise (v6.4.8)');
+{
+  const was = program.days[0].blocks;
+  const text = (id, code, name, rx) => ({ id, code, name, note: '', maxKey: '', rx, velocity: '', sets: [] });
+  program.days[0].blocks = [text('t1', '1a', 'DB Hammer Curls', '3x 10 ea'), text('t2', '1b', 'Side Plank', '3x 20s ea'), text('t3', '2a', 'Weighted Chin-Ups', '5x 3')];
+  const db = cloud(), st = {}; const p = await rack(db, st); await p.add('Rack Ray');
+  const lifts = () => [...db.lifts.values()].map(l => `${l.lift_type} ${Number(l.weight_lbs)}x${l.reps}`).sort().join(', ');
+  check('weight button on counted work only', await p.getByTestId('wo-rx-add').count() === 2);
+  await p.getByTestId('wo-rx-add').first().click();
+  check('opens with the plan filled in', await p.getByTestId('wo-rx-set').count() === 4 && await p.getByTestId('wo-rx-r').inputValue() === '10');
+  await p.getByTestId('wo-rx-w').fill('25'); await p.getByTestId('wo-rx-set').nth(3).click(); await p.getByTestId('wo-rx-w').fill('30');
+  if (process.env.SHOT_RX) await p.screenshot({ path: process.env.SHOT_RX });
+  const s = await p.getByTestId('wo-rx-save').boundingBox(); await p.touchscreen.tap(s.x + 50, s.y + 20); await p.touchscreen.tap(s.x + 50, s.y + 20).catch(() => {}); await p.waitForTimeout(1500);
+  check('every set is saved once, the last one heavier', lifts() === 'DB Hammer Curl 25x10, DB Hammer Curl 25x10, DB Hammer Curl 30x10', lifts());
+  check('it counts as one finished item', (await p.prog()) === '1/3', await p.prog());
+  const open = () => p.getByTestId('wo-done').first().click();
+  await open(); await p.getByTestId('wo-rx-set').nth(1).click(); await p.getByTestId('wo-rx-w').fill('20'); await p.getByTestId('wo-rx-set').nth(2).click(); await p.getByTestId('wo-rx-w').fill(''); await p.getByTestId('wo-rx-more').click(); await p.getByTestId('wo-rx-save').click(); await p.waitForTimeout(1500);
+  check('change one, clear one, add one', lifts() === 'DB Hammer Curl 20x10, DB Hammer Curl 30x10, DB Hammer Curl 30x10' && (await p.prog()) === '1/3', lifts());
+  st.failPatch = true; await open(); await p.getByTestId('wo-rx-set').nth(1).click(); await p.getByTestId('wo-rx-w').fill('99'); await p.getByTestId('wo-rx-save').click(); await p.waitForTimeout(1500); st.failPatch = false;
+  check('a change that fails says so and keeps the old weight', /Couldn.t change every set/.test(await p.getByTestId('wo-msg').innerText()) && !lifts().includes('99') && /20×10/.test(await p.getByTestId('wo-rx-weight').innerText()));
+  await p.waitForTimeout(3000); await p.reload(); await p.waitForTimeout(2500);
+  if (!await p.getByTestId('rack-tab-detail').count()) { await p.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await p.waitForTimeout(800); }
+  if (await p.getByTestId('rack-chips').locator('.rk-chip', { hasText: 'Rack Ray' }).count()) await p.chip('Rack Ray'); else await p.add('Rack Ray');
+  check('still there after a reload', /20×10/.test(await p.getByTestId('wo-rx-weight').innerText()) && (await p.prog()) === '1/3');
+  await open(); await p.getByTestId('wo-rx-undo').click(); await p.waitForTimeout(1500);
+  check('undo takes all of them out', db.lifts.size === 0 && (await p.prog()) === '0/3', lifts());
+  await p.getByTestId('wo-done').first().click(); await p.waitForTimeout(300);
+  check('Mark done still works with one tap and no weight', (await p.prog()) === '1/3' && db.lifts.size === 0);
+  st.down = true; await p.getByTestId('wo-rx-add').last().click(); await p.getByTestId('wo-rx-w').fill('25'); await p.getByTestId('wo-rx-save').click(); await p.waitForTimeout(1500);
+  check('without signal it waits on the tablet', db.lifts.size === 0 && /Saved on this tablet/.test(await p.getByTestId('wo-msg').innerText()));
+  st.down = false; await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(3000);
+  check('and goes up later, once', db.lifts.size === 5 && lifts().startsWith('Weighted Chin Up 25x3'), lifts());
+  check('no page errors', p.errors.length === 0, p.errors.join(' | '));
+  await p.context().close(); program.days[0].blocks = was;
+}
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

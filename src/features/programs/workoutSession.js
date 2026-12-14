@@ -3,7 +3,7 @@
 // working weights, and the per-athlete session kept on the rack's tablet (start time for
 // the automatic duration, sets logged, finish + RPE).
 import { dayForAthlete, isBarbell, manualLb, maxesFor, setWeight } from './programData';
-import { isVariation } from './periodization';
+import { isVariation, prescribedSets } from './periodization';
 
 // The athlete's team program(s) with a day dated today. Programs without a team never
 // show on the tablets (no guessing who "Any" was meant for).
@@ -117,6 +117,18 @@ export const isAccessoryLog = (l, liftTypes = []) => String(l?.notes || '').star
 const UNCOUNTED = /\b(holds?|planks?|carry|carries|walks?|march(es)?)\b|^(?!.*\+).*\b(isos?|isometrics?)\b/i;
 const timed = (b, s) => UNCOUNTED.test(b.name) || /\d\s*("|s|secs?|seconds?|mins?|minutes?|yds?|yards?|m|ft)(?![a-z])/i.test(String(s.reps ?? ''));
 
+// Weights for an exercise written as text ("3x 10 ea"): the sets and reps it reads as, to fill in
+// the weight popup (v6.4.8). Null for timed work, holds and jumps. A set's weight is kept in the
+// session's done map under `${block id}~${set}`, next to the block's own check-off.
+export const rxKey = (id, k) => `${id}~${k}`;
+function rxPlan(b) {
+  if ((b.sets || []).length || HOLD.test(b.name)) return null;
+  const plan = prescribedSets(b);
+  if (plan.some(s => s.timed) || timed(b, { reps: b.rx })) return null;
+  const lb = (String(b.rx || '').match(/@\s*(\d+(?:\.\d+)?)\s*lbs?\b/i) || [])[1] || '';
+  return (plan.length ? plan : [{ reps: 0 }]).map(s => ({ w: lb, r: s.reps ? String(s.reps) : '' }));
+}
+
 // The day's blocks with weights from `maxes` (frozen when the session starts, so a PR
 // halfway through doesn't move the rest of today's numbers). A block whose max key maps
 // to a Lift Tracker lift logs its sets to lift_logs; anything else is checked off.
@@ -141,7 +153,7 @@ export function buildWorkoutDay(program, day, maxes = {}, liftTypes = []) {
       // exercise prescribed as a % of it (RFE split squat at 20% of squat) is checked off,
       // so it never lands in that lift's history. A barbell split squat or RDL logs under its own
       // name (v6.4.8), and any other weight entered is kept under `track`.
-      velocity: b.velocity || '', lift, maxLift, track: exerciseLift(b, liftTypes), max, sets, loggable: !!lift && sets.length > 0 && isBarbell(b) && (!!own || !isVariation(b)),
+      velocity: b.velocity || '', lift, maxLift, track: exerciseLift(b, liftTypes), rxSets: rxPlan(b), max, sets, loggable: !!lift && sets.length > 0 && isBarbell(b) && (!!own || !isVariation(b)),
       newGroup: i > 0 && String(named[i - 1].code || '')[0] !== String(b.code || '')[0],
     };
   });

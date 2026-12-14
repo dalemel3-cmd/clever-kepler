@@ -5869,12 +5869,17 @@ name was gone too (the nightly `programs` snapshot still had it). No database ch
   barbell variation off a max (RDL, lunge). Holds and jumps stay checked off.
 - **Progress tab:** logged lifts first, newest first (12, then Show all); the coach's unlogged lifts under "Nothing
   logged yet". It opens on the lift in hand, or the latest logged one.
+- **Text-only exercises ("3x 10 ea")** have a Weight button next to Mark done. One popup covers every set: the
+  steppers change all sets, or the one tapped, and `rxPlan()` fills in sets, reps and an "@ 45 lb". Each set is a
+  `lift_logs` row; the session keeps them as `done["<block>~<set>"]`, and the exercise still counts as one item.
+  Timed work, holds and jumps have no button. Mark done alone is still one tap.
+- **Data:** the owner's 12 sets from 12/8 (DB Bench Press 8, DB Row 4) were added to `lift_logs` by hand, with his OK.
 - **`isAccessoryLog()`** keeps accessory sets out of the readiness report's flags and PRs, the Teams quick view's top
   three and Programs' "Maxes come from" list.
 
 Watch: `lift_logs` grows faster now, and every device keeps all of it. Look at its size in the weekly review.
 
-Tests: `workout-saving.js` [G], `record-saving-helpers.js`.
+Tests: `workout-saving.js` [G] [H], `record-saving-helpers.js`.
 
 ## 217. Next up
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, X, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3, Pencil } from 'lucide-react';
 import { estimate1RM, round5 } from './liftRanking';
 import { formatGearNote } from './plateMath';
-import { buildWorkoutDay, capOf, doneItems, elapsedMinutes, announceSession, readAside, readSession, sameDay, SESSION_EVENT, sessionFromRow, setAside, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
+import { rxKey, buildWorkoutDay, capOf, doneItems, elapsedMinutes, announceSession, readAside, readSession, sameDay, SESSION_EVENT, sessionFromRow, setAside, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
 import { adoptServerCopy, discardPendingSave, fetchAthleteSessions, fetchSessionNow, queueSessionSave, rememberServerCopy, savedElsewhere, serverCopy, sessionRow } from '../programs/sessionCloud';
 import { newRowId } from '../../utils/insertQueue';
 import { weekWindow } from '../programs/useTodaysWorkouts';
@@ -62,6 +62,7 @@ export default function WorkoutPanel({
   liftLogs,
   settings,
   addLift,
+  addLifts,
   updateLift,
   deleteLift,
   addRpeSessions,
@@ -119,6 +120,7 @@ export default function WorkoutPanel({
   const [selectedSetKey, setSelectedSetKey] = React.useState(null);
   const [editKey, setEditKey] = React.useState(null); // a logged set being corrected: it stays logged until the new numbers are saved
   const [pop, setPop] = React.useState(null); // weight popup for a set that is not a tracked lift: { b, s, w, r }
+  const [rxPop, setRxPop] = React.useState(null); // the same for a text-only exercise: { b, rows: [{ w, r }], sel }
   const [now, setNow] = React.useState(Date.now());
   React.useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
 
@@ -624,6 +626,75 @@ export default function WorkoutPanel({
     closePop(b, s);
   };
 
+  // A text-only exercise ("3x 10"): one popup for all its sets (v6.4.8). The steppers change every
+  // set, or just the one tapped. Each set with a weight is a row in the lift history.
+  const rxRows = (id, done = session.done) => Object.entries(done || {}).filter(([k, v]) => v && k.startsWith(`${id}~`)).map(([k, v]) => ({ k: Number(k.slice(id.length + 1)), ...v })).sort((a, b) => a.k - b.k);
+  const rxText = (rows) => (rows.every(x => x.w === rows[0].w && x.r === rows[0].r) ? `${rows.length} × ${rows[0].r} @ ${rows[0].w} lbs` : rows.map(x => `${x.w}×${x.r}`).join(', '));
+  const openRx = (b) => {
+    const rows = (b.rxSets || []).map(x => ({ ...x }));
+    for (const x of rxRows(b.id)) { while (rows.length <= x.k) rows.push({ w: '', r: rows[0]?.r || '' }); rows[x.k] = { w: num(x.w), r: num(x.r) }; }
+    setRxPop({ b, rows, sel: 'all' });
+  };
+  const setRx = (patch) => setRxPop(p => ({ ...p, rows: p.rows.map((x, i) => (p.sel === 'all' || p.sel === i ? { ...x, ...patch } : x)) }));
+  const closeRx = (b) => setRxPop(p => (p && p.b.id === b.id ? null : p));
+  const saveRx = async () => {
+    if (!rxPop || busyRef.current[rxPop.b.id]) return;
+    const { b, rows } = rxPop;
+    const opened = sessionRef.current;
+    const was = !!opened?.done?.[b.id];
+    const had = new Map(rxRows(b.id, opened?.done).map(x => [x.k, x]));
+    const want = rows.map((x, k) => ({ k, w: parseFloat(x.w), r: parseInt(x.r, 10) })).filter(x => x.w > 0 && x.r > 0);
+    setBusyKey(b.id, true);
+    if (want.length && !was && Date.now() - checkedAt.current > 20000) {
+      const row = await Promise.race([fetchSessionNow(athlete.id, today, String(cur.day.id || '')), new Promise(r => setTimeout(() => r(null), 1500))]);
+      if (row) checkedAt.current = Date.now();
+      if (row && !row.none && aliveRef.current) takeIn(row);
+      if (aliveRef.current && sameDay(sessionRef.current, cur) && sessionRef.current.done?.[b.id]) {
+        setBusyKey(b.id, false); closeRx(b);
+        setMsg(`${b.name} was already done on another iPad. Tap Done to change it.`);
+        return;
+      }
+    }
+    // Sets already saved are corrected in place, or taken out when their weight was cleared.
+    let failed = false;
+    const kept = {};
+    for (const [k, x] of had) {
+      const now = want.find(y => y.k === k);
+      if (now && now.w === x.w && now.r === x.r) { kept[k] = x; continue; }
+      const res = !x.liftId ? { ok: true } : now ? await updateLift(x.liftId, { weight_lbs: now.w, reps: now.r }) : await deleteLift(x.liftId);
+      if (!res?.ok) { failed = true; kept[k] = x; } else if (now) kept[k] = { ...x, w: now.w, r: now.r };
+    }
+    const fresh = failed ? [] : want.filter(x => !had.has(x.k)).map(x => ({ ...x, liftId: newRowId() }));
+    for (const x of fresh) kept[x.k] = x;
+    const put = (n) => {
+      for (const k of had.keys()) delete n.done[rxKey(b.id, k)];
+      for (const [k, x] of Object.entries(kept)) n.done[rxKey(b.id, k)] = { w: x.w, r: x.r, ...(x.liftId ? { liftId: x.liftId } : {}) };
+      n.done[b.id] = true;
+      return n;
+    };
+    update(put, opened);
+    const saving = fresh.length ? addLifts(fresh.map(x => ({ id: x.liftId, athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: b.track, weight_lbs: x.w, reps: x.r, source: 'kiosk', notes: `Workout: ${cur.program.name} · ${b.code} set ${x.k + 1}` }))) : null;
+    if (!was && onSetLogged) onSetLogged(athlete.id);
+    guardTaps(); setBusyKey(b.id, false); closeRx(b);
+    setMsg(failed ? `Couldn't change every set of ${b.name}. Try again when the signal is back.` : '');
+    const res = saving && await saving;
+    if (res && !res.ok) {
+      update(n => { for (const x of fresh) if (n.done[rxKey(b.id, x.k)]?.liftId === x.liftId) delete n.done[rxKey(b.id, x.k)]; return n; });
+      setMsg(`The ${b.name} weights weren't saved. Check the numbers and try again.`);
+    } else if (res?.queued) setMsg('Saved on this tablet. It uploads when the signal is back.');
+  };
+  const undoRx = async () => {
+    if (!rxPop || busyRef.current[rxPop.b.id]) return;
+    const { b } = rxPop;
+    setBusyKey(b.id, true);
+    const gone = []; let failed = false;
+    for (const x of rxRows(b.id, sessionRef.current?.done)) { const res = x.liftId ? await deleteLift(x.liftId) : { ok: true }; if (res?.ok) gone.push(x.k); else failed = true; }
+    setBusyKey(b.id, false);
+    update(n => { for (const k of gone) delete n.done[rxKey(b.id, k)]; if (!failed) delete n.done[b.id]; return n; });
+    closeRx(b);
+    setMsg(failed ? `Couldn't undo every set of ${b.name}. Try again.` : '');
+  };
+
   const openFinish = () => {
     setMinutes(elapsedMinutes(session.startedAt, Date.now(), cap));
     setRpe(null);
@@ -1002,13 +1073,21 @@ export default function WorkoutPanel({
                   {b.note && <div className="text-xs text-[var(--sr-neutral-700)] bg-[var(--sr-neutral-50)] px-3 py-1.5 rounded-md">{b.note}</div>}
 
                   {!b.sets.length ? (
-                    <div className="flex items-center justify-between gap-3 pt-0.5">
-                      <span className="sr-display text-xl font-bold text-[var(--sr-navy-900)]">{b.rx}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+                      <span className="flex flex-wrap items-baseline gap-x-3 min-w-0">
+                        <span className="sr-display text-xl font-bold text-[var(--sr-navy-900)]">{b.rx}</span>
+                        {rxRows(b.id).length > 0 && <span data-testid="wo-rx-weight" className="text-sm font-bold text-[var(--sr-success)]">{rxText(rxRows(b.id))}</span>}
+                      </span>
+                      <span className="flex items-center gap-2 ml-auto">
+                      {b.rxSets && !rxRows(b.id).length && (
+                        <button type="button" data-testid="wo-rx-add" aria-label={`Add weight for ${b.name}`} onClick={() => openRx(b)} className="sr-btn sr-btn-outline min-h-[44px] px-3 text-xs uppercase tracking-wider font-bold"><Plus size={15} /> Weight</button>
+                      )}
                       <button
                         type="button"
                         data-testid="wo-done"
                         aria-pressed={!!session.done?.[b.id]}
-                        onClick={() => toggleDone(b.id)}
+                        disabled={!!busy[b.id]}
+                        onClick={() => (rxRows(b.id).length ? openRx(b) : toggleDone(b.id))}
                         className={`sr-btn min-h-[44px] min-w-[104px] px-4 text-xs uppercase tracking-wider font-bold ${
                           session.done?.[b.id]
                             ? 'bg-[var(--sr-success-bg)] text-[var(--sr-success)] border border-[var(--sr-success)]/30'
@@ -1017,6 +1096,7 @@ export default function WorkoutPanel({
                       >
                         <Check size={15} /> {session.done?.[b.id] ? 'Done' : 'Mark done'}
                       </button>
+                      </span>
                     </div>
                   ) : (
                     <div className="flex flex-col gap-1.5">
@@ -1180,6 +1260,41 @@ export default function WorkoutPanel({
           </button>
         )}
       </div>
+      {rxPop && createPortal(
+        <div className="safe-pop shiloh-rack fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-label={`${rxPop.b.name} weights`} data-testid="wo-rx-pop" onClick={() => setRxPop(null)}>
+          <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl bg-white p-5 shadow-[var(--sr-shadow-md)] flex flex-col gap-4" onClick={e => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="sr-display text-2xl font-bold text-[var(--sr-navy-900)] leading-tight">{rxPop.b.name}</div>
+                <div className="text-sm font-semibold text-[var(--sr-neutral-500)]">{rxPop.b.rx ? `Plan: ${rxPop.b.rx}` : 'Weight and reps'}</div>
+              </div>
+              <button type="button" aria-label="Close" onClick={() => setRxPop(null)} className="sr-btn sr-btn-subtle w-11 h-11 shrink-0"><X size={18} /></button>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--sr-neutral-500)]">Tap a set to change only that one.</span>
+              <div className="flex flex-wrap gap-1.5">
+                {['all', ...rxPop.rows.keys()].map(i => (
+                  <button key={i} type="button" data-testid="wo-rx-set" aria-pressed={rxPop.sel === i} onClick={() => setRxPop(p => ({ ...p, sel: i }))} className={`sr-btn min-h-[44px] px-3 text-sm font-bold ${rxPop.sel === i ? 'bg-[var(--sr-navy-900)] text-white border border-[var(--sr-navy-900)]' : 'sr-btn-outline'}`}>
+                    {i === 'all' ? 'All sets' : `${i + 1}: ${rxPop.rows[i].w || '–'}×${rxPop.rows[i].r || '–'}`}
+                  </button>
+                ))}
+                {rxPop.rows.length < 10 && <button type="button" data-testid="wo-rx-more" onClick={() => setRxPop(p => ({ ...p, rows: [...p.rows, { ...p.rows[p.rows.length - 1] }] }))} className="sr-btn sr-btn-subtle min-h-[44px] px-3 text-sm font-bold"><Plus size={14} /> Set</button>}
+              </div>
+            </div>
+            <Stepper value={rxPop.rows[rxPop.sel === 'all' ? 0 : rxPop.sel].w} onChange={w => setRx({ w })} step={5} label="Weight" unit="lbs" testid="wo-rx-w" />
+            <Stepper value={rxPop.rows[rxPop.sel === 'all' ? 0 : rxPop.sel].r} onChange={r => setRx({ r: r.replace(/\..*/, '') })} step={1} label="Reps" unit="reps" testid="wo-rx-r" />
+            <div className="flex items-center gap-2">
+              {session.done?.[rxPop.b.id] && (
+                <button type="button" data-testid="wo-rx-undo" disabled={!!busy[rxPop.b.id]} onClick={undoRx} className="sr-btn sr-btn-subtle min-h-[48px] px-4 text-xs uppercase tracking-wider font-bold"><Undo2 size={14} /> Undo</button>
+              )}
+              <button type="button" data-testid="wo-rx-save" disabled={!!busy[rxPop.b.id]} onClick={saveRx} className="sr-btn sr-btn-primary min-h-[52px] flex-1 px-6 sr-display text-lg uppercase tracking-wider">
+                <Check size={18} /> {busy[rxPop.b.id] ? 'Saving...' : 'Mark done'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
       {pop && createPortal(
         <div className="safe-pop shiloh-rack fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-label={`${pop.b.name} set ${pop.s.k + 1}`} data-testid="wo-pop" onClick={() => setPop(null)}>
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-[var(--sr-shadow-md)] flex flex-col gap-4" onClick={e => e.stopPropagation()}>

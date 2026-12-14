@@ -51,8 +51,9 @@ export const sameWork = (a, b) => {
   return flat(a) === flat(b);
 };
 
-// Work items done: logged sets and checked-off work, a set in both counted once.
+// Work items done: logged sets and checked-off work, a set in both counted once. The weights of a
+// text-only exercise ("id~0") belong to its one check-off.
 export const workCount = (w) => new Set([
   ...Object.entries(w.sets).flatMap(([id, ks]) => Object.keys(ks || {}).filter(k => ks[k]).map(k => `${id}_${k}`)),
-  ...Object.keys(w.done).filter(k => w.done[k]),
+  ...Object.keys(w.done).filter(k => w.done[k] && !k.includes('~')),
 ]).size;
