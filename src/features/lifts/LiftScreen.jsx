@@ -22,7 +22,7 @@ import CoachBoardTab from './coach/CoachBoardTab';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
 import { useSharedValue } from '../../utils/sharedValue';
 import { cleanExerciseLibrary, EMPTY_LIBRARY } from '../programs/exerciseLibrary';
-import { workoutChoices, readSession } from '../programs/workoutSession';
+import { workoutChoices, readSession, withLoggedVariants } from '../programs/workoutSession';
 import { DEFAULT_REST_SEC, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
 import { formatGearNote, pctOf1RM } from './plateMath';
 import './shilohRack.css';
@@ -928,7 +928,7 @@ export default function LiftScreen({
               editingLiftId === l.id ? (
                 <div key={l.id} className="p-3 rounded-xl bg-primary-container/10 border border-primary/30 flex flex-col gap-3">
                   <div className="flex gap-2 flex-wrap">
-                    {liftTypes.map(lt => (
+                    {withLoggedVariants(liftTypes, liftLogs).map(lt => (
                       <button
                         key={lt}
                         type="button"
@@ -1518,7 +1518,7 @@ export default function LiftScreen({
                   onChange={e => setLeaderboardLift(e.target.value)}
                   className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
                 >
-                  {liftTypes.map(lt => (
+                  {withLoggedVariants(liftTypes, liftLogs).map(lt => (
                     <option key={lt} value={lt}>{lt}</option>
                   ))}
                 </select>

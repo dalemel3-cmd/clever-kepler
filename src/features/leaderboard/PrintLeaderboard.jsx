@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { X, Printer, Image as ImageIcon } from 'lucide-react';
 import { TIMEFRAMES, timeframeBounds, describeBounds } from '../lifts/liftRanking';
+import { withLoggedVariants } from '../programs/workoutSession';
 import { availableMetrics, buildPrintLeaderboard } from './printLeaderboardData';
 
 // Printable metric leaderboard, built from the "HPD Metric Leaderboard" design handoff
@@ -191,7 +192,7 @@ const opt = { background: 'var(--navy-900)', color: 'var(--color-text)' };
 
 export default function PrintLeaderboard({ athletes, liftLogs, performanceTests, settings, initialMetricKey, initialSport = 'ALL', onClose }) {
   const liftTypes = settings.liftTypes && settings.liftTypes.length ? settings.liftTypes : ['Bench', 'Squat', 'Deadlift', 'Hang Clean', 'Power Clean'];
-  const metrics = React.useMemo(() => availableMetrics({ liftTypes, liftLogs, performanceTests }), [liftTypes.join('|'), liftLogs, performanceTests]); // eslint-disable-line react-hooks/exhaustive-deps
+  const metrics = React.useMemo(() => availableMetrics({ liftTypes: withLoggedVariants(liftTypes, liftLogs), liftLogs, performanceTests }), [liftTypes.join('|'), liftLogs, performanceTests]); // eslint-disable-line react-hooks/exhaustive-deps
   // Open on the metric the coach was looking at; if it has no results, the first metric
   // of the same kind (a lift, or a jump/sprint) rather than jumping to something unrelated.
   const [metricKey, setMetricKey] = React.useState(() => {

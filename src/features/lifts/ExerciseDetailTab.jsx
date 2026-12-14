@@ -19,11 +19,12 @@ const fmtDate = (iso) => {
 export default function ExerciseDetailTab({ athlete, liftLogs, liftTypes, initialLift, today }) {
   const allLifts = React.useMemo(() => {
     const set = new Set(liftTypes || []);
+    if (initialLift) set.add(initialLift); // the one being lifted now, even before its first set
     for (const l of liftLogs || []) {
       if (athlete && l.athlete_id === athlete.id && l.lift_type) set.add(l.lift_type);
     }
     return Array.from(set);
-  }, [liftTypes, liftLogs, athlete]);
+  }, [liftTypes, liftLogs, athlete, initialLift]);
 
   const [selectedLift, setSelectedLift] = React.useState(() => {
     if (initialLift && allLifts.includes(initialLift)) return initialLift;

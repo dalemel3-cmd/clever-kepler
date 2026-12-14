@@ -220,7 +220,8 @@ export default function WorkoutPanel({
 
   const blocks = React.useMemo(() => (cur && session && sameDay(session, cur) ? buildWorkoutDay(cur.program, cur.day, session.maxes || {}, settings.liftTypes) : []), [cur, session?.maxes, session?.dayId, settings.liftTypes]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = totalItems(blocks);
-  const locked = !!session && !session.finishedAt && (session.progress?.done > 0) && !!cur && sameDay(session, cur);
+  // Also while a set is being saved: its day can't be swapped underneath it (v6.4.7).
+  const locked = !!session && !!cur && sameDay(session, cur) && ((!session.finishedAt && session.progress?.done > 0) || Object.values(busy).some(Boolean));
 
   // Ordered list of all unlogged loggable sets for the sticky bottom active-set dock.
   const openLoggableSets = React.useMemo(() => {
@@ -423,11 +424,12 @@ export default function WorkoutPanel({
   // Every change goes to the tablet's storage and the upload queue right here, not after a
   // render (v6.4.7): a set that finishes saving after the athlete tapped another name still
   // counts in this workout. `cur` and `blocks` are the ones on screen when it was tapped.
-  const update = (fn) => {
+  // `opened`: the workout as it was at the tap, for a day swapped for another before its first set.
+  const update = (fn, opened = null) => {
     const held = aliveRef.current && sameDay(sessionRef.current, cur) ? sessionRef.current : null;
     const stored = held || readSession(athlete.id, today);
     const open = sameDay(stored, cur);
-    const s = open ? stored : readAside(athlete.id, today, cur.day.id || null);
+    const s = open ? stored : readAside(athlete.id, today, cur.day.id || null) || opened;
     if (!s) return;
     const next = fn(JSON.parse(JSON.stringify(s)));
     next.progress = { done: doneItems(blocks, next), total };
@@ -471,6 +473,7 @@ export default function WorkoutPanel({
     const notes = gearTxt ? `${noteBase} · ${gearTxt}` : noteBase;
     if (editKey === key) { await saveEdit(b, s, key, wn, rn, gear ? { notes } : {}); return; }
     setBusyKey(key, true);
+    const opened = sessionRef.current;
     // Open a while without a look at the database: see whether another rack logged this set.
     if (Date.now() - checkedAt.current > 20000) {
       const row = await Promise.race([fetchSessionNow(athlete.id, today, String(cur.day.id || '')), new Promise(r => setTimeout(() => r(null), 1500))]);
@@ -490,7 +493,7 @@ export default function WorkoutPanel({
     // nothing that happens during the upload (another name, a closed app) can lose or double it.
     const liftId = newRowId();
     followRef.current = true;
-    update(n => { n.sets[b.id] = { ...(n.sets[b.id] || {}), [s.k]: { w: wn, r: rn, liftId } }; return n; });
+    update(n => { n.sets[b.id] = { ...(n.sets[b.id] || {}), [s.k]: { w: wn, r: rn, liftId } }; return n; }, opened);
     guardTaps();
     const est = estimate1RM(wn, rn);
     const pr = prevBest && est > prevBest ? `New PR! ${b.lift} est. 1RM ${round5(est)} (was ${round5(prevBest)}).` : '';
@@ -888,7 +891,7 @@ export default function WorkoutPanel({
           const isCollapsed = !!collapsedBlocks[b.id];
           const blockTotal = b.sets.length || 1;
           const blockDone = b.sets.length
-            ? b.sets.filter(s => (b.loggable ? !!session.sets?.[b.id]?.[s.k] : !!session.done?.[`${b.id}_${s.k}`])).length
+            ? b.sets.filter(s => session.sets?.[b.id]?.[s.k] || session.done?.[`${b.id}_${s.k}`]).length
             : (session.done?.[b.id] ? 1 : 0);
           const blockComplete = blockDone >= blockTotal;
           const blockHasActive = activeEntry?.block.id === b.id;
@@ -1007,7 +1010,7 @@ export default function WorkoutPanel({
                                 {s.pct && <span className="text-xs text-[var(--sr-neutral-500)]">({s.pct}%)</span>}
                               </div>
                               <div className="flex items-center gap-1">
-                              <button
+                              {b.loggable && <button
                                 type="button"
                                 data-testid="wo-edit-set"
                                 onClick={() => editSet(b, s)}
@@ -1016,7 +1019,7 @@ export default function WorkoutPanel({
                                 className="sr-btn min-h-[44px] min-w-[44px] px-3 text-xs uppercase tracking-wider text-[var(--sr-navy-900)] font-bold hover:bg-white"
                               >
                                 <Pencil size={14} /> Edit
-                              </button>
+                              </button>}
                               <button
                                 type="button"
                                 onClick={() => undoSet(b, s)}

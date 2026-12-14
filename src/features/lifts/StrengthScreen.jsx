@@ -4,6 +4,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsToolti
 import { initialsFor } from '../../utils/athleteData';
 import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle, SwipeHint } from '../../components/DeepDiveUi';
 import { estimate1RM, round5 } from './liftRanking';
+import { withLoggedVariants } from '../programs/workoutSession';
 import { buildStrengthRows, strengthFlags, latestBodyWeights, prHistory } from './liftMetrics';
 import { PageTitle } from '../../components/PageTitle';
 
@@ -207,7 +208,7 @@ export default function StrengthScreen({ settings, athletes, liftLogs, updateLif
         <PageTitle eyebrow="Performance" sub={<>{lift} progress per athlete · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Strength</PageTitle>
         <div className="filters">
           <select aria-label="Lift" value={lift} onChange={e => { setLift(e.target.value); setOpenId(null); }} className="input-glass" style={selectStyle}>
-            {liftTypes.map(l => <option key={l} value={l} style={optionStyle}>{l}</option>)}
+            {withLoggedVariants(liftTypes, liftLogs).map(l => <option key={l} value={l} style={optionStyle}>{l}</option>)}
           </select>
           <select aria-label="Sport filter" value={sport} onChange={e => setSport(e.target.value)} className="input-glass" style={selectStyle}>
             <option value="ALL" style={optionStyle}>All Sports</option>

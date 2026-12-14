@@ -20,7 +20,7 @@ export const queuedWeighIn = (id) => (id ? readWeighInQueue().find(i => idOf(i) 
 // Adds a save to the queue, or updates the one already waiting for the same row. Returns the
 // queue length, or -1 when the device couldn't store it.
 export function queueWeighIn(item) {
-  const q = readWeighInQueue();
+  const q = prepareWeighInQueue();
   const next = { ...item, record: { ...(item.record || {}) }, qid: newRowId() };
   if (!isUpdate(next)) { next.action = 'insert'; next.record.cloud_id = next.record.cloud_id || newRowId(); }
   const i = q.findIndex(x => idOf(x) && idOf(x) === idOf(next));

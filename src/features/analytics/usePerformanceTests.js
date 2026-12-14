@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../supabaseClient';
 import { reportDataError } from '../../errorReporting';
 import { loadHistoryTable } from '../../utils/fetchBrake';
-import { useInsertQueue, newRowId } from '../../utils/insertQueue';
+import { useInsertQueue, newRowId, withQueued } from '../../utils/insertQueue';
 import { normalizeName as normKey } from './normalizeName';
 import { defaultVariantFor } from './plyomatImport';
 
@@ -23,7 +23,7 @@ const writeCache = (rows) => {
 // heavily tested around weigh_ins specifically. Same shape as useAlertStatus for
 // alert_status: local cache first, background fetch, realtime subscription.
 export function usePerformanceTests() {
-  const [rows, setRows] = useState(readCache);
+  const [rows, setRows] = useState(() => withQueued(readCache(), QUEUE_KEY));
   const mounted = useRef(true);
   const rescueRef = useRef(() => {});
 
@@ -152,11 +152,15 @@ export function usePerformanceTests() {
   // date should not require deleting the row and losing the rest of its history (source,
   // notes/Plyomat session id) the way a delete-and-re-add would.
   const updateTest = useCallback(async (id, patch) => {
+    let before = null;
     setRows(prev => {
+      before = prev.find(r => r.id === id) || null;
       const next = prev.map(r => (r.id === id ? { ...r, ...patch } : r)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       writeCache(next);
       return next;
     });
+    await queue.settled(id); // v6.4.7: a save on its way lands first (see useLiftLogs)
+    setRows(prev => { const next = prev.map(r => (r.id === id ? { ...r, ...patch } : r)); writeCache(next); return next; });
     if (queue.isQueued(id)) { queue.patchQueued(id, patch); return { ok: true }; }
     try {
       const { error } = await supabase.from('performance_tests').update(patch).eq('id', id);
@@ -164,9 +168,10 @@ export function usePerformanceTests() {
       return { ok: true };
     } catch (e) {
       reportDataError(e, 'performance_tests:write');
+      if (before) mergeRows([{ ...before, pending: false }]); // it wasn't saved, so it doesn't look saved
       return { ok: false, error: e };
     }
-  }, [queue]);
+  }, [mergeRows, queue]);
 
   const deleteTest = useCallback(async (id) => {
     let removed = null;
@@ -176,6 +181,7 @@ export function usePerformanceTests() {
       writeCache(next);
       return next;
     });
+    await queue.settled(id);
     if (queue.isQueued(id)) { queue.dropQueued(id); return { ok: true }; }
     try {
       const { error } = await supabase.from('performance_tests').delete().eq('id', id);
@@ -185,7 +191,7 @@ export function usePerformanceTests() {
       reportDataError(e, 'performance_tests:write');
       // Put the optimistically-removed row back rather than leaving the UI showing a
       // delete that didn't actually happen.
-      if (removed) mergeRows([removed]);
+      if (removed) mergeRows([{ ...removed, pending: false }]);
       return { ok: false, error: e };
     }
   }, [mergeRows, queue]);

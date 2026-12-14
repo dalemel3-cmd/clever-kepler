@@ -33,6 +33,7 @@ async function rack(db, st = {}) {
     if (url.includes('/rpc/programs_for_tablets')) return reply([program]);
     if (url.includes('/rest/v1/workout_sessions')) {
       if (m === 'POST') {
+        if (st.beat) { st.beat(); st.beat = null; }
         const out = [];
         for (const r of [].concat(req.postDataJSON())) { const k = `${r.athlete_id}|${r.day_id}`, was = db.sessions.get(k); if (was && Date.parse(was.updated_at) >= Date.parse(r.updated_at)) continue; db.sessions.set(k, { ...was, ...r, id: k }); out.push(r); }
         return reply(out, 201);
@@ -41,6 +42,7 @@ async function rack(db, st = {}) {
     }
     if (url.includes('/rest/v1/lift_logs')) {
       if (m === 'GET') return reply([...db.lifts.values()]);
+      if (st.down) return route.abort('internetdisconnected');
       if (st.delay) await new Promise(r => setTimeout(r, st.delay));
       if (st.failPatch && m === 'PATCH') return route.abort('internetdisconnected');
       const id = (url.match(/[?&]id=eq\.([^&]+)/) || [])[1];
@@ -113,6 +115,33 @@ console.log('\n[D] Correcting a logged set');
   await first.getByRole('button', { name: /edit/i }).click(); await p.waitForTimeout(800); await p.getByTestId('wo-weight').fill('165'); await p.getByTestId('wo-log').click(); await p.waitForTimeout(1500);
   const t = await p.getByTestId('workout-panel').innerText();
   check('a correction that fails says so, and the old number stays', Number([...db.lifts.values()][0].weight_lbs) === 155 && /not saved|couldn.t|didn.t save|no connection/i.test(t), t.slice(-400));
+  await p.context().close();
+}
+console.log('\n[E] Undo and edit while waiting sets are uploading (v6.4.7 review)');
+{
+  const db = cloud(), st = { down: true }; const p = await rack(db, st); await p.add('Rack Ray');
+  await p.log(); await p.waitForTimeout(900); await p.log(); await p.waitForTimeout(900);
+  check('two sets wait on the tablet', db.lifts.size === 0 && (await p.prog()) === '2/6');
+  st.down = false; st.delay = 2500; await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(500);
+  const sets = p.locator('[data-testid=wo-set][data-logged="1"]');
+  await sets.nth(1).getByRole('button', { name: /undo/i }).click(); // both are on their way now
+  await p.waitForTimeout(200);
+  await sets.nth(0).getByRole('button', { name: /edit/i }).click(); await p.waitForTimeout(300); await p.getByTestId('wo-weight').fill('150'); await p.waitForTimeout(800); await p.getByTestId('wo-log').click();
+  await p.waitForTimeout(9000);
+  const left = [...db.lifts.values()];
+  check('the undone set is gone, the edited one has the new weight', left.length === 1 && Number(left[0].weight_lbs) === 150, JSON.stringify(left));
+  check('this tablet agrees', (await p.evaluate(() => JSON.parse(localStorage.getItem('shiloh_lift_logs')).map(l => Number(l.weight_lbs)).join())) === '150' && (await p.prog()) === '1/6', await p.evaluate(() => localStorage.getItem('shiloh_lift_logs')));
+  await p.context().close();
+}
+
+console.log('\n[F] Another rack\'s save lands in between');
+{
+  const db = cloud(), st = {}; const p = await rack(db, st); await p.add('Rack Ray');
+  // The database holds a later save with set 2, which arrived just after this rack looked.
+  st.beat = () => { const k = `${uuid(1)}|d1`; db.sessions.set(k, { id: k, athlete_id: uuid(1), session_date: TODAY, day_id: 'd1', sets: { b1: { 1: { w: 140, r: 5, liftId: uuid(77) } } }, done: {}, items_done: 1, items_total: 6, started_at: new Date().toISOString(), finished_at: null, rpe: null, minutes: null, updated_at: new Date(Date.now() + 1500).toISOString() }); };
+  await p.log(); await p.waitForTimeout(6500);
+  check('both racks\' sets end up in the workout', setsOf(db, 1) === 2, JSON.stringify(db.sessions.get(`${uuid(1)}|d1`)?.sets));
+  check('nothing left waiting', await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('hpd_ws_pending') || '{}')).length) === 0);
   await p.context().close();
 }
 await browser.close();

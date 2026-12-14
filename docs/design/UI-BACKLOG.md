@@ -142,4 +142,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-13: the owner approved a "today first" kiosk Home after mockups and a what-if review. Added to
   v6.4.6 with two fixes (day picks, idle reset). Full suite passes; in preview, waiting for "push it".
 - 2026-12-13: what-if review of the whole app (batches A to C above).
-- 2026-12-13: v6.4.6 released ("push it"). Batch A and B1 built as v6.4.7, in preview, waiting for "push it".
+- 2026-12-13: v6.4.6 released ("push it"). Batch A and B1 built as v6.4.7, independent review done and its 12 findings fixed; in preview, waiting for "push it".

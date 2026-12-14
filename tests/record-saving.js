@@ -134,6 +134,28 @@ console.log('\n[D] Correcting a saved weigh-in while the signal is down');
   await ctx.close();
 }
 
+console.log('\n[D2] Fixing the weigh-in that is their baseline keeps it the baseline');
+{
+  const row = { id: uuid(701), athlete_id: uuid(1), athlete_name: 'Ann Adams', sport: 'Football', weight_lbs: 180, sleep_hrs: 7, session_type: null, is_baseline: true, created_at: new Date().toISOString() };
+  const { page, db, ctx } = await open('entry', { seed: { weigh_ins: [row] } });
+  await weigh(page, 'Ann Adams', 178); await override(page).click(); await page.waitForTimeout(900);
+  check('still the baseline, with the new weight', db.weigh_ins[0].is_baseline === true && Number(db.weigh_ins[0].weight_lbs) === 178 && /178/.test(String(db.athletes[0].position)), JSON.stringify([db.weigh_ins, db.athletes[0]]));
+  await ctx.close();
+}
+
+console.log('\n[D3] A weigh-in left waiting by the previous version, fixed before it uploads');
+{
+  const at = new Date(Date.now() - 60000).toISOString();
+  const rec = { athlete_id: uuid(1), athlete_name: 'Ann Adams', sport: 'Football', weight_lbs: 119, sleep_hrs: 0, created_at: at };
+  const { page, db, st, ctx } = await open('settings'); st.net = false;
+  await page.evaluate(([q, r]) => { localStorage.setItem('shiloh_offline_weigh_ins', q); localStorage.setItem('shiloh_reports', r); location.hash = '#entry'; }, [JSON.stringify([{ action: 'insert', id: null, record: rec }]), JSON.stringify([{ id: 'opt_1', ...rec }])]);
+  await page.reload(); await page.waitForTimeout(2500);
+  await weigh(page, 'Ann Adams', 191); await override(page).click(); await page.waitForTimeout(700);
+  st.net = true; await page.waitForTimeout(7000);
+  check('one record, the corrected one', db.weigh_ins.length === 1 && Number(db.weigh_ins[0].weight_lbs) === 191, JSON.stringify(db.weigh_ins));
+  await ctx.close();
+}
+
 console.log('\n[E] Adding and editing an athlete');
 {
   const { page, db, st, ls, body, ctx } = await open('athletes');

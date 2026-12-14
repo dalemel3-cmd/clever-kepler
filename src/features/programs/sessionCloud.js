@@ -125,6 +125,7 @@ export function sessionRow({ athlete, program, day, dayLabel = '', session, toda
 let timer = null;
 let retry = null;
 let flushing = null;
+let skips = 0; // saves in a row the database skipped as older
 export const pendingSessionCount = () => Object.keys(readPending()).length;
 
 export function queueSessionSave(row) {
@@ -147,8 +148,12 @@ export function queueSessionSave(row) {
 // rack's is left out of the reply).
 const saveRows = async (rows) => {
   const { data, error } = await supabase.from('workout_sessions').upsert(rows, { onConflict: 'athlete_id,session_date,day_id' }).select('athlete_id,session_date,day_id,updated_at');
-  if (!error) recordAcked(data, rows);
-  return error || null;
+  if (error) return { error, skipped: [] };
+  recordAcked(data, rows);
+  // Left out of the reply: another rack's newer save got in first. It stays queued and is put
+  // together with that one on the next pass (v6.4.7; it used to be dropped as sent).
+  const kept = Array.isArray(data) ? new Set(data.map(keyOf)) : null;
+  return { error: null, skipped: kept ? rows.filter(r => !kept.has(keyOf(r))) : [] };
 };
 // Before a save goes up, whatever another rack saved since is added to it (v6.4.7). The whole
 // row is written at once, so a tablet that had been offline, or simply open, used to replace
@@ -165,7 +170,8 @@ async function withOtherRacks(rows) {
       if (!src || (acked[k] && Date.parse(acked[k]) === Date.parse(src.updated_at))) return r;
       const mine = workOfRow(r);
       const w = mergeWork(mine, workOfRow(src), baseOf(k));
-      if (sameWork(w, mine)) return r;
+      // Nothing to add, and the stamp is later than theirs, so the database will take it as it is.
+      if (sameWork(w, mine) && Date.parse(r.updated_at) > Date.parse(src.updated_at)) { rememberServerCopy(src); return r; }
       const fit = (x, work) => ({
         ...x, sets: work.sets, done: work.done, finished_at: iso(work.fin.at), rpe: work.fin.rpe, minutes: work.fin.minutes,
         started_at: [x.started_at, src.started_at].filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0] || null,
@@ -191,6 +197,9 @@ async function withOtherRacks(rows) {
         if (isOpen) writeSession(r.athlete_id, r.session_date, next); else setAside(r.athlete_id, r.session_date, next);
         announceSession(r.athlete_id, r.session_date);
       }
+      // This tablet now holds their work too: undoing one of their sets here must count as an
+      // undo even if this save fails and is sent again.
+      rememberServerCopy(src);
       return merged;
     }),
   };
@@ -220,15 +229,17 @@ const dropSent = (rows) => {
 // program_id no longer exists. Send one at a time, save that one without the program link,
 // and set aside a row that still fails. A connection error stops and leaves the rest queued.
 async function saveOneByOne(rows) {
-  const done = [];
+  const done = [], skipped = [];
   for (const r of rows) {
-    let err = await saveRows([r]);
-    if (err && String(err.code) === '23503' && r.program_id) err = await saveRows([{ ...r, program_id: null }]);
-    if (err && !isRowError(err)) return { done, error: err };
+    let res = await saveRows([r]);
+    if (res.error && String(res.error.code) === '23503' && r.program_id) res = await saveRows([{ ...r, program_id: null }]);
+    const err = res.error;
+    if (err && !isRowError(err)) return { done, skipped, error: err };
+    if (res.skipped.length) { skipped.push(r); continue; }
     if (err) { park([r]); reportDataError(err, 'workout_sessions:save-row'); }
     done.push(r);
   }
-  return { done };
+  return { done, skipped };
 }
 
 export function flushSessions() {
@@ -239,7 +250,7 @@ export function flushSessions() {
     if (!rows.length) { if (pendingSessionCount()) scheduleRetry(); return { ok: true, count: 0 }; }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { scheduleRetry(); return { ok: false, offline: true }; }
     if (!allowFetch('workout_sessions:save', { max: 30, windowMs: 60000 })) { scheduleRetry(); return { ok: false }; }
-    let done = rows;
+    let done = rows, skipped = [];
     for (const r of rows) inFlight.add(keyOf(r));
     // Marked on disk before sending (v5.16.2): a reload mid-send forgets `inFlight`, and the
     // server may already hold this save. Sent and acknowledged, dropSent clears it.
@@ -250,21 +261,27 @@ export function flushSessions() {
       rows = res.rows; done = rows;
     } catch { scheduleRetry(); return { ok: false }; }
     try {
-      const error = await saveRows(rows);
+      const first = await saveRows(rows);
+      const error = first.error;
+      skipped = first.skipped;
       if (error && !isRowError(error)) { reportDataError(error, 'workout_sessions:save'); markSendFailed(rows); scheduleRetry(); return { ok: false, error }; }
       if (error) {
         const res = await saveOneByOne(rows);
-        done = res.done;
+        done = res.done; skipped = res.skipped;
         if (res.error) { reportDataError(res.error, 'workout_sessions:save'); dropSent(done); markSendFailed(rows.filter(r => !done.includes(r))); scheduleRetry(); return { ok: false, error: res.error }; }
       }
     } catch { markSendFailed(rows); scheduleRetry(); return { ok: false }; }
-    dropSent(done);
-    return { ok: true, count: done.length };
+    const late = new Set(skipped.map(keyOf));
+    dropSent(done.filter(r => !late.has(keyOf(r))));
+    if (late.size) { const p = readPending(); for (const k of late) if (p[k]) delete p[k].sendFailed; writePending(p); }
+    skips = late.size ? skips + 1 : 0;
+    return { ok: true, count: done.length, skipped: late.size };
   })().then((res) => {
     flushing = null; inFlight.clear();
     // A change made while that save was in flight (e.g. Finish tapped mid-save) is still
     // queued and nothing else would send it until the next change: send it now (v5.15.4).
-    if (res?.ok && res.count && pendingSessionCount()) { clearTimeout(timer); timer = setTimeout(() => { flushSessions(); }, 1500); }
+    if (res?.ok && skips > 3) scheduleRetry(); // never a tight loop
+    else if (res?.ok && (res.count || res.skipped) && pendingSessionCount()) { clearTimeout(timer); timer = setTimeout(() => { flushSessions(); }, 1500); }
     return res;
   }, (e) => { flushing = null; inFlight.clear(); throw e; });
   return flushing;

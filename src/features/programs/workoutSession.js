@@ -48,13 +48,27 @@ const firstInt = (v) => { const m = String(v ?? '').match(/\d+/); return m ? Num
 // apart even inside a longer name; anything else logs under the lift its % is read from.
 const tidy = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 const VARIANTS = [['Front Squat', /\bfront squats?\b/], ['Belt Squat', /\bbelt squats?\b/], ['Hang Clean', /\bhang (power |squat )?cleans?\b/], ['Power Clean', /\bpower cleans?\b/]];
-const COMPLEX = /[+&/]|\bpulls?\b|\bjerk\b|\binto\b|\bto\b/i; // "Clean + Front Squat", "Hang Clean Pull"
+// "Clean + Front Squat", "Hang Clean to Front Squat", "Hang Clean Pull". Cues aren't: "(to
+// parallel)", "w/ pause", "to box".
+const COMPLEX = /[+&/]|\bpulls?\b|\bjerk\b|\b(in)?to\b(?!\s+(an?\s+|the\s+)?(\d|low|high|box|bench|depth|parallel|pins?|floor|knees?|target))/i;
+const bare = (s) => String(s).replace(/\(.*?\)/g, ' ').replace(/\bw\/o?/gi, ' with ').replace(/\d+\/\d+/g, ' ');
+// The named lifts above that were logged on a rack but aren't on the coach's list: shown with it
+// on the boards, so their sets can always be found.
+export const withLoggedVariants = (liftTypes = [], liftLogs = []) => {
+  const have = new Set(liftTypes.map(tidy));
+  const names = new Set(VARIANTS.map(([v]) => v));
+  const extra = new Set();
+  for (const l of liftLogs || []) if (l.source === 'kiosk' && names.has(l.lift_type) && !have.has(tidy(l.lift_type))) extra.add(l.lift_type);
+  return extra.size ? [...liftTypes, ...extra] : liftTypes;
+};
 export function liftNamed(name, liftTypes = []) {
   const n = tidy(name);
   if (!n) return '';
   const listed = (liftTypes || []).find(t => tidy(t) === n);
   if (listed) return listed;
-  if (COMPLEX.test(String(name)) || isVariation({ name })) return '';
+  if (COMPLEX.test(bare(name)) || isVariation({ name })) return '';
+  // A back squat is "Squat" here unless the list has Back Squat, whatever max its % reads.
+  if (/\bback squats?\b/.test(n)) return (liftTypes || []).find(t => tidy(t) === 'back squat') || (liftTypes || []).find(t => tidy(t) === 'squat') || '';
   const v = VARIANTS.find(([, re]) => re.test(n));
   return v ? (liftTypes || []).find(t => tidy(t) === tidy(v[0])) || v[0] : '';
 }

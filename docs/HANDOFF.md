@@ -5841,7 +5841,14 @@ Batch A of the 2026-12-13 what-if review (`docs/design/UI-BACKLOG.md`), plus B1.
 - **Clear Local App Cache** (`clearDownloads.js`) removes downloaded copies only.
 - **Lint** now fails on an undefined name in `src/` (`no-undef`).
 
-Known limit: two iPads that log the same set within 20 s of opening, or with no signal, still make two lift
+- **Independent review** found 12 gaps, all fixed and tested: an undo or edit made while waiting sets upload
+  in the background now waits for the answer; a session save the database skips as older stays queued
+  and is merged again; lifts logged under a variant not on the coach's list still show on the boards
+  (`withLoggedVariants`); fixing a baseline weigh-in keeps it the baseline; weigh-ins left waiting by an
+  older version get their id before they can be edited; names with cues ("w/ Pause", "to Box") resolve.
+
+Known limit: two iPads saving the same athlete's workout within the same fraction of a second can drop one
+set from the workout view (the lift row stays); closing that needs a database change. Two iPads that log the same set within 20 s of opening, or with no signal, still make two lift
 rows; the workout shows one.
 
 Tests: `record-saving.js`, `workout-saving.js`, `record-saving-helpers.js`.

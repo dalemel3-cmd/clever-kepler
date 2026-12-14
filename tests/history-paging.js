@@ -230,6 +230,31 @@ const row = (extra) => ({ athlete_id: 'a1', session_date: '2026-11-02', day_id: 
   fake.onUpsert = (t, rs) => { for (const r of rs) server.set(keyOf(r), r); return null; };
 }
 
+// B13 (v6.4.7 review). Another rack's set joins this one's, the combined save fails, and that
+// set is undone here before the retry: it must stay undone.
+{
+  store.clear();
+  const at = (ms) => new Date(Date.now() + ms).toISOString();
+  const set = (id) => ({ w: 200, r: 5, liftId: id });
+  fake.tables.workout_sessions = [row({ athlete_id: 'b13', sets: { b: { 1: set('two') } }, done: {}, items_done: 1, updated_at: at(-5000) })];
+  let up = false, saved = null;
+  fake.onUpsert = (t, rs) => { if (!up) return { error: { message: 'Failed to fetch' } }; saved = rs[0]; return { data: rs.map(r => ({ athlete_id: r.athlete_id, session_date: r.session_date, day_id: r.day_id, updated_at: r.updated_at })) }; };
+  C.queueSessionSave(row({ athlete_id: 'b13', sets: { b: { 0: set('one') } }, done: {}, items_done: 1 }));
+  await C.flushSessions();
+  const q = JSON.parse(store.get('hpd_ws_pending'))['b13|2026-11-02|d1'];
+  check('both racks\' sets wait here after the failed save', Object.keys(q.sets.b).join() === '0,1', JSON.stringify(q.sets));
+  C.queueSessionSave(row({ athlete_id: 'b13', sets: { b: { 0: set('one') } }, done: {}, items_done: 1 }));
+  up = true; await C.flushSessions();
+  check('the other rack\'s set, undone here, is not brought back', Object.keys(saved?.sets?.b || {}).join() === '0', JSON.stringify(saved?.sets));
+  // B14. The database skips a save as older than one that just got in: it stays queued.
+  store.clear(); fake.tables.workout_sessions = [];
+  fake.onUpsert = () => ({ data: [] });
+  C.queueSessionSave(row({ athlete_id: 'b14', sets: { b: { 0: set('x') } }, done: {}, items_done: 1 }));
+  await C.flushSessions();
+  check('a save the database skipped is kept, not dropped as sent', C.pendingSessionCount() === 1);
+  C.discardPendingSave('b14', '2026-11-02', 'd1');
+}
+
 console.log('\n[C] Periodization and Duplicate');
 {
   const day = (id, date) => ({ id, date, blocks: [{ id: `${id}b`, code: '1a', name: 'DB Split Squat', sets: [{ reps: '10' }, { reps: '10' }, { reps: '10' }, { reps: '10' }, { reps: '10' }] }] });

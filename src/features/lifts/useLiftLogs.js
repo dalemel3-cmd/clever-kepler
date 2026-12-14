@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../supabaseClient';
 import { reportDataError } from '../../errorReporting';
 import { loadHistoryTable } from '../../utils/fetchBrake';
-import { useInsertQueue, newRowId } from '../../utils/insertQueue';
+import { useInsertQueue, newRowId, withQueued } from '../../utils/insertQueue';
 
 const CACHE_KEY = 'shiloh_lift_logs';
 const QUEUE_KEY = 'hpd_pending_lift_logs';
@@ -20,7 +20,7 @@ const writeCache = (rows) => {
 // rarely-touched side panel, not something every screen needs on every render -
 // local cache first, background fetch, realtime subscription.
 export function useLiftLogs() {
-  const [rows, setRows] = useState(readCache);
+  const [rows, setRows] = useState(() => withQueued(readCache(), QUEUE_KEY));
   const mounted = useRef(true);
   const rescueRef = useRef(() => {});
 
@@ -150,6 +150,11 @@ export function useLiftLogs() {
   // not require deleting the row and losing the rest of its history.
   // If the server can't be reached the old numbers go back (v6.4.7): the correction used to
   // stay on this screen only, so it looked saved.
+  const reapply = useCallback((id, patch) => setRows(prev => {
+    const next = prev.map(r => ((id instanceof Set ? id.has(r.id) : r.id === id) ? { ...r, ...patch } : r));
+    writeCache(next);
+    return next;
+  }), []);
   const updateLift = useCallback(async (id, patch) => {
     let before = null;
     setRows(prev => {
@@ -159,6 +164,7 @@ export function useLiftLogs() {
       return next;
     });
     await queue.settled(id);
+    reapply(id, patch); // an upload that just landed put the sent numbers back on screen
     // Not uploaded yet: fix the queued copy; the queue sends the corrected row.
     if (queue.isQueued(id)) { queue.patchQueued(id, patch); return { ok: true }; }
     try {
@@ -167,10 +173,10 @@ export function useLiftLogs() {
       return { ok: true };
     } catch (e) {
       reportDataError(e, 'lift_logs:write');
-      if (before) mergeRows([before]);
+      if (before) mergeRows([{ ...before, pending: false }]);
       return { ok: false, error: e };
     }
-  }, [mergeRows, queue]);
+  }, [mergeRows, reapply, queue]);
 
   // Reassigns a batch of already-logged sets to a different lift type in one shot,
   // leaving their weight/reps/athlete/date untouched - for the common mislabel case
@@ -185,6 +191,7 @@ export function useLiftLogs() {
       return next;
     });
     await Promise.all(ids.map(id => queue.settled(id)));
+    reapply(idSet, { lift_type: newLiftType });
     ids.forEach(id => queue.patchQueued(id, { lift_type: newLiftType }));
     const cloudIds = ids.filter(id => !queue.isQueued(id));
     if (!cloudIds.length) return { ok: true, count: ids.length };
@@ -199,7 +206,7 @@ export function useLiftLogs() {
       reportDataError(e, 'lift_logs:write');
       return { ok: false, error: e };
     }
-  }, [queue]);
+  }, [queue, reapply]);
 
   const deleteLift = useCallback(async (id) => {
     let removed = null;
@@ -219,7 +226,7 @@ export function useLiftLogs() {
       reportDataError(e, 'lift_logs:write');
       // Put the optimistically-removed row back rather than leaving the UI showing a
       // delete that didn't actually happen.
-      if (removed) mergeRows([removed]);
+      if (removed) mergeRows([{ ...removed, pending: false }]);
       return { ok: false, error: e };
     }
   }, [mergeRows, queue]);

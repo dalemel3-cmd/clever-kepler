@@ -39,6 +39,13 @@ const rejects = (e, row) => isRowError(e) && !(String(e.code) === '23503' && isP
 const readQueue = (key) => { try { const q = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(q) ? q : []; } catch { return []; } };
 const writeQueue = (key, q) => { try { localStorage.setItem(key, JSON.stringify(q)); } catch {} };
 
+// The table's cached rows plus any still waiting here (v6.4.7): clearing the cache must not hide them.
+export const withQueued = (rows, key) => {
+  const have = new Set(rows.map(r => r.id));
+  const extra = readQueue(key).filter(p => !have.has(p.id)).map(p => ({ ...p, pending: true }));
+  return extra.length ? [...extra, ...rows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) : rows;
+};
+
 const CHUNK = 200;
 
 // table: Supabase table. queueKey: localStorage key. onSaved(ids, serverRows): mark
@@ -77,9 +84,14 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
     if (!queue.length || flushing.current) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     flushing.current = true;
+    // An undo or edit made while these are on their way waits for the answer, as in insert():
+    // changing only the queued copy would leave the sent one as it was.
+    const ids = queue.map(p => p.id);
+    let landed;
+    const settled = new Promise(r => { landed = r; });
+    ids.forEach(id => inFlight.current.set(id, settled));
     try {
       const data = await send(queue);
-      const ids = queue.map(p => p.id);
       setQueue(prev => prev.filter(p => !ids.includes(p.id)));
       cb.current.onSaved(ids, data);
     } catch (e) {
@@ -101,6 +113,9 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
       }
     } finally {
       flushing.current = false;
+      ids.forEach(id => inFlight.current.delete(id));
+      setQueue(prev => prev); // count what is left as waiting again
+      landed();
     }
   }, [queueKey, send, setQueue, table]);
 
@@ -127,7 +142,10 @@ export function useInsertQueue({ table, queueKey, onSaved, onRejected }) {
       cb.current.onSaved(ids, data);
       return { ok: true };
     } catch (e) {
-      if (!payloads.some(p => rejects(e, p))) {
+      // One athlete still waiting to upload fails the whole batch: it waits too, and flush()
+      // sorts it out row by row.
+      const forAthlete = String(e?.code) === '23503' && payloads.some(p => isPendingAthlete(p.athlete_id));
+      if (!isRowError(e) || forAthlete) {
         if (!isNetworkError(e)) reportDataError(e, `${table}:write`);
         done(true);
         return { ok: true, queued: true };
