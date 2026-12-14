@@ -31,7 +31,7 @@ export function thisWeek(rows, today) {
   const mon = mondayOf(today), sun = addDays(mon, 6);
   return (rows || []).filter(p => !p.archived_at && datesOf(p).some(d => d >= mon && d <= sun)).map(p => {
     const inWeek = (p.days || []).filter(d => d?.date >= mon && d?.date <= sun).sort((a, b) => (a.date < b.date ? -1 : 1));
-    return { p, team: p.sport || 'Any team', days: inWeek.length, dow: inWeek.map(d => dowOf(d.date)).join(' '), onTablets: !!p.sport && inWeek.some(d => !d.hidden) };
+    return { p, team: p.sport || 'Any team', days: inWeek.length, dow: inWeek.map(d => dowOf(d.date)).join(' '), onTablets: !!p.sport && (inWeek.some(d => d.date === today) ? inWeek.filter(d => d.date === today) : inWeek).some(d => !d.hidden) };
   }).sort((a, b) => a.team.localeCompare(b.team));
 }
 

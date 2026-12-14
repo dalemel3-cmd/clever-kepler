@@ -25,6 +25,7 @@ export default function EntryScreen({
   nameSortOrder,
   setNameSortOrder,
   unweighedOnlyFilter,
+  setUnweighedOnlyFilter,
   entryAthleteId,
   setEntryAthleteId,
   handleSelectAthleteForEntry,
@@ -115,7 +116,8 @@ export default function EntryScreen({
     const isLast = nameSortOrder === 'last';
     for (const a of filteredAthletes) {
       const done = athletesRecordedToday.has(a.id);
-      if (unweighedOnlyFilter && done) continue;
+      // A search looks at everyone, so someone already checked in is never offered as new.
+      if (unweighedOnlyFilter && done && !String(search || '').trim()) continue;
       const key = a.sport || 'General';
       if (localSportFilter !== 'All' && key !== localSportFilter) continue;
       const safeName = (a.name && String(a.name).trim()) || 'Unnamed Athlete';
@@ -136,7 +138,9 @@ export default function EntryScreen({
       if (b) { groups.push(b); total += b.items.length; }
     }
     return { groupedAthletes: groups, totalVisibleCount: total };
-  }, [filteredAthletes, unweighedOnlyFilter, athletesRecordedToday, localSportFilter, sportsList, nameSortOrder, getLastName, getFirstName]);
+  }, [filteredAthletes, search, unweighedOnlyFilter, athletesRecordedToday, localSportFilter, sportsList, nameSortOrder, getLastName, getFirstName]);
+
+  const doneShown = filteredAthletes.filter(a => athletesRecordedToday.has(a.id)).length;
 
   // Keyed on the Central date so the label still rolls over at midnight on a kiosk left open.
   const centralToday = getCentralDateString();
@@ -220,10 +224,16 @@ export default function EntryScreen({
         )}
         {/* Progress (v5.17.8 Clean Navy: one line instead of two boxes) */}
         <div data-testid="kiosk-progress" className="mb-5 flex flex-col gap-1.5">
-          <div className="flex justify-between text-sm"><span className="font-semibold text-on-surface">{athletesRecordedToday.size} of {filteredAthletes.length} checked in</span><span className="text-ink-muted">{Math.max(0, filteredAthletes.length - athletesRecordedToday.size)} to go</span></div>
-          <div className="h-2 rounded bg-navy-750"><div className="h-2 rounded bg-gold-500 transition-all" style={{ width: `${filteredAthletes.length > 0 ? Math.min(100, (athletesRecordedToday.size / filteredAthletes.length) * 100) : 0}%` }} /></div>
+          <div className="flex justify-between text-sm"><span className="font-semibold text-on-surface">{doneShown} of {filteredAthletes.length} checked in</span><span className="text-ink-muted">{filteredAthletes.length - doneShown} to go</span></div>
+          <div className="h-2 rounded bg-navy-750"><div className="h-2 rounded bg-gold-500 transition-all" style={{ width: `${filteredAthletes.length > 0 ? Math.min(100, (doneShown / filteredAthletes.length) * 100) : 0}%` }} /></div>
         </div>
 
+        {unweighedOnlyFilter && !String(search || '').trim() && (
+          <div data-testid="unweighed-only" className="mb-4 flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-xl bg-surface-card text-sm text-ink-soft">
+            <span>Showing only athletes who haven't checked in.</span>
+            <button type="button" onClick={() => setUnweighedOnlyFilter(false)} className="min-h-[36px] px-3 rounded-lg font-semibold text-gold-500 hover:bg-navy-900">Show everyone</button>
+          </div>
+        )}
         {/* Filter & Navigation Control Strip */}
         <div className="mb-6 flex flex-col gap-3">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
@@ -369,6 +379,12 @@ export default function EntryScreen({
                   </div>
                 )}
                 
+                {kioskTrackMode === 'sleep_only' && (
+                  <div data-testid="sleep-typed" className="bg-navy-950 border border-navy-600 p-4 rounded-xl">
+                    <span className="text-[14px] text-gold-500 font-semibold">Hours slept</span>
+                    <div className="font-display text-4xl text-on-surface font-bold mt-1">{sleepInput || <span className="text-ink-muted">0.0</span>}</div>
+                  </div>
+                )}
                 {kioskTrackMode === 'sleep_only' || kioskTrackMode === 'both' ? (
                   <div className="flex flex-col gap-1 mt-2">
                     <span className="text-[14px] text-ink-muted font-medium">Last night's sleep (hours)</span>

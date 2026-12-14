@@ -92,8 +92,8 @@ export function maxesFor(athleteId, liftLogs = [], maxMap = {}, { seasonStartDat
   const myLogs = getAthleteLogs(liftLogs, athleteId);
   for (const [key] of MAX_KEYS) {
     const lift = maxMap[key];
-    if (!lift) { out[key] = null; continue; }
     if (Number(ov[key]) > 0) { out[key] = Math.round(Number(ov[key])); entered[key] = true; continue; }
+    if (!lift) { out[key] = null; continue; }
     let best = 0;
     for (const l of myLogs) {
       if (l.lift_type !== lift) continue;

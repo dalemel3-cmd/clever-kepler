@@ -157,7 +157,7 @@ const Card = React.memo(function Card({ programMeta, maxMapBase, athleteOverride
         </div>
         <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 1, padding: '8px 14px 8px 0' }}>
           <div style={{ fontWeight: 700, fontSize: 8, letterSpacing: '0.12em', ...upper, color: C.muted, paddingRight: 8 }}>Maxes</div>
-          {MAX_KEYS.filter(([k]) => maxMapBase?.[k]).map(([k, l]) => (
+          {MAX_KEYS.filter(([k]) => maxMapBase?.[k] || card.maxes[k]).map(([k, l]) => (
             <div key={k} data-testid="wr-max" style={{ background: C.navy900, padding: '4px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 44 }}>
               <span style={{ fontWeight: 700, fontSize: 7.5, letterSpacing: '0.08em', ...upper, color: C.gold300 }}>{l}</span>
               <span style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 17, lineHeight: 1.1, color: C.white }}>{card.maxes[k] ?? '—'}{card.maxes.entered?.[k] ? '*' : ''}</span>
@@ -217,7 +217,8 @@ export default function WeightRoomCard({ program: programIn, programs = [], athl
     return m;
   }, [roster, liftLogs, maxMapBase, seasonStartDate]);
 
-  const usedKeys = MAX_KEYS.filter(([k]) => maxMapBase?.[k]);
+  const inProgram = new Set((program.days || []).flatMap(d => (d.blocks || []).map(b => b.maxKey)));
+  const usedKeys = MAX_KEYS.filter(([k]) => maxMapBase?.[k] || inProgram.has(k));
   // Overrides live on the program (max_map.overrides) so a reprint keeps them.
   const progRef = React.useRef(program);
   progRef.current = program;

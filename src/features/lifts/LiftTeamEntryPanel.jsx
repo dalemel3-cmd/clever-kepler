@@ -51,7 +51,7 @@ export default function LiftTeamEntryPanel({ athletes, liftLogs, sports, liftTyp
     if (raw === '') return { empty: true };
     const w = parseWeightInput(raw);
     const r = parseInt(repsFor(a.id), 10);
-    if (!(w > 0) || w > 1500 || !(r >= 1) || r > 50) return { invalid: true };
+    if (!(w > 0) || w > 1000 || !(r >= 1) || r > 50) return { invalid: true };
     const est = estimate1RM(w, r);
     const pr = prBy.get(a.id);
     return { w, r, est, isPr: pr != null && est > pr, isFirst: pr == null };

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, X, Minus, Plus, Undo2, Timer, ChevronDown, ChevronUp, FastForward, ClipboardList, Disc3, Pencil } from 'lucide-react';
 import { estimate1RM, round5 } from './liftRanking';
 import { formatGearNote } from './plateMath';
+import { liftEntryError } from '../../utils/athleteData';
 import { rxKey, buildWorkoutDay, capOf, doneItems, elapsedMinutes, announceSession, readAside, readSession, sameDay, SESSION_EVENT, sessionFromRow, setAside, startSession, timerCapped, totalItems, writeSession } from '../programs/workoutSession';
 import { adoptServerCopy, discardPendingSave, fetchAthleteSessions, fetchSessionNow, queueSessionSave, rememberServerCopy, savedElsewhere, serverCopy, sessionRow } from '../programs/sessionCloud';
 import { newRowId } from '../../utils/insertQueue';
@@ -485,6 +486,7 @@ export default function WorkoutPanel({
     const { w, r } = valFor(b, s);
     const wn = parseFloat(w), rn = parseInt(r, 10);
     if (!(wn > 0) || !(rn > 0) || busyRef.current[key]) return;
+    if (liftEntryError(wn, rn)) { setMsg(liftEntryError(wn, rn)); return; }
     const gear = gearBySet[key];
     const gearTxt = formatGearNote(gear?.chains, gear?.bands);
     const noteBase = `Workout: ${cur.program.name} · ${b.code} set ${s.k + 1}`;
@@ -592,6 +594,7 @@ export default function WorkoutPanel({
     const k2 = `${b.id}_${s.k}`;
     if (busyRef.current[k2]) return;
     const wn = parseFloat(pop.w), rn = parseInt(pop.r, 10);
+    if (liftEntryError(wn, rn)) { setMsg(liftEntryError(wn, rn)); return; }
     const lift = wn > 0 && rn > 0 && !s.timed ? b.track : '';
     const opened = sessionRef.current;
     const was = !!opened?.done?.[k2];
@@ -656,6 +659,8 @@ export default function WorkoutPanel({
     const was = !!opened?.done?.[b.id];
     const had = new Map(rxRows(b.id, opened?.done).map(x => [x.k, x]));
     const want = rows.map((x, k) => ({ k, w: parseFloat(x.w), r: parseInt(x.r, 10) })).filter(x => x.w > 0 && x.r > 0);
+    const bad = want.map(x => liftEntryError(x.w, x.r)).find(Boolean);
+    if (bad) { setMsg(bad); return; }
     setBusyKey(b.id, true);
     if (want.length && !was) {
       if (await elsewhere(w => w.done?.[b.id])) {

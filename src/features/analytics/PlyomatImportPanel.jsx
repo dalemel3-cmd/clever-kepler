@@ -119,6 +119,8 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
 
   const s = plan ? plan.summary : null;
   const decidedCount = plan ? plan.needsReview.filter(r => decisions[r.csvName]).length : 0;
+  // What the button will really save: the ready rows plus the reviewed people's rows.
+  const importCount = plan ? plan.summary.toImport + plan.needsReview.reduce((n, r) => n + (decisions[r.csvName] ? r.rowCount : 0), 0) : 0;
 
   return (
     <div className="card-glass glow-card" style={card}>
@@ -291,7 +293,7 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
                 color: 'var(--on-accent)', fontWeight: 700, fontSize: '13px',
                 cursor: busy ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: '7px',
               }}>
-              <Upload size={15} /> {busy ? 'IMPORTING…' : `IMPORT ${s.toImport} RESULT${s.toImport !== 1 ? 'S' : ''}`}
+              <Upload size={15} /> {busy ? 'IMPORTING…' : `IMPORT ${importCount} RESULT${importCount !== 1 ? 'S' : ''}`}
             </button>
             <button type="button" onClick={() => { setPlan(null); setFileName(''); setDecisions({}); }}
               style={{ height: '40px', padding: '0 16px', borderRadius: '10px', background: 'transparent', border: '1px solid rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>

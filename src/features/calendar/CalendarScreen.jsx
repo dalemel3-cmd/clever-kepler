@@ -413,7 +413,7 @@ export default function CalendarScreen({ athletes = [], reportData = [], setting
       {head}
       {setupForm}
       {rowsPanel}
-      {printing && <YearPrint plan={plan} actual={actual} todayIdx={todayIdx} onClose={closePrint} onePage={fit} />}
+      {printing && <YearPrint hidden={hidden} plan={plan} actual={actual} todayIdx={todayIdx} onClose={closePrint} onePage={fit} />}
 
       <a href="#cal-week-panel" className="sr-only focus:not-sr-only focus:self-start text-primary font-semibold no-print">Skip to the selected week</a>
       {scroll.can && (

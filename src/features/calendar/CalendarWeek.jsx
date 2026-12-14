@@ -3,6 +3,8 @@ import { getCentralDateString } from '../../utils/athleteData';
 import { planEventsOn, mondayOf, ymd, actualLoads } from './seasonPlan';
 import { useCalendarPrograms, useCalendarTeams } from './calendarPrograms';
 import { WeekPrint } from './CalendarPrint';
+import { useSportsYou } from './useSportsYou';
+import { eventsOnDay, clockLabel } from './icsParse';
 import { PageTitle } from '../../components/PageTitle';
 import useIsPhone from '../../utils/useIsPhone';
 
@@ -35,7 +37,8 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
   const [printing, setPrinting] = React.useState(false);
   const closePrint = React.useCallback(() => setPrinting(false), []);
   const { rows, loadError } = useCalendarPrograms();
-  const { allTeams, teamName, colour } = useCalendarTeams(teams, plans, rows);
+  const { allTeams, teamName, colour: teamColour } = useCalendarTeams(teams, plans, rows);
+  const colour = { ...teamColour, SportsYou: 'var(--chart-purple)' };
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const sunday = days[6];
 
@@ -68,7 +71,12 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
     return out;
   }, [allTeams, plans, monday, athletes, reportData, settings.rpeTrackDuration]);
 
+  const sy = useSportsYou(true);
+  // The school calendar gets its own row, only in weeks that have something on it.
+  const rowTeams = days.some(d => eventsOnDay(sy.events, d).length) ? [...allTeams, 'SportsYou'] : allTeams;
+
   const itemsOn = (t, day) => {
+    if (t === 'SportsYou') return eventsOnDay(sy.events, day).map(e => ({ kind: 'sportsyou', text: `${e.allDay ? '' : `${clockLabel(e.time)} `}${e.title}`, detail: `${e.allDay ? 'All day' : `${clockLabel(e.time)}${e.endTime ? `–${clockLabel(e.endTime)}` : ''}`}: ${e.title}${e.location ? ` · ${e.location}` : ''}` }));
     const items = [];
     const ev = planEventsOn(plans[t], day);
     if (ev?.game) {
@@ -103,9 +111,9 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
   const selItems = sel ? itemsOn(sel.team, sel.day) : [];
   const selSessions = selItems.filter(i => i.kind === 'session');
 
-  const printRows = printing ? allTeams.map(t => {
+  const printRows = printing ? rowTeams.map(t => {
     const s = summaryOf(t);
-    return { team: t, meta: s ? s.meta : 'No plan this week', load: s && (s.plan != null || s.act != null) ? `Load ${s.plan ?? '–'} planned · ${s.act != null ? `${s.act} actual` : 'actual not yet'}` : '', days: days.map(d => itemsOn(t, d).map(i => ({ kind: i.kind, text: i.kind === 'game' ? i.text : i.kind === 'test' ? `★ ${i.text}` : i.text }))) };
+    return { team: t, meta: s ? s.meta : t === 'SportsYou' ? 'School calendar' : 'No plan this week', load: s && (s.plan != null || s.act != null) ? `Load ${s.plan ?? '–'} planned · ${s.act != null ? `${s.act} actual` : 'actual not yet'}` : '', days: days.map(d => itemsOn(t, d).map(i => ({ kind: i.kind, text: i.kind === 'game' ? i.text : i.kind === 'test' ? `★ ${i.text}` : i.text }))) };
   }) : [];
 
   // The picked day's sessions: under the grid, or on a phone right under the entry tapped.
@@ -137,9 +145,9 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
   // Phones (v6.4.5): the week as a list of days, so nothing needs a sideways swipe.
   const dayList = (
     <section aria-label="Week by day" data-testid="cal-week-list" className="flex flex-col gap-3 no-print">
-      {allTeams.length === 0 && <p className="m-0 p-4 text-on-surface-variant">No teams yet.</p>}
+      {rowTeams.length === 0 && <p className="m-0 p-4 text-on-surface-variant">No teams yet.</p>}
       {days.map((d, di) => {
-        const busy = allTeams.map(t => ({ t, items: itemsOn(t, d) })).filter(x => x.items.length);
+        const busy = rowTeams.map(t => ({ t, items: itemsOn(t, d) })).filter(x => x.items.length);
         return (
           <div key={d} data-testid="cal-day" data-day={d} className="rounded-2xl bg-surface-container overflow-hidden">
             <h2 className={`m-0 px-4 py-3 text-base font-semibold ${d === today ? 'text-primary' : 'text-on-surface'}`}>{DOW[di]} {fmt(at(d), { month: 'short', day: 'numeric' })}{d === today ? ' · Today' : ''}</h2>
@@ -153,6 +161,7 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
                       <span className="text-[13px] text-on-surface-variant">{t}</span>
                       {items.map((it, k) => it.kind === 'session'
                         ? <span key={k} className="text-[15px] font-semibold text-on-surface">{it.text}<span className="text-[13px] font-normal text-on-surface-variant"> · {it.sub}</span></span>
+                        : it.kind === 'sportsyou' ? <span key={k} className="text-[14px] text-on-surface">{it.text}</span>
                         : <span key={k} className="self-start text-[13px] font-bold px-2.5 py-0.5 rounded-full" style={badgeStyle(it, t)}>{it.kind === 'game' ? `● ${it.text}` : `★ ${it.text}`}</span>)}
                     </span>
                     <span aria-hidden="true" className="text-sm text-on-surface-variant">{open ? '▲' : '▼'}</span>
@@ -203,8 +212,8 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
               <span className="px-3.5 py-2.5">Team</span>
               {days.map((d, i) => <span key={d} className={`px-2.5 py-2.5 ${d === today ? 'text-primary font-bold' : ''}`}>{DOW[i]} {Number(d.slice(8))}</span>)}
             </div>
-            {allTeams.length === 0 && <p className="m-0 p-4 text-on-surface-variant">No teams yet.</p>}
-            {allTeams.map(t => {
+            {rowTeams.length === 0 && <p className="m-0 p-4 text-on-surface-variant">No teams yet.</p>}
+            {rowTeams.map(t => {
               const s = summaryOf(t);
               return (
                 <div key={t} data-testid="cal-week-row" data-team={t} className="cal-week-grid border-b border-[var(--navy-800)] last:border-b-0">
@@ -215,7 +224,7 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
                         <span className="text-[12px] text-on-surface-variant" data-testid="cal-week-meta">{metaText(s)}</span>
                         {loadText(s)}
                       </>
-                    ) : <span className="text-[12px] text-[var(--neutral-550)]">No plan this week</span>}
+                    ) : <span className="text-[12px] text-[var(--neutral-550)]">{t === 'SportsYou' ? 'School calendar' : 'No plan this week'}</span>}
                   </div>
                   {days.map((d, di) => {
                     const items = itemsOn(t, d);
@@ -228,6 +237,8 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
                         style={{ boxShadow: isPicked ? undefined : `inset 3px 0 0 ${colour[t]}` }}>
                         {items.map((it, k) => it.kind === 'session' ? (
                           <span key={k} className="flex flex-col gap-0.5"><span className="font-semibold text-[13px] leading-tight text-on-surface">{it.text}</span><span className="text-[12px] text-[var(--neutral-400)]">{it.sub}</span></span>
+                        ) : it.kind === 'sportsyou' ? (
+                          <span key={k} className="text-[12px] leading-tight text-on-surface">{it.text}</span>
                         ) : (
                           <span key={k} className="self-start text-[11px] font-bold px-2 rounded-full" style={badgeStyle(it, t)}>{it.kind === 'game' ? `● ${it.text}` : `★ ${it.text}`}</span>
                         ))}

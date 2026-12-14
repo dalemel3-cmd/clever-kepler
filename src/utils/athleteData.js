@@ -1,5 +1,5 @@
 // App Version Tracking & Cloud Helpers
-export const APP_VERSION = 'v6.4.8';
+export const APP_VERSION = 'v6.4.9';
 
 // Anchoring "today"/date-picker defaults to the program's timezone (rather than
 // each device's own OS timezone) keeps every coach's device agreeing on what
@@ -122,7 +122,9 @@ export const configureWeightBounds = (min, max) => {
   if (isFinite(min)) WEIGHT_BOUNDS.min = Number(min);
   if (isFinite(max)) WEIGHT_BOUNDS.max = Number(max);
 };
-export const isPlausibleWeight = (w) => typeof w === 'number' && !isNaN(w) && w > WEIGHT_BOUNDS.min && w <= WEIGHT_BOUNDS.max;
+export const isPlausibleWeight = (w) => typeof w === 'number' && !isNaN(w) && w > WEIGHT_BOUNDS.min && w >= 40 && w <= WEIGHT_BOUNDS.max;
+// A typo guard for lifts (an extra digit: 1855 lb, 300 reps). '' when the numbers are believable.
+export const liftEntryError = (w, r) => (Number(w) > 1000 ? 'That weight is over 1000 lb. Check the number.' : Number(r) > 100 ? 'That is over 100 reps. Check the number.' : '');
 // Typed numbers (weights, reps, sprint times, jump heights). Forgiving about how a
 // coach types - "185 lbs", "185lb", " 185 ", "185,5" (decimal comma), "1.62s",
 // "24.5 in" - but still strict (kg is rejected, not silently read as lb) about what the number is: parseFloat("1.2.3") is 1.2

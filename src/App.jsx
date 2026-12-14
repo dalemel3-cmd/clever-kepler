@@ -2932,7 +2932,7 @@ export default function App() {
         setEditingAthleteId(null);
         setNewAthlete({ name: '', sport: '', team: '', grade: '', position: '' });
       }
-      showToast(archive ? 'Athlete archived. Their history is kept.' : 'Athlete restored to the roster.');
+      showToast(archive ? 'Athlete archived, history kept. To undo: Athletes, Show archived.' : 'Athlete restored to the roster.');
     } catch (err) {
       reportDataError(err, 'athletes:archive');
       showToast('Could not update athlete: ' + err.message, 'error');

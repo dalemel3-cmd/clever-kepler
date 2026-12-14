@@ -6,6 +6,7 @@ import { initialsFor } from '../../utils/athleteData';
 import { card, h3, label, optionStyle, selectStyle, axis, grid, th, td, tooltipStyle, fmt, pct, shortDate, Chip, Tile, Sparkline, useVisibleWidth, useMoreColumns, MoreColumnsToggle, SwipeHint } from '../../components/DeepDiveUi';
 import { buildRpeRows, flagsFor, sessionLoad } from './rpeMetrics';
 import { PageTitle } from '../../components/PageTitle';
+import { fetchRpeHistory } from '../reports/rpeHistory';
 
 // Performance > RPE: the in-depth, per-athlete session-RPE view. Analytics keeps its
 // quick team load chart; this is where S&C staff dig into who is spiking, who is
@@ -113,11 +114,21 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
   const sports = React.useMemo(() => Array.from(new Set(athletes.map(a => a.sport || 'General'))).sort(), [athletes]);
   const roster = React.useMemo(() => athletes.filter(a => (sport === 'ALL' || (a.sport || 'General') === sport)
     && (!query.trim() || a.name.toLowerCase().includes(query.trim().toLowerCase()))), [athletes, sport, query]);
+  // The app only holds the last dataWindowDays, so "Last 12 weeks" asks for every RPE row.
+  // Loaded rows win: an edit or a new entry shows right away.
+  const [history, setHistory] = React.useState(null);
+  React.useEffect(() => { let on = true; fetchRpeHistory().then(h => { if (on && h) setHistory(h); }); return () => { on = false; }; }, []);
+  const allData = React.useMemo(() => {
+    if (!history) return reportData;
+    const have = new Set((reportData || []).map(r => r.id));
+    return [...(reportData || []), ...history.filter(r => !have.has(r.id))];
+  }, [reportData, history]);
+
   const rows = React.useMemo(() => {
-    const r = buildRpeRows(roster, reportData, settings, { windowWeeks });
+    const r = buildRpeRows(roster, allData, settings, { windowWeeks });
     const s = SORTS.find(x => x.id === sortBy) || SORTS[0];
     return s.key ? r.sort((a, b) => s.key(b) - s.key(a) || a.athlete.name.localeCompare(b.athlete.name)) : r.sort((a, b) => a.athlete.name.localeCompare(b.athlete.name));
-  }, [roster, reportData, settings, windowWeeks, sortBy]);
+  }, [roster, allData, settings, windowWeeks, sortBy]);
 
   const openProfile = (id) => {
     setSelectedProfileId(id);

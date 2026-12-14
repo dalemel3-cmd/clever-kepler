@@ -60,6 +60,18 @@ const tile = page.getByTestId('athlete-card').filter({ hasText: 'Football Kid10'
 check('tile label names the athlete and status', /Football Kid10, .*tap to log/.test(await tile.getAttribute('aria-label')), await tile.getAttribute('aria-label'));
 await tile.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
 check('Enter opens the weigh-in pad', await page.getByRole('button', { name: /CONFIRM & SYNC ATHLETE/i }).count() > 0);
+await page.getByRole('button', { name: 'Close', exact: true }).click();
+console.log('\n[D] Start weigh-ins and Sleep only (backlog C1, C2)');
+await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(800);
+await page.getByRole('button', { name: /^Start weigh-ins/ }).click(); await page.waitForTimeout(500);
+const cards = page.getByTestId('athlete-card');
+check('only those not checked in', await cards.count() === 32 && await page.getByTestId('unweighed-only').count() === 1, String(await cards.count()));
+await page.getByRole('button', { name: 'Show everyone' }).click();
+check('Show everyone brings the rest back', await cards.count() === 40 && await page.getByTestId('unweighed-only').count() === 0, String(await cards.count()));
+await page.getByRole('button', { name: 'Sleep Only' }).click();
+await cards.filter({ hasText: 'Tennis Kid01' }).first().click();
+await page.locator('.numpad').getByRole('button', { name: '7', exact: true }).click();
+check('Sleep only shows the typed hours', /7/.test(await page.getByTestId('sleep-typed').innerText()));
 check('no page errors', page.errors.length === 0, page.errors.join(' | '));
 await browser.close();
 console.log(`\n${fail === 0 ? 'ALL PROBES PASSED' : 'PROBES FAILED'}  (${pass} passed, ${fail} failed)`);

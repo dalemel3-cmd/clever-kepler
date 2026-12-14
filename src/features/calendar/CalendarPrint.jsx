@@ -74,7 +74,8 @@ function PrintShell({ label, onClose, children }) {
 }
 
 // The Year chart, 26 weeks a page, labels repeated on each page.
-export function YearPrint({ plan, actual, todayIdx, onClose, onePage = false }) {
+export function YearPrint({ plan, actual, todayIdx, onClose, onePage = false, hidden = [] }) {
+  const show = (k) => !hidden.includes(k);
   const n = plan.weeks.length;
   const per = onePage ? Math.max(n, 1) : WEEKS_PER_PAGE;
   const pages = [];
@@ -107,31 +108,33 @@ export function YearPrint({ plan, actual, todayIdx, onClose, onePage = false }) 
               <tbody>
                 <tr><td className="lbl">Month</td>{months.map(m => <td key={m.i} colSpan={m.c} className="span">{m.m}</td>)}{blanks}</tr>
                 <tr><td className="lbl">Week of (Mon)</td>{idx.map(i => cell(i, weekStart(plan, i).getDate(), i === todayIdx ? 'now' : ''))}{blanks}</tr>
-                <tr className="sec"><td colSpan={per + 1}>Training days</td></tr>
-                {DAY_SHORT.map((dn, d) => (
+                {show('days') && <tr className="sec"><td colSpan={per + 1}>Training days</td></tr>}
+                {show('days') && DAY_SHORT.map((dn, d) => (
                   <tr key={dn}><td className="lbl">{dn}</td>{idx.map(i => { const m = markAt(plan.weeks[i].marks, d); const dt = weekStart(plan, i); dt.setDate(dt.getDate() + d); return <td key={i} className="mk" style={m ? { background: MARK_COLOUR[m], color: m === 'K' ? '#111' : '#fff' } : undefined}>{dt.getDate()}</td>; })}{blanks}</tr>
                 ))}
-                <tr className="sec"><td colSpan={per + 1}>Competitions</td></tr>
-                <tr><td className="lbl">Home / away</td>{idx.map(i => cell(i, plan.weeks[i].ha, plan.weeks[i].ha ? 'm' : ''))}{blanks}</tr>
-                <tr><td className="lbl">Game</td>{idx.map(i => cell(i, <span>{plan.weeks[i].game.trim()}</span>, 'game'))}{blanks}</tr>
+                {(show('ha') || show('game')) && <tr className="sec"><td colSpan={per + 1}>Competitions</td></tr>}
+                {show('ha') && <tr><td className="lbl">Home / away</td>{idx.map(i => cell(i, plan.weeks[i].ha, plan.weeks[i].ha ? 'm' : ''))}{blanks}</tr>}
+                {show('game') && <tr><td className="lbl">Game</td>{idx.map(i => cell(i, <span>{plan.weeks[i].game.trim()}</span>, 'game'))}{blanks}</tr>}
                 <tr className="sec"><td colSpan={per + 1}>Periodization</td></tr>
-                {spanRow('period', 'Period')}
-                {spanRow('phase', 'Phase')}
-                {spanRow('block', 'Block (meso)')}
-                {spanRow('em', 'Emphasis')}
-                {spanRow('pct', '% range')}
-                <tr><td className="lbl">Week (micro)</td>{idx.map(i => cell(i, i + 1))}{blanks}</tr>
-                <tr><td className="lbl">Readiness 1–5</td>{idx.map(i => cell(i, plan.weeks[i].ready, plan.weeks[i].ready && plan.weeks[i].ready <= 2 ? 'h' : ''))}{blanks}</tr>
-                <tr><td className="lbl">Testing</td>{idx.map(i => cell(i, plan.weeks[i].test ? '★' : ''))}{blanks}</tr>
-                <tr><td className="lbl">Screening</td>{idx.map(i => cell(i, plan.weeks[i].screen ? '⬢' : ''))}{blanks}</tr>
-                <tr><td className="lbl">Recovery</td>{idx.map(i => cell(i, plan.weeks[i].recovery))}{blanks}</tr>
-                <tr className="sec"><td colSpan={per + 1}>Training focus</td></tr>
-                {FOCUS_ROWS.map(([k, name]) => (
+                {show('period') && spanRow('period', 'Period')}
+                {show('phase') && spanRow('phase', 'Phase')}
+                {show('block') && spanRow('block', 'Block (meso)')}
+                {show('em') && spanRow('em', 'Emphasis')}
+                {show('pct') && spanRow('pct', '% range')}
+                {show('micro') && <tr><td className="lbl">Week (micro)</td>{idx.map(i => cell(i, i + 1))}{blanks}</tr>}
+                {show('ready') && <tr><td className="lbl">Readiness 1–5</td>{idx.map(i => cell(i, plan.weeks[i].ready, plan.weeks[i].ready && plan.weeks[i].ready <= 2 ? 'h' : ''))}{blanks}</tr>}
+                {show('test') && <tr><td className="lbl">Testing</td>{idx.map(i => cell(i, plan.weeks[i].test ? '★' : ''))}{blanks}</tr>}
+                {show('screen') && <tr><td className="lbl">Screening</td>{idx.map(i => cell(i, plan.weeks[i].screen ? '⬢' : ''))}{blanks}</tr>}
+                {show('recovery') && <tr><td className="lbl">Recovery</td>{idx.map(i => cell(i, plan.weeks[i].recovery))}{blanks}</tr>}
+                {show('focus') && <tr className="sec"><td colSpan={per + 1}>Training focus</td></tr>}
+                {show('focus') && FOCUS_ROWS.map(([k, name]) => (
                   <tr key={k}><td className="lbl">{name}</td>{idx.map(i => { const v = plan.weeks[i].focus[k] || ''; return cell(i, v, v === 'H' ? 'h' : v === 'M' ? 'm' : ''); })}{blanks}</tr>
                 ))}
+                {show('load') && <>
                 <tr className="sec"><td colSpan={per + 1}>Workload (0–100)</td></tr>
                 <tr><td className="lbl">Planned</td>{idx.map(i => cell(i, plan.weeks[i].load ?? ''))}{blanks}</tr>
                 <tr><td className="lbl">Actual (from RPE)</td>{idx.map(i => cell(i, actual?.scaled[i] ?? ''))}{blanks}</tr>
+                </>}
               </tbody>
             </table>
             <div className="cal-pkey">

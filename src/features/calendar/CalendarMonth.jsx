@@ -126,9 +126,9 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
             <div key={monday} className="cal-month-grid border-b border-[var(--navy-800)] last:border-b-0">
               <div className="cal-month-wk px-3 py-2 border-r border-[var(--navy-800)] flex flex-col gap-1 text-[12px] text-on-surface-variant min-w-0">
                 {summary.length === 0 ? <span className="text-[var(--neutral-550)]" title="Not covered by a season plan. Set one up in the Year view.">No season plan</span> : (
-                  <button type="button" onClick={() => onOpenWeek?.(summary[0].team, summary[0].week)} title="Open this week in the Year view" aria-label={`Open the week of ${fmt(new Date(`${monday}T12:00:00`), { month: 'long', day: 'numeric' })} in the Year view: ${summary.map(x => `${x.team} ${x.text}`).join('; ')}`} className="cal-month-wk-btn text-left flex flex-col gap-1 hover:text-on-surface">
-                    {summary.map(x => <span key={x.team} style={{ borderLeft: `3px solid ${colour[x.team]}`, paddingLeft: '6px' }}>{x.text}</span>)}
-                  </button>
+                  summary.map(x => (
+                    <button key={x.team} type="button" onClick={() => onOpenWeek?.(x.team, x.week)} title={`Open ${x.team}'s week in the Year view`} aria-label={`Open the week of ${fmt(new Date(`${monday}T12:00:00`), { month: 'long', day: 'numeric' })} in the Year view: ${x.team} ${x.text}`} className="cal-month-wk-btn text-left hover:text-on-surface" style={{ borderLeft: `3px solid ${colour[x.team]}`, paddingLeft: '6px' }}>{x.text}</button>
+                  ))
                 )}
               </div>
               {Array.from({ length: 7 }, (_, d) => {

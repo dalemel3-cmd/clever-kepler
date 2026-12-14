@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ClipboardList, Scale, SlidersHorizontal, ChevronLeft, X, Minus, Plus, Pencil, Trash2, Check, Timer, Home, Dumbbell, BarChart2, Disc3, Tv } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
-import { getCentralDateString, hasWeight, isPostPracticeLog, isRpeLog, initialsFor } from '../../utils/athleteData';
+import { getCentralDateString, hasWeight, isPostPracticeLog, isRpeLog, initialsFor, liftEntryError } from '../../utils/athleteData';
 import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
 
 import { estimate1RM, round5, buildLeaderboard, RANK_MODES, TIMEFRAMES, timeframeBounds, describeBounds } from './liftRanking';
@@ -469,6 +469,7 @@ export default function LiftScreen({
     const w = parseFloat(dockWeight); const r = parseInt(dockReps, 10);
     setWhoOpen(false);
     if (!a || !dockLiftNow || !(w > 0) || !(r > 0)) { setDockMsg('Pick an exercise, a weight and reps first.'); return; }
+    if (liftEntryError(w, r)) { setDockMsg(liftEntryError(w, r)); return; }
     setDockBusy(true);
     const res = await addLift({ athlete_id: a.id, athlete_name: a.name, sport: a.sport || '', lift_type: dockLiftNow, weight_lbs: w, reps: r, source: 'kiosk', notes: 'Stand-alone' });
     setDockBusy(false);
@@ -517,7 +518,8 @@ export default function LiftScreen({
     setEditingLiftId(null);
   };
 
-  const disableSave = saving || !liftType || !(parseFloat(weight) > 0) || !(parseInt(reps, 10) > 0);
+  const saveProblem = liftEntryError(weight, reps);
+  const disableSave = saving || !!saveProblem || !liftType || !(parseFloat(weight) > 0) || !(parseInt(reps, 10) > 0);
 
   const startEditLift = (l) => {
     setEditError('');
@@ -533,6 +535,8 @@ export default function LiftScreen({
 
   const handleSaveEditLift = async () => {
     if (disableEditSave) return;
+    const bad = liftEntryError(editWeight, editReps);
+    if (bad) { setEditError(bad); return; }
     setEditSaving(true);
     setEditError('');
     const res = await updateLift(editingLiftId, {
@@ -915,6 +919,7 @@ export default function LiftScreen({
         </div>
       </div>
 
+      {saveProblem && <p role="alert" className="m-0 text-sm font-semibold text-gold-300">{saveProblem}</p>}
       <button
         type="button"
         onClick={handleSave}
