@@ -4,6 +4,7 @@ import { isPostPracticeLog, hasWeight, isRpeLog, hasSleep, getAthleteBaseline, g
 import { bestTestFor, rankAthleteForTest } from '../profiles/ProfilesScreen';
 import { formatMetric, TEST_TYPES, VARIANT_LABEL } from '../analytics/SpeedPowerPanel';
 import { estimate1RM, round5 } from '../lifts/liftRanking';
+import { isAccessoryLog } from '../programs/workoutSession';
 import { PageTitle } from '../../components/PageTitle';
 
 // One badge per athlete - the same "needs attention" signal drives both the list's
@@ -370,7 +371,7 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
   };
   const myTypes = new Map();
   for (const l of liftLogs || []) {
-    if (l.athlete_id !== a.id) continue;
+    if (l.athlete_id !== a.id || isAccessoryLog(l, settings?.liftTypes)) continue;
     const est = estimate1RM(Number(l.weight_lbs), Number(l.reps));
     if (est > 0 && (!myTypes.has(l.lift_type) || est > myTypes.get(l.lift_type).est)) myTypes.set(l.lift_type, { est, set: `${Number(l.weight_lbs)} × ${Number(l.reps)}` });
   }

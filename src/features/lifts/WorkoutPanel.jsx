@@ -557,7 +557,7 @@ export default function WorkoutPanel({
   };
 
   // Sets of an exercise that is not a tracked lift (v5.36.0): "Log set" opens a popup to enter
-  // the weight and reps, then "Mark done". Stored in the session's done map as { w, r } (still
+  // the weight and reps, then "Mark done". Stored in the session's done map as { w, r, liftId } (still
   // truthy, so every place that counts done sets is unchanged; no database change).
   const doneInfo = (k) => { const d = session.done?.[k]; return d && typeof d === 'object' ? d : null; };
   const openPop = (b, s) => {
@@ -567,21 +567,61 @@ export default function WorkoutPanel({
     if (!d && !w) for (let i = s.k - 1; i >= 0; i--) { const pd = doneInfo(`${b.id}_${i}`); if (pd?.w) { w = num(pd.w); break; } }
     setPop({ b, s, w, r });
   };
-  const markPopDone = () => {
+  // A weight entered here also goes to the athlete's lift history, under the exercise's own name
+  // (v6.4.8): it used to live only in the workout, so the Progress tab never showed it, and
+  // changing the program later lost which exercise it was.
+  const closePop = (b, s) => setPop(p => (p && p.b.id === b.id && p.s.k === s.k ? null : p));
+  const markPopDone = async () => {
     if (!pop) return;
-    const k2 = `${pop.b.id}_${pop.s.k}`;
+    const { b, s } = pop;
+    const k2 = `${b.id}_${s.k}`;
+    if (busyRef.current[k2]) return;
     const wn = parseFloat(pop.w), rn = parseInt(pop.r, 10);
-    const was = !!session.done?.[k2];
-    update(n => { n.done[k2] = wn > 0 || rn > 0 ? { ...(wn > 0 ? { w: wn } : {}), ...(rn > 0 ? { r: rn } : {}) } : true; return n; });
+    const lift = wn > 0 && rn > 0 && !s.timed ? b.track : '';
+    const opened = sessionRef.current;
+    const was = !!opened?.done?.[k2];
+    const held = opened?.done?.[k2]?.liftId || null;
+    setBusyKey(k2, true);
+    if (lift && !was && Date.now() - checkedAt.current > 20000) {
+      const row = await Promise.race([fetchSessionNow(athlete.id, today, String(cur.day.id || '')), new Promise(r => setTimeout(() => r(null), 1500))]);
+      if (row) checkedAt.current = Date.now();
+      if (row && !row.none && aliveRef.current) takeIn(row);
+      const there = aliveRef.current && sameDay(sessionRef.current, cur) ? sessionRef.current.done?.[k2] : null;
+      if (there) {
+        setBusyKey(k2, false); closePop(b, s);
+        setMsg(`Set ${s.k + 1} of ${b.name} was already logged on another iPad. Tap Done to change it.`);
+        return;
+      }
+    }
+    if (held) {
+      const res = lift ? await updateLift(held, { weight_lbs: wn, reps: rn }) : await deleteLift(held);
+      if (!res?.ok) { setBusyKey(k2, false); closePop(b, s); setMsg(`Couldn't change set ${s.k + 1} of ${b.name}. Try again when the signal is back.`); return; }
+    }
+    const liftId = lift ? held || newRowId() : null;
+    update(n => { n.done[k2] = wn > 0 || rn > 0 ? { ...(wn > 0 ? { w: wn } : {}), ...(rn > 0 ? { r: rn } : {}), ...(liftId ? { liftId } : {}) } : true; return n; }, opened);
+    const saving = liftId && !held ? addLift({ id: liftId, athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes: `Workout: ${cur.program.name} · ${b.code} set ${s.k + 1}` }) : null;
     if (!was && onSetLogged) onSetLogged(athlete.id);
-    guardTaps();
-    setPop(null);
+    guardTaps(); setMsg(''); setBusyKey(k2, false); closePop(b, s);
+    const res = saving && await saving;
+    if (res && !res.ok) {
+      update(n => { if (n.done[k2]?.liftId === liftId) delete n.done[k2]; return n; });
+      setMsg(`Set ${s.k + 1} of ${b.name} wasn't saved. Check the numbers and try again.`);
+    } else if (res?.queued) setMsg('Saved on this tablet. It uploads when the signal is back.');
   };
-  const undoPop = () => {
+  const undoPop = async () => {
     if (!pop) return;
-    const k2 = `${pop.b.id}_${pop.s.k}`;
+    const { b, s } = pop;
+    const k2 = `${b.id}_${s.k}`;
+    if (busyRef.current[k2]) return;
+    const held = sessionRef.current?.done?.[k2]?.liftId;
+    if (held) {
+      setBusyKey(k2, true);
+      const res = await deleteLift(held);
+      setBusyKey(k2, false);
+      if (!res?.ok) { closePop(b, s); setMsg("Couldn't undo that set. Try again."); return; }
+    }
     update(n => { delete n.done[k2]; return n; });
-    setPop(null);
+    closePop(b, s);
   };
 
   const openFinish = () => {
@@ -1172,10 +1212,10 @@ export default function WorkoutPanel({
             <Stepper value={pop.r} onChange={r => setPop(p => ({ ...p, r: r.replace(/\..*/, '') }))} step={1} label="Reps" unit="reps" testid="wo-pop-reps" />
             <div className="flex items-center gap-2">
               {session.done?.[`${pop.b.id}_${pop.s.k}`] && (
-                <button type="button" data-testid="wo-pop-undo" onClick={undoPop} className="sr-btn sr-btn-subtle min-h-[48px] px-4 text-xs uppercase tracking-wider font-bold"><Undo2 size={14} /> Undo set</button>
+                <button type="button" data-testid="wo-pop-undo" disabled={!!busy[`${pop.b.id}_${pop.s.k}`]} onClick={undoPop} className="sr-btn sr-btn-subtle min-h-[48px] px-4 text-xs uppercase tracking-wider font-bold"><Undo2 size={14} /> Undo set</button>
               )}
-              <button type="button" data-testid="wo-pop-done" onClick={markPopDone} className="sr-btn sr-btn-primary min-h-[52px] flex-1 px-6 sr-display text-lg uppercase tracking-wider">
-                <Check size={18} /> Mark done
+              <button type="button" data-testid="wo-pop-done" disabled={!!busy[`${pop.b.id}_${pop.s.k}`]} onClick={markPopDone} className="sr-btn sr-btn-primary min-h-[52px] flex-1 px-6 sr-display text-lg uppercase tracking-wider">
+                <Check size={18} /> {busy[`${pop.b.id}_${pop.s.k}`] ? 'Saving...' : 'Mark done'}
               </button>
             </div>
           </div>

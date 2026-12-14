@@ -5,6 +5,7 @@
 import { computeAcuteChronicLoad, getAthleteBaseline, getCentralDateString, hasSleep, hasWeight, isPostPracticeLog, isRpeLog } from '../../utils/athleteData';
 import { estimate1RM, round5 } from '../lifts/liftRanking';
 import { TEST_TYPE_BY_KEY, VARIANT_LABEL, UNTAGGED_VARIANT_LABEL } from '../analytics/testVariants';
+import { isAccessoryLog } from '../programs/workoutSession';
 import { computeSweatDrops } from '../alerts/NegativeSweatDropCards';
 
 const DAY = 86400000;
@@ -148,7 +149,7 @@ export function buildReadinessReport({ athletes, reportData = [], liftLogs = [],
   if (settings.enableLiftTracker) {
     const groups = new Map();
     for (const l of liftLogs) {
-      if (!ids.has(l.athlete_id) || !(Number(l.weight_lbs) > 0) || !(Number(l.reps) > 0)) continue;
+      if (!ids.has(l.athlete_id) || !(Number(l.weight_lbs) > 0) || !(Number(l.reps) > 0) || isAccessoryLog(l, settings.liftTypes)) continue;
       const k = `${l.athlete_id}|${l.lift_type}`;
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(l);

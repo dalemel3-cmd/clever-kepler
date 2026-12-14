@@ -144,6 +144,47 @@ console.log('\n[F] Another rack\'s save lands in between');
   check('nothing left waiting', await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('hpd_ws_pending') || '{}')).length) === 0);
   await p.context().close();
 }
+console.log('\n[G] Dumbbell and single-leg work goes to lift history (v6.4.8)');
+{
+  const was = program.days[0].blocks, map = program.max_map;
+  const db3 = { id: 'b3', code: '1a', name: 'DB Bench Press', note: '', maxKey: '', rx: '', velocity: '', sets: [1, 2].map(() => ({ reps: '4', pct: '', tempo: '' })) };
+  program.days[0].blocks = [db3, { ...block('b4', '2a', 'Single Leg Barbell RDL'), maxKey: 'dl' }, { ...block('b5', '3a', 'Barbell Split Squat') }];
+  program.max_map = { squat: 'Squat', dl: 'Deadlift', window: 'all' };
+  const db = cloud(), st = {}; const p = await rack(db, st), two = await rack(db); await p.add('Rack Ray'); await two.add('Rack Ray');
+  const lifts = () => [...db.lifts.values()].map(l => `${l.lift_type} ${Number(l.weight_lbs)}x${l.reps}`).sort().join(', ');
+  const tap = async (w) => { await p.getByTestId('wo-pop-weight').fill(String(w)); await p.getByTestId('wo-pop-done').click(); await p.waitForTimeout(1200); };
+  await p.getByTestId('wo-log-set').first().click(); await tap(60);
+  check('a dumbbell set is saved under its own name', lifts() === 'DB Bench Press 60x4', lifts());
+  await p.getByTestId('wo-log-set').first().click(); await tap(70);
+  check('changing it corrects the same one', lifts() === 'DB Bench Press 70x4', lifts());
+  st.failPatch = true; await p.getByTestId('wo-log-set').first().click(); await tap(90); st.failPatch = false;
+  check('a change that fails says so and keeps the old weight', lifts() === 'DB Bench Press 70x4' && /Couldn.t change set 1/.test(await p.getByTestId('wo-msg').innerText()) && /70 lbs/.test(await p.getByTestId('wo-done-weight').first().innerText()));
+  await p.getByTestId('wo-log-set').nth(1).click(); await tap(80);
+  await p.waitForTimeout(19500);
+  await two.getByTestId('wo-log-set').nth(1).click(); await two.getByTestId('wo-pop-weight').fill('55'); await two.getByTestId('wo-pop-done').click(); await two.waitForTimeout(2000);
+  check('a second iPad is told it is already logged', db.lifts.size === 2 && /already logged on another iPad/.test(await two.getByTestId('workout-panel').innerText()), lifts());
+  await p.getByTestId('wo-log-set').nth(1).click(); await p.getByTestId('wo-pop-undo').click(); await p.waitForTimeout(1200);
+  check('undo takes it out of the history', lifts() === 'DB Bench Press 70x4', lifts());
+  await p.log(); await p.waitForTimeout(1200);
+  await p.locator('[data-testid=wo-set]', { hasText: 'Set 1' }).last().click(); await p.log(); await p.waitForTimeout(1500);
+  check('single-leg RDL and barbell split squat are their own lifts', lifts() === 'Barbell Split Squat 135x5, DB Bench Press 70x4, Single Leg RDL 135x5', lifts());
+  await p.waitForTimeout(2500);
+  // The coach rewrites the day afterwards (this is how Dec 8's sets lost their names).
+  program.days[0].blocks = [block('b9', '1a', 'Front Squat')];
+  await p.reload(); await p.waitForTimeout(2500);
+  if (!await p.getByTestId('rack-tab-detail').count()) { await p.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await p.waitForTimeout(800); }
+  if (!await p.getByTestId('rack-chips').locator('.rk-chip', { hasText: 'Rack Ray' }).count()) await p.add('Rack Ray'); else await p.chip('Rack Ray');
+  await p.getByTestId('rack-tab-detail').click(); await p.waitForTimeout(500);
+  const mine = (await p.getByTestId('ed-mine').getByTestId('ed-lift-pill').allInnerTexts()).map(t => t.toLowerCase());
+  check('Progress lists every lift he logged, first', mine.length === 3 && ['db bench press', 'single leg rdl', 'barbell split squat'].every(n => mine.includes(n)), mine.join());
+  check('lifts with nothing logged come after', (await p.getByTestId('ed-others').innerText()).toLowerCase().includes('nothing logged yet'));
+  await p.getByTestId('ed-lift-pill').filter({ hasText: /db bench/i }).click();
+  check('with its sets', /70 × 4/.test(await p.getByTestId('exercise-detail-tab').innerText()));
+  check('no page errors', p.errors.length === 0 && two.errors.length === 0, p.errors.concat(two.errors).join(' | '));
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  await p.context().close(); await two.context().close();
+  program.days[0].blocks = was; program.max_map = map;
+}
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

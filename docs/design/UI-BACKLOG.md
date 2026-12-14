@@ -143,3 +143,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
   v6.4.6 with two fixes (day picks, idle reset). Full suite passes; in preview, waiting for "push it".
 - 2026-12-13: what-if review of the whole app (batches A to C above).
 - 2026-12-13: v6.4.6 released ("push it"). Batch A and B1 built as v6.4.7, independent review done and its 12 findings fixed; in preview, waiting for "push it".
+- 2026-12-14: v6.4.7 released ("push the fixes"). v6.4.8 built: every logged weight shows on Progress; barbell split squat and single-leg RDL are their own lifts. Waiting for "push it".

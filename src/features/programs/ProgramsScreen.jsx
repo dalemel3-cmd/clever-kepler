@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus, Trash2, Copy, Printer, Save, Archive, FileUp, ChartColumn, Download, ArrowLeft, MoreHorizontal, Pencil } from 'lucide-react';
 import { usePrograms } from './usePrograms';
 import { MAX_KEYS, MAX_WINDOWS, copyProgram, defaultMaxMap, isLinked, maxesFor, newBlock, newDay, newProgram, nextCode, renumberBlocks, sampleProgram, setLinked } from './programData';
+import { isAccessoryLog } from './workoutSession';
 import { parseCsv, rowsToPrograms, programsToRows, templateCsv, toCsv } from './programCsv';
 import { isGrid, parseGrid, gridTemplateCsv } from './programGrid';
 import { isWeekCard, parseWeekCard } from './programWeekCard';
@@ -287,7 +288,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
   // so real team lifts (e.g. Front Squat) are always available in "Maxes come from".
   const liftTypes = React.useMemo(() => {
     const base = settings.liftTypes?.length ? settings.liftTypes : ['Bench', 'Squat', 'Deadlift', 'Hang Clean', 'Power Clean'];
-    const logged = (liftLogs || []).map(l => l?.lift_type).filter(Boolean);
+    const logged = (liftLogs || []).filter(l => l && !isAccessoryLog(l, base)).map(l => l.lift_type).filter(Boolean);
     return Array.from(new Set([...base, ...logged]));
   }, [settings.liftTypes, liftLogs]);
   const sports = React.useMemo(() => Array.from(new Set(athletes.map(a => a.sport || 'General'))).sort(), [athletes]);

@@ -7,6 +7,7 @@ import { getCentralDateString } from '../../utils/athleteData';
 // Floor-side Exercise Detail tab for Lift Kiosk Mode (Shiloh Athletics theme).
 // Reads directly from already-loaded liftLogs (zero extra Supabase egress):
 // shows Est. 1RM PR, Heaviest Set, Today's Sets chart, and recent session history.
+const SHOW = 12; // lifts shown before "Show all"
 const fmtDate = (iso) => {
   if (!iso) return '';
   try {
@@ -17,24 +18,24 @@ const fmtDate = (iso) => {
 };
 
 export default function ExerciseDetailTab({ athlete, liftLogs, liftTypes, initialLift, today }) {
-  const allLifts = React.useMemo(() => {
-    const set = new Set(liftTypes || []);
-    if (initialLift) set.add(initialLift); // the one being lifted now, even before its first set
+  // Every lift this athlete has a weight for, newest first (v6.4.8), then the coach's list. The
+  // tab opens on the lift in hand, or on their latest one when that has nothing logged yet.
+  const mine = React.useMemo(() => {
+    const last = new Map();
     for (const l of liftLogs || []) {
-      if (athlete && l.athlete_id === athlete.id && l.lift_type) set.add(l.lift_type);
+      if (!athlete || l.athlete_id !== athlete.id || !l.lift_type) continue;
+      const t = Date.parse(l.created_at) || 0;
+      if (!last.has(l.lift_type) || t > last.get(l.lift_type)) last.set(l.lift_type, t);
     }
-    return Array.from(set);
-  }, [liftTypes, liftLogs, athlete, initialLift]);
+    return [...last.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  }, [liftLogs, athlete]);
+  const others = React.useMemo(() => [...new Set([initialLift, ...(liftTypes || [])])].filter(l => l && !mine.includes(l)), [liftTypes, initialLift, mine]);
 
-  const [selectedLift, setSelectedLift] = React.useState(() => {
-    if (initialLift && allLifts.includes(initialLift)) return initialLift;
-    return allLifts[0] || '';
-  });
-
-  React.useEffect(() => {
-    if (initialLift && allLifts.includes(initialLift)) setSelectedLift(initialLift);
-    else if (!allLifts.includes(selectedLift) && allLifts.length) setSelectedLift(allLifts[0]);
-  }, [initialLift, athlete?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [picked, setPicked] = React.useState('');
+  const [showAll, setShowAll] = React.useState(false);
+  React.useEffect(() => { setPicked(''); setShowAll(false); }, [initialLift, athlete?.id]);
+  const selectedLift = [...mine, ...others].includes(picked) ? picked : (mine.includes(initialLift) ? initialLift : mine[0] || initialLift || others[0] || '');
+  const shown = showAll ? mine : mine.filter((l, i) => i < SHOW || l === selectedLift);
 
   const todayStr = today || getCentralDateString();
 
@@ -80,6 +81,23 @@ export default function ExerciseDetailTab({ athlete, liftLogs, liftTypes, initia
     );
   }
 
+  const pill = (lt) => (
+    <button
+      key={lt}
+      type="button"
+      data-testid="ed-lift-pill"
+      aria-pressed={selectedLift === lt}
+      onClick={() => setPicked(lt)}
+      className={`sr-btn min-h-[44px] px-3.5 text-xs uppercase tracking-wider font-bold ${
+        selectedLift === lt
+          ? 'bg-[var(--sr-navy-900)] text-white border border-[var(--sr-navy-900)]'
+          : 'sr-btn-outline'
+      }`}
+    >
+      {lt}
+    </button>
+  );
+
   return (
     <div data-testid="exercise-detail-tab" className="sr-card p-4 sm:p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-[var(--sr-neutral-200)]">
@@ -95,24 +113,25 @@ export default function ExerciseDetailTab({ athlete, liftLogs, liftTypes, initia
       </div>
 
       {/* Exercise switcher pills */}
-      <div className="flex flex-wrap gap-1.5">
-        {allLifts.map(lt => (
-          <button
-            key={lt}
-            type="button"
-            data-testid="ed-lift-pill"
-            aria-pressed={selectedLift === lt}
-            onClick={() => setSelectedLift(lt)}
-            className={`sr-btn min-h-[44px] px-3.5 text-xs uppercase tracking-wider font-bold ${
-              selectedLift === lt
-                ? 'bg-[var(--sr-navy-900)] text-white border border-[var(--sr-navy-900)]'
-                : 'sr-btn-outline'
-            }`}
-          >
-            {lt}
-          </button>
-        ))}
-      </div>
+      {mine.length > 0 && (
+        <div data-testid="ed-mine" className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)]">Logged lifts</span>
+          <div className="flex flex-wrap gap-1.5">
+            {shown.map(pill)}
+            {mine.length > SHOW && (
+              <button type="button" data-testid="ed-show-all" aria-expanded={showAll} onClick={() => setShowAll(v => !v)} className="sr-btn sr-btn-subtle min-h-[44px] px-3.5 text-xs font-bold">
+                {showAll ? 'Show fewer' : `Show all ${mine.length}`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {others.length > 0 && (
+        <div data-testid="ed-others" className="flex flex-col gap-1.5">
+          {mine.length > 0 && <span className="text-xs font-bold uppercase tracking-wider text-[var(--sr-neutral-500)]">Nothing logged yet</span>}
+          <div className="flex flex-wrap gap-1.5">{others.map(pill)}</div>
+        </div>
+      )}
 
       {/* Shiloh StatCard Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

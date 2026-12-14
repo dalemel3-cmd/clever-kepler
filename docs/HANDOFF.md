@@ -5853,7 +5853,30 @@ rows; the workout shows one.
 
 Tests: `record-saving.js`, `workout-saving.js`, `record-saving-helpers.js`.
 
-## 216. Next up
+## 216. Every logged weight shows on Progress (v6.4.8)
+
+The owner's dumbbell bench from 12/8 wasn't on the rack's Progress tab. A weight typed in the "Log set" popup
+lived only in `workout_sessions.done`, keyed by the program's block id, and the day was rewritten on 12/10, so the
+name was gone too (the nightly `programs` snapshot still had it). No database change.
+
+- **Popup sets go to `lift_logs`** (`markPopDone`, `WorkoutPanel.jsx`) under `exerciseLift()`'s name, with the lift's
+  id kept in the session's `done` entry (`{ w, r, liftId }`). Changing the set corrects that row, Undo deletes it, and a
+  tablet open for 20 s looks for another iPad's copy first, as for barbell sets. Needs a weight and reps; timed
+  sets ("30s", holds, carries) are only checked off.
+- **One name per exercise** (`ownLiftName`): "DB BENCH" and "Dumbbell Bench Press" are DB Bench Press, "Chin-Ups" is
+  Chin Up. A weight in each hand gets "DB" so it never mixes with a bar's. Barbell work with no max goes to its lift.
+- **Own lifts (owner's call):** Barbell Split Squat, Rear Foot Elevated Split Squat, Single Leg RDL, and any other
+  barbell variation off a max (RDL, lunge). Holds and jumps stay checked off.
+- **Progress tab:** logged lifts first, newest first (12, then Show all); the coach's unlogged lifts under "Nothing
+  logged yet". It opens on the lift in hand, or the latest logged one.
+- **`isAccessoryLog()`** keeps accessory sets out of the readiness report's flags and PRs, the Teams quick view's top
+  three and Programs' "Maxes come from" list.
+
+Watch: `lift_logs` grows faster now, and every device keeps all of it. Look at its size in the weekly review.
+
+Tests: `workout-saving.js` [G], `record-saving-helpers.js`.
+
+## 217. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

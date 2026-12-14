@@ -154,7 +154,7 @@ const SEED = { enableLiftTracker: true, enableRpe: true, rpeTrackDuration: true,
   check('Log set on a non-lift exercise opens the weight popup (reps prefilled from the plan)', await page.getByTestId('wo-pop').count() === 1 && (await page.getByTestId('wo-pop-reps').inputValue()) === '8' && /DB Row/i.test(await page.getByTestId('wo-pop').innerText()));
   await page.getByTestId('wo-pop-weight').fill('60'); await page.getByTestId('wo-pop-done').click(); await page.waitForTimeout(300);
   check('Mark done closes the popup and shows 60 lbs × 8 reps on the set', await page.getByTestId('wo-pop').count() === 0 && /60 lbs × 8 reps/.test(await page.getByTestId('wo-done-weight').innerText()));
-  check('non-lift work is checked off (3x 3 box jumps, DB row set)', (await page.getByTestId('wo-progress').innerText()) === '3/4' && liftPosts.length === 2);
+  check('box jumps are checked off; the DB row weight is saved as DB Row', (await page.getByTestId('wo-progress').innerText()) === '3/4' && liftPosts.length === 3 && liftPosts[2].lift_type === 'DB Row' && Number(liftPosts[2].weight_lbs) === 60, JSON.stringify(liftPosts[2]));
   check('rack chip shows progress', /3\/4 sets/.test(await page.getByTestId('rack-progress').first().innerText()));
   await page.waitForTimeout(1800);
   const ray = sessionPosts.filter(r => r.athlete_id === uuid(1)).pop() || {};
