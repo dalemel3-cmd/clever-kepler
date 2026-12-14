@@ -45,6 +45,65 @@ Checked at 390x844, keypad also at 390x664 and 375x553. Nothing scrolls the whol
 | P8 | Calendar opens on Month on a phone; week view as a list by day | M | `CalendarScreen.jsx`, `CalendarWeek.jsx` | Year chart shows 6 weeks at a time. |
 | P9 | Readiness report preview fits the width | S | `ReportsScreen.jsx` | Shows the left half of the page now. |
 
+## What-if review, whole app (2026-12-13)
+
+Six testers played coaches and athletes against a stubbed copy of v6.4.6. R = re-run or read again by the
+designer. A read-only look at the live tables found no doubled sets, no 0 lb weigh-ins and no rejected
+uploads so far. Nothing here is built; waiting on the owner.
+
+**Batch A: never lose or double a record (recommended first, own release, one independent review)**
+
+| # | What happens | Where |
+|---|---|---|
+| A1 R | Sets saved offline are dropped if the first retry gets a server or sign-in error | `insertQueue.js` flush |
+| A2 R | Double tap on Log Set (upright iPad, first set) hits Edit and deletes the set | `WorkoutPanel.jsx` editSet |
+| A3 R | Same athlete on two iPads, or slow WiFi on a new rack: set saved twice, progress goes back | `WorkoutPanel.jsx` resolve |
+| A4 R | Switch names, or the app closes, while "Saving...": set doubled or never uploaded | `WorkoutPanel.jsx` logSet, `insertQueue.js` insert |
+| A5 R | Tap Edit on a set and walk away: the set is gone | `WorkoutPanel.jsx` editSet |
+| A6 R | Second workout, then back to the first: it opens empty and can replace the finished record | `WorkoutPanel.jsx` fresh session |
+| A7 R | Sleep Only wipes the morning weight; re-weighing wipes sleep | `App.jsx` handleSave |
+| A8 R | A failed weigh-in save says "Synced & Live"; a typo fixed offline uploads both numbers | `App.jsx` handleSave, sync |
+| A9 R | Merge duplicates deletes the duplicate's GPS days and completed workouts | `App.jsx` handleMergeAthletes |
+| A10 R | Athlete added or edited offline looks saved, then disappears | `App.jsx` add/edit athlete |
+| A11 R | Clear Local App Cache erases records not uploaded yet | `App.jsx` |
+| A12 R | A coach's lift correction that fails shows as saved | `useLiftLogs.js`, `LiftScreen.jsx` |
+| A13 | Team Log clears typed weights when the save fails; Undo of the only set still shows on another iPad | `LiftTeamEntryPanel.jsx`, `WorkoutPanel.jsx` |
+
+**Batch B: right person, right lift, right week**
+
+| # | What happens | Where |
+|---|---|---|
+| B1 | Front Squat saves as Squat; Hang Clean swapped in saves as Power Clean. Needs the owner's rule | `workoutSession.js` buildWorkoutDay |
+| B2 R | Printed card ignores an athlete's changed (rehab) day | `programData.js` buildCard |
+| B3 R | Copy last week ignores the team filter, reuses dates, never names the source | `ProgramsScreen.jsx` |
+| B4 R | Fill weeks overwrites finished weeks and this week without asking | `BlockGrid.jsx` |
+| B5 R | Leaving an edited week by the menu loses it with no warning; same for a quick exit from Run card | `App.jsx`, `RunCardScreen.jsx` |
+| B6 R | Bottom logger saves to the one name on the rack without showing it first | `LiftScreen.jsx` |
+| B7 R | Plate loader "All" sticks to athletes added later | `WorkoutPanel.jsx`, `LiftScreen.jsx` |
+| B8 | 1855 lb, 18 lb body weight and 300 reps are accepted | `WorkoutPanel.jsx`, `settings.js` |
+| B9 R | Post-practice log starts on the first athlete and takes future dates | `ManualEntryModal.jsx` |
+| B10 R | Whiteboard: a second coach's pick can replace the first; a failed save keeps showing the new pick | `CoachBoardTab.jsx` |
+| B11 R | Calendar: "No game" leaves the game; failed save looks saved; two coaches on one week collide | `CalendarScreen.jsx`, `seasonPlan.js` |
+| B12 | Same-named blocks from two teams mix; upload starting on a Tuesday shifts later weeks | `ProgramsScreen.jsx`, `programGrid.js` |
+| B13 | "football" typed makes a second team; roster file reads "Smith, John" wrong with no preview | `App.jsx`, `GroupsScreen.jsx` |
+
+**Batch C: screens that mislead**
+
+| # | What happens | Where |
+|---|---|---|
+| C1 R | Start weigh-ins hides finished athletes with no way to clear it, and offers to add them again | `EntryScreen.jsx`, `DashboardScreen.jsx` |
+| C2 R | Sleep Only keypad shows no number | `EntryScreen.jsx` |
+| C3 R | RPE "Last 6/8/12 weeks" only has 30 days in it | `App.jsx`, `RpeScreen.jsx` |
+| C4 R | Plyomat button says "Import 0 results" after "Same person" | `PlyomatImportPanel.jsx` |
+| C5 R | Overhead Press has nowhere to enter a max | `programData.js`, `WeightRoomCard.jsx` |
+| C6 | Weigh-in progress reads "93 of 1" when searching | `EntryScreen.jsx` |
+| C7 | Dismissing a coach request does nothing; Archive has no undo | `CoachAccessCard.jsx`, athletes |
+| C8 | "On tablets" shows when today is held back | `programHome.js` |
+| C9 | Week view misses SportsYou events; Print Year ignores hidden rows; Month week column opens another team | `calendar/` |
+
+Ideas, not bugs: 5-second Undo after a weigh-in; "Is this right?" on a 25 lb jump; alert names open the
+athlete; Finish says how many sets are left; locked racks only change today's sets.
+
 ## Design direction: "varsity, but quiet"
 
 Keep navy, gold and Oswald headlines. Fewer choices, repeated exactly. Best existing examples:
@@ -80,3 +139,6 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
   status reads in full.
 - 2026-12-13: the owner reported tabs out of reach and a cut-off Lift Tracker on an iPhone 15 Pro Max.
   Built as v6.4.6 (safe areas, compact Lift Tracker, phone layout for the kiosk workout screen); in preview, waiting for "push it".
+- 2026-12-13: the owner approved a "today first" kiosk Home after mockups and a what-if review. Added to
+  v6.4.6 with two fixes (day picks, idle reset). Full suite passes; in preview, waiting for "push it".
+- 2026-12-13: what-if review of the whole app (batches A to C above). Waiting on the owner.
