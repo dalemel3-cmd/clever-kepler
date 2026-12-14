@@ -5891,7 +5891,17 @@ Also: `lift_logs` grows faster now, and every device keeps all of it. Look at it
 
 Tests: `workout-saving.js` [G] [H], `record-saving-helpers.js`.
 
-## 217. Next up
+## 217. Screens that mislead (v6.4.9)
+
+Batch C of the what-if review plus B8. Body weight under 40 lb, lifts over 1000 lb and over 100
+reps are refused. Dismissing a coach request (C7) waits for the security work.
+
+## 218. Right person, right lift, right week (v6.4.10)
+
+Batch B. Not done: B10 (two coaches on the whiteboard) and the rest of B11 (calendar save
+failures, two coaches on one week): they change shared save logic. B13 has no roster preview.
+
+## 219. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
