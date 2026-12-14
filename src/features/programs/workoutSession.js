@@ -2,8 +2,8 @@
 // helpers: which program day an athlete trains today, the day's blocks with their own
 // working weights, and the per-athlete session kept on the rack's tablet (start time for
 // the automatic duration, sets logged, finish + RPE).
-import { dayForAthlete, isBarbell, manualLb, maxesFor, setWeight } from './programData';
-import { isVariation, prescribedSets } from './periodization';
+import { NOT_BARBELL, dayForAthlete, isBarbell, manualLb, maxesFor, setWeight } from './programData';
+import { isVariation, prescribedSets, repsOf } from './periodization';
 
 // The athlete's team program(s) with a day dated today. Programs without a team never
 // show on the tablets (no guessing who "Any" was meant for).
@@ -57,6 +57,8 @@ const SINGLES = [
   ['Single Leg RDL', /\b(single leg|sl|1 leg|one leg)\b.*\b(rdls?|romanian deadlifts?)\b|\brdls?\b.*\b(single leg|sl)\b/],
 ];
 const HOLD = /\b(isos?|isometrics?|holds?|planks?|carry|carries|walks?|march(es)?|jumps?|hops?|bounds?)\b/i;
+// The lifts told apart by name, plus the RDL: on the boards once logged, never accessory work.
+const TRACKED = [...[...VARIANTS, ...SINGLES].map(([v]) => v), 'RDL'];
 // "Clean + Front Squat", "Hang Clean to Front Squat", "Hang Clean Pull". Cues aren't: "(to
 // parallel)", "w/ pause", "to box".
 const COMPLEX = /[+&/]|\bpulls?\b|\bjerk\b|\b(in)?to\b(?!\s+(an?\s+|the\s+)?(\d|low|high|box|bench|depth|parallel|pins?|floor|knees?|target))/i;
@@ -65,7 +67,7 @@ const bare = (s) => String(s).replace(/\(.*?\)/g, ' ').replace(/\bw\/o?/gi, ' wi
 // on the boards, so their sets can always be found.
 export const withLoggedVariants = (liftTypes = [], liftLogs = []) => {
   const have = new Set(liftTypes.map(tidy));
-  const names = new Set([...VARIANTS, ...SINGLES].map(([v]) => v));
+  const names = new Set(TRACKED);
   const extra = new Set();
   for (const l of liftLogs || []) if (l.source === 'kiosk' && names.has(l.lift_type) && !have.has(tidy(l.lift_type))) extra.add(l.lift_type);
   return extra.size ? [...liftTypes, ...extra] : liftTypes;
@@ -76,7 +78,7 @@ export function liftNamed(name, liftTypes = []) {
   const listed = (liftTypes || []).find(t => tidy(t) === n);
   if (listed) return listed;
   if (COMPLEX.test(bare(name))) return '';
-  const single = !HOLD.test(name) && SINGLES.find(([, re]) => re.test(n));
+  const single = !HOLD.test(core(name)) && SINGLES.find(([, re]) => re.test(n));
   if (single) return (liftTypes || []).find(t => tidy(t) === tidy(single[0])) || single[0];
   if (isVariation({ name })) return '';
   // A back squat is "Squat" here unless the list has Back Squat, whatever max its % reads.
@@ -85,17 +87,34 @@ export function liftNamed(name, liftTypes = []) {
   return v ? (liftTypes || []).find(t => tidy(t) === tidy(v[0])) || v[0] : '';
 }
 
+// The exercise without its cues: "(2s hold)", "(to box)", ": 2 pos. ISO".
+const core = (name) => String(name || '').replace(/\(.*?\)/g, ' ').replace(/:.*$/, ' ');
+// What is in the hands when only the note or brackets say so: "Bench (DB)", "Weight is each hand".
+function gearOf(b) {
+  const cue = (String(b?.name || '').match(/\(.*?\)/g) || []).join(' ');
+  const t = `${cue} ${b?.note || ''}`;
+  if (/\b(dbs?|dumbbells?|(each|per) hand)\b/i.test(t)) return 'DB';
+  if (/\b(kbs?|kettlebells?)\b/i.test(t)) return 'KB';
+  const m = cue.match(NOT_BARBELL); // a note like "band around knees" doesn't make it another lift
+  return m ? m[0] : '';
+}
 // An exercise's name as a lift of its own (v6.4.8): "DUMBBELL BENCH" and "DB Bench Press" are one
 // lift, "Chin-Ups" and "CHIN UP" another. A weight in each hand never mixes with a barbell's.
-const KEEP_CAPS = /^(db|kb|mb|rdl|iso|trx|ghd|ghr|ez)$/i;
+const KEEP_CAPS = /^(db|kb|mb|rdl|iso|trx|ghd|ghr|ez|tbdl|ohp|ssb)$/i;
 export function ownLiftName(b) {
-  let s = String(b?.name || '').replace(/\(.*?\)/g, ' ').replace(/\bw\//gi, ' with ').replace(/(\w{2,})-/g, '$1 ').replace(/\s+/g, ' ').trim()
+  let s = String(b?.name || '').replace(/\(.*?\)/g, ' ');
+  const gear = gearOf(b);
+  if (gear && isBarbell({ name: s })) s = `${gear} ${s}`;
+  s = s.replace(/\bw\//gi, ' with ').replace(/\b(1|one|single)[- ]arm\b/gi, 'Single Arm').replace(/(\w{2,})-/g, '$1 ').replace(/\s+/g, ' ').trim()
     .replace(/\b(dumbbells?|dbs)\b/gi, 'DB').replace(/\b(kettlebells?|kbs)\b/gi, 'KB').replace(/\bbb\b/gi, 'Barbell')
-    .replace(/\bsl\b/gi, 'Single Leg').replace(/\brfe\b/gi, 'Rear Foot Elevated').replace(/\bromanian deadlifts?\b/gi, 'RDL').replace(/\bbench$/i, 'Bench Press')
+    .replace(/\b(sl|1 leg|one leg)\b/gi, 'Single Leg').replace(/\bromanian deadlifts?\b/gi, 'RDL')
+    .replace(/\brfess\b|\b(rfe|bulgarian|rear foot elevated) split squats?\b/gi, RFESS)
+    .replace(/(?<!\b(?:to|on|off|from|over|the|a)\s)\bbench$/i, 'Bench Press').replace(/\bincline press$/i, 'Incline Bench Press')
     .replace(/\b(\w+[^s\W])s$/i, (m, w) => (/(ves|ceps|abs)$/i.test(m) ? m : w));
+  // "Incline DB Bench" and "DB Incline Bench" are one lift.
+  if (!s.includes('+')) s = s.replace(/^(.+?) (DB|KB)\b/, '$2 $1');
   if (/^barbell rdl$/i.test(s)) s = 'RDL';
-  s = s.split(' ').map(w => (KEEP_CAPS.test(w) ? w.toUpperCase() : w.toLowerCase().replace(/(^|[^a-z0-9])[a-z]/g, c => c.toUpperCase()))).join(' ');
-  return s && !/\b(DB|KB)\b/.test(s) && /\b(each|per|in each) hand\b/i.test(`${b.name} ${b.note || ''}`) ? `DB ${s}` : s;
+  return s.split(' ').map(w => (KEEP_CAPS.test(w) ? w.toUpperCase() : w.toLowerCase().replace(/(^|[^a-z0-9'’])[a-z]/g, c => c.toUpperCase()))).join(' ');
 }
 // The lift a set's weight is kept under when the exercise isn't on a tracked max (v6.4.8): every
 // weight an athlete enters goes to their lift history, so it shows on the Progress tab and stays
@@ -103,26 +122,33 @@ export function ownLiftName(b) {
 export function exerciseLift(b, liftTypes = []) {
   const n = tidy(b?.name);
   if (!n) return '';
-  const listed = (t) => (liftTypes || []).find(x => tidy(x) === t);
-  if (!isBarbell(b)) return listed(n) || ownLiftName(b);
+  const listed = (t) => (liftTypes || []).find(x => tidy(x) === tidy(t));
+  const own = ownLiftName(b);
+  if (!isBarbell(b)) return listed(own) || own;
   if (/^(barbell |bb |flat )*bench( press)?$/.test(n)) return listed(n) || listed('bench') || listed('bench press') || 'Bench';
-  if (!b.maxKey && /\bsplit squats?\b/.test(n) && !/\b(barbell|bb)\b/.test(n)) return listed(n) || ownLiftName(b);
-  return liftNamed(b.name, liftTypes) || ownLiftName(b);
+  if (!b.maxKey && /\bsplit squats?\b/.test(n) && !/\b(barbell|bb)\b/.test(n)) return listed(n) || own;
+  return liftNamed(b.name, liftTypes) || own;
 }
 // Accessory work logged from a workout: in the athlete's own history, but not a lift to flag, rank
 // or read maxes from.
-export const isAccessoryLog = (l, liftTypes = []) => String(l?.notes || '').startsWith('Workout: ') && !!l.lift_type
-  && ![...(liftTypes || []), ...VARIANTS.map(([v]) => v), ...SINGLES.map(([v]) => v)].some(t => tidy(t) === tidy(l.lift_type));
-// "30s", "20 sec", "40 yd": the number isn't reps.
+const trackedNames = new WeakMap(); // lift list -> its names, so a long history is quick to go through
+const NO_LIST = [];
+export function isAccessoryLog(l, liftTypes) {
+  if (!l?.lift_type || !String(l.notes || '').startsWith('Workout: ')) return false;
+  const list = liftTypes || NO_LIST;
+  if (!trackedNames.has(list)) trackedNames.set(list, new Set([...list, ...TRACKED].map(tidy)));
+  return !trackedNames.get(list).has(tidy(l.lift_type));
+}
+// "30s", "20 sec", "40 yd": the number isn't reps. A cue in brackets ("RDL (2s hold)") doesn't count.
 const UNCOUNTED = /\b(holds?|planks?|carry|carries|walks?|march(es)?)\b|^(?!.*\+).*\b(isos?|isometrics?)\b/i;
-const timed = (b, s) => UNCOUNTED.test(b.name) || /\d\s*("|s|secs?|seconds?|mins?|minutes?|yds?|yards?|m|ft)(?![a-z])/i.test(String(s.reps ?? ''));
+const timed = (b, s) => UNCOUNTED.test(core(b.name)) || repsOf(s.reps, core(b.name)).timed || /\d\s*("|mins?|minutes?|yds?|yards?|m|ft)(?![a-z])/i.test(String(s.reps ?? ''));
 
 // Weights for an exercise written as text ("3x 10 ea"): the sets and reps it reads as, to fill in
 // the weight popup (v6.4.8). Null for timed work, holds and jumps. A set's weight is kept in the
 // session's done map under `${block id}~${set}`, next to the block's own check-off.
 export const rxKey = (id, k) => `${id}~${k}`;
 function rxPlan(b) {
-  if ((b.sets || []).length || HOLD.test(b.name)) return null;
+  if ((b.sets || []).length || HOLD.test(core(b.name))) return null;
   const plan = prescribedSets(b);
   if (plan.some(s => s.timed) || timed(b, { reps: b.rx })) return null;
   const lb = (String(b.rx || '').match(/@\s*(\d+(?:\.\d+)?)\s*lbs?\b/i) || [])[1] || '';
@@ -137,7 +163,7 @@ export function buildWorkoutDay(program, day, maxes = {}, liftTypes = []) {
   const named = (day.blocks || []).filter(b => b && b.name);
   return named.map((b, i) => {
     const maxLift = b.maxKey ? map[b.maxKey] || '' : '';
-    const own = maxLift && isBarbell(b) ? liftNamed(b.name, liftTypes) || (isVariation(b) && !HOLD.test(b.name) && !COMPLEX.test(bare(b.name)) ? ownLiftName(b) : '') : '';
+    const own = maxLift && isBarbell(b) ? liftNamed(b.name, liftTypes) || (/\b(rdls?|romanian|lunges?)\b/i.test(b.name) && !HOLD.test(core(b.name)) && !COMPLEX.test(bare(b.name)) ? ownLiftName(b) : '') : '';
     const lift = own || maxLift;
     const max = b.maxKey ? maxes[b.maxKey] ?? null : null;
     // A manual weight on the set (v5.15.1) is used as typed; athletes adjust it with the

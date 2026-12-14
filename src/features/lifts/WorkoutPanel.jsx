@@ -243,9 +243,7 @@ export default function WorkoutPanel({
   const activeKey = activeEntry?.key || null;
 
   React.useEffect(() => {
-    if (onActiveLiftChange && activeEntry?.block?.lift) {
-      onActiveLiftChange(activeEntry.block.lift);
-    }
+    if (onActiveLiftChange) onActiveLiftChange(activeEntry?.block?.lift || '');
   }, [activeEntry?.block?.lift, onActiveLiftChange]);
 
   const [gearBySet, setGearBySet] = React.useState({});
@@ -464,6 +462,24 @@ export default function WorkoutPanel({
 
   // Kept in a ref too: two taps in the same moment both saw "not busy".
   const setBusyKey = (key, on) => { busyRef.current = { ...busyRef.current, [key]: on }; setBusy(busyRef.current); };
+  // What another rack already has for this set, when this one hasn't looked for a while. Also asked
+  // when the athlete's name was left during the look: nothing may be logged twice behind it.
+  const elsewhere = async (get) => {
+    if (Date.now() - checkedAt.current <= 20000) return null;
+    const row = await Promise.race([fetchSessionNow(athlete.id, today, String(cur.day.id || '')), new Promise(r => setTimeout(() => r(null), 1500))]);
+    if (row) checkedAt.current = Date.now();
+    if (!row || row.none) return null;
+    if (!aliveRef.current || !sameDay(sessionRef.current, cur)) return get(serverCopy(row) || {}) || null;
+    takeIn(row);
+    return get(sessionRef.current) || null;
+  };
+  // Corrects a saved lift. One that was deleted somewhere else is saved again as a new one.
+  const correctLift = async (liftId, lift, code, k, wn, rn, extra = {}) => {
+    const res = await updateLift(liftId, { weight_lbs: wn, reps: rn, ...extra });
+    if (!res?.missing) return { ...res, liftId };
+    const id = newRowId();
+    return { ...await addLift({ id, athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes: extra.notes || `Workout: ${cur.program.name} · ${code} set ${k + 1}` }), liftId: id };
+  };
   const logSet = async (b, s) => {
     const key = `${b.id}_${s.k}`;
     const { w, r } = valFor(b, s);
@@ -477,11 +493,8 @@ export default function WorkoutPanel({
     setBusyKey(key, true);
     const opened = sessionRef.current;
     // Open a while without a look at the database: see whether another rack logged this set.
-    if (Date.now() - checkedAt.current > 20000) {
-      const row = await Promise.race([fetchSessionNow(athlete.id, today, String(cur.day.id || '')), new Promise(r => setTimeout(() => r(null), 1500))]);
-      if (row) checkedAt.current = Date.now();
-      if (row && !row.none && aliveRef.current) takeIn(row);
-      const there = aliveRef.current && sameDay(sessionRef.current, cur) ? sessionRef.current.sets?.[b.id]?.[s.k] : null;
+    {
+      const there = await elsewhere(w => w.sets?.[b.id]?.[s.k]);
       if (there) {
         setBusyKey(key, false);
         setMsg(`Set ${s.k + 1} was already logged on another iPad: ${there.w} × ${there.r}. Tap Edit to change it.`);
@@ -516,11 +529,11 @@ export default function WorkoutPanel({
     const logged = sessionRef.current?.sets?.[b.id]?.[s.k];
     if (!logged) { setEditKey(null); return; }
     setBusyKey(key, true);
-    const res = logged.liftId ? await updateLift(logged.liftId, { weight_lbs: wn, reps: rn, ...extra }) : { ok: true };
+    const res = logged.liftId ? await correctLift(logged.liftId, b.lift, b.code, s.k, wn, rn, extra) : { ok: true };
     setBusyKey(key, false);
     if (!res?.ok) { setMsg(`Couldn't change set ${s.k + 1}, so it still says ${logged.w} × ${logged.r}. Try again when the signal is back.`); return; }
     followRef.current = true;
-    update(n => { if (n.sets[b.id]?.[s.k]) n.sets[b.id][s.k] = { ...n.sets[b.id][s.k], w: wn, r: rn }; return n; });
+    update(n => { if (n.sets[b.id]?.[s.k]) n.sets[b.id][s.k] = { ...n.sets[b.id][s.k], w: wn, r: rn, ...(res.liftId ? { liftId: res.liftId } : {}) }; return n; });
     guardTaps();
     setEditKey(null); setSelectedSetKey(null); setMsg('');
   };
@@ -582,13 +595,10 @@ export default function WorkoutPanel({
     const lift = wn > 0 && rn > 0 && !s.timed ? b.track : '';
     const opened = sessionRef.current;
     const was = !!opened?.done?.[k2];
-    const held = opened?.done?.[k2]?.liftId || null;
+    let held = opened?.done?.[k2]?.liftId || null;
     setBusyKey(k2, true);
-    if (lift && !was && Date.now() - checkedAt.current > 20000) {
-      const row = await Promise.race([fetchSessionNow(athlete.id, today, String(cur.day.id || '')), new Promise(r => setTimeout(() => r(null), 1500))]);
-      if (row) checkedAt.current = Date.now();
-      if (row && !row.none && aliveRef.current) takeIn(row);
-      const there = aliveRef.current && sameDay(sessionRef.current, cur) ? sessionRef.current.done?.[k2] : null;
+    if (lift && !was) {
+      const there = await elsewhere(w => w.done?.[k2]);
       if (there) {
         setBusyKey(k2, false); closePop(b, s);
         setMsg(`Set ${s.k + 1} of ${b.name} was already logged on another iPad. Tap Done to change it.`);
@@ -596,13 +606,15 @@ export default function WorkoutPanel({
       }
     }
     if (held) {
-      const res = lift ? await updateLift(held, { weight_lbs: wn, reps: rn }) : await deleteLift(held);
+      const res = lift ? await correctLift(held, lift, b.code, s.k, wn, rn) : await deleteLift(held);
       if (!res?.ok) { setBusyKey(k2, false); closePop(b, s); setMsg(`Couldn't change set ${s.k + 1} of ${b.name}. Try again when the signal is back.`); return; }
+      held = res.liftId || held;
     }
     const liftId = lift ? held || newRowId() : null;
     update(n => { n.done[k2] = wn > 0 || rn > 0 ? { ...(wn > 0 ? { w: wn } : {}), ...(rn > 0 ? { r: rn } : {}), ...(liftId ? { liftId } : {}) } : true; return n; }, opened);
     const saving = liftId && !held ? addLift({ id: liftId, athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: lift, weight_lbs: wn, reps: rn, source: 'kiosk', notes: `Workout: ${cur.program.name} · ${b.code} set ${s.k + 1}` }) : null;
     if (!was && onSetLogged) onSetLogged(athlete.id);
+    if (lift && aliveRef.current && onActiveLiftChange) onActiveLiftChange(lift); // Progress opens on it
     guardTaps(); setMsg(''); setBusyKey(k2, false); closePop(b, s);
     const res = saving && await saving;
     if (res && !res.ok) {
@@ -623,7 +635,7 @@ export default function WorkoutPanel({
       if (!res?.ok) { closePop(b, s); setMsg("Couldn't undo that set. Try again."); return; }
     }
     update(n => { delete n.done[k2]; return n; });
-    closePop(b, s);
+    guardTaps(); closePop(b, s);
   };
 
   // A text-only exercise ("3x 10"): one popup for all its sets (v6.4.8). The steppers change every
@@ -645,11 +657,8 @@ export default function WorkoutPanel({
     const had = new Map(rxRows(b.id, opened?.done).map(x => [x.k, x]));
     const want = rows.map((x, k) => ({ k, w: parseFloat(x.w), r: parseInt(x.r, 10) })).filter(x => x.w > 0 && x.r > 0);
     setBusyKey(b.id, true);
-    if (want.length && !was && Date.now() - checkedAt.current > 20000) {
-      const row = await Promise.race([fetchSessionNow(athlete.id, today, String(cur.day.id || '')), new Promise(r => setTimeout(() => r(null), 1500))]);
-      if (row) checkedAt.current = Date.now();
-      if (row && !row.none && aliveRef.current) takeIn(row);
-      if (aliveRef.current && sameDay(sessionRef.current, cur) && sessionRef.current.done?.[b.id]) {
+    if (want.length && !was) {
+      if (await elsewhere(w => w.done?.[b.id])) {
         setBusyKey(b.id, false); closeRx(b);
         setMsg(`${b.name} was already done on another iPad. Tap Done to change it.`);
         return;
@@ -661,8 +670,8 @@ export default function WorkoutPanel({
     for (const [k, x] of had) {
       const now = want.find(y => y.k === k);
       if (now && now.w === x.w && now.r === x.r) { kept[k] = x; continue; }
-      const res = !x.liftId ? { ok: true } : now ? await updateLift(x.liftId, { weight_lbs: now.w, reps: now.r }) : await deleteLift(x.liftId);
-      if (!res?.ok) { failed = true; kept[k] = x; } else if (now) kept[k] = { ...x, w: now.w, r: now.r };
+      const res = !x.liftId ? { ok: true } : now ? await correctLift(x.liftId, b.track, b.code, k, now.w, now.r) : await deleteLift(x.liftId);
+      if (!res?.ok) { failed = true; kept[k] = x; } else if (now) kept[k] = { ...x, w: now.w, r: now.r, liftId: res.liftId || x.liftId };
     }
     const fresh = failed ? [] : want.filter(x => !had.has(x.k)).map(x => ({ ...x, liftId: newRowId() }));
     for (const x of fresh) kept[x.k] = x;
@@ -675,6 +684,7 @@ export default function WorkoutPanel({
     update(put, opened);
     const saving = fresh.length ? addLifts(fresh.map(x => ({ id: x.liftId, athlete_id: athlete.id, athlete_name: athlete.name, sport: athlete.sport || '', lift_type: b.track, weight_lbs: x.w, reps: x.r, source: 'kiosk', notes: `Workout: ${cur.program.name} · ${b.code} set ${x.k + 1}` }))) : null;
     if (!was && onSetLogged) onSetLogged(athlete.id);
+    if (want.length && aliveRef.current && onActiveLiftChange) onActiveLiftChange(b.track);
     guardTaps(); setBusyKey(b.id, false); closeRx(b);
     setMsg(failed ? `Couldn't change every set of ${b.name}. Try again when the signal is back.` : '');
     const res = saving && await saving;
@@ -691,7 +701,7 @@ export default function WorkoutPanel({
     for (const x of rxRows(b.id, sessionRef.current?.done)) { const res = x.liftId ? await deleteLift(x.liftId) : { ok: true }; if (res?.ok) gone.push(x.k); else failed = true; }
     setBusyKey(b.id, false);
     update(n => { for (const k of gone) delete n.done[rxKey(b.id, k)]; if (!failed) delete n.done[b.id]; return n; });
-    closeRx(b);
+    guardTaps(); closeRx(b);
     setMsg(failed ? `Couldn't undo every set of ${b.name}. Try again.` : '');
   };
 

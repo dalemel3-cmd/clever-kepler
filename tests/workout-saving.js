@@ -38,6 +38,7 @@ async function rack(db, st = {}) {
         for (const r of [].concat(req.postDataJSON())) { const k = `${r.athlete_id}|${r.day_id}`, was = db.sessions.get(k); if (was && Date.parse(was.updated_at) >= Date.parse(r.updated_at)) continue; db.sessions.set(k, { ...was, ...r, id: k }); out.push(r); }
         return reply(out, 201);
       }
+      if (st.slowLook) await new Promise(r => setTimeout(r, st.slowLook));
       return reply([...db.sessions.values()].filter(r => url.includes(r.athlete_id)));
     }
     if (url.includes('/rest/v1/lift_logs')) {
@@ -46,7 +47,7 @@ async function rack(db, st = {}) {
       if (st.delay) await new Promise(r => setTimeout(r, st.delay));
       if (st.failPatch && m === 'PATCH') return route.abort('internetdisconnected');
       const id = (url.match(/[?&]id=eq\.([^&]+)/) || [])[1];
-      if (m === 'PATCH') { Object.assign(db.lifts.get(id) || {}, req.postDataJSON()); return reply([db.lifts.get(id)]); }
+      if (m === 'PATCH') { Object.assign(db.lifts.get(id) || {}, req.postDataJSON()); return reply(db.lifts.has(id) ? [db.lifts.get(id)] : []); }
       if (m === 'DELETE') { db.lifts.delete(id); return reply([]); }
       const rows = [].concat(req.postDataJSON()).filter(r => !db.lifts.has(r.id)); rows.forEach(r => db.lifts.set(r.id, r));
       return reply(rows, 201);
@@ -157,6 +158,13 @@ console.log('\n[G] Dumbbell and single-leg work goes to lift history (v6.4.8)');
   check('a dumbbell set is saved under its own name', lifts() === 'DB Bench Press 60x4', lifts());
   await p.getByTestId('wo-log-set').first().click(); await tap(70);
   check('changing it corrects the same one', lifts() === 'DB Bench Press 70x4', lifts());
+  db.lifts.clear(); await p.getByTestId('wo-log-set').first().click(); await tap(65);
+  check('a set deleted on another device is saved again, not lost', lifts() === 'DB Bench Press 65x4', lifts());
+  await p.getByTestId('wo-log-set').first().click(); await tap(70);
+  check('and then corrected as usual', lifts() === 'DB Bench Press 70x4', lifts());
+  await p.getByTestId('rack-tab-detail').click(); await p.waitForTimeout(400);
+  check('Progress opens on the lift just logged', /db bench press/i.test(await p.getByTestId('exercise-detail-tab').locator('h2').innerText()), await p.getByTestId('exercise-detail-tab').locator('h2').innerText());
+  await p.getByTestId('rack-tab-workout').click(); await p.waitForTimeout(400);
   st.failPatch = true; await p.getByTestId('wo-log-set').first().click(); await tap(90); st.failPatch = false;
   check('a change that fails says so and keeps the old weight', lifts() === 'DB Bench Press 70x4' && /Couldn.t change set 1/.test(await p.getByTestId('wo-msg').innerText()) && /70 lbs/.test(await p.getByTestId('wo-done-weight').first().innerText()));
   await p.getByTestId('wo-log-set').nth(1).click(); await tap(80);
@@ -185,6 +193,19 @@ console.log('\n[G] Dumbbell and single-leg work goes to lift history (v6.4.8)');
   await p.context().close(); await two.context().close();
   program.days[0].blocks = was; program.max_map = map;
 }
+console.log('\n[G2] Name left while the iPad looks for the other iPad\'s copy');
+{
+  const was = program.days[0].blocks;
+  program.days[0].blocks = [{ id: 'b3', code: '1a', name: 'DB Bench Press', note: '', maxKey: '', rx: '', velocity: '', sets: [{ reps: '4', pct: '', tempo: '' }] }];
+  const db = cloud(), st = {}; const one = await rack(db, st), two = await rack(db); await one.add('Rack Ray'); await one.add('Rack Rita'); await one.chip('Rack Ray'); await two.add('Rack Ray');
+  await two.getByTestId('wo-log-set').first().click(); await two.getByTestId('wo-pop-weight').fill('55'); await two.getByTestId('wo-pop-done').click(); await two.waitForTimeout(2500);
+  await one.waitForTimeout(19000); st.slowLook = 1000;
+  await one.getByTestId('wo-log-set').first().click(); await one.getByTestId('wo-pop-weight').fill('60'); await one.getByTestId('wo-pop-done').click(); await one.waitForTimeout(200);
+  await one.getByRole('button', { name: 'Close' }).click(); await one.chip('Rack Rita'); await one.waitForTimeout(5000);
+  check('the set is not logged a second time', db.lifts.size === 1 && Number([...db.lifts.values()][0].weight_lbs) === 55, JSON.stringify([...db.lifts.values()].map(l => l.weight_lbs)));
+  await one.context().close(); await two.context().close(); program.days[0].blocks = was;
+}
+
 console.log('\n[H] Weights for a text-only exercise (v6.4.8)');
 {
   const was = program.days[0].blocks;

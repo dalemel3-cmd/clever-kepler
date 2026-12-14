@@ -189,7 +189,12 @@ npm run lint         # oxlint; a few existing warnings, no errors
 The owner shares one weekly usage allowance across several projects. Spend it on building,
 not on re-checking:
 
-- **One independent review per release, and only when the change is risky**: saving or sync
+- **Go easy on effort** (owner, 2026-12-14). The owner has the $20-a-month plan for Claude and for
+  Gemini, and one high-effort review used most of a 5-hour Gemini allowance. Any model, Gemini
+  included, runs at low or medium. High or above needs the owner's yes for that job, after saying what
+  it is for and that it can use a large share. Reviews: `Gemini 4 Hydrogen` at medium, on the risky
+  files only, not `Gemini 4 Carbon` by default.
+- **At most one independent review per release, and only when the change is risky**: saving or sync
   logic, athlete data, offline, auth/RLS, or a large new screen. Small visual fixes,
   wording, docs and test-only changes get the area's tests plus one full suite run, no
   review. Review findings are fixed and re-tested, not sent back for another review.
@@ -446,6 +451,9 @@ Before starting work on any task, check the current thread's model and reasoning
 
 For any task thread that edits files, use an isolated Git worktree when another thread may be editing the project or when the task should remain separate from this checkout. Use a worktree based on the requested branch for dependent work, and the latest remote default branch for independent work. Keep the current thread as the user's intake point; send task-specific work and health reports to threads in this HPD T3 project so they remain together in its thread list.
 
+**Effort cap (owner, 2026-12-14):** use Medium wherever the table says High or above, unless the owner
+says yes to more for that job (§5 "Go easy on effort").
+
 | HPD Task | Primary Model | Backup / Alternative | Reasoning Level |
 | :--- | :--- | :--- | :--- |
 | Routine read-only checks, copy, docs, small styling changes | `GPT-6-Luna` | `Claude Haiku 5.5` | Low or Medium |
@@ -454,7 +462,7 @@ For any task thread that edits files, use an isolated Git worktree when another 
 | UI work with screenshots or visual references | `Gemini 4 Neon` | `Claude Sonnet 5.5` | High |
 | Schema, RLS, auth, production data, offline save/sync, rack-session logic | `Claude Opus 5.5` | `Gemini 4 Carbon` | Extra High or Max |
 | Very difficult architecture or debugging with many interacting edge cases | `Claude Fable 5.2` | — | Max |
-| Independent review of a risky release | Different strong model than implementer (e.g., `Gemini 4 Carbon` reviewing `Claude Opus 5.5`, or `Claude Opus 5.5` reviewing `Claude Sonnet 5.5`) | — | High or Extra High |
+| Independent review of a risky release (§5) | `Gemini 4 Hydrogen`, on the risky files only | Another model the owner picks | Medium |
 
 ### Concurrency & Checkout Rule
 - Only one thread may edit the main local checkout at a time ("one tool holds the keyboard").

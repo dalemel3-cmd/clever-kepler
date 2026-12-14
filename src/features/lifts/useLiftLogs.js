@@ -168,15 +168,18 @@ export function useLiftLogs() {
     // Not uploaded yet: fix the queued copy; the queue sends the corrected row.
     if (queue.isQueued(id)) { queue.patchQueued(id, patch); return { ok: true }; }
     try {
-      const { error } = await supabase.from('lift_logs').update(patch).eq('id', id);
+      const { data, error } = await supabase.from('lift_logs').update(patch).eq('id', id).select('id');
       if (error) throw error;
+      // Deleted on another device: the update changes nothing and still succeeds (v6.4.8). It must
+      // not look saved.
+      if (Array.isArray(data) && !data.length) { dropRows([id]); return { ok: false, missing: true }; }
       return { ok: true };
     } catch (e) {
       reportDataError(e, 'lift_logs:write');
       if (before) mergeRows([{ ...before, pending: false }]);
       return { ok: false, error: e };
     }
-  }, [mergeRows, reapply, queue]);
+  }, [mergeRows, reapply, queue, dropRows]);
 
   // Reassigns a batch of already-logged sets to a different lift type in one shot,
   // leaving their weight/reps/athlete/date untouched - for the common mislabel case

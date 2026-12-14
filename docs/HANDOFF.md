@@ -5877,7 +5877,17 @@ name was gone too (the nightly `programs` snapshot still had it). No database ch
 - **`isAccessoryLog()`** keeps accessory sets out of the readiness report's flags and PRs, the Teams quick view's top
   three and Programs' "Maxes come from" list.
 
-Watch: `lift_logs` grows faster now, and every device keeps all of it. Look at its size in the weekly review.
+- **Independent review** (first commit only, before the text-only popup): fixed a correction to a set deleted on
+  another device looking saved (`updateLift` now returns `missing`, and the set is saved again); a double log when
+  the name is left during the other-iPad check (`elsewhere()`); dumbbells named only in brackets or the note landing
+  in barbell lifts; "(2s hold)" cues dropping weights; goblet work counted as barbell; "Last lift" showing
+  accessories; Progress opening on an old lift. Not changed: a set already logged keeps its lift name if the
+  exercise is renamed later.
+
+Watch: `lift_logs` is cached whole in each device's 5 MB browser storage, which the offline queues share. At roughly
+20,000 rows it fills up: trim the cached copy before then (about 1,660 rows on 12/14).
+
+Also: `lift_logs` grows faster now, and every device keeps all of it. Look at its size in the weekly review.
 
 Tests: `workout-saving.js` [G] [H], `record-saving-helpers.js`.
 

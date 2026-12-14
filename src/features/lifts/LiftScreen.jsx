@@ -22,7 +22,7 @@ import CoachBoardTab from './coach/CoachBoardTab';
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
 import { useSharedValue } from '../../utils/sharedValue';
 import { cleanExerciseLibrary, EMPTY_LIBRARY } from '../programs/exerciseLibrary';
-import { workoutChoices, readSession, withLoggedVariants } from '../programs/workoutSession';
+import { workoutChoices, readSession, isAccessoryLog, withLoggedVariants } from '../programs/workoutSession';
 import { DEFAULT_REST_SEC, formatRestSec, makeRestTimer, pauseRestTimer, remainingRestSec, resetRestTimer, resumeRestTimer, setRestPreset, startRestTimer } from './restTimer';
 import { formatGearNote, pctOf1RM } from './plateMath';
 import './shilohRack.css';
@@ -122,13 +122,16 @@ export default function LiftScreen({
   // badge, so a coach can spot who hasn't touched the weight room in a while
   // without opening Profiles.
   const lastLiftByAthlete = React.useMemo(() => {
-    const map = new Map();
+    // Accessory work from a workout (v6.4.8) only counts here for someone with nothing else.
+    const map = new Map(), small = new Map();
     for (const l of (liftLogs || [])) {
-      const cur = map.get(l.athlete_id);
-      if (!cur || new Date(l.created_at) > new Date(cur.created_at)) map.set(l.athlete_id, l);
+      const m = isAccessoryLog(l, liftTypes) ? small : map;
+      const cur = m.get(l.athlete_id);
+      if (!cur || new Date(l.created_at) > new Date(cur.created_at)) m.set(l.athlete_id, l);
     }
+    for (const [id, l] of small) if (!map.has(id)) map.set(id, l);
     return map;
-  }, [liftLogs]);
+  }, [liftLogs, liftTypes]);
 
   // Most recent real body weight per athlete (weigh-ins only - post-practice sweat
   // checks and RPE-only rows don't carry a trustworthy weight), for the row's meta
@@ -482,6 +485,7 @@ export default function LiftScreen({
 
   const openEntry = (athleteId) => {
     setEntryAthleteId(athleteId);
+    if (athleteId !== entryAthleteId) setActiveDetailLift('');
     setLiftType(liftTypes[0] || '');
     setWeight('');
     setReps('');
@@ -929,7 +933,7 @@ export default function LiftScreen({
               editingLiftId === l.id ? (
                 <div key={l.id} className="p-3 rounded-xl bg-primary-container/10 border border-primary/30 flex flex-col gap-3">
                   <div className="flex gap-2 flex-wrap">
-                    {withLoggedVariants(liftTypes, liftLogs).map(lt => (
+                    {[...new Set([...withLoggedVariants(liftTypes, liftLogs), l.lift_type])].map(lt => (
                       <button
                         key={lt}
                         type="button"
@@ -1211,7 +1215,7 @@ export default function LiftScreen({
             athlete={selectedAthlete}
             liftLogs={liftLogs}
             liftTypes={liftTypes}
-            initialLift={activeDetailLift || liftType}
+            initialLift={activeDetailLift || (athleteWorkouts.length > 0 && !showFreeLog ? '' : liftType)}
             today={todayStr}
           />
         </div>
@@ -1739,7 +1743,7 @@ export default function LiftScreen({
           liftLogs={liftLogs}
           athletes={athletes}
           sports={sports}
-          liftTypes={liftTypes}
+          liftTypes={[...new Set([...liftTypes, ...(liftLogs || []).map(l => l.lift_type).filter(Boolean)])]}
           seasonStartDate={settings.seasonStartDate}
           onClose={() => setExportOpen(false)}
         />
@@ -1801,7 +1805,7 @@ export default function LiftScreen({
             <div>
               <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Currently logged as</label>
               <div className="flex gap-2 flex-wrap">
-                {liftTypes.map(lt => (
+                {[...new Set([...liftTypes, ...bulkDayLogs.map(l => l.lift_type)])].map(lt => (
                   <React.Fragment key={lt}>
                   <button
                     type="button"
@@ -1825,7 +1829,7 @@ export default function LiftScreen({
               <div>
                 <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Change to</label>
                 <div className="flex gap-2 flex-wrap">
-                  {liftTypes.filter(lt => lt !== bulkFromType).map(lt => (
+                  {withLoggedVariants(liftTypes, liftLogs).filter(lt => lt !== bulkFromType).map(lt => (
                     <React.Fragment key={lt}>
                   <button
                     type="button"

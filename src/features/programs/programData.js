@@ -27,7 +27,7 @@ export function defaultMaxMap(liftTypes = []) {
 // number (v5.11.0).
 export const round5 = (v) => Math.round(v / 5) * 5;
 export const workingWeight = (max, pct, { barbell = true } = {}) => (max > 0 && pct > 0 ? Math.max(barbell ? 45 : 5, round5(max * pct)) : '');
-const NOT_BARBELL = /\b(db|dbs|dumbbells?|kb|kbs|kettlebells?|each hand|per hand|in each hand|single[- ]arm|one[- ]arm|1[- ]arm|cable|band|landmine|plate|med ball|mb|sandbag)\b/i;
+export const NOT_BARBELL = /\b(goblet|db|dbs|dumbbells?|kb|kbs|kettlebells?|each hand|per hand|in each hand|single[- ]arm|one[- ]arm|1[- ]arm|cable|band|landmine|plate|med ball|mb|sandbag)\b/i;
 export const isBarbell = (b) => !NOT_BARBELL.test(`${b?.name || ''} ${b?.note || ''}`);
 // A set's weight (v5.15.1): a manual weight typed on the set (`lb`) wins; otherwise the
 // % of max. '' when there's neither (or no max for the %).
