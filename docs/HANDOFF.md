@@ -5901,7 +5901,44 @@ reps are refused. Dismissing a coach request (C7) waits for the security work.
 Batch B. Not done: B10 (two coaches on the whiteboard) and the rest of B11 (calendar save
 failures, two coaches on one week): they change shared save logic. B13 has no roster preview.
 
-## 219. Next up
+## 219. Testing day and athlete groups (v6.4.11)
+
+New Performance screen **Testing day** (`TestingDayScreen.jsx`, rules in `testingDay.js`, tested by
+`tests/testing-day-helpers.js` and `tests/testing-day.js`). It replaces the owner's Google Sheet
+("Performance Testing 12/14": Name, Fly 10+10, MPH, Vertical, Broad; tabs JH and SH). Built from the
+approved design in `docs/design/UI-BACKLOG.md` (T1, T2) and its 13 what-if rules.
+
+- **MPH** = 20.45 / fly time, one decimal, worked out on screen and never stored; empty or 0 shows a dash.
+- **Saving:** one result per athlete, test, style and Central day. A box saves on leaving it or Enter, once
+  (`busy` guard). A changed box calls `updateTest`; a cleared box calls `deleteTest` with a 6-second Undo.
+  `updateTest` now selects the id back and, if the row was deleted on another device, drops it and returns
+  `missing` so the screen adds it again (same as `updateLift`, v6.4.8). A Plyomat result is shown ("Plyomat")
+  and left alone; typing over it adds a manual result.
+- **Broad** takes `96`, `96.5`, `8'6"`, `8'6`, `8-6`, `8 6`, `8'`; stored in inches as `board_jump`. Amber (still
+  saved): fly outside 1.10-2.50 s, vertical outside 8-36 in, broad outside 72-132 in. Refused: fly outside
+  0.90-3.50 s or more than two decimals (162, 15, 0.15, 1.625), vertical outside 6-45 in, broad outside 48-150 in,
+  a bare 8 or 806, letters, inches of 12 or more. These are tighter than the design's first soft ranges, on the
+  engineer's review (typos like 15 or 162 must not be saved). PBs compare at the precision shown (fly 2
+  decimals, vertical 1, broad 2). MPH uses 20.45 as the owner's sheet does (exactly 20.4545: the one-decimal
+  answer differs by 0.1 in about 6 of 261 times, e.g. 1.35 s); PBs are decided on the time, never the mph.
+- **Style:** this screen starts on Arm swing; `TEAM_VARIANT_DEFAULTS` (used by Team Entry) is unchanged.
+  Boxes show only the chosen style; a banner counts the other style's results for the day.
+- **Personal bests** compare only within the same test and style: first result is "First result", a tie is not a PB.
+- **Athlete groups:** `shared_settings` key `athlete_groups` (`{ groups: [{ id, name, athleteIds }] }`), no
+  migration (db/019 takes any key). Saves apply to a fresh copy, so two iPads keep each other's groups. Made in
+  Settings > Athlete groups or from the "+ New group" chip. Archived athletes drop out of a group by themselves.
+- **Realtime on `performance_tests`** is applied once a second instead of per event. No new downloads.
+- **Station view (T3):** a Grid / Station toggle inside Testing day. One test at a time, the athlete on deck with
+  one big box and live MPH, Save & next (goes to the next athlete without a result for that test), Skip, and the
+  running-order list (done green, on deck gold, waiting; star on a new PB). Uses the iPad's own keyboard (Broad
+  opens the text keyboard for the ' mark); same `commit` as the grid.
+- Known gap: merging duplicate athletes (Settings) does not move the merged athlete's place in an athlete group,
+  so that member drops out. "Tested N of M" counts results in the shown jump style, so switching style changes the
+  jump counts (the banner says how many are in the other style).
+- Not done: an archived athlete with results today does not stay on the grid (the screen only has active
+  athletes); phone layout; sorting by column; an "absent" mark.
+
+## 220. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

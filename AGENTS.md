@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v6.4.10, 2026-12-14**. Read this whole file before
+Current as of **v6.4.11, 2026-12-15**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -117,7 +117,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 
 ## 4. Tests
 
-132 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
+134 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
 
 - **All of them:** `npm test` (`tests/run-all.mjs`; needs the preview server below). Options:
   `-- --jobs 3`, `-- --shard 2/4`, or name filters (`-- usage-guards auth`). A failed file
@@ -178,7 +178,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§216**, and **§217 is Next up**.
+   numbered section is currently **§219**, and **§220 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -217,7 +217,7 @@ not on re-checking:
     per 30 s) and saves that apply the returned row instead of refetching.
   - It's large; touch it carefully.
 - `src/navigation.js` is the nav. The sidebar nests each open group's screens (v5.21.0); `SubTabs` is phones only; the bottom nav is `position: fixed`. `src/settings.js` holds the defaults and `normalizeSettings`
-  bounds. `src/theme.js` toggles dark/light (`html.theme-light` swaps the tokens in `styles.css`; new colours need a value in both blocks; text on gold is `--on-accent`, gold text is `--gold-text`); `src/pageWidth.js` picks 1400 px vs 2000 px container width. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2), `exercise_library` (v5.17.6), `day_templates` (v5.23.0), `season_plans` (v5.17.9), `season_plan_days` (v5.18.0), `whiteboard` (v5.40.0).
+  bounds. `src/theme.js` toggles dark/light (`html.theme-light` swaps the tokens in `styles.css`; new colours need a value in both blocks; text on gold is `--on-accent`, gold text is `--gold-text`); `src/pageWidth.js` picks 1400 px vs 2000 px container width. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2), `exercise_library` (v5.17.6), `day_templates` (v5.23.0), `season_plans` (v5.17.9), `season_plan_days` (v5.18.0), `whiteboard` (v5.40.0), `athlete_groups` (v6.4.11, named lists of athlete ids for Testing day).
 - `src/components/`: `PageTitle.jsx` (the header on every screen), `AskDialog.jsx` (`useAsk()`, never `window.confirm`). The design backlog and rules are in `docs/design/UI-BACKLOG.md`.
 - `src/utils/`:
   - `athleteData.js`: `APP_VERSION`, `getCentralDateString`, `isRpeLog`,
@@ -267,7 +267,7 @@ They inject `@page` only while open, and are sized for US Letter.
 | `programs` | one row per week. `days` is JSON: `[{id, date, focus, warmTitle, warm[], blocks:[{id, code, name, note, maxKey, rx, sets:[{reps, pct, tempo}], velocity}], finTitle, fin[]}]`. `max_map` = which Lift Tracker lift each %-key (`clean`, `bench`, `squat`, `dl`, `ohp`) reads from, plus `window` and `overrides[athleteId][key]` (entered maxes, which win). `archived_at` hides from the list and the tablets, but still counts in Periodization |
 | `workout_sessions` (v5.13.0) | one row per athlete × day done × program day: `session_date` (Central), `program_id`, `day_id`, `planned_date`, `sets` (which logged lift_logs belong to which set), `done` (checked-off work), `items_done` / `items_total`, start/finish, minutes, RPE. Unique `(athlete_id, session_date, day_id)`. Shown in Periodization: completed vs prescribed, and a Completed workouts table (v5.14.0) |
 | `gps_sessions` (v5.16.7, db/020) | Titan GPS for football: one row per athlete per day (`session_date`), `distance_yd`, `top_speed_mph`, `accel_count`, `decel_count`, `high_speed_yd`, `personal_band_yd`. Unique `(athlete_id, session_date)`; an upload replaces a day |
-| `shared_settings` (v5.16.6, db/019) | `key` + `value` JSON, read and written by every device: `lift_types`, `sesoi`, `gps_game_days`, `exercise_library`, `day_templates`, `season_plans`, `season_plan_days`, `whiteboard` |
+| `shared_settings` (v5.16.6, db/019) | `key` + `value` JSON, read and written by every device: `lift_types`, `sesoi`, `gps_game_days`, `exercise_library`, `day_templates`, `season_plans`, `season_plan_days`, `whiteboard`, `athlete_groups` |
 | `coaches` | access control (approved coaches only) |
 | `alert_status`, `plyomat_sync_state`, `app_errors` | |
 

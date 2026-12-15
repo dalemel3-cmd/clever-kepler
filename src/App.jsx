@@ -51,6 +51,7 @@ const EntryScreen = lazy(SCREEN_LOADERS.EntryScreen = () => import('./features/e
 const DashboardScreen = lazy(SCREEN_LOADERS.DashboardScreen = () => import('./features/dashboard/DashboardScreen'));
 const ReportsScreen = lazy(SCREEN_LOADERS.ReportsScreen = () => import('./features/reports/ReportsScreen'));
 const PowerScreen = lazy(SCREEN_LOADERS.PowerScreen = () => import('./features/analytics/PowerScreen'));
+const TestingDayScreen = lazy(SCREEN_LOADERS.TestingDayScreen = () => import('./features/analytics/TestingDayScreen'));
 const GpsScreen = lazy(SCREEN_LOADERS.GpsScreen = () => import('./features/gps/GpsScreen'));
 const StrengthScreen = lazy(SCREEN_LOADERS.StrengthScreen = () => import('./features/lifts/StrengthScreen'));
 const RpeScreen = lazy(SCREEN_LOADERS.RpeScreen = () => import('./features/rpe/RpeScreen'));
@@ -1929,7 +1930,7 @@ export default function App() {
   // back to the existing behavior of just deselecting the profile.
   const handleBackFromProfile = () => {
     setSelectedProfileId(null);
-    if (['athletes', 'rpe', 'strength', 'power', 'lifts', 'analytics', 'dashboard', 'alerts'].includes(profileEntryScreen)) {
+    if (['athletes', 'rpe', 'strength', 'power', 'testing', 'lifts', 'analytics', 'dashboard', 'alerts'].includes(profileEntryScreen)) {
       setScreen(profileEntryScreen);
     }
     setProfileEntryScreen(null);
@@ -3290,6 +3291,21 @@ export default function App() {
                 liftLogs={liftLogs}
                 updateLift={updateLift}
                 reportData={reportData}
+                setSelectedProfileId={setSelectedProfileId}
+                fetchProfileData={fetchProfileData}
+                setScreen={setScreen}
+                setProfileEntryScreen={setProfileEntryScreen}
+              />
+            )}
+
+            {screen === 'testing' && settings.enableSpeedPower && (
+              <TestingDayScreen
+                athletes={athletes}
+                performanceTests={performanceTests}
+                addTests={addPerformanceTests}
+                updateTest={updatePerformanceTest}
+                deleteTest={deletePerformanceTest}
+                pendingTestCount={pendingTestCount}
                 setSelectedProfileId={setSelectedProfileId}
                 fetchProfileData={fetchProfileData}
                 setScreen={setScreen}

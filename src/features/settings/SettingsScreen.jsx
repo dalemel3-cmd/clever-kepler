@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Smartphone, CheckCircle, Download, Sliders, Minus, Plus, Database, Upload, Wifi, Zap, Users, Activity, RefreshCw, Trash2, Shield, Lock, AlertTriangle, RotateCcw, X } from 'lucide-react';
 import { getAppHost } from '../../settings';
 import CoachAccessCard from './CoachAccessCard';
+import AthleteGroupsCard from './AthleteGroupsCard';
 import FullBackupRow from './FullBackupRow';
 import { hashPin, isValidPin } from '../lifts/coach/coachPin';
 import { isRackDevice, setRackDevice } from '../lifts/coach/rackDevice';
@@ -422,6 +423,8 @@ export default function SettingsScreen({
           <CheckCircle size={18} /> Save all settings
         </button>
       </div>
+
+      <AthleteGroupsCard athletes={athletes} />
 
       {/* Card 1: How To Download / Install App */}
       <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: 'none' }}>

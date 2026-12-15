@@ -1,0 +1,368 @@
+import React from 'react';
+import { PageTitle } from '../../components/PageTitle';
+import { getCentralDateString, centralWallTimeToISO } from '../../utils/athleteData';
+import { useAthleteGroups } from '../../utils/useAthleteGroups';
+import { withGroup, withoutGroup, groupMembers } from '../../utils/athleteGroups';
+import { GroupEditor } from '../settings/AthleteGroupsCard';
+import { TEST_TYPE_BY_KEY } from './testVariants';
+import {
+  COLUMNS, FLY_VARIANT, DEFAULT_STYLE, formatMph, parseEntry, parseBroad, formatFeetInches,
+  cellRow, pbState, otherStyleCount, resultsFor, centralDay, byFirstName,
+} from './testingDay';
+
+const STYLES = [{ key: 'arm_swing', label: 'Arm swing' }, { key: 'hands_on_hips', label: 'Hands on hips' }];
+const num = (v, key) => (key === '10yd_fly' ? Number(v).toFixed(2) : String(Math.round(Number(v) * 100) / 100));
+const cellKey = (athleteId, testKey) => `${athleteId}|${testKey}`;
+const niceDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+const chipStyle = (on, gold) => ({
+  minHeight: 44, padding: '0 16px', borderRadius: 999, flex: 'none', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: 600, fontSize: 14,
+  border: `1px solid ${on ? 'var(--color-accent)' : gold ? 'var(--color-accent)' : 'var(--color-border)'}`,
+  background: on ? 'var(--color-accent)' : 'transparent', color: on ? 'var(--on-accent)' : gold ? 'var(--gold-text)' : 'var(--color-text)',
+});
+
+export default function TestingDayScreen({ athletes, performanceTests, addTests, updateTest, deleteTest, pendingTestCount = 0, setSelectedProfileId, fetchProfileData, setScreen, setProfileEntryScreen }) {
+  const tests = performanceTests || [];
+  const [groupsData, saveGroups] = useAthleteGroups();
+  const groups = groupsData.groups;
+  const [pick, setPick] = React.useState({ kind: 'team', id: null }); // chosen chip; null team = first team
+  const [day, setDay] = React.useState(() => getCentralDateString());
+  const [style, setStyle] = React.useState(DEFAULT_STYLE); // this screen only; team defaults elsewhere are untouched
+  const [drafts, setDrafts] = React.useState({}); // typed text not yet saved, by cell
+  const [errors, setErrors] = React.useState({});
+  const [message, setMessage] = React.useState('');
+  const [undo, setUndo] = React.useState(null);
+  const [editor, setEditor] = React.useState(null); // null | 'new' | group
+  const [history, setHistory] = React.useState(null); // athlete
+  const undoTimer = React.useRef(null);
+  const busy = React.useRef(new Set());
+  const [view, setView] = React.useState('grid'); // 'grid' | 'station' (one test at a time, one athlete on deck)
+  const [stCol, setStCol] = React.useState(0);
+  const [deckId, setDeckId] = React.useState(null);
+
+  const teams = React.useMemo(() => [...new Set(athletes.map(a => a.sport || 'General'))].sort(), [athletes]);
+  const activePick = pick.id ? pick : (teams[0] ? { kind: 'team', id: teams[0] } : pick);
+  const activeGroup = activePick.kind === 'group' ? groups.find(g => g.id === activePick.id) : null;
+  const roster = React.useMemo(() => {
+    const list = activeGroup ? groupMembers(activeGroup, athletes) : athletes.filter(a => (a.sport || 'General') === activePick.id);
+    return [...list].sort(byFirstName);
+  }, [athletes, activeGroup, activePick.id]);
+
+  const note = (text) => { setMessage(text); clearTimeout(note.t); note.t = setTimeout(() => setMessage(''), 5000); };
+  const payloadFor = (a, col, value, createdAt) => ({
+    athlete_id: a.id, athlete_name: a.name, sport: a.sport || '', test_type: col.key,
+    test_variant: col.hasStyle ? style : FLY_VARIANT, metric: value, unit: col.unit,
+    created_at: createdAt || centralWallTimeToISO(day, '12:00'),
+  });
+
+  const showUndo = (label, redo) => {
+    clearTimeout(undoTimer.current);
+    setUndo({ label, redo });
+    undoTimer.current = setTimeout(() => setUndo(null), 6000);
+  };
+  React.useEffect(() => () => clearTimeout(undoTimer.current), []);
+
+  const setDraft = (k, v) => setDrafts(d => ({ ...d, [k]: v }));
+  const dropDraft = (k) => setDrafts(d => { if (!(k in d)) return d; const n = { ...d }; delete n[k]; return n; });
+  const setErr = (k, v) => setErrors(e => { const n = { ...e }; if (v) n[k] = v; else delete n[k]; return n; });
+
+  // One box left or "Next" pressed: save, edit or clear exactly one result.
+  const commit = async (a, col, text) => {
+    const k = cellKey(a.id, col.key);
+    // Enter saves and moves on, and leaving the old box fires a second save in the same moment:
+    // one save per box at a time, or the same time would be added twice.
+    if (!(k in drafts)) return true;
+    if (busy.current.has(k)) return false;
+    busy.current.add(k);
+    try { return await commitCell(a, col, text, k); } finally { busy.current.delete(k); }
+  };
+  const commitCell = async (a, col, text, k) => {
+    const cur = cellRow(tests, a.id, col.key, style, day);
+    const p = parseEntry(col.key, text);
+    if (p.error) { setErr(k, p.error); return false; }
+    setErr(k, null);
+    if (p.empty) {
+      dropDraft(k);
+      if (cur.row && cur.editable) {
+        const gone = cur.row;
+        const r = await deleteTest(gone.id);
+        if (!r.ok) { note('Could not clear that result. Try again.'); return false; }
+        showUndo(`${a.name}: ${col.label} cleared`, () => addTests([payloadFor(a, col, Number(gone.metric), gone.created_at)]));
+      }
+      return true;
+    }
+    if (cur.row && Number(cur.row.metric) === p.value) { dropDraft(k); return true; }
+    if (cur.row && cur.editable) {
+      const r = await updateTest(cur.row.id, { metric: p.value });
+      if (r.missing) { await addTests([payloadFor(a, col, p.value, cur.row.created_at)]); note(`${a.name}'s ${col.label} was deleted on another device, so it was added again.`); }
+      else if (!r.ok) { note('Could not save that change. It is back to the saved value.'); }
+    } else {
+      // Nothing of ours on file for this athlete, test, style and day (a Plyomat result is left alone).
+      const r = await addTests([payloadFor(a, col, p.value)]);
+      if (!r.ok) { note('The server refused that result, so it was not saved. Check the value.'); }
+    }
+    dropDraft(k);
+    return true;
+  };
+
+  const focusCell = (ai, ci) => {
+    let r = ai; let c = ci;
+    if (r >= roster.length) { r = 0; c += 1; }
+    if (c >= COLUMNS.length) return;
+    const el = document.querySelector(`[data-cell="${r}-${c}"]`);
+    if (el) { el.focus(); el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }
+  };
+
+  const openProfile = (id) => {
+    setSelectedProfileId?.(id);
+    fetchProfileData?.(id);
+    setProfileEntryScreen?.('testing');
+    setScreen?.('profiles');
+  };
+
+  // Counts for the header.
+  const stats = React.useMemo(() => {
+    const per = COLUMNS.map(col => roster.filter(a => cellRow(tests, a.id, col.key, style, day).row).length);
+    const any = roster.filter(a => COLUMNS.some(col => cellRow(tests, a.id, col.key, style, day).row)).length;
+    return { per, any };
+  }, [roster, tests, style, day]);
+  const otherStyle = otherStyleCount(tests, roster.map(a => a.id), day, style);
+  const styleLabel = STYLES.find(s => s.key === style).label;
+
+  // Station view: one test, everyone in running order. "Done" = has a result for this test, day and style.
+  const stationCol = COLUMNS[stCol];
+  const isDone = (a) => !!cellRow(tests, a.id, stationCol.key, style, day).row;
+  const nextWaiting = (fromId) => {
+    const i = roster.findIndex(x => x.id === fromId);
+    for (let n = 1; n <= roster.length; n++) {
+      const x = roster[(i + n) % roster.length];
+      if (x.id !== fromId && !isDone(x)) return x.id;
+    }
+    return null;
+  };
+  const deck = roster.find(x => x.id === deckId) || roster.find(x => !isDone(x)) || null;
+  const saveNext = async () => {
+    if (!deck) return;
+    const ok = await commit(deck, stationCol, drafts[cellKey(deck.id, stationCol.key)]);
+    if (ok === false) return;
+    const nxt = nextWaiting(deck.id);
+    setDeckId(nxt);
+  };
+  const skip = () => { if (deck) setDeckId(nextWaiting(deck.id)); };
+
+  const inputBase = { width: 96, height: 44, borderRadius: 10, padding: '0 12px', fontSize: 18, fontWeight: 600 };
+  return (
+    <div className="animate-slide-up" data-testid="testing-day" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="page-head">
+        <PageTitle eyebrow="Performance" sub="Type a time and the speed fills in. Every box saves as you leave it.">Testing day</PageTitle>
+        <div role="status" style={{ fontSize: 14, color: pendingTestCount ? 'var(--status-warning)' : 'var(--status-success)', fontWeight: 600 }} data-testid="save-status">
+          {pendingTestCount ? `${pendingTestCount} waiting to send` : 'All saved'}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }} data-testid="team-chips">
+        {groups.map(g => <button key={g.id} type="button" data-testid="chip-group" aria-pressed={activePick.kind === 'group' && activePick.id === g.id} onClick={() => setPick({ kind: 'group', id: g.id })} style={chipStyle(activePick.kind === 'group' && activePick.id === g.id, true)}>{g.name}</button>)}
+        <button type="button" data-testid="chip-new-group" onClick={() => setEditor('new')} style={{ ...chipStyle(false, true), borderStyle: 'dashed' }}>+ New group</button>
+        <span aria-hidden style={{ width: 1, background: 'var(--color-border)', flex: 'none', margin: '6px 4px' }} />
+        {teams.map(t => <button key={t} type="button" aria-pressed={activePick.kind === 'team' && activePick.id === t} onClick={() => setPick({ kind: 'team', id: t })} style={chipStyle(activePick.kind === 'team' && activePick.id === t)}>{t}</button>)}
+      </div>
+
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <input type="date" aria-label="Test day" className="input-glass" value={day} max={getCentralDateString()} onChange={e => e.target.value && setDay(e.target.value)} style={{ height: 44, padding: '0 12px', borderRadius: 10, fontWeight: 600 }} />
+        <div role="group" aria-label="Jump style" style={{ display: 'flex', background: 'var(--color-surface)', borderRadius: 12, padding: 4 }}>
+          {STYLES.map(s => <button key={s.key} type="button" aria-pressed={style === s.key} data-testid={`style-${s.key}`} onClick={() => setStyle(s.key)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 9, border: 0, cursor: 'pointer', fontWeight: 600, background: style === s.key ? 'var(--color-accent)' : 'transparent', color: style === s.key ? 'var(--on-accent)' : 'var(--color-text-muted)' }}>{s.label}</button>)}
+        </div>
+        <div role="group" aria-label="View" style={{ display: 'flex', background: 'var(--color-surface)', borderRadius: 12, padding: 4 }}>
+          {[['grid', 'Grid view'], ['station', 'Station']].map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} data-testid={`view-${k}`} onClick={() => setView(k)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 9, border: 0, cursor: 'pointer', fontWeight: 600, background: view === k ? 'var(--color-accent)' : 'transparent', color: view === k ? 'var(--on-accent)' : 'var(--color-text-muted)' }}>{l}</button>)}
+        </div>
+        <div style={{ marginLeft: 'auto', textAlign: 'right' }} data-testid="tested-count">
+          <div style={{ fontWeight: 700 }}>{stats.any} of {roster.length} tested</div>
+          <div style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Fly {stats.per[0]} · Vertical {stats.per[1]} · Broad {stats.per[2]}</div>
+        </div>
+      </div>
+
+      {otherStyle > 0 && <div data-testid="style-banner" style={{ fontSize: 14, color: 'var(--color-text-muted)', background: 'var(--color-surface)', borderRadius: 10, padding: '10px 14px' }}>Showing {styleLabel}. {otherStyle} {style === 'arm_swing' ? 'hands on hips' : 'arm swing'} result{otherStyle === 1 ? ' is' : 's are'} saved for {niceDay(day)}.</div>}
+      {message && <div role="status" style={{ fontSize: 14, color: 'var(--status-warning)' }}>{message}</div>}
+
+      {roster.length === 0 ? (
+        <div className="card-glass" style={{ padding: 24, color: 'var(--color-text-muted)' }}>
+          {activeGroup ? <>No athletes in this group yet. <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setEditor(activeGroup)}>Edit group</button></> : 'No athletes on this team.'}
+        </div>
+      ) : view === 'station' ? (
+        <div data-testid="station" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div role="tablist" aria-label="Test" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+            {COLUMNS.map((c, i) => <button key={c.key} type="button" role="tab" aria-selected={stCol === i} data-testid={`station-tab-${c.key}`} onClick={() => { setStCol(i); setDeckId(null); }} style={chipStyle(stCol === i)}>{c.label} · {stats.per[i]} of {roster.length}</button>)}
+          </div>
+          {deck && (() => {
+            const k = cellKey(deck.id, stationCol.key);
+            const cur = cellRow(tests, deck.id, stationCol.key, style, day);
+            const text = k in drafts ? drafts[k] : (cur.row ? num(cur.row.metric, stationCol.key) : '');
+            const parsed = k in drafts ? parseEntry(stationCol.key, text) : { empty: true };
+            const pb = pbState(tests, deck.id, stationCol.key, style, cur.row, parsed.value > 0 ? parsed.value : 0);
+            const echo = stationCol.key === 'board_jump' && k in drafts ? parseBroad(text) : null;
+            return (
+              <div className="card-glass" data-testid="station-deck" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ fontSize: 13, color: 'var(--gold-text)', fontWeight: 700 }}>ON DECK</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+                  <div data-testid="deck-name" style={{ fontSize: 26, fontWeight: 600 }}>{deck.name}</div>
+                  <div style={{ color: 'var(--color-text-muted)' }}>{[deck.sport, deck.grade ? `Gr ${deck.grade}` : ''].filter(Boolean).join(' · ')}</div>
+                </div>
+                <div style={{ color: 'var(--color-text-muted)', fontSize: 14 }}>{pb.best != null ? `Best so far ${num(pb.best, stationCol.key)} ${stationCol.unit}${stationCol.key === '10yd_fly' ? ` · ${formatMph(pb.best)} mph` : ''}` : 'No result yet'}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                  <input key={`${deck.id}-${stationCol.key}`} autoFocus data-testid="station-input" aria-label={`${deck.name} ${stationCol.label}`} className="input-glass"
+                    inputMode={stationCol.inputMode} enterKeyHint="next" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="—" value={text}
+                    onChange={e => { setDraft(k, e.target.value); if (errors[k]) setErr(k, null); }}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveNext(); } }}
+                    style={{ width: 200, height: 72, fontSize: 36, fontWeight: 600, borderRadius: 14, padding: '0 16px', border: `1px solid ${errors[k] ? 'var(--status-error)' : parsed.soft ? 'var(--status-warning)' : 'var(--color-border)'}` }} />
+                  {stationCol.key === '10yd_fly' && <div data-testid="station-mph" style={{ fontFamily: 'var(--font-display, Oswald, sans-serif)', fontSize: 36 }}>{formatMph(parsed.value > 0 ? parsed.value : (cur.row ? cur.row.metric : null))}<span style={{ fontSize: 14, color: 'var(--color-text-muted)', marginLeft: 6 }}>mph</span></div>}
+                </div>
+                <div style={{ minHeight: 18, fontSize: 13, color: errors[k] ? 'var(--status-error)' : parsed.soft ? 'var(--status-warning)' : 'var(--color-text-muted)' }}>
+                  {errors[k] || (parsed.soft ? 'Check this number' : echo && echo.shown && !echo.error && /'/.test(text) ? echo.shown : '')}
+                </div>
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <button type="button" className="btn-primary" data-testid="station-save-next" onClick={saveNext} style={{ minHeight: 56, padding: '0 24px', borderRadius: 12, fontSize: 16, flex: 1 }}>Save &amp; next</button>
+                  <button type="button" className="btn-quiet" data-testid="station-skip" onClick={skip} style={{ minHeight: 56, padding: '0 20px' }}>Skip</button>
+                </div>
+              </div>
+            );
+          })()}
+          {!deck && <div className="card-glass" style={{ padding: 20, fontWeight: 600 }}>Everyone has a {stationCol.label} result for {niceDay(day)}.</div>}
+          <div className="card-glass" data-testid="station-list" style={{ padding: 0, overflow: 'hidden' }}>
+            {roster.map(a => {
+              const cur = cellRow(tests, a.id, stationCol.key, style, day);
+              const done = !!cur.row;
+              const onDeck = deck && deck.id === a.id;
+              const pb = pbState(tests, a.id, stationCol.key, style, cur.row, cur.row ? Number(cur.row.metric) : 0);
+              return (
+                <button key={a.id} type="button" data-testid="station-row" data-state={onDeck ? 'deck' : done ? 'done' : 'waiting'} onClick={() => setDeckId(a.id)}
+                  style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, minHeight: 56, padding: '0 16px', border: 0, borderTop: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text)', cursor: 'pointer', textAlign: 'left' }}>
+                  <span style={{ flex: 1, fontWeight: 600, color: onDeck ? 'var(--gold-text)' : 'var(--color-text)' }}>{a.name}</span>
+                  {done ? (
+                    <span style={{ color: 'var(--status-success)', fontWeight: 700 }}>
+                      {pb.kind === 'newpb' && <span aria-label="New PB" style={{ color: 'var(--gold-text)', marginRight: 6 }}>★</span>}
+                      {num(cur.row.metric, stationCol.key)} {stationCol.unit}{stationCol.key === '10yd_fly' ? ` · ${formatMph(cur.row.metric)} mph` : ''}
+                    </span>
+                  ) : <span style={{ color: onDeck ? 'var(--gold-text)' : 'var(--color-text-muted)', fontSize: 14 }}>{onDeck ? 'On deck' : 'Waiting'}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="card-glass" style={{ overflow: 'auto', maxHeight: 'calc(100vh - 260px)', padding: 0 }}>
+          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, minWidth: 560 }}>
+            <thead>
+              <tr>
+                {['Name', 'Fly 10+10 (sec)', 'MPH', 'Vertical (in)', 'Broad (in)'].map((h, i) => (
+                  <th key={h} style={{ position: 'sticky', top: 0, left: i === 0 ? 0 : undefined, zIndex: i === 0 ? 3 : 2, background: 'var(--color-surface)', textAlign: 'left', padding: '12px 8px', fontSize: 13, color: 'var(--color-text-muted)', fontWeight: 600, borderBottom: '1px solid var(--color-border)', whiteSpace: 'nowrap' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {roster.map((a, ai) => {
+                const cells = COLUMNS.map(col => {
+                  const k = cellKey(a.id, col.key);
+                  const cur = cellRow(tests, a.id, col.key, style, day);
+                  const saved = cur.row ? num(cur.row.metric, col.key) : '';
+                  const text = k in drafts ? drafts[k] : saved;
+                  const parsed = k in drafts ? parseEntry(col.key, text) : (cur.row ? { value: Number(cur.row.metric), soft: false } : { empty: true });
+                  const pb = pbState(tests, a.id, col.key, style, cur.row, parsed.value > 0 ? parsed.value : (cur.row ? Number(cur.row.metric) : 0));
+                  return { col, k, cur, text, parsed, pb, saved };
+                });
+                const flyValue = cells[0].parsed.value > 0 ? cells[0].parsed.value : null;
+                return (
+                  <tr key={a.id} data-testid="td-row">
+                    <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--color-surface)', padding: '0 10px', height: 66, borderTop: '1px solid var(--color-border)' }}>
+                      <button type="button" onClick={() => setHistory(a)} style={{ background: 'none', border: 0, color: 'var(--color-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer', minHeight: 44, padding: 0, textAlign: 'left' }}>{a.name}</button>
+                    </td>
+                    {cells.map(({ col, k, cur, text, parsed, pb, saved }, ci) => {
+                      const err = errors[k];
+                      const echo = col.key === 'board_jump' && k in drafts ? parseBroad(text) : null;
+                      const pending = cur.row?.pending && !(k in drafts);
+                      const border = err ? 'var(--status-error)' : parsed.soft ? 'var(--status-warning)' : 'var(--color-border)';
+                      return (
+                        <React.Fragment key={col.key}>
+                          <td style={{ padding: '6px 8px', height: 66, borderTop: '1px solid var(--color-border)', verticalAlign: 'middle' }}>
+                            <input
+                              data-cell={`${ai}-${ci}`} data-testid={`cell-${col.key}`} aria-label={`${a.name} ${col.label}`}
+                              className="input-glass" inputMode={col.inputMode} enterKeyHint="next" autoComplete="off" autoCorrect="off" spellCheck={false}
+                              value={text} placeholder="—"
+                              onChange={e => { setDraft(k, e.target.value); if (errors[k]) setErr(k, null); }}
+                              onFocus={e => { e.target.select?.(); e.target.scrollIntoView?.({ block: 'center' }); }}
+                              onBlur={e => commit(a, col, e.target.value)}
+                              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(a, col, e.target.value); focusCell(ai + 1, ci); } }}
+                              style={{ ...inputBase, border: `1px solid ${border}` }}
+                            />
+                            <div style={{ fontSize: 12, marginTop: 2, minHeight: 16, color: err ? 'var(--status-error)' : parsed.soft ? 'var(--status-warning)' : pb.kind === 'newpb' ? 'var(--gold-text)' : 'var(--color-text-muted)', fontWeight: pb.kind === 'newpb' ? 700 : 400 }}>
+                              {err ? err
+                                : echo && echo.shown && !echo.error && /[']/.test(text) ? echo.shown
+                                : parsed.soft ? (col.key === '10yd_fly' ? (parsed.value < 2 ? 'Fast, check the time' : 'Slow, check the time') : 'Check this number')
+                                : pending ? 'on this device'
+                                : !cur.editable && cur.row ? 'Plyomat'
+                                : col.key === 'board_jump' && cur.row && !(k in drafts) ? `${formatFeetInches(cur.row.metric)}${pb.kind === 'newpb' ? ` · NEW PB, was ${num(pb.was, col.key)}` : pb.kind === 'first' ? ' · First result' : ''}`
+                                : pb.kind === 'newpb' ? `NEW PB · was ${num(pb.was, col.key)}`
+                                : pb.kind === 'first' ? 'First result'
+                                : pb.kind === 'pb' ? `PB ${num(pb.best, col.key)}`
+                                : 'No result yet'}
+                            </div>
+                          </td>
+                          {ci === 0 && (
+                            <td style={{ padding: '0 8px', borderTop: '1px solid var(--color-border)', fontFamily: 'var(--font-display, Oswald, sans-serif)', fontSize: 22, color: flyValue ? 'var(--color-text)' : 'var(--color-text-muted)' }} data-testid="mph">{formatMph(flyValue)}</td>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {undo && (
+        <div role="status" data-testid="undo-toast" style={{ position: 'fixed', left: '50%', bottom: 88, transform: 'translateX(-50%)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 12, padding: '8px 8px 8px 16px', display: 'flex', alignItems: 'center', gap: 12, zIndex: 40 }}>
+          <span>{undo.label}</span>
+          <button type="button" className="btn-primary" style={{ minHeight: 44, padding: '0 16px', borderRadius: 10 }} onClick={() => { const u = undo; setUndo(null); clearTimeout(undoTimer.current); u.redo(); }}>Undo</button>
+        </div>
+      )}
+
+      {editor && <GroupEditor group={editor === 'new' ? null : editor} groups={groups} athletes={athletes}
+        onSave={async (g) => { const r = await saveGroups(withGroup(g)); if (r.ok && editor === 'new') setPick({ kind: 'group', id: g.id }); return r.ok; }}
+        onDelete={async (id) => { const r = await saveGroups(withoutGroup(id)); if (r.ok) setPick({ kind: 'team', id: null }); return r.ok; }}
+        onClose={() => setEditor(null)} />}
+      {history && <HistorySheet athlete={history} tests={tests} style={style} onClose={() => setHistory(null)} onProfile={() => openProfile(history.id)} />}
+    </div>
+  );
+}
+
+function HistorySheet({ athlete, tests, style, onClose, onProfile }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
+  return (
+    <dialog ref={ref} data-testid="history-sheet" onCancel={e => { e.preventDefault(); onClose(); }} onMouseDown={e => { if (e.target === ref.current) onClose(); }}
+      style={{ border: '1px solid var(--color-border)', borderRadius: 16, background: 'var(--color-surface)', color: 'var(--color-text)', padding: 20, width: 'min(480px, 94vw)' }}>
+      <h2 style={{ margin: '0 0 12px', fontSize: 20, fontWeight: 600 }}>{athlete.name}</h2>
+      {COLUMNS.map(col => {
+        const rows = resultsFor(tests, athlete.id, col.key, style).slice(0, 5);
+        const asc = (TEST_TYPE_BY_KEY[col.key]?.better || 'asc') === 'asc';
+        const best = rows.length ? (asc ? Math.min(...rows.map(r => Number(r.metric))) : Math.max(...rows.map(r => Number(r.metric)))) : null;
+        return (
+          <div key={col.key} style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--color-text-muted)', fontWeight: 600 }}>{col.label}{col.hasStyle ? ` · ${STYLES.find(s => s.key === style).label}` : ''}</div>
+            {rows.length === 0 ? <div style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>No results yet</div> : rows.map(r => (
+              <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', minHeight: 32, alignItems: 'center', fontSize: 15 }}>
+                <span>{niceDay(centralDay(r))}</span>
+                <span style={{ fontWeight: 600 }}>{num(r.metric, col.key)} {col.unit}{col.key === '10yd_fly' ? ` · ${formatMph(r.metric)} mph` : ''}{Number(r.metric) === best ? ' · best' : ''}</span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+        <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={onClose}>Close</button>
+        <button type="button" className="btn-primary" style={{ minHeight: 44, padding: '0 18px', borderRadius: 10 }} onClick={onProfile}>Open profile</button>
+      </div>
+    </dialog>
+  );
+}
