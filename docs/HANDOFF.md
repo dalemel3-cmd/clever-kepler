@@ -5974,30 +5974,35 @@ that a result is saved.
   "Waiting to send"; a failed edit stays open with "NOT SAVED" in the row.
 - **Scroll (UI review S1, S2):** tapping a box no longer re-centres the page (`block: 'nearest'`, no smooth scroll, `scroll-margin-top` for the sticky header). `useKeyboardRoom` (src/utils/useKeyboardRoom.js, generic: sets `--kb-room` and returns the px) adds room under the last row while the keyboard is up and re-scrolls the active box on keyboard resize. Reusable for the rack Log set and weigh-in boxes.
 - No database change. Tests: `testing-day-picker`; `results-panel` extended.
+## 221. Scrolling and touch (v6.4.14)
 
-## 221. Help: picture guides for coaches (v6.4.13)
+From the owner's request to look at scroll dynamics (review in `docs/design/UI-BACKLOG.md`, S1 to S7).
+- **S3:** `utils/pullGuard.js` (`canStartPull`) decides whether a touch may start pull-to-refresh: not inside a field,
+  table, `[data-no-pull]`, a sideways row or an inner scroller, and not while a field is focused. A refresh is a full
+  cloud refresh, so a stray drag used to cost egress.
+- **S4/S5:** `overscroll-behavior-x: contain` on `.swipe-row`, `.sub-tabs`, `.deep-scroll`, `.chip-row`;
+  `overscroll-behavior-y: contain` on `main[data-scroll-root]` (end of `styles.css`).
+- **S6 (phone landscape) and S7 (scroll after Back):** measured, no change needed: `main` is still the scroller in
+  landscape, and a screen change correctly starts at the top.
+- **S1/S2** (Testing day tap jump, keyboard room) belong to the Testing day builder; not part of this release.
+- Test: `tests/scroll-touch.js` (drives real touch events at iPhone size).
 
-Owner (2026-12-15): a walkthrough "type of like a picture thing" for coaches, replacing the Install the app
-card in Settings, because the owner installs the app on most devices himself.
+## 222. Updates wait for a quiet moment (v6.4.15)
 
-- **Where:** a normal screen, `Help`, in `navigation.js` under Settings (sidebar child; a tab on phones). The
-  design is the "Help tab layout spec" in `docs/design/UI-BACKLOG.md`. `src/features/help/`: `HelpScreen.jsx`,
-  `helpGuides.js` (every guide: group, time, steps, `requires`), `helpShots.json` (ring positions), `help.css`.
-- **Guides:** 22, in Daily, Rack iPad, Programs, Testing & reports and Setup. A guide whose feature is off in
-  Settings (`requires`: enableLiftTracker, enableRpe, enableSpeedPower) is left out of the list, the counts and the
-  search, the same way the menu hides its screens. Search needs every word, in the title, keywords and step text.
-- **Pictures:** `public/help/<shot>.jpg` (1280x800, about 1.2 MB in all), loaded lazily and not precached by the
-  service worker. They are made by `tests/lib/help-shots.mjs` from invented athletes (`tests/lib/help-demo.mjs`)
-  with the database stubbed (`tests/lib/help-stub.mjs`): redo them after a screen changes, then rebuild. The
-  rings are not in the files: each step lists `spots` and `helpShots.json` holds percentages, drawn in the app (gold
-  ring, dimmed surround, numbered dot, label chip). Tap a picture to enlarge it.
-- **Install:** the card is removed from Settings (and `isAppInstalled` / `handleInstallApp` from its props). The
-  steps stay in `InstallModal` (the iPhone, Android and laptop lists moved into its "Step by step" section, with the real host; the window now scrolls on a short screen), opened by "Install the app on this device" at the bottom of Help home. `settings-live` now checks the host there.
-- **When a screen or label changes:** edit the guide text in `helpGuides.js` and retake that screen's picture. `tests/help.js`
-  checks every step has its picture and every ring a position.
-- No database change. Tests: `help` (new); `nav-clean`, `phone-layout`, `tap-targets` and the settings tests re-run.
+Owner report 12/15: weight tracking screens "keep freezing or loading weird". Evidence: the database and logs were clean (no
+failed or slow requests, no fetch-brake trips since 12/11), but production got five releases in three days and the service
+worker was set to take over and reload every open screen the moment an update was ready. Not reproduced; it is the best fit.
+Also found: 6 `app_errors` inserts were rejected (401) on 12/14-12/15 because the device was signed out, so those errors were lost.
 
-## 222. Next up
+- `vite.config.js`: `registerType: 'prompt'`, `skipWaiting: false`. `src/main.jsx`: on `onNeedRefresh`, `whenSafeToUpdate()` (new
+  `src/updateGate.js`) calls `updateSW(true)` only when no offline queue holds anything (`shiloh_offline_weigh_ins`,
+  `hpd_pending_lift_logs`, `hpd_pending_performance_tests`, `hpd_ws_pending`, `hpd_pending_athletes`) and nobody touched the
+  screen for 60 s. Checked every 15 s locally (no network).
+- `src/errorReporting.js`: reports made without a session (or rejected 401/403) go to `hpd_error_outbox` (max 10, 3 days) and are
+  sent once after the next sign-in, prefixed `[held <time>]`.
+- Test: `tests/update-gate.js`. Devices running the old worker take this release the old way once.
+
+## 223. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
@@ -6117,3 +6122,5 @@ created them.
 and has run against the real file.
 
 Update 2026-12-15: db/022 was reviewed (5 findings; the realtime ordering, undo locking, table grants and updateTest rollback were fixed) and applied to Supabase. 1,883 test rows untouched; the log starts empty.
+
+- v6.4.13: fly range widened to 0.10-5.00 s (typing .9 works); amber band unchanged.

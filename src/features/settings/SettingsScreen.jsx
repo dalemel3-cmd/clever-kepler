@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, CheckCircle, Download, Sliders, Minus, Plus, Database, Upload, Wifi, Zap, Users, Activity, RefreshCw, Trash2, Shield, Lock, AlertTriangle, RotateCcw, X } from 'lucide-react';
+import { Check, Smartphone, CheckCircle, Download, Sliders, Minus, Plus, Database, Upload, Wifi, Zap, Users, Activity, RefreshCw, Trash2, Shield, Lock, AlertTriangle, RotateCcw, X } from 'lucide-react';
+import { getAppHost } from '../../settings';
 import CoachAccessCard from './CoachAccessCard';
 import AthleteGroupsCard from './AthleteGroupsCard';
 import CoachNamesCard from './CoachNamesCard';
@@ -143,6 +144,8 @@ export default function SettingsScreen({
   updateSettingNow,
   handleResetSettings,
   settingsSavedToast,
+  isAppInstalled,
+  handleInstallApp,
   handleSaveSettings,
   handleDownloadTemplate,
   handleCSVUpload,
@@ -178,7 +181,7 @@ export default function SettingsScreen({
 
       {/* Settings Header */}
       <div className="page-head">
-        <PageTitle eyebrow="HPD" sub="Thresholds, roster and data, and backups. Install steps are under Help.">Settings</PageTitle>
+        <PageTitle eyebrow="HPD" sub="Thresholds, roster and data, backups, and installing the app.">Settings</PageTitle>
         {settingsSavedToast && (
           <div style={{ background: 'rgba(52, 211, 153, 0.15)', color: 'var(--status-success)', border: '1px solid rgba(52, 211, 153, 0.3)', padding: '8px 16px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Check size={16} /> Settings saved
@@ -424,6 +427,79 @@ export default function SettingsScreen({
 
       <AthleteGroupsCard athletes={athletes} />
       <CoachNamesCard />
+
+      {/* Card 1: How To Download / Install App */}
+      <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: 'none' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(184, 156, 91, 0.15)', border: '1px solid rgba(184, 156, 91, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold-text)' }}>
+              <Smartphone size={22} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+                Install the app
+              </h2>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                Installs {settings.programName} as a standalone native application (not a bookmark) with its own home screen icon, fullscreen view, and offline fail-safe cache.
+              </div>
+            </div>
+          </div>
+
+          {isAppInstalled ? (
+            <div style={{ background: 'rgba(52, 211, 153, 0.15)', color: 'var(--status-success)', border: '1px solid rgba(52, 211, 153, 0.3)', padding: '10px 18px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CheckCircle size={18} /> App installed
+            </div>
+          ) : (
+            <button
+              onClick={handleInstallApp}
+              className="btn-quiet"
+              style={{ height: '44px', padding: '0 20px', fontSize: '13px' }}
+            >
+              <Download size={18} /> Install app
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '16px', marginTop: '4px' }}>
+
+          {/* iOS / iPad Guide */}
+          <div className="card-glass" style={{ padding: '16px', background: 'rgb(var(--tint) / 0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text)', fontWeight: 700, fontSize: '14px' }}>iPhone & iPad (Safari)
+            </div>
+            <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.6' }}>
+              <li>Open Safari and load <strong style={{ color: 'var(--gold-text)' }}>{getAppHost()}</strong></li>
+              <li>Tap the <strong>Share button</strong> (box with arrow pointing up <span style={{ fontSize: '14px' }}>⎘</span>)</li>
+              <li>Scroll down and tap <strong>"Add to Home Screen"</strong></li>
+              <li>Tap <strong>"Add"</strong> in top right. App icon appears on Home Screen!</li>
+            </ol>
+          </div>
+
+          {/* Android Guide */}
+          <div className="card-glass" style={{ padding: '16px', background: 'rgb(var(--tint) / 0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text)', fontWeight: 700, fontSize: '14px' }}>Android (Chrome)
+            </div>
+            <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.6' }}>
+              <li>Open Chrome and load <strong style={{ color: 'var(--gold-text)' }}>{getAppHost()}</strong></li>
+              <li>Tap the <strong>3-dots menu</strong> (<strong>⋮</strong>) in top right corner</li>
+              <li>Select <strong>"Install App"</strong> or <strong>"Add to Home screen"</strong></li>
+              <li>Tap <strong>"Install"</strong> to place app on your app drawer!</li>
+            </ol>
+          </div>
+
+          {/* Laptop / Desktop Guide */}
+          <div className="card-glass" style={{ padding: '16px', background: 'rgb(var(--tint) / 0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text)', fontWeight: 700, fontSize: '14px' }}>Laptop / Desktop (Chrome / Edge)
+            </div>
+            <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.6' }}>
+              <li>Look at the right side of your browser URL address bar</li>
+              <li>Click the <strong>install icon</strong> at the right end of the address bar</li>
+              <li>Click <strong>"Install {settings.programName} App"</strong> to launch as a standalone desktop window</li>
+              <li>It opens in its own window from your desktop or dock.</li>
+            </ol>
+          </div>
+
+        </div>
+      </div>
 
       {/* Appearance (v5.31.0): per device, so it sits at the top where it is easy to find. */}
       <div className="card-glass" style={{ padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>

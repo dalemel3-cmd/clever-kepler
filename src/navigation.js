@@ -33,7 +33,6 @@ export const NAV_GROUPS = [
   ] },
   { id: 'settings', label: 'Settings', icon: 'settings', screens: [
     { screen: 'settings', label: 'Settings' },
-    { screen: 'help', label: 'Help' },
   ] },
 ];
 

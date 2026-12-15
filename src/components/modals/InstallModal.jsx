@@ -1,5 +1,4 @@
 import { Check, Copy, Download, Share2, Smartphone, X } from 'lucide-react';
-import { getAppHost } from '../../settings';
 
 // PWA install instructions (Android/desktop prompt + iOS Safari steps). Split out of App.jsx.
 export function InstallModal({
@@ -12,7 +11,7 @@ export function InstallModal({
 }) {
   return (
     <div className="safe-pop" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgb(var(--scrim) / calc(0.95 * var(--scrim-k)))', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div className="card-glass glow-card animate-slide-up" style={{ width: '100%', maxWidth: '520px', maxHeight: 'calc(100dvh - 40px)', overflowY: 'auto', padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid var(--color-accent)', boxShadow: '0 8px 32px rgba(184, 156, 91, 0.2)' }}>
+      <div className="card-glass glow-card animate-slide-up" style={{ width: '100%', maxWidth: '520px', padding: '28px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid var(--color-accent)', boxShadow: '0 8px 32px rgba(184, 156, 91, 0.2)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ width: '48px', height: '48px', borderRadius: '10px', background: 'rgba(184, 156, 91, 0.2)', border: '1px solid var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold-text)' }}>
@@ -83,33 +82,6 @@ export function InstallModal({
           </div>
 
         </div>
-
-        {/* The step-by-step lists that used to be a card in Settings (moved here with Help, v6.4.13). */}
-        <details style={{ fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: 1.6 }}>
-          <summary style={{ cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center', fontWeight: 700, fontSize: '13px', color: 'var(--color-text)' }}>Step by step</summary>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '4px' }}>
-            <div><strong style={{ color: 'var(--color-text)' }}>iPhone &amp; iPad (Safari)</strong>
-              <ol style={{ margin: 0, paddingLeft: '20px' }}>
-                <li>Open Safari and load <strong style={{ color: 'var(--gold-text)' }}>{getAppHost()}</strong></li>
-                <li>Tap the <strong>Share button</strong> (box with an arrow pointing up)</li>
-                <li>Scroll down and tap <strong>"Add to Home Screen"</strong></li>
-                <li>Tap <strong>"Add"</strong> in the top right. The icon appears on the Home Screen.</li>
-              </ol></div>
-            <div><strong style={{ color: 'var(--color-text)' }}>Android (Chrome)</strong>
-              <ol style={{ margin: 0, paddingLeft: '20px' }}>
-                <li>Open Chrome and load <strong style={{ color: 'var(--gold-text)' }}>{getAppHost()}</strong></li>
-                <li>Tap the <strong>3-dots menu</strong> in the top right corner</li>
-                <li>Select <strong>"Install App"</strong> or <strong>"Add to Home screen"</strong></li>
-                <li>Tap <strong>"Install"</strong>.</li>
-              </ol></div>
-            <div><strong style={{ color: 'var(--color-text)' }}>Laptop / Desktop (Chrome / Edge)</strong>
-              <ol style={{ margin: 0, paddingLeft: '20px' }}>
-                <li>Look at the right end of the browser address bar</li>
-                <li>Click the <strong>install icon</strong></li>
-                <li>Click <strong>"Install {settings.programName} App"</strong>. It opens in its own window.</li>
-              </ol></div>
-          </div>
-        </details>
 
         <button 
           onClick={() => setShowInstallModal(false)}

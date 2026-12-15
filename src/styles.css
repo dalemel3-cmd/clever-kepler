@@ -1070,3 +1070,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .hm-rows span { font-size: 14px; }
 }
 @media (max-width: 767px) { .hm-multi { grid-template-columns: 1fr; gap: 10px; } }
+
+/* v6.4.12: scroll chaining. A sideways row at its edge must not bounce the page or trigger Safari's Back swipe, and the main page scroller keeps its own bounce (pull-to-refresh is custom, see utils/pullGuard.js). */
+.swipe-row, .sub-tabs, .deep-scroll, .chip-row { overscroll-behavior-x: contain; }
+main[data-scroll-root] { overscroll-behavior-y: contain; }
