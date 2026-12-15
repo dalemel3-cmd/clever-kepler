@@ -120,6 +120,52 @@ Teams, Athletes, the printed Readiness Report.
 - **Motion.** About 200 ms on open and save. The only celebration is a new PR on the rack. Respect
   reduced motion.
 
+## Performance: Testing day screen (proposed 2026-12-15, replaces the Google Sheet)
+
+Status: **Proposed**, waiting for the owner's approval. Requested from the Performance testing thread. Mockups:
+[portrait](mockups/testing-day-portrait.jpg), [landscape with keyboard](mockups/testing-day-landscape.jpg),
+[groups: Settings, editor, chip](mockups/testing-day-groups.jpg). Names in them are made up.
+
+**Screen.** New Performance tab "Testing day" (after Jumps & Sprints, same `enableSpeedPower` flag). One grid for one
+group or team and one day: Name | Fly 10+10 (sec) | MPH | Vertical (in) | Broad (in). Extends `SpeedPowerPanel.jsx`
+Team Entry; no second entry path.
+- **Chips:** Groups (gold outline, first) then Teams, one swipeable row; "+ New group" at the end of Groups.
+- **Day and style:** date chip (today), Arm swing | Hands on hips segmented control, Arm swing by default. Vertical
+  and Broad share it. Results saved under the other style stay saved; a note says how many.
+- **Rows:** first-name order (matches the sheet), 66 px tall, 44 px boxes. Under each box: "PB 1.55", or gold
+  "NEW PB · was 1.55" when beaten (sec lower is better, jumps higher; use `beatsPb` / `TEST_TYPES.better`).
+  "No result yet" when there is none. Tap a name for a history sheet (recent results per test, link to the profile).
+- **MPH** = 20.45 / time, one decimal, filled in as the time is typed; "—" when empty or 0, never an error.
+- **Broad** takes `96`, `96.5`, `8'6"`, `8'6`, `8-6`, `8 6`, `8'`. Stored as inches under `board_jump`, labelled
+  Broad. The iPad number pad has no ' mark, so Broad opens the full keyboard (`inputMode="text"`); Fly and
+  Vertical use the decimal pad. A live echo shows what was understood (`8'6" = 102 in`) and the box shows the
+  feet-inches next to the inches once saved.
+- **Saving:** each box saves when left or on Next (not per keystroke) through `usePerformanceTests.addTests`, one
+  row per test, date and style. Changing a saved box edits that row (`updateTest`), never adds a second; clearing it
+  deletes it with an Undo toast (`deleteTest`). Header says "All saved" or "N waiting to send" (`pendingTestCount`).
+  Opening a date shows what is already entered for it, so a second iPad can carry on.
+- **Next key** moves down the same column; at the bottom it goes to the top of the next column. The active row
+  stays above the keyboard with the header and name column pinned.
+- **Checks (soft, still saved, amber):** Fly under 1.0 or over 3.5 s, Vertical under 8 or over 50 in, Broad under
+  40 or over 160 in: "Fast, check the time".
+- **Count:** "5 of 26 tested" with a bar, and Fly / Vertical / Broad counts.
+- Not in this version: phone layout (one athlete card at a time, later), an "absent" mark, sorting by column.
+
+**Groups.** Any list of athletes from any team, named by the coach (JH, SH, "Spring sprinters"), shared by every
+device. New Settings card "Athlete groups" under Program configuration: rows with name, count, teams, Edit; "+ New
+group". Same editor sheet from the "+ New group" chip and the pencil on the open group chip.
+- **Editor:** name (20 characters, unique), team chips, search, 44 px tick rows with team and grade, "Hide athletes
+  already in a group" (on by default when making a second group), Select all shown, Clear, live "26 selected",
+  Save group / Cancel. "also in JH" tag on athletes already in another group. Delete lives inside Edit, asks first
+  and says athletes and their results stay.
+- An athlete can be in several groups. Archived athletes drop out by themselves. Builder's call on data: a new
+  `shared_settings` key (e.g. `athlete_groups`), ids stored, not names.
+
+| # | Item | Size | Status | Where | Notes |
+|---|---|---|---|---|---|
+| T1 | Testing day grid | L | Proposed | `SpeedPowerPanel.jsx`, new screen, `navigation.js`, `testVariants.js` | Fly label "Fly 10+10" is the `build10_fly10` variant of `10yd_fly`; Broad is `board_jump`. Rack iPads and laptops; both orientations. |
+| T2 | Athlete groups (Settings card, editor sheet, chips) | M | Proposed | `SettingsScreen.jsx`, new editor, `utils/sharedValue.js` | Needed by T1; useful anywhere a team picker appears later. |
+
 ## Taking screenshots
 
 `docs/design/tools/` runs the built app on fictional athletes with Supabase stubbed; it never touches
@@ -146,3 +192,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-14: v6.4.7 released ("push the fixes"). v6.4.8 built: every logged weight shows on Progress; barbell split squat and single-leg RDL are their own lifts. Waiting for "push it".
 - 2026-12-14: batch C (C1 to C6, C8, C9) and B8 built as v6.4.9 on `claude/misleading-screens`; C7 only partly (archive message). Waiting for "push it".
 - 2026-12-14: v6.4.9 released. Batch B built as v6.4.10 on `claude/right-person-week`, except B10 and part of B11. Waiting for "push it".
+- 2026-12-15: Testing day screen and athlete groups designed (T1, T2) at the Performance thread's request; Proposed, waiting for the owner.
