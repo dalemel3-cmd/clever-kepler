@@ -5954,7 +5954,28 @@ approved design in `docs/design/UI-BACKLOG.md` (T1, T2) and its 13 what-if rules
 - Not done: the nightly snapshot (`backups.take_snapshot`) does not include `performance_test_log`. An archived athlete with results today does not stay on the grid (the screen only has active
   athletes); phone layout; sorting by column; an "absent" mark.
 
-## 220. Next up
+## 220. Testing day: pick athletes from the roster, and a clear Save (v6.4.12)
+
+Owner (2026-12-15): choose who is testing from the main list, not only the new groups; and show clearly
+that a result is saved.
+
+- **Picker:** the chip row is teams first, then "Choose athletes", then groups and "+ New group". The
+  screen opens on a team. "Choose athletes" opens a list of the whole roster (team filter, search, tick
+  boxes, Select all shown, Clear); Done shows exactly those athletes. The picks are kept on the iPad for
+  the day only (`hpd_testing_picks`, `testingPicks.js`). "Save these as a group" reuses `GroupEditor`
+  (new optional `initialAthleteIds`).
+- **Save:** a Save button in the header sends every box typed in but not yet saved. The header says
+  "N not saved yet", "N waiting to send", "N NOT SAVED" or "All saved · time". Every grid box shows
+  "Not saved yet", "Waiting to send" or "Saved 2:41 PM" under it (a fresh page load shows a plain
+  "Saved"). Station shows the same under the number. A refused change to a saved box keeps the typed
+  value with "NOT SAVED" until it is saved. A new result the server refuses is queued by the insert queue
+  (so it shows "Waiting to send", never a tick).
+- **Coach Results:** a saved edit shows "Saved <time>" under the value; a row not yet sent shows
+  "Waiting to send"; a failed edit stays open with "NOT SAVED" in the row.
+- **Scroll (UI review S1, S2):** tapping a box no longer re-centres the page (`block: 'nearest'`, no smooth scroll, `scroll-margin-top` for the sticky header). `useKeyboardRoom` (src/utils/useKeyboardRoom.js, generic: sets `--kb-room` and returns the px) adds room under the last row while the keyboard is up and re-scrolls the active box on keyboard resize. Reusable for the rack Log set and weigh-in boxes.
+- No database change. Tests: `testing-day-picker`; `results-panel` extended.
+
+## 221. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

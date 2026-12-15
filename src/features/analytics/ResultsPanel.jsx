@@ -29,6 +29,7 @@ export default function ResultsPanel({ athletes, performanceTests, addTests, upd
   const [limit, setLimit] = React.useState(SHOW);
   const [editing, setEditing] = React.useState(null); // { id, value, date }
   const [errMsg, setErrMsg] = React.useState('');
+  const [savedAt, setSavedAt] = React.useState({}); // result id -> time it was last saved from this screen
   const [message, setMessage] = React.useState('');
   const [openHistory, setOpenHistory] = React.useState(null);
   const [undo, setUndo] = React.useState(null);
@@ -80,9 +81,9 @@ export default function ResultsPanel({ athletes, performanceTests, addTests, upd
     await ensureCoach();
     const before = Number(r.metric);
     const res = await updateTest(r.id, patch);
-    if (res.missing) { note('That result was deleted on another device, so the change could not be saved.'); }
-    else if (!res.ok) { note('Could not save that change.'); }
-    else { setEditing(null); showUndo(`${r.athlete_name}: ${num(before, r.test_type)} → ${num(patch.metric ?? before, r.test_type)} saved.`, null, r.id); reloadSoon(); }
+    if (res.missing) { setErrMsg('NOT SAVED: that result was deleted on another device.'); }
+    else if (!res.ok) { setErrMsg('NOT SAVED: the change did not go through. Check the connection and tap Save again.'); }
+    else { setSavedAt(m => ({ ...m, [r.id]: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) })); setEditing(null); showUndo(`${r.athlete_name}: ${num(before, r.test_type)} → ${num(patch.metric ?? before, r.test_type)} saved.`, null, r.id); reloadSoon(); }
   };
   const remove = async (r) => {
     const col = COLUMN_BY_KEY[r.test_type];
@@ -140,8 +141,11 @@ export default function ResultsPanel({ athletes, performanceTests, addTests, upd
                     <td style={{ padding: '0 10px', whiteSpace: 'nowrap', borderTop: '1px solid var(--color-border)' }}>{col.label}{rowTestStyle(r) && <div><span style={tag()}>{rowTestStyle(r)}</span></div>}</td>
                     <td style={{ padding: '0 10px', whiteSpace: 'nowrap', fontWeight: 700, borderTop: '1px solid var(--color-border)' }}>{isEdit
                       ? <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input aria-label="Result" data-testid="result-edit-input" className="input-glass" inputMode={col.inputMode} value={editing.value} onChange={e => { setEditing(x => ({ ...x, value: e.target.value })); setErrMsg(''); }} onKeyDown={e => { if (e.key === 'Enter') saveEdit(r); if (e.key === 'Escape') setEditing(null); }} autoFocus style={{ ...field, width: 100 }} /> {col.unit}{r.test_type === '10yd_fly' && <span style={{ color: 'var(--color-text-muted)', fontWeight: 400 }}>· {formatMph(parseEntry('10yd_fly', editing.value).value)} mph</span>}</span>
-                      : `${num(r.metric, r.test_type)} ${col.unit}${r.test_type === '10yd_fly' ? ` · ${formatMph(r.metric)} mph` : ''}`}</td>
-                    <td style={{ padding: '0 10px', borderTop: '1px solid var(--color-border)' }}><span style={tag()}>{plyo ? 'Plyomat' : 'Typed'}</span>{r.pending && <span style={{ ...tag(true), marginLeft: 6 }}>on this device</span>}</td>
+                      : `${num(r.metric, r.test_type)} ${col.unit}${r.test_type === '10yd_fly' ? ` · ${formatMph(r.metric)} mph` : ''}`}
+                      {!isEdit && (r.pending
+                        ? <div data-testid="row-status" style={{ fontSize: 12, fontWeight: 600, color: 'var(--status-warning)' }}>Waiting to send</div>
+                        : savedAt[r.id] ? <div data-testid="row-status" style={{ fontSize: 12, fontWeight: 600, color: 'var(--status-success)' }}>✓ Saved {savedAt[r.id]}</div> : null)}</td>
+                    <td style={{ padding: '0 10px', borderTop: '1px solid var(--color-border)' }}><span style={tag()}>{plyo ? 'Plyomat' : 'Typed'}</span></td>
                     <td style={{ padding: '0 10px', color: 'var(--color-text-muted)', fontSize: 12, lineHeight: 1.3, borderTop: '1px solid var(--color-border)', width: 180, maxWidth: 180 }}>{isEdit && plyo ? 'Editing a Plyomat result keeps the original in the history.' : lastChangeText(hist[0]) || '—'}</td>
                     <td style={{ padding: '0 10px', whiteSpace: 'nowrap', borderTop: '1px solid var(--color-border)' }}>
                       {isEdit ? (<>
