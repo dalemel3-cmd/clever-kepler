@@ -56,6 +56,9 @@ const tests = [
   console.log('\n[A] Opens from the Lift Tracker leaderboard');
   await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2500);
   await page.getByRole('button', { name: /Leaderboard/ }).first().click(); await page.waitForTimeout(600);
+  check('print and picture wait behind Share', await page.getByTestId('lb-share-menu').count() === 0);
+  check('the top 3 show once: podium, then the list from 4', await page.getByTestId('lb-podium').getByTestId('leaderboard-row').count() === 3 && await page.getByTestId('leaderboard-row').count() === new Set((await page.getByTestId('leaderboard-row').allInnerTexts()).map(x => (x.match(/Player \d+/i) || [x])[0].toLowerCase())).size);
+  await page.getByTestId('lb-share').click();
   await page.getByRole('button', { name: /Printable leaderboard/i }).click(); await page.waitForTimeout(1500);
   const dlg = page.getByRole('dialog', { name: 'Printable leaderboard' });
   check('print view opens', await dlg.count() === 1);

@@ -104,6 +104,8 @@ export default function LiftScreen({
   const [lbFrom, setLbFrom] = React.useState(settings.seasonStartDate || '');
   const [lbTo, setLbTo] = React.useState('');
   const [pngLimit, setPngLimit] = React.useState(10);
+  const [shareOpen, setShareOpen] = React.useState(false);
+  const lbSelect = 'w-full min-w-0 min-h-[44px] bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary';
   const [pngBusy, setPngBusy] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
   const [teamLogOpen, setTeamLogOpen] = React.useState(false);
@@ -118,7 +120,6 @@ export default function LiftScreen({
   const [editReps, setEditReps] = React.useState('');
   const [editSaving, setEditSaving] = React.useState(false);
   const rosterSportDrag = useDragScroll();
-  const leaderboardSportDrag = useDragScroll();
 
   const sports = React.useMemo(() => Array.from(new Set(athletes.map(a => a.sport || 'General'))).sort(), [athletes]);
 
@@ -1522,93 +1523,105 @@ export default function LiftScreen({
 
       {view === 'leaderboard' && (
         <div className="flex flex-col gap-space-sm mt-space-md">
-          <div className="bg-surface-container-low rounded-xl overflow-hidden shadow-lg">
+          <div className="bg-surface-container-low rounded-xl shadow-lg">
             <div className="p-space-md border-b border-surface-container-high flex flex-col gap-space-sm">
-              <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl">military_tech</span>
-                <span className="font-headline-lg text-headline-lg text-on-surface uppercase tracking-wide">
-                  {leaderboardLift} Leaderboard
-                </span>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl">military_tech</span>
+                  <span className="font-headline-lg text-headline-lg text-on-surface uppercase tracking-wide">
+                    {leaderboardLift} Leaderboard
+                  </span>
+                </div>
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    data-testid="lb-share"
+                    aria-expanded={shareOpen}
+                    onClick={() => setShareOpen(o => !o)}
+                    className="flex items-center gap-1.5 px-space-md min-h-[44px] rounded-xl text-[15px] font-semibold transition-colors bg-primary text-on-primary hover:bg-primary-fixed"
+                  >
+                    <span aria-hidden="true" className="material-symbols-outlined text-lg">ios_share</span>
+                    Share
+                  </button>
+                  {shareOpen && (
+                    <>
+                      <div className="fixed inset-0 z-20" onClick={() => setShareOpen(false)} />
+                      <div data-testid="lb-share-menu" className="absolute right-0 top-full mt-2 z-30 w-64 rounded-xl p-3 flex flex-col gap-3 bg-surface-container-high border border-surface-container-highest shadow-xl">
+                        <button
+                          type="button"
+                          onClick={() => { setShareOpen(false); setPrintLbOpen(true); }}
+                          className="flex items-center gap-2 px-3 min-h-[48px] rounded-lg text-[15px] font-semibold text-left bg-surface-container text-on-surface hover:bg-surface-container-highest"
+                        >
+                          <span aria-hidden="true" className="material-symbols-outlined text-lg">print</span>
+                          Printable leaderboard
+                        </button>
+                        <div className="flex flex-col gap-2 pt-3 border-t border-surface-container-highest">
+                          <span className="text-sm font-semibold text-on-surface">Save as a picture</span>
+                          <div role="group" aria-label="Picture shows" className="flex gap-1 rounded-lg bg-surface-container p-1">
+                            {[5, 10, 15].map(n => (
+                              <button key={n} type="button" aria-pressed={pngLimit === n} onClick={() => setPngLimit(n)}
+                                className={`flex-1 min-h-[40px] rounded-md text-sm font-semibold ${pngLimit === n ? 'bg-primary text-on-primary' : 'text-on-surface-variant'}`}>
+                                Top {n}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleDownloadPng}
+                            disabled={pngBusy || leaderboardRows.length === 0}
+                            className="flex items-center justify-center gap-1.5 min-h-[48px] rounded-lg text-[15px] font-semibold bg-surface-container text-on-surface hover:bg-surface-container-highest disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <span aria-hidden="true" className="material-symbols-outlined text-lg">image</span>
+                            {pngBusy ? 'Making image…' : 'Download PNG'}
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
-              
-              <div className="flex flex-wrap items-center gap-space-md">
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-space-xs">
                 <select
                   aria-label="Lift"
                   value={leaderboardLift}
                   onChange={e => setLeaderboardLift(e.target.value)}
-                  className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={`col-span-2 sm:col-span-1 ${lbSelect}`}
                 >
                   {withLoggedVariants(liftTypes, liftLogs).map(lt => (
                     <option key={lt} value={lt}>{lt}</option>
                   ))}
                 </select>
-                
-                <div ref={leaderboardSportDrag.ref} {...leaderboardSportDrag.dragHandlers} className="flex items-center gap-space-xs max-w-full overflow-x-auto pb-1 scrollbar-none cursor-grab active:cursor-grabbing select-none">
+                <select aria-label="Team" value={leaderboardSportFilter} onChange={e => setLeaderboardSportFilter(e.target.value)} className={lbSelect}>
                   {['ALL', ...sports].map(sport => (
-                    <button
-                      key={sport}
-                      type="button"
-                      onClick={() => setLeaderboardSportFilter(sport)}
-                      className={`shrink-0 px-3.5 py-1 rounded-full font-label-md text-label-md whitespace-nowrap ${leaderboardSportFilter === sport ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors'}`}
-                    >
-                      {sport === 'ALL' ? 'All' : sport}
-                    </button>
+                    <option key={sport} value={sport}>{sport === 'ALL' ? 'All teams' : sport}</option>
                   ))}
-                </div>
-                <DragScrollBar drag={leaderboardSportDrag} className="mt-1" />
+                </select>
+                <select aria-label="Time frame" value={lbFrame} onChange={e => setLbFrame(e.target.value)} className={lbSelect}>
+                  {TIMEFRAMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </select>
               </div>
-
-              {/* Ranking + window: drive both this board and the PNG export. */}
-              <div className="flex flex-wrap items-end gap-space-sm">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Rank by</span>
-                  <select value={rankBy} onChange={e => setRankBy(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
-                    {RANK_MODES.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Time frame</span>
-                  <select value={lbFrame} onChange={e => setLbFrame(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
-                    {TIMEFRAMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-                  </select>
-                </label>
-                {lbFrame === 'custom' && (
-                  <>
-                    <label className="flex flex-col gap-1">
-                      <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">From</span>
-                      <input type="date" value={lbFrom} onChange={e => setLbFrom(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">To</span>
-                      <input type="date" value={lbTo} onChange={e => setLbTo(e.target.value)} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
-                    </label>
-                  </>
-                )}
-                <div className="flex flex-wrap items-end gap-space-xs md:ml-auto">
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Image shows</span>
-                    <select value={pngLimit} onChange={e => setPngLimit(Number(e.target.value))} className="bg-surface-container text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
-                      {[5, 10, 15].map(n => <option key={n} value={n}>Top {n}</option>)}
-                    </select>
+              {lbFrame === 'custom' && (
+                <div className="grid grid-cols-2 gap-space-xs">
+                  <label className="flex flex-col gap-1 min-w-0">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">From</span>
+                    <input type="date" value={lbFrom} onChange={e => setLbFrom(e.target.value)} className={lbSelect} />
                   </label>
-                  <button
-                    type="button"
-                    onClick={handleDownloadPng}
-                    disabled={pngBusy || leaderboardRows.length === 0}
-                    className={`flex items-center gap-1.5 px-space-md py-2 min-h-[44px] rounded-xl text-[15px] font-semibold transition-colors ${pngBusy || leaderboardRows.length === 0 ? 'bg-primary-container/50 text-on-primary-container/50 cursor-not-allowed' : 'bg-primary text-on-primary hover:bg-primary-fixed'}`}
-                  >
-                    <span aria-hidden="true" className="material-symbols-outlined text-lg">image</span>
-                    {pngBusy ? 'Making image…' : 'Download PNG'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintLbOpen(true)}
-                    className="flex items-center gap-1.5 px-space-md py-2 min-h-[44px] rounded-xl text-[15px] font-semibold transition-colors bg-surface-container hover:bg-surface-container-high text-on-surface"
-                  >
-                    <span aria-hidden="true" className="material-symbols-outlined text-lg">print</span>
-                    Printable leaderboard
-                  </button>
+                  <label className="flex flex-col gap-1 min-w-0">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">To</span>
+                    <input type="date" value={lbTo} onChange={e => setLbTo(e.target.value)} className={lbSelect} />
+                  </label>
                 </div>
+              )}
+
+              {/* Ranking drives both this board and the picture. */}
+              <div role="group" aria-label="Rank by" className="flex gap-1 rounded-xl bg-surface-container p-1">
+                {RANK_MODES.map(m => (
+                  <button key={m.id} type="button" data-testid={`lb-rank-${m.id}`} aria-pressed={rankBy === m.id} onClick={() => setRankBy(m.id)}
+                    className={`flex-1 min-w-0 min-h-[44px] px-1 rounded-lg text-[13px] leading-tight font-semibold transition-colors ${rankBy === m.id ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
+                    {m.tab}
+                  </button>
+                ))}
               </div>
               {rankBy === 'relative' && missingBodyWeight > 0 && (
                 <div className="font-label-sm text-label-sm text-on-surface-variant">
@@ -1623,20 +1636,22 @@ export default function LiftScreen({
               </div>
             ) : (
               <div>
-                {/* Top-3 podium */}
+                {/* Top 3 live on the podium only; the list starts at 4. DOM order is rank order. */}
                 {leaderboardRows.length >= 3 && (
-                  <div className="grid grid-cols-3 gap-2 items-end p-space-md border-b border-surface-container-high bg-surface-container-lowest/50">
-                    {[leaderboardRows[1], leaderboardRows[0], leaderboardRows[2]].map((row, col) => {
-                      const rank = col === 1 ? 1 : col === 0 ? 2 : 3;
+                  <div data-testid="lb-podium" className="grid grid-cols-3 gap-2 items-end p-space-md border-b border-surface-container-high bg-surface-container-lowest/50">
+                    {leaderboardRows.slice(0, 3).map((row, i) => {
+                      const rank = i + 1;
                       const isGold = rank === 1;
                       const podiumColor = rank === 1 ? 'text-primary' : rank === 2 ? 'text-[var(--neutral-400)]' : 'text-[#b45309]';
                       const podiumBg = rank === 1 ? 'bg-primary-container/10 border-primary/40' : 'bg-surface-container border-surface-container-highest';
-                      
+
                       return (
                         <div
                           key={row.athlete_id}
+                          data-testid="leaderboard-row"
                           onClick={() => openProfile(row.athlete_id)}
-                          className={`cursor-pointer rounded-xl flex flex-col items-center gap-1 text-center border p-3 transition-transform hover:-translate-y-1 ${podiumBg} ${isGold ? '-translate-y-2' : ''}`}
+                          style={{ order: [2, 1, 3][i] }}
+                          className={`cursor-pointer min-w-0 rounded-xl flex flex-col items-center gap-1 text-center border p-3 transition-transform hover:-translate-y-1 ${podiumBg} ${isGold ? '-translate-y-2' : ''}`}
                         >
                           <span className={`w-6 h-6 rounded-full flex items-center justify-center font-display text-xs font-bold ${rank === 1 ? 'bg-primary text-on-primary' : rank === 2 ? 'bg-[var(--neutral-400)] text-surface' : 'bg-[#b45309] text-surface'}`}>
                             {rank}
@@ -1645,44 +1660,48 @@ export default function LiftScreen({
                             {initialsOf(row.athlete_name).slice(0, 2)}
                           </div>
                           <div className={`font-headline-md text-headline-md text-on-surface uppercase truncate max-w-full ${isGold ? 'mt-1' : ''}`}>{row.athlete_name}</div>
-                          <div className="font-label-sm text-label-sm text-on-surface-variant uppercase">{row.sport || 'GENERAL'}</div>
+                          <div className="font-label-sm text-label-sm text-on-surface-variant uppercase truncate max-w-full">{row.sport || 'GENERAL'}</div>
                           <div className={`font-display font-bold leading-none mt-1 ${isGold ? 'text-3xl' : 'text-2xl'} ${podiumColor}`}>{row.display}</div>
-                          <div className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">{rankMode.short}</div>
-                          <div className="font-label-sm text-label-sm text-on-surface-variant mt-1">{row.weight_lbs} lbs × {row.reps}</div>
+                          <div className="font-label-sm text-label-sm text-on-surface-variant mt-1">best: {row.weight_lbs} × {row.reps}</div>
                         </div>
                       );
                     })}
                   </div>
                 )}
-                
-                {/* Remaining rows */}
-                <div className="flex flex-col">
-                  {leaderboardRows.map((row, idx) => (
-                    <div
-                      key={row.athlete_id}
-                      data-testid="leaderboard-row"
-                      onClick={() => openProfile(row.athlete_id)}
-                      className={`flex items-center justify-between gap-3 px-space-md py-3 cursor-pointer border-b border-surface-container-high last:border-0 hover:bg-surface-container transition-colors ${idx === 0 ? 'bg-primary-container/5' : ''}`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className={`w-7 h-7 rounded flex items-center justify-center shrink-0 font-display text-sm font-bold ${idx === 0 ? 'bg-primary text-on-primary' : 'bg-surface-container-highest text-on-surface-variant'}`}>
-                          {idx + 1}
-                        </span>
-                        <div className="w-9 h-9 rounded bg-surface-container-highest flex items-center justify-center font-headline-md text-headline-md shrink-0 text-on-surface">
-                          {initialsOf(row.athlete_name).slice(0, 2)}
-                        </div>
-                        <div className="min-w-0 flex flex-col">
-                          <span className="font-label-lg text-label-lg text-on-surface uppercase truncate">{row.athlete_name}</span>
-                          <span className="font-label-sm text-label-sm text-on-surface-variant">{row.sport || 'GENERAL'} • best: {row.weight_lbs}×{row.reps}</span>
-                        </div>
+
+                {(() => {
+                  const start = leaderboardRows.length >= 3 ? 3 : 0;
+                  return (
+                    <div className="flex flex-col">
+                      <div className="flex justify-between gap-3 px-space-md py-2 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
+                        <span>{start === 0 ? 'Ranked' : leaderboardRows.length > 3 ? 'Everyone else' : ''}</span>
+                        <span>{rankMode.short}</span>
                       </div>
-                      <div className="text-right shrink-0">
-                        <div className={`font-display text-xl font-bold ${idx === 0 ? 'text-primary' : 'text-on-surface'}`}>{row.display}</div>
-                        <div className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">{rankMode.short}</div>
-                      </div>
+                      {leaderboardRows.slice(start).map((row, j) => {
+                        const idx = start + j;
+                        return (
+                          <div
+                            key={row.athlete_id}
+                            data-testid="leaderboard-row"
+                            onClick={() => openProfile(row.athlete_id)}
+                            className="flex items-center justify-between gap-3 px-space-md py-3 cursor-pointer border-t border-surface-container-high hover:bg-surface-container transition-colors"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className={`w-7 h-7 rounded flex items-center justify-center shrink-0 font-display text-sm font-bold ${idx === 0 ? 'bg-primary text-on-primary' : 'bg-surface-container-highest text-on-surface-variant'}`}>
+                                {idx + 1}
+                              </span>
+                              <div className="min-w-0 flex flex-col">
+                                <span className="font-label-lg text-label-lg text-on-surface uppercase truncate">{row.athlete_name}</span>
+                                <span className="font-label-sm text-label-sm text-on-surface-variant">{row.sport || 'GENERAL'} • best: {row.weight_lbs}×{row.reps}</span>
+                              </div>
+                            </div>
+                            <div className={`font-display text-xl font-bold shrink-0 ${idx === 0 ? 'text-primary' : 'text-on-surface'}`}>{row.display}</div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  ))}
-                </div>
+                  );
+                })()}
               </div>
             )}
           </div>

@@ -10,9 +10,9 @@ export const round5 = (v) => Math.round(v / 5) * 5;
 export const estimate1RM = (weight, reps) => (reps <= 1 ? weight : weight * (1 + reps / 30));
 
 export const RANK_MODES = [
-  { id: 'est1rm', label: 'Estimated 1RM', short: 'EST. 1RM' },
-  { id: 'heaviest', label: 'Heaviest set', short: 'HEAVIEST SET' },
-  { id: 'relative', label: 'Pound-for-pound (1RM ÷ body weight)', short: 'BODY WEIGHT' },
+  { id: 'est1rm', label: 'Estimated 1RM', tab: 'Est. 1RM', short: 'EST. 1RM' },
+  { id: 'heaviest', label: 'Heaviest set', tab: 'Heaviest set', short: 'HEAVIEST SET' },
+  { id: 'relative', label: 'Pound-for-pound (1RM ÷ body weight)', tab: 'Pound for pound', short: 'BODY WEIGHT' },
 ];
 
 export const TIMEFRAMES = [

@@ -6060,7 +6060,14 @@ the calendar prints, the leaderboard's roster pages and the Testing day print. T
 tighter header so 26 weeks still fit one landscape sheet; `calendar-year` counts the real PDF pages,
 because counting `.cal-page` sections does not catch an overflow.
 
-## 227. Next up
+## 227. Leaderboard screen rework (v6.5.0)
+
+Built from the mockup the owner approved. Lift, team and time frame are three dropdowns, ranking is
+three buttons, and Printable leaderboard plus Download PNG (with Top 5/10/15) sit behind one Share
+button. With three or more athletes the top 3 show on the podium only and the list starts at 4; the
+podium is in rank order in the DOM and placed 2-1-3 with CSS `order`. Ranking logic is unchanged.
+
+## 228. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

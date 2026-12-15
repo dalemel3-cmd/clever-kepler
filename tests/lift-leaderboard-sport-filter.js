@@ -67,7 +67,7 @@ const newPage = async (browser) => {
     const body = await page.locator('body').innerText();
     check('Football Squatter appears under All', /Football Squatter/i.test(body));
     check('Volleyball Squatter also appears under All', /Volleyball Squatter/i.test(body));
-    check('an "All" filter pill exists and reads active by default', await page.getByRole('button', { name: 'All', exact: true }).count() > 0);
+    check('the team dropdown reads All teams by default', await page.getByLabel('Team', { exact: true }).inputValue() === 'ALL');
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   }
 
@@ -78,7 +78,7 @@ const newPage = async (browser) => {
     await page.getByRole('button', { name: /Leaderboard/i }).click();
     await page.waitForTimeout(400);
     await page.getByLabel('Lift', { exact: true }).selectOption('Squat');
-    await page.getByRole('button', { name: 'Football', exact: true }).click();
+    await page.getByLabel('Team', { exact: true }).selectOption('Football');
     await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
     check('Football Squatter still shows', /Football Squatter/i.test(body));
@@ -93,7 +93,7 @@ const newPage = async (browser) => {
     await page.getByRole('button', { name: /Leaderboard/i }).click();
     await page.waitForTimeout(400);
     await page.getByLabel('Lift', { exact: true }).selectOption('Bench');
-    await page.getByRole('button', { name: 'Football', exact: true }).click();
+    await page.getByLabel('Team', { exact: true }).selectOption('Football');
     await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
     check('empty state names the lift and the sport', /No Bench results logged yet for Football/i.test(body), body.slice(0, 200));

@@ -161,12 +161,13 @@ const newPage = async (browser) => {
     };
     // Squat: Export 225x8 (est 285) vs Zach 300x3 (est 330, heaviest 300) -> Zach first either way
     check('est. 1RM ranks Zach (330) above Export (285)', await order() === 'zach-first', await order());
-    await page.getByLabel('Rank by').selectOption('heaviest'); await page.waitForTimeout(300);
+    await page.getByTestId('lb-rank-heaviest').click(); await page.waitForTimeout(300);
     check('rank label switches to HEAVIEST SET', /HEAVIEST SET/.test(await page.locator('body').innerText()));
     check('heaviest set still has Zach (300) above Export (225)', await order() === 'zach-first', await order());
-    await page.getByLabel('Rank by').selectOption('relative'); await page.waitForTimeout(300);
+    await page.getByTestId('lb-rank-relative').click(); await page.waitForTimeout(300);
     check('pound-for-pound explains athletes without a weigh-in', /left out: no weigh-in on record/i.test(await page.locator('body').innerText()));
-    await page.getByLabel('Rank by').selectOption('est1rm');
+    await page.getByTestId('lb-rank-est1rm').click();
+    await page.getByTestId('lb-share').click();
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /Download PNG/i }).click()]);
     const fs = await import('fs');
     const buf = fs.readFileSync(await download.path());
