@@ -137,10 +137,15 @@ const logs = [
   check('[WEIGHT BOUNDS] 140 lbs allowed', enabledUnder);
 
   // 9. Install instructions use the real host, not a baked-in URL
-  await page.goto(`${APP}/#settings`); await page.waitForTimeout(1600);
+  // (v6.4.13: the steps moved from a Settings card into the install window opened from Help.)
+  await page.goto(`${APP}/#help`); await page.waitForTimeout(1600);
+  await page.getByTestId('help-install').click(); await page.waitForTimeout(400);
+  await page.getByText('Step by step').click(); await page.waitForTimeout(200);
   body = await page.locator('body').innerText();
   check('[HOST] instructions show real host', body.includes(new URL(APP).host));
   check('[HOST] old hardcoded URL gone', !body.includes('clever-kepler'));
+  await page.getByRole('button', { name: /DONE \/ CLOSE/ }).click(); await page.waitForTimeout(200);
+  await page.goto(`${APP}/#settings`); await page.waitForTimeout(1200);
 
   // 10. Restore defaults round-trips
   await page.getByRole('button', { name: 'Restore defaults', exact: true }).click(); await page.waitForTimeout(500);

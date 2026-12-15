@@ -22,13 +22,14 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      // 'prompt' (v6.4.13): a new version waits until src/updateGate.js says it is safe to reload.
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       workbox: {
-        // v6.4.13: skipWaiting is off. A new service worker waits, and main.jsx activates it
-        // (and reloads) only when the device is idle with nothing waiting to upload.
+        // clientsClaim + skipWaiting so a newly-installed service worker takes
+        // over immediately instead of waiting for every open tab to close -
+        // paired with the registerSW() call in main.jsx, which is what
+        // actually triggers the reload once it does.
         clientsClaim: true,
-        skipWaiting: false,
+        skipWaiting: true,
         cleanupOutdatedCaches: true,
         // Google Fonts kept by the service worker (v5.15.9): a rack iPad on slow school WiFi
         // waited on the icon font at every launch, and offline the icons showed as words.

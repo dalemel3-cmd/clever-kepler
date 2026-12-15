@@ -37,8 +37,8 @@ check('formatFeetInches 102 = 8\'6"', T.formatFeetInches(102) === '8\'6"');
 check('fly 1.58', T.parseEntry('10yd_fly', '1.58').value === 1.58 && !T.parseEntry('10yd_fly', '1.58').soft);
 check('fly 1,58 (comma) = 1.58', T.parseEntry('10yd_fly', '1,58').value === 1.58);
 check('fly 0 or empty = no result', T.parseEntry('10yd_fly', '0').empty && T.parseEntry('10yd_fly', '').empty);
-check('fly 1.05 amber, 2.6 amber, 5.5 refused', T.parseEntry('10yd_fly', '1.05').soft && T.parseEntry('10yd_fly', '2.6').soft && !!T.parseEntry('10yd_fly', '5.5').error);
-check('fly 0.05 and 15 refused as typos, .9 and 0.15 accepted', !!T.parseEntry('10yd_fly', '0.05').error && !!T.parseEntry('10yd_fly', '15').error && T.parseEntry('10yd_fly', '.9').value === 0.9 && !T.parseEntry('10yd_fly', '0.15').error);
+check('fly 1.05 amber, 2.6 amber, 3.9 refused', T.parseEntry('10yd_fly', '1.05').soft && T.parseEntry('10yd_fly', '2.6').soft && !!T.parseEntry('10yd_fly', '3.9').error);
+check('fly 0.15 and 15 refused as typos', !!T.parseEntry('10yd_fly', '0.15').error && !!T.parseEntry('10yd_fly', '15').error);
 check('fly garbage refused', !!T.parseEntry('10yd_fly', '1.5x').error);
 check('vertical 24.5 ok, 7 amber, 40 amber, 60 refused', !T.parseEntry('vertical_jump', '24.5').soft && T.parseEntry('vertical_jump', '7').soft && T.parseEntry('vertical_jump', '40').soft && !!T.parseEntry('vertical_jump', '60').error);
 

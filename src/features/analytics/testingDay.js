@@ -11,7 +11,7 @@ export const DEFAULT_STYLE = 'arm_swing';
 // The three boxes of the grid, in order. `soft` is the range outside which the box turns amber
 // ("check this") but the result is still saved. `hard` is never saved.
 export const COLUMNS = [
-  { key: '10yd_fly', label: 'Fly 10+10', unit: 'sec', soft: [1.1, 2.5], hard: [0.1, 5], inputMode: 'decimal', hasStyle: false },
+  { key: '10yd_fly', label: 'Fly 10+10', unit: 'sec', soft: [1.1, 2.5], hard: [0.9, 3.5], inputMode: 'decimal', hasStyle: false },
   { key: 'vertical_jump', label: 'Vertical', unit: 'in', soft: [8, 36], hard: [6, 45], inputMode: 'decimal', hasStyle: true },
   { key: 'board_jump', label: 'Broad', unit: 'in', soft: [72, 132], hard: [48, 150], inputMode: 'text', hasStyle: true },
 ];
@@ -72,7 +72,7 @@ export function parseEntry(testKey, text) {
   } else {
     const raw = straight(text).replace(/\s*(?:s(?:ec(?:onds?)?)?\.?|in(?:ch(?:es)?)?\.?|")$/i, '').trim().replace(/^(\d+),(\d+)$/, '$1.$2');
     if (!raw) return { empty: true };
-    if (!DECIMAL.test(raw) && !/^\.\d+$/.test(raw)) return { error: 'Numbers only, like ' + (testKey === '10yd_fly' ? '1.62' : '24.5') };
+    if (!DECIMAL.test(raw)) return { error: 'Numbers only, like ' + (testKey === '10yd_fly' ? '1.62' : '24.5') };
     // A missing decimal is never guessed: 1.625 and 162 are refused, not rounded or reshaped.
     if (testKey === '10yd_fly' && /\.\d{3,}$/.test(raw)) return { error: 'Enter hundredths, like 1.62' };
     if (testKey !== '10yd_fly' && /\.\d{3,}$/.test(raw)) return { error: 'Two decimals at most, like 24.5' };
@@ -80,7 +80,7 @@ export function parseEntry(testKey, text) {
   }
   if (!(value > 0)) return { empty: true };
   if (value > col.hard[1] || value < col.hard[0]) {
-    const hint = testKey === '10yd_fly' ? 'Fly time is 0.10 to 5.00 s.' : testKey === 'board_jump' ? 'Broad jump is 48 to 150 in. Try 96 or 8\'0".' : 'Vertical is 6 to 45 in.';
+    const hint = testKey === '10yd_fly' ? 'Fly time is 0.90 to 3.50 s.' : testKey === 'board_jump' ? 'Broad jump is 48 to 150 in. Try 96 or 8\'0".' : 'Vertical is 6 to 45 in.';
     return { error: `${hint} Check the number.` };
   }
   const soft = value < col.soft[0] || value > col.soft[1];
