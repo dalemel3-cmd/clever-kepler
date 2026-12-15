@@ -42,6 +42,7 @@ import { useAlertStatus } from './features/alerts/useAlertStatus';
 import { usePerformanceTests } from './features/analytics/usePerformanceTests';
 import { useLiftLogs } from './features/lifts/useLiftLogs';
 const LiftScreen = lazy(SCREEN_LOADERS.LiftScreen = () => import('./features/lifts/LiftScreen'));
+const HelpScreen = lazy(SCREEN_LOADERS.HelpScreen = () => import('./features/help/HelpScreen'));
 const RunCardScreen = lazy(SCREEN_LOADERS.RunCardScreen = () => import('./features/runcard/RunCardScreen'));
 const TvSetupScreen = lazy(SCREEN_LOADERS.TvSetupScreen = () => import('./features/whiteboard/TvSetupScreen'));
 const WhiteboardScreen = lazy(SCREEN_LOADERS.WhiteboardScreen = () => import('./features/whiteboard/WhiteboardScreen'));
@@ -624,7 +625,7 @@ export default function App() {
   // Settings & PWA State
   const [settingsSavedToast, setSettingsSavedToast] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
-  const [isAppInstalled, setIsAppInstalled] = useState(false);
+  const [, setIsAppInstalled] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [copiedLinkToast, setCopiedLinkToast] = useState(false);
   const [syncStatus, setSyncStatus] = useState('');
@@ -3489,6 +3490,10 @@ export default function App() {
               />
             )}
 
+            {screen === 'help' && (
+              <HelpScreen settings={settings} onInstall={handleInstallApp} />
+            )}
+
             {screen === 'settings' && (
               <SettingsScreen
                 settings={settings}
@@ -3496,8 +3501,6 @@ export default function App() {
                 updateSettingNow={updateSettingNow}
                 handleResetSettings={handleResetSettings}
                 settingsSavedToast={settingsSavedToast}
-                isAppInstalled={isAppInstalled}
-                handleInstallApp={handleInstallApp}
                 handleSaveSettings={handleSaveSettings}
                 dehydrationThreshold={dehydrationThreshold}
                 setDehydrationThreshold={setDehydrationThreshold}

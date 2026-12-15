@@ -6002,7 +6002,34 @@ Also found: 6 `app_errors` inserts were rejected (401) on 12/14-12/15 because th
   sent once after the next sign-in, prefixed `[held <time>]`.
 - Test: `tests/update-gate.js`. Devices running the old worker take this release the old way once.
 
-## 223. Next up
+## 223. Help: picture guides for coaches (v6.4.16)
+
+Owner (2026-12-15): a walkthrough "type of like a picture thing" for coaches, replacing the Install the app
+card in Settings, because the owner installs the app on most devices himself.
+
+- **Where:** a normal screen, `Help`, in `navigation.js` under Settings (sidebar child; a tab on phones). The
+  design is the "Help tab layout spec" in `docs/design/UI-BACKLOG.md`. `src/features/help/`: `HelpScreen.jsx`,
+  `helpGuides.js` (every guide: group, time, steps, `requires`), `helpShots.json` (ring positions), `help.css`.
+- **Guides:** 22, in Daily, Rack iPad, Programs, Testing & reports and Setup. A guide whose feature is off in
+  Settings (`requires`: enableLiftTracker, enableRpe, enableSpeedPower) is left out of the list, the counts and the
+  search, the way the menu hides its screens. Search needs every word, in the title, keywords and step text.
+- **Pictures:** `public/help/<shot>.jpg` (1280x800, about 1.2 MB in all), loaded lazily and not precached by the
+  service worker. They are made by `tests/lib/help-shots.mjs` from invented athletes (`tests/lib/help-demo.mjs`)
+  with the database stubbed (`tests/lib/help-stub.mjs`): redo them after a screen changes, then rebuild. Do not serve
+  the preview on port 4190: Node's fetch refuses it as a blocked port (use 4195). The rings are not in the files:
+  each step lists `spots` and `helpShots.json` holds percentages, drawn in the app (gold ring, dimmed surround,
+  numbered dot, label chip). Tap a picture to enlarge it.
+- **Install:** the card is removed from Settings (and `isAppInstalled` / `handleInstallApp` from its props). The
+  steps stay in `InstallModal` (the iPhone, Android and laptop lists moved into its "Step by step" section, with the
+  real host; the window now scrolls on a short screen), opened by "Install the app on this device" at the bottom of
+  Help home. `settings-live` now checks the host there.
+- **When a screen or label changes:** edit the guide text in `helpGuides.js` and retake that screen's picture.
+  `tests/help.js` checks every step has its picture and every ring a position.
+- **Release note:** the first push of this (as v6.4.13) was built on an old base and undid v6.4.13 to v6.4.15 on
+  `main` for a few minutes; it was reverted at once and this is the redo on the current `main`.
+- No database change. Tests: `help` (new); `settings-live` updated.
+
+## 224. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
