@@ -6095,3 +6095,5 @@ created them.
 and has run against the real file.
 
 Update 2026-12-15: db/022 was reviewed (5 findings; the realtime ordering, undo locking, table grants and updateTest rollback were fixed) and applied to Supabase. 1,883 test rows untouched; the log starts empty.
+
+- v6.4.13: fly range widened to 0.10-5.00 s (typing .9 works); amber band unchanged.
