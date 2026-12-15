@@ -59,6 +59,38 @@ layout; landscape just has to work. Mockups: `testing-day-station-portrait.jpg` 
   athlete without a result for this test, not just the next row.
 - Build after the grid ships. It reuses the grid's save, PB and group code, so it should be a small add.
 
+**Help tab layout spec (2026-12-15, for the Demo / How-to thread; proposed until the owner OKs it).** Mockups:
+`mockups/help-ipad.jpg` (home + guide), `mockups/help-phone.jpg` (home, guide, empty search). Design only; the
+builder uses its own branch.
+- **Where:** a normal screen in `navigation.js` ("Help", Settings group). No inline Settings/Help pill tabs: the
+  sidebar and phone `SubTabs` already do that. Header is `PageTitle` (eyebrow "Settings", title "Help", one line sub).
+- **Home:** search box 52 px tall, radius 14, `--card` fill, 1 px `--bd` border; sits under the title. Group chips
+  under it: 44 px, radius 12, active = gold fill with `--on-accent` text; one row, wraps on iPad, scrolls sideways on
+  phone. Guides are **rows inside one card per group** (not tiles): card radius 16, header = gold 12 px caps + "N guides"
+  at right, rows min 56 px with title 15.5 px bold and a dim "N steps" line, chevron at right, whole row tappable.
+  iPad (width 700+): two columns, 14 px gap; phone: one column. Chip picks one group and shows only it.
+  Typing in search shows a flat list (no group cards), each row tagged with its group, matches on title and step text.
+- **Guide:** breadcrumb row 44 px ("‹ Help / Daily", the whole thing is the back target); title 32 px (26 phone);
+  one line sub with time; a thin progress bar of one segment per step (decorative, scrolls nothing).
+  Each step is a card: gold number circle 34 px, step title 18 px bold, text 15 px `--mut` at 1.5 line height, an
+  optional gold tip box (13 px) for "why" notes. **Picture:** iPad = right of the words, 340 px wide, 16:10;
+  phone = under the words, full width, same ratio. Radius 12, 1 px `--bd`. Keep pictures to one screenshot per step.
+- **Marking what to tap:** do not draw on the screenshot file. Store 1 to 2 hotspots per step as percentages
+  `{x, y, w, h, label}` and draw them in the app: a 3 px gold ring (radius 12), a soft outer glow, the picture dimmed
+  outside the ring, a 24 px numbered dot on the ring's top-left corner (matches the step number), and a short black
+  label chip at the picture's bottom-left ("Tap Entry"). Percentages keep it right at any size and let the
+  screenshots be redone without redrawing. Give every picture an `alt` that says what to tap.
+- **Back / Next guide:** two 56 px buttons side by side under the last step: left outlined "Back" with the previous
+  guide's name, right gold "Next guide" with the next guide's name (first guide: no Back; last: "All guides").
+- **Empty search:** centered 64 px circle with "?", "No guide matches “word”" 19 px, "Try a shorter word, or pick a
+  group.", a 48 px "Clear search" button, then POPULAR: three rows (weigh-in, athlete logs a workout, upload a
+  program). The X inside the search box also clears.
+- **Install link:** hairline above, then a 52 px tall gold text link with a download icon, "Install the app on this
+  device". Opens the existing `InstallModal`. Last thing on Home only, not on guide pages.
+- **Tokens:** `--card`, `--bd`/`--line`, `--mut`, `--dim`, `--gold`, `--gold-text` for gold text, `--on-accent` on gold.
+  New icons (search, chevron, close, download) must be in `icon_names` in `index.html`. All targets 44 px or more.
+  Hidden guides (Testing day, groups) are filtered out of the list, the counts and the search until those ship.
+
 | # | Item | Size | Status | Where | Notes |
 |---|---|---|---|---|---|
 | 1 | Rack: uncover "Log set", shrink the remove × | S | Shipped (v6.4.3) | `WorkoutPanel.jsx` (`wo-dock`), `LiftScreen.jsx` (remove button), `styles.css` (coarse-pointer 44 px rule) | Sticky dock covers the active set at 1080×810 and 1180×820; `elementFromPoint` on Log set returns the dock. Clear at 810×1080 and 1366×1024 on open. Finish Workout shares this dock: keep it easy to reach. The × grows to 44 px on touch and covers initials: keep the tap area, shrink the drawing. [Mockup](mockups/rack.jpg) |
@@ -212,6 +244,7 @@ group". Same editor sheet from the "+ New group" chip and the pencil on the open
 | T1 | Testing day grid | L | Approved 2026-12-15 | `SpeedPowerPanel.jsx`, new screen, `navigation.js`, `testVariants.js` | Fly label "Fly 10+10" is the `build10_fly10` variant of `10yd_fly`; Broad is `board_jump`. Rack iPads and laptops; both orientations. |
 | T2 | Athlete groups (Settings card, editor sheet, chips) | M | Approved 2026-12-15 | `SettingsScreen.jsx`, new editor, `utils/sharedValue.js` | Needed by T1; useful anywhere a team picker appears later. |
 | T3 | Testing day Station view (optional) | S | Approved 2026-12-15, after T1 | Testing day screen | Portrait first. Needs T1 and T2. No custom number pad. |
+| H1 | Help tab (searchable picture guides) | L | Proposed, layout needs the owner OK | new Help screen, `navigation.js`, `SettingsScreen.jsx` (remove Install card) | Built on the Demo / How-to thread's branch; spec above. |
 
 ## Taking screenshots
 
@@ -242,3 +275,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-15: Testing day screen and athlete groups designed (T1, T2) at the Performance thread's request; Proposed, waiting for the owner.
 - 2026-12-15: Testing day (T1) and Athlete groups (T2) approved by the owner ("Look okay"); what-if rules added above.
 - 2026-12-15: Station view (T3) added as an optional second view for Testing day; custom number pad rejected by the owner.
+- 2026-12-15: Help tab layout designed for the Demo / How-to thread (H1); Proposed.
