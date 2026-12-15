@@ -37,7 +37,8 @@ drop policy if exists approved_coaches_read on public.performance_test_log;
 create policy approved_coaches_read on public.performance_test_log
   for select to authenticated using (public.is_approved_coach());
 -- No insert, update or delete policy: only the trigger and the restore function write here.
-revoke insert, update, delete on public.performance_test_log from anon, authenticated;
+revoke all on public.performance_test_log from anon, authenticated;
+grant select on public.performance_test_log to authenticated;
 
 create or replace function public.log_performance_test_change()
 returns trigger
@@ -99,13 +100,18 @@ begin
     raise exception 'not allowed' using errcode = '42501';
   end if;
   select * into l from public.performance_test_log where id = p_log_id;
+  if found then
+    -- One undo per result at a time, so a coach's newer edit can't slip in between the check and the write.
+    perform pg_advisory_xact_lock(hashtextextended(l.test_id::text, 0));
+  end if;
   if not found then
     raise exception 'That change is no longer on record.' using errcode = 'P0002';
   end if;
+  perform 1 from public.performance_tests where id = l.test_id for update; -- wait for an edit in progress
   if exists (select 1 from public.performance_test_log n where n.test_id = l.test_id and n.id > l.id) then
     raise exception 'A newer change to this result exists. Undo that one first.' using errcode = 'P0001';
   end if;
-  select * into now_row from public.performance_tests where id = l.test_id;
+  select * into now_row from public.performance_tests where id = l.test_id for update;
 
   if l.action = 'add' then
     -- Undo an add: take the result away again (the delete is logged too).

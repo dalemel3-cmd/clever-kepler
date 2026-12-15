@@ -21,7 +21,7 @@ with the reasoning); `VERSIONING.md` has one row per release.
   `sportsyou-calendar` (the .ics reader behind the Today schedule card); both need a signed-in user.
 - **Key files:** `src/main.jsx` → `src/App.jsx` (auth gate, routing, data pipeline);
   `src/navigation.js` (tabs); `src/supabaseClient.js`; colours and tokens in `tailwind.config.js`
-  and `src/styles.css`; migrations in `db/` (latest `022`, written but not applied yet: test-result change history); edge functions in `supabase/functions/`.
+  and `src/styles.css`; migrations in `db/` (latest `022`, applied 2026-12-15: test-result change history); edge functions in `supabase/functions/`.
 - **Conventions:** commit messages for releases start with the version (`vX.Y.Z: summary`) and
   this file's version line moves with them. Work on a branch; `main` only when the owner says
   "push it" (§0). Use theme tokens, never raw hex colours. Schema changes are a new numbered
@@ -91,7 +91,7 @@ language: what changed, what they'll see, what they need to do.
 | Hosting | Vercel project `hpd-app` (`prj_ncps8jvmPs6dxRsOKgj8In4Pj2sI`), live at `clever-kepler.vercel.app` |
 | Previews | Any pushed branch gets a Vercel preview: `hpd-app-git-<branch>-dalemel3-cmds-projects.vercel.app` |
 | Database / auth | Supabase project `cwfpjlomlvkburugolky` (Postgres + RLS + realtime + one edge function) |
-| Schema | `db/001…022_*.sql`, numbered and applied in order (022 waits for the owner's go-ahead) |
+| Schema | `db/001…022_*.sql`, numbered and applied in order (022 applied 2026-12-15) |
 | Edge function | `supabase/functions/plyomat-sync` (deployed copy imports `./_shared/cors.ts`; the repo has `../_shared/cors.ts`) |
 | Errors | `app_errors` table (client and boot errors from `src/errorReporting.js`; fetch-brake trips use `source='fetch-brake'`) |
 | Owner's runbook | `docs/RUNBOOK.md` (accounts, yearly checklist, symptom → fix) |

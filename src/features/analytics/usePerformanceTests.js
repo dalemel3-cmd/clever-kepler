@@ -24,6 +24,7 @@ const writeCache = (rows) => {
 // alert_status: local cache first, background fetch, realtime subscription.
 export function usePerformanceTests() {
   const [rows, setRows] = useState(() => withQueued(readCache(), QUEUE_KEY));
+  const rowsRef = useRef(rows); rowsRef.current = rows;
   const mounted = useRef(true);
   const rescueRef = useRef(() => {});
   const liveBuf = useRef({ rows: [], drops: [] });
@@ -100,9 +101,15 @@ export function usePerformanceTests() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'performance_tests' }, (payload) => {
           // Testing day (v6.4.11): a whole team typing at once sends one event per box. Collect them
           // and apply once a second, so the screen and the on-device copy update once, not per box.
-          if (payload.eventType === 'DELETE' && payload.old?.id) liveBuf.current.drops.push(payload.old.id);
-          else if (payload.new && Object.keys(payload.new).length) liveBuf.current.rows.push(payload.new);
-          else return;
+          // Order matters inside the second: a delete cancels a buffered add, and a later add cancels a delete.
+          const buf = liveBuf.current;
+          if (payload.eventType === 'DELETE' && payload.old?.id) {
+            buf.rows = buf.rows.filter(r => r.id !== payload.old.id);
+            buf.drops.push(payload.old.id);
+          } else if (payload.new && Object.keys(payload.new).length) {
+            buf.drops = buf.drops.filter(id => id !== payload.new.id);
+            buf.rows.push(payload.new);
+          } else return;
           if (!liveTimer.current) liveTimer.current = setTimeout(applyLive, 1000);
         })
         .subscribe();
@@ -166,9 +173,8 @@ export function usePerformanceTests() {
   // date should not require deleting the row and losing the rest of its history (source,
   // notes/Plyomat session id) the way a delete-and-re-add would.
   const updateTest = useCallback(async (id, patch) => {
-    let before = null;
+    const before = rowsRef.current.find(r => r.id === id) || null;
     setRows(prev => {
-      before = prev.find(r => r.id === id) || null;
       const next = prev.map(r => (r.id === id ? { ...r, ...patch } : r)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       writeCache(next);
       return next;
