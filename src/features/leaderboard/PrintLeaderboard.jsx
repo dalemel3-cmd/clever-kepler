@@ -1,4 +1,5 @@
 import React from 'react';
+import { PrintFooter } from '../../components/print/PrintFooter';
 import { createPortal } from 'react-dom';
 import { X, Printer, Image as ImageIcon } from 'lucide-react';
 import { TIMEFRAMES, timeframeBounds, describeBounds } from '../lifts/liftRanking';
@@ -51,10 +52,10 @@ function TopPage({ m, team, period, data, show }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 20, paddingBottom: 20, borderBottom: `3px solid ${C.gold500}` }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 13, letterSpacing: '0.14em', textTransform: 'uppercase', color: C.gold700 }}>Top 10 Leaderboard</div>
-          <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 56, lineHeight: 1.02, textTransform: 'uppercase', color: C.navy900 }}>{m.title}</div>
+          <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 44, lineHeight: 1.02, textTransform: 'uppercase', color: C.navy900 }}>{m.title}</div>
           <div style={{ fontSize: 15, color: C.muted, marginTop: 4 }}>{team} · {show.lift ? 'Best set (lb × reps)' : `Best ${m.measure} (${m.unit})`} · {period} · {data.total} athlete{data.total === 1 ? '' : 's'} tested</div>
         </div>
-        <img src={LOGO} alt="Shiloh Christian Human Performance" style={{ height: 100, flexShrink: 0, margin: '-12px -12px -12px 0' }} />
+        <img src={LOGO} alt="Shiloh Christian Human Performance" style={{ height: 88, flexShrink: 0, margin: '-10px -12px -10px 0' }} />
       </div>
       <div style={colHead(COLS_TOP, 11, '16px 0 10px')}><HeadCells show={show} /></div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -159,8 +160,7 @@ function RosterPage({ m, team, period, pg, pageCount, show }) {
         ))}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, gap: 16 }}>
-        <div style={{ fontSize: 11, color: C.muted }}>Shiloh Christian School Athletics · Human Performance</div>
-        <div style={{ fontFamily: DISPLAY, fontStyle: 'italic', fontSize: 14, letterSpacing: '0.05em', color: C.gold700 }}>Champions for Life</div>
+        <PrintFooter name={`${m.title} Leaderboard`} right="Champions for Life" style={{ flex: 1, marginTop: 0 }} />
       </div>
     </div>
   );

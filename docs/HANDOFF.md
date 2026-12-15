@@ -6051,7 +6051,16 @@ Owner asked for a cleaner, more consistent app (`docs/design/UI-BACKLOG.md`, U1 
 - **Still to do:** U1 shared print sheet with one home per printable (U6), U3 one button system, U4 one icon set, and the
   leaderboard rework.
 
-## 226. Next up
+## 226. One look for printouts (v6.4.19)
+
+UI backlog U1. The full-page printouts already shared the report header; titles and logos are now
+the same size (44 and 88), and the calendar prints get a compact version of that header. New
+`src/components/print/PrintFooter.jsx` puts the same footer (school, document name, printed date) on
+the calendar prints, the leaderboard's roster pages and the Testing day print. The season plan uses a
+tighter header so 26 weeks still fit one landscape sheet; `calendar-year` counts the real PDF pages,
+because counting `.cal-page` sections does not catch an overflow.
+
+## 227. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

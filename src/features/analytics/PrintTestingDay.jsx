@@ -1,4 +1,5 @@
 import React from 'react';
+import { PrintFooter } from '../../components/print/PrintFooter';
 import { createPortal } from 'react-dom';
 import { COLUMNS, buildDayReport, formatMph, formatFeetInches } from './testingDay';
 
@@ -59,7 +60,7 @@ export default function PrintTestingDay({ roster, tests, day, style, styleLabel,
                 <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 44, lineHeight: 1.05, textTransform: 'uppercase', color: C.navy900 }}>{scopeLabel}</div>
                 <div style={{ fontSize: 15, color: C.muted, marginTop: 4 }}>{niceDate(day)} · Jumps: {styleLabel} · {report.tested} of {roster.length} tested</div>
               </div>
-              <img src="/hp-logo.png" alt="Shiloh Christian Human Performance" style={{ height: 90, margin: '-10px -10px -10px 0' }} />
+              <img src="/hp-logo.png" alt="Shiloh Christian Human Performance" style={{ height: 88, margin: '-10px -10px -10px 0' }} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 8, padding: '14px 0 8px', borderBottom: `1px solid ${C.border}`, fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.faint }}>
               <div>Athlete</div><div>Fly 10+10 (sec)</div><div>MPH</div><div>Vertical (in)</div><div>Broad (in)</div>
@@ -90,6 +91,7 @@ export default function PrintTestingDay({ roster, tests, day, style, styleLabel,
               <span>★ = new personal best (best result up to this day). Fly speed in mph = 20.45 ÷ time.</span>
               <span>Page {pi + 1} of {pages.length}</span>
             </div>
+            <PrintFooter name="Testing Day Results" style={{ marginTop: 6 }} />
           </div>
         ))}
       </div>

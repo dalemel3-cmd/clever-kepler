@@ -69,7 +69,7 @@ function Doc({ data, team, showSport }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 20, padding: '6px 0 16px', borderTop: `10px solid ${C.navy900}`, borderBottom: `3px solid ${C.gold500}` }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 16 }}>
               <div style={{ fontWeight: 700, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: C.gold700 }}>Human Performance · {team}</div>
-              <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: 48, lineHeight: 1.02, textTransform: 'uppercase', color: C.navy900 }}>Body Weight</h1>
+              <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: 44, lineHeight: 1.02, textTransform: 'uppercase', color: C.navy900 }}>Body Weight</h1>
               <div data-testid="bw-subline" style={{ fontSize: 14, color: C.muted }}>{data.periodText} · {range} · {data.rows.length} of {data.rosterCount} athlete{data.rosterCount === 1 ? '' : 's'} weighed in</div>
             </div>
             <img src="/hp-logo.png" alt="Shiloh Christian Human Performance" style={{ height: 88, flexShrink: 0, margin: '6px -12px 0 0' }} />

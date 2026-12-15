@@ -101,6 +101,7 @@ const newPage = async (browser) => {
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#lifts`); await page.waitForTimeout(1800);
+    await page.getByTestId('filter-more').click({ timeout: 15000 });
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       (async () => { await page.getByLabel('Export lifts to CSV').click(); await page.getByRole('button', { name: /Download CSV/i }).click(); })(),
@@ -123,6 +124,7 @@ const newPage = async (browser) => {
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#lifts`); await page.waitForTimeout(1800);
+    await page.getByTestId('filter-more').click({ timeout: 15000 });
     await page.getByLabel('Export lifts to CSV').click(); await page.waitForTimeout(300);
     const panel = page.getByRole('dialog');
     check('export options panel opens', await panel.count() === 1);

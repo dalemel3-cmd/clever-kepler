@@ -206,6 +206,9 @@ check('a 52-week plan prints on 2 pages of 26 weeks', await pp.locator('.cal-pag
 check('the sheet shows the game name', /vs Eagles/.test(await pp.innerText()));
 await page.emulateMedia({ media: 'print' });
 check('when printing, the app behind it is hidden', await page.evaluate(() => getComputedStyle(document.getElementById('root')).display) === 'none');
+await page.emulateMedia({ media: 'print' });
+check('...with the shared footer, and it is still 2 sheets of paper', await pp.getByTestId('print-footer').count() === 2 && ((await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length === 2);
+await page.emulateMedia({ media: 'screen' });
 check('...and the paper is white with dark ink', await pp.locator('.cal-page').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(el).color === 'rgb(13, 27, 46)'));
 await page.emulateMedia({ media: 'screen' });
 await page.keyboard.press('Escape'); await page.waitForTimeout(300);

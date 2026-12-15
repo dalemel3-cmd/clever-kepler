@@ -1,4 +1,5 @@
 import React from 'react';
+import { PrintFooter } from '../../components/print/PrintFooter';
 import { createPortal } from 'react-dom';
 import { FOCUS_ROWS, spansOf, weekStart } from './seasonPlan';
 import { DAY_SHORT, MARK_COLOUR, markAt } from './seasonExtra';
@@ -29,8 +30,16 @@ function PrintShell({ label, onClose, children }) {
         .cal-print-controls { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: rgba(3,10,20,.96); border-bottom: 1px solid rgba(255,255,255,.1); color: #e8ecf4; font-family: Manrope, system-ui, sans-serif; }
         .cal-print-pages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px; }
         .cal-page { width: 10.2in; min-height: 7.7in; background: #fff; color: #0d1b2e; padding: 0.25in; box-sizing: border-box; font-family: Manrope, system-ui, sans-serif; box-shadow: 0 4px 20px rgba(0,0,0,.4); }
-        .cal-page h1 { margin: 0 0 2px; font-size: 16px; }
-        .cal-page .sub { font-size: 10px; color: #4a5568; margin-bottom: 8px; }
+        .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 6px solid #061c41; border-bottom: 2px solid #b89c5b; padding: 4px 0 5px; margin-bottom: 7px; }
+        .cal-head .eb { font-size: 8px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #93783f; }
+        .cal-page h1 { margin: 0; font-family: Oswald, Impact, sans-serif; font-weight: 600; font-size: 19px; line-height: 1.1; color: #061c41; }
+        .cal-page .sub { font-size: 10px; color: #4a5568; }
+        .cal-head img { height: 38px; flex: none; }
+        .cal-year .cal-head { border-top-width: 4px; padding: 2px 0 3px; margin-bottom: 4px; }
+        .cal-year .cal-head .eb { display: none; }
+        .cal-year .cal-head h1 { font-size: 16px; }
+        .cal-year .cal-head .sub { font-size: 9px; }
+        .cal-year .cal-head img { height: 28px; }
         .cal-pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8px; }
         .cal-pt th, .cal-pt td { border: 1px solid #c9ced8; padding: 2px 1px; text-align: center; overflow: hidden; white-space: nowrap; }
         .cal-pt th.lbl, .cal-pt td.lbl { text-align: left; padding-left: 4px; width: 1.05in; font-weight: 600; }
@@ -45,7 +54,7 @@ function PrintShell({ label, onClose, children }) {
         .cal-pkey { margin-top: 6px; font-size: 8px; color: #4a5568; display: flex; flex-wrap: wrap; gap: 4px 14px; }
         .cal-mt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5px; }
         .cal-mt th { border: 1px solid #c9ced8; padding: 3px; text-align: left; background: #eef1f6; }
-        .cal-mt td { border: 1px solid #c9ced8; padding: 3px; vertical-align: top; height: 1.05in; overflow: hidden; }
+        .cal-mt td { border: 1px solid #c9ced8; padding: 3px; vertical-align: top; height: 0.98in; overflow: hidden; }
         .cal-mt td.wk { width: 1.25in; font-size: 7.5px; color: #2d3748; }
         .cal-mt td.out { color: #4a5568; } .cal-mt td.out .num { color: #a0aec0; }
         .cal-mt .num { font-weight: 700; font-size: 9px; }
@@ -72,6 +81,16 @@ function PrintShell({ label, onClose, children }) {
     document.body,
   );
 }
+
+function CalHead({ title, sub }) {
+  return (
+    <div className="cal-head">
+      <div><div className="eb">Human Performance</div><h1>{title}</h1><div className="sub">{sub}</div></div>
+      <img src="/hp-logo.png" alt="" />
+    </div>
+  );
+}
+const calFoot = { marginTop: 5, paddingTop: 4, fontSize: 8 };
 
 // The Year chart, 26 weeks a page, labels repeated on each page.
 export function YearPrint({ plan, actual, todayIdx, onClose, onePage = false, hidden = [] }) {
@@ -100,9 +119,8 @@ export function YearPrint({ plan, actual, todayIdx, onClose, onePage = false, hi
         const months = [];
         idx.forEach(i => { const m = fmt(weekStart(plan, i), { month: 'short' }); const lastM = months[months.length - 1]; if (lastM && lastM.m === m) lastM.c++; else months.push({ m, c: 1, i }); });
         return (
-          <section key={from} className="cal-page" aria-label={`Page ${pi + 1}`}>
-            <h1>{plan.team} · season plan{plan.season === 'in' ? ' · in-season' : ' · off-season'}</h1>
-            <div className="sub">{range}{pages.length > 1 ? ` · weeks ${from + 1}–${to + 1} (page ${pi + 1} of ${pages.length})` : ''}</div>
+          <section key={from} className="cal-page cal-year" aria-label={`Page ${pi + 1}`}>
+            <CalHead title={`${plan.team} · season plan${plan.season === 'in' ? ' · in-season' : ' · off-season'}`} sub={`${range}${pages.length > 1 ? ` · weeks ${from + 1}–${to + 1} (page ${pi + 1} of ${pages.length})` : ''}`} />
             <table className="cal-pt">
               <colgroup><col style={{ width: '1.05in' }} />{Array.from({ length: per }, (_, k) => <col key={k} />)}</colgroup>
               <tbody>
@@ -142,6 +160,7 @@ export function YearPrint({ plan, actual, todayIdx, onClose, onePage = false, hi
               <span>Readiness 1 = most ready … 5 = least</span><span>Focus H / M / L = high / medium / low</span>
               <span>Actual load: session RPE logged that week, hardest week = 100</span>
             </div>
+            <PrintFooter name="Season plan" style={{ marginTop: 2, paddingTop: 2, fontSize: 7 }} />
           </section>
         );
       })}
@@ -154,8 +173,7 @@ export function MonthPrint({ title, teamsLine, weeks, onClose }) {
   return (
     <PrintShell label={`${title} calendar`} onClose={onClose}>
       <section className="cal-page" aria-label={title}>
-        <h1>{title}</h1>
-        <div className="sub">{teamsLine}</div>
+        <CalHead title={title} sub={teamsLine} />
         <table className="cal-mt">
           <thead><tr><th style={{ width: '1.25in' }}>Week</th>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <th key={d}>{d}</th>)}</tr></thead>
           <tbody>
@@ -174,6 +192,7 @@ export function MonthPrint({ title, teamsLine, weeks, onClose }) {
           </tbody>
         </table>
         <div className="cal-pkey"><span>● game · ★ testing · ⬢ screening</span><span>Week column: each team's phase, readiness and planned load</span></div>
+        <PrintFooter name="Month calendar" style={calFoot} />
       </section>
     </PrintShell>
   );
@@ -184,8 +203,7 @@ export function WeekPrint({ title, range, dayLabels, rows, onClose }) {
   return (
     <PrintShell label={`${title} calendar`} onClose={onClose}>
       <section className="cal-page" aria-label={title}>
-        <h1>{title}</h1>
-        <div className="sub">All teams · {range}</div>
+        <CalHead title={title} sub={`All teams · ${range}`} />
         <table className="cal-mt">
           <thead><tr><th style={{ width: '1.6in' }}>Team</th>{dayLabels.map(d => <th key={d}>{d}</th>)}</tr></thead>
           <tbody>
@@ -200,6 +218,7 @@ export function WeekPrint({ title, range, dayLabels, rows, onClose }) {
           </tbody>
         </table>
         <div className="cal-pkey"><span>● game · ★ testing / screening</span><span>Left column: each team's phase, block, readiness and planned vs actual load</span></div>
+        <PrintFooter name="Week calendar" style={calFoot} />
       </section>
     </PrintShell>
   );
