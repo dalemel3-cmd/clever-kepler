@@ -47,6 +47,18 @@ save code, so these are build requirements, not wishes.
     builder must debounce incoming rows to one screen refresh per second and not add any new full download
     (`allowFetch` / `loadHistoryTable` only).
 
+**Station view (optional second view, owner said "do what you think is best", 2026-12-15).** Portrait is the main
+layout; landscape just has to work. Mockups: `testing-day-station-portrait.jpg` (the one to build),
+`testing-day-station.jpg` (landscape, built-in number pad: owner did not like it, do not build the custom pad).
+- A "Grid view / Station" toggle inside Testing day. The grid stays the default. Same saving, same rules as above.
+- One test tab at a time (Fly 10+10, Vertical, Broad, each with "4 of 26"). On deck card: name, team and grade,
+  best so far, one big box, MPH live, Save & next. The iPad's own number keyboard is used (Broad: text keyboard
+  for the ' mark). No custom on-screen pad.
+- The list below shows everyone in running order: done (green number, time, MPH), on deck (gold), waiting. New PB gets
+  a gold star. Tap any name to put them on deck; Skip leaves someone for later. Save & next goes to the next
+  athlete without a result for this test, not just the next row.
+- Build after the grid ships. It reuses the grid's save, PB and group code, so it should be a small add.
+
 | # | Item | Size | Status | Where | Notes |
 |---|---|---|---|---|---|
 | 1 | Rack: uncover "Log set", shrink the remove × | S | Shipped (v6.4.3) | `WorkoutPanel.jsx` (`wo-dock`), `LiftScreen.jsx` (remove button), `styles.css` (coarse-pointer 44 px rule) | Sticky dock covers the active set at 1080×810 and 1180×820; `elementFromPoint` on Log set returns the dock. Clear at 810×1080 and 1366×1024 on open. Finish Workout shares this dock: keep it easy to reach. The × grows to 44 px on touch and covers initials: keep the tap area, shrink the drawing. [Mockup](mockups/rack.jpg) |
@@ -199,6 +211,7 @@ group". Same editor sheet from the "+ New group" chip and the pencil on the open
 |---|---|---|---|---|---|
 | T1 | Testing day grid | L | Approved 2026-12-15 | `SpeedPowerPanel.jsx`, new screen, `navigation.js`, `testVariants.js` | Fly label "Fly 10+10" is the `build10_fly10` variant of `10yd_fly`; Broad is `board_jump`. Rack iPads and laptops; both orientations. |
 | T2 | Athlete groups (Settings card, editor sheet, chips) | M | Approved 2026-12-15 | `SettingsScreen.jsx`, new editor, `utils/sharedValue.js` | Needed by T1; useful anywhere a team picker appears later. |
+| T3 | Testing day Station view (optional) | S | Approved 2026-12-15, after T1 | Testing day screen | Portrait first. Needs T1 and T2. No custom number pad. |
 
 ## Taking screenshots
 
@@ -228,3 +241,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-14: v6.4.9 released. Batch B built as v6.4.10 on `claude/right-person-week`, except B10 and part of B11. Waiting for "push it".
 - 2026-12-15: Testing day screen and athlete groups designed (T1, T2) at the Performance thread's request; Proposed, waiting for the owner.
 - 2026-12-15: Testing day (T1) and Athlete groups (T2) approved by the owner ("Look okay"); what-if rules added above.
+- 2026-12-15: Station view (T3) added as an optional second view for Testing day; custom number pad rejected by the owner.
