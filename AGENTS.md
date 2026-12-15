@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v6.4.11, 2026-12-15**. Read this whole file before
+Current as of **v6.4.16, 2026-12-15**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -117,7 +117,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 
 ## 4. Tests
 
-139 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
+140 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
 
 - **All of them:** `npm test` (`tests/run-all.mjs`; needs the preview server below). Options:
   `-- --jobs 3`, `-- --shard 2/4`, or name filters (`-- usage-guards auth`). A failed file
@@ -159,7 +159,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
   - **Whiteboard:** `whiteboard`, `whiteboard-data`.
   - **GPS:** `gps`, `gps-data`, `swc`.
   - **Clean Navy:** `today-clean`, `teams-clean`, `weigh-in-clean`, `theme-toggle`, `theme-tokens`, `clean-navy-remaining`, `a11y-clean`.
-  - **Navigation:** `nav-clean`, `nav-cleanup`, `tap-targets`, `phone-layout`, `icon-font-subset`.
+  - **Navigation:** `nav-clean`, `nav-cleanup`, `tap-targets`, `phone-layout`, `icon-font-subset`, `help`.
   - **Usage guards & backups:** `usage-guards`, `repeat-downloads`, `save-no-refetch`, `full-backup`.
   - **Reports:** `readiness-report`, `perf-readiness`, `print-leaderboard`, `progress-card`,
     `body-weight-report`.
@@ -178,7 +178,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§219**, and **§220 is Next up**.
+   numbered section is currently **§223**, and **§224 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -250,6 +250,7 @@ not on re-checking:
   - `reports/`: Readiness, Perf vs Readiness, Progress Card, Body Weight.
   - `leaderboard/`: printable leaderboard.
   - `analytics/`: Plyomat import, Speed & Power; `TestingDayScreen.jsx` (rack iPad Testing tab), `ResultsPanel.jsx` (coach-side editable results with change history), `testingDay.js` / `resultsLog.js` (their rules).
+  - `help/`: `HelpScreen.jsx`, `helpGuides.js` (the guides), `helpShots.json` (ring positions), pictures in `public/help/` (made by `tests/lib/help-shots.mjs` from invented athletes; redo them when a screen changes). Settings > Help replaced the Install card (§223).
   - `rpe/`, `alerts/`, `athletes/`, `profiles/`, `dashboard/`, `groups/`, `settings/`.
 
 **Printables** render into a portal, add a body class (`lb-`, `rr-`, `pr-`, `pc-`, `wr-`,

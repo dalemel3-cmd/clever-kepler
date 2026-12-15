@@ -4,6 +4,9 @@ import { getCentralDateString, centralWallTimeToISO } from '../../utils/athleteD
 import { useAthleteGroups } from '../../utils/useAthleteGroups';
 import { withGroup, withoutGroup, groupMembers } from '../../utils/athleteGroups';
 import { GroupEditor } from '../settings/AthleteGroupsCard';
+import AthletePicker from './AthletePicker';
+import { loadPicks, savePicks } from './testingPicks';
+import { useKeyboardRoom } from '../../utils/useKeyboardRoom';
 import { useCoachPicker } from '../../components/CoachPicker';
 import { TEST_TYPE_BY_KEY } from './testVariants';
 import {
@@ -16,6 +19,7 @@ const num = (v, key) => (key === '10yd_fly' ? Number(v).toFixed(2) : String(Math
 const cellKey = (athleteId, testKey) => `${athleteId}|${testKey}`;
 const niceDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
+const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const chipStyle = (on, gold) => ({
   minHeight: 44, padding: '0 16px', borderRadius: 999, flex: 'none', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: 600, fontSize: 14,
   border: `1px solid ${on ? 'var(--color-accent)' : gold ? 'var(--color-accent)' : 'var(--color-border)'}`,
@@ -27,6 +31,12 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   const [groupsData, saveGroups] = useAthleteGroups();
   const groups = groupsData.groups;
   const [pick, setPick] = React.useState({ kind: 'team', id: null }); // chosen chip; null team = first team
+  const [picks, setPicks] = React.useState(() => loadPicks()); // athletes chosen by hand today (remembered on this iPad until tomorrow)
+  const [chooser, setChooser] = React.useState(false);
+  const [groupFromPicks, setGroupFromPicks] = React.useState(false);
+  const [savedAt, setSavedAt] = React.useState({}); // cell -> time it was saved from this screen
+  const [lastSave, setLastSave] = React.useState(null); // { label, time }
+  const [saving, setSaving] = React.useState(false);
   const [day, setDay] = React.useState(() => getCentralDateString());
   const [style, setStyle] = React.useState(DEFAULT_STYLE); // this screen only; team defaults elsewhere are untouched
   const [drafts, setDrafts] = React.useState({}); // typed text not yet saved, by cell
@@ -43,12 +53,13 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   const [deckId, setDeckId] = React.useState(null);
 
   const teams = React.useMemo(() => [...new Set(athletes.map(a => a.sport || 'General'))].sort(), [athletes]);
-  const activePick = pick.id ? pick : (teams[0] ? { kind: 'team', id: teams[0] } : pick);
+  const activePick = pick.kind === 'custom' ? pick : pick.id ? pick : (teams[0] ? { kind: 'team', id: teams[0] } : pick);
   const activeGroup = activePick.kind === 'group' ? groups.find(g => g.id === activePick.id) : null;
   const roster = React.useMemo(() => {
-    const list = activeGroup ? groupMembers(activeGroup, athletes) : athletes.filter(a => (a.sport || 'General') === activePick.id);
+    const list = activePick.kind === 'custom' ? athletes.filter(a => picks.includes(a.id))
+      : activeGroup ? groupMembers(activeGroup, athletes) : athletes.filter(a => (a.sport || 'General') === activePick.id);
     return [...list].sort(byFirstName);
-  }, [athletes, activeGroup, activePick.id]);
+  }, [athletes, activeGroup, activePick.id, activePick.kind, picks]);
 
   const note = (text) => { setMessage(text); clearTimeout(note.t); note.t = setTimeout(() => setMessage(''), 5000); };
   const payloadFor = (a, col, value, createdAt) => ({
@@ -89,8 +100,10 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
       if (cur.row && cur.editable) {
         const gone = cur.row;
         const r = await deleteTest(gone.id);
-        if (!r.ok) { note('Could not clear that result. Try again.'); return false; }
+        if (!r.ok) { setErr(k, 'NOT SAVED: could not clear it. Try again.'); return false; }
         showUndo(`${a.name}: ${col.label} cleared`, () => addTests([payloadFor(a, col, Number(gone.metric), gone.created_at)]));
+        setSavedAt(m => { const n = { ...m }; delete n[k]; return n; });
+        setLastSave({ label: `${a.name} · ${col.label} cleared`, time: clock() });
       }
       return true;
     }
@@ -98,22 +111,46 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
     if (cur.row && cur.editable) {
       const r = await updateTest(cur.row.id, { metric: p.value });
       if (r.missing) { await addTests([payloadFor(a, col, p.value, cur.row.created_at)]); note(`${a.name}'s ${col.label} was deleted on another device, so it was added again.`); }
-      else if (!r.ok) { note('Could not save that change. It is back to the saved value.'); }
+      else if (!r.ok) { setErr(k, 'NOT SAVED: tap Save to try again.'); return false; } // the draft stays, so it never looks saved
     } else {
       // Nothing of ours on file for this athlete, test, style and day (a Plyomat result is left alone).
       const r = await addTests([payloadFor(a, col, p.value)]);
-      if (!r.ok) { note('The server refused that result, so it was not saved. Check the value.'); }
+      if (!r.ok) { setErr(k, 'NOT SAVED: the server refused it. Check the value and tap Save.'); return false; }
     }
     dropDraft(k);
+    const t = clock();
+    setSavedAt(m => ({ ...m, [k]: t }));
+    setLastSave({ label: `${a.name} · ${col.label}`, time: t });
     return true;
   };
+
+  // The Save button: sends every box typed in but not yet saved, one at a time.
+  const draftKeys = Object.keys(drafts);
+  const errorCount = Object.keys(errors).length;
+  const saveAll = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      for (const k of Object.keys(drafts)) {
+        const [aid, tkey] = k.split('|');
+        const a = athletes.find(x => String(x.id) === aid); const col = COLUMNS.find(c => c.key === tkey);
+        if (a && col) await commit(a, col, drafts[k]);
+      }
+    } finally { setSaving(false); }
+  };
+
+  // Keyboard up: keep the box being typed in visible (no centring jump on tap, only when it is hidden).
+  const kbRoom = useKeyboardRoom(() => {
+    const el = document.activeElement;
+    if (el && el.matches?.('[data-cell], [data-testid="station-input"]')) el.scrollIntoView?.({ block: 'nearest' });
+  });
 
   const focusCell = (ai, ci) => {
     let r = ai; let c = ci;
     if (r >= roster.length) { r = 0; c += 1; }
     if (c >= COLUMNS.length) return;
     const el = document.querySelector(`[data-cell="${r}-${c}"]`);
-    if (el) { el.focus(); el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }
+    if (el) { el.focus(); el.scrollIntoView?.({ block: 'nearest' }); }
   };
 
   const openProfile = (id) => {
@@ -155,19 +192,27 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
 
   const inputBase = { width: 96, height: 44, borderRadius: 10, padding: '0 12px', fontSize: 18, fontWeight: 600 };
   return (
-    <div className={`animate-slide-up${rack ? ' td-rack' : ''}`} data-testid="testing-day" style={{ display: 'flex', flexDirection: 'column', gap: 20, ...(rack ? { paddingTop: 12, paddingBottom: 96 } : {}) }}>
+    <div className={`animate-slide-up${rack ? ' td-rack' : ''}`} data-testid="testing-day" style={{ display: 'flex', flexDirection: 'column', gap: 20, ...(rack ? { paddingTop: 12, paddingBottom: 96 + kbRoom } : kbRoom ? { paddingBottom: kbRoom } : {}) }}>
       <div className="page-head">
         <PageTitle eyebrow="Rack iPad" sub="Type a time and the speed fills in. Every box saves as you leave it.">Testing day</PageTitle>
-        <div role="status" style={{ fontSize: 14, color: pendingTestCount ? 'var(--status-warning)' : 'var(--status-success)', fontWeight: 600 }} data-testid="save-status">
-          {pendingTestCount ? `${pendingTestCount} waiting to send` : 'All saved'}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <div role="status" data-testid="save-status" style={{ fontSize: 14, fontWeight: 700, textAlign: 'right', color: errorCount ? 'var(--status-error)' : (draftKeys.length || pendingTestCount) ? 'var(--status-warning)' : 'var(--status-success)' }}>
+            {errorCount ? `${errorCount} NOT SAVED` : draftKeys.length ? `${draftKeys.length} not saved yet` : pendingTestCount ? `${pendingTestCount} waiting to send` : `✓ All saved${lastSave ? ` · ${lastSave.time}` : ''}`}
+            {lastSave && !errorCount && !draftKeys.length && !pendingTestCount && <div style={{ fontWeight: 400, fontSize: 12, color: 'var(--color-text-muted)' }}>Last: {lastSave.label}</div>}
+            {!errorCount && !draftKeys.length && pendingTestCount > 0 && <div style={{ fontWeight: 400, fontSize: 12 }}>No signal? They stay on this iPad and send when it is back.</div>}
+          </div>
+          <button type="button" data-testid="save-all" className={draftKeys.length || errorCount ? 'btn-primary' : 'btn-quiet'} disabled={saving} onClick={saveAll}
+            style={{ minHeight: 48, padding: '0 22px', borderRadius: 12, fontSize: 16, fontWeight: 700 }}>{saving ? 'Saving…' : 'Save'}</button>
         </div>
       </div>
 
       <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }} data-testid="team-chips">
+        {teams.map(t => <button key={t} type="button" aria-pressed={activePick.kind === 'team' && activePick.id === t} onClick={() => setPick({ kind: 'team', id: t })} style={chipStyle(activePick.kind === 'team' && activePick.id === t)}>{t}</button>)}
+        <span aria-hidden style={{ width: 1, background: 'var(--color-border)', flex: 'none', margin: '6px 4px' }} />
+        <button type="button" data-testid="chip-choose" aria-pressed={activePick.kind === 'custom'} onClick={() => { if (!picks.length) setChooser(true); else setPick({ kind: 'custom', id: 'custom' }); }} style={chipStyle(activePick.kind === 'custom', true)}>{picks.length ? `Chosen (${picks.length})` : 'Choose athletes'}</button>
+        {picks.length > 0 && <button type="button" data-testid="chip-edit-picks" className="btn-quiet" onClick={() => setChooser(true)} style={{ minHeight: 44, flex: 'none', whiteSpace: 'nowrap' }}>Change</button>}
         {groups.map(g => <button key={g.id} type="button" data-testid="chip-group" aria-pressed={activePick.kind === 'group' && activePick.id === g.id} onClick={() => setPick({ kind: 'group', id: g.id })} style={chipStyle(activePick.kind === 'group' && activePick.id === g.id, true)}>{g.name}</button>)}
         <button type="button" data-testid="chip-new-group" onClick={() => setEditor('new')} style={{ ...chipStyle(false, true), borderStyle: 'dashed' }}>+ New group</button>
-        <span aria-hidden style={{ width: 1, background: 'var(--color-border)', flex: 'none', margin: '6px 4px' }} />
-        {teams.map(t => <button key={t} type="button" aria-pressed={activePick.kind === 'team' && activePick.id === t} onClick={() => setPick({ kind: 'team', id: t })} style={chipStyle(activePick.kind === 'team' && activePick.id === t)}>{t}</button>)}
       </div>
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -186,10 +231,11 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
 
       {otherStyle > 0 && <div data-testid="style-banner" style={{ fontSize: 14, color: 'var(--color-text-muted)', background: 'var(--color-surface)', borderRadius: 10, padding: '10px 14px' }}>Showing {styleLabel}. {otherStyle} {style === 'arm_swing' ? 'hands on hips' : 'arm swing'} result{otherStyle === 1 ? ' is' : 's are'} saved for {niceDay(day)}.</div>}
       {message && <div role="status" style={{ fontSize: 14, color: 'var(--status-warning)' }}>{message}</div>}
+      {activePick.kind === 'custom' && picks.length > 0 && <div style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Testing the {roster.length} athletes you chose today. <button type="button" data-testid="save-as-group" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setGroupFromPicks(true)}>Save these as a group</button></div>}
 
       {roster.length === 0 ? (
         <div className="card-glass" style={{ padding: 24, color: 'var(--color-text-muted)' }}>
-          {activeGroup ? <>No athletes in this group yet. <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setEditor(activeGroup)}>Edit group</button></> : 'No athletes on this team.'}
+          {activePick.kind === 'custom' ? <>Nobody chosen yet. <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setChooser(true)}>Choose athletes</button></> : activeGroup ? <>No athletes in this group yet. <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setEditor(activeGroup)}>Edit group</button></> : 'No athletes on this team.'}
         </div>
       ) : view === 'station' ? (
         <div data-testid="station" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -222,6 +268,9 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
                 <div style={{ minHeight: 18, fontSize: 13, color: errors[k] ? 'var(--status-error)' : parsed.soft ? 'var(--status-warning)' : 'var(--color-text-muted)' }}>
                   {errors[k] || (parsed.soft ? 'Check this number' : echo && echo.shown && !echo.error && /'/.test(text) ? echo.shown : '')}
                 </div>
+                {(errors[k] || k in drafts) ? <div data-testid="station-status" style={{ fontSize: 14, fontWeight: 700, color: errors[k] ? 'var(--status-error)' : 'var(--status-warning)' }}>{errors[k] ? errors[k] : 'Not saved yet. Tap Save & next.'}</div>
+                  : cur.row?.pending ? <div data-testid="station-status" style={{ fontSize: 14, fontWeight: 700, color: 'var(--status-warning)' }}>Waiting to send (kept on this iPad)</div>
+                  : lastSave ? <div data-testid="station-status" style={{ fontSize: 14, fontWeight: 700, color: 'var(--status-success)' }}>✓ Saved {lastSave.time} · {lastSave.label}</div> : null}
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button type="button" className="btn-primary" data-testid="station-save-next" onClick={saveNext} style={{ minHeight: 56, padding: '0 24px', borderRadius: 12, fontSize: 16, flex: 1 }}>Save &amp; next</button>
                   <button type="button" className="btn-quiet" data-testid="station-skip" onClick={skip} style={{ minHeight: 56, padding: '0 20px' }}>Skip</button>
@@ -243,7 +292,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
                   {done ? (
                     <span style={{ color: 'var(--status-success)', fontWeight: 700 }}>
                       {pb.kind === 'newpb' && <span aria-label="New PB" style={{ color: 'var(--gold-text)', marginRight: 6 }}>★</span>}
-                      {num(cur.row.metric, stationCol.key)} {stationCol.unit}{stationCol.key === '10yd_fly' ? ` · ${formatMph(cur.row.metric)} mph` : ''}
+                      {cur.row.pending ? '⏳ ' : '✓ '}{num(cur.row.metric, stationCol.key)} {stationCol.unit}{stationCol.key === '10yd_fly' ? ` · ${formatMph(cur.row.metric)} mph` : ''}
                     </span>
                   ) : <span style={{ color: onDeck ? 'var(--gold-text)' : 'var(--color-text-muted)', fontSize: 14 }}>{onDeck ? 'On deck' : 'Waiting'}</span>}
                 </button>
@@ -252,7 +301,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
           </div>
         </div>
       ) : (
-        <div className="card-glass" style={{ overflow: 'auto', maxHeight: 'calc(100vh - 260px)', padding: 0 }}>
+        <div className="card-glass" style={{ overflow: 'auto', maxHeight: 'calc(100vh - 260px - var(--kb-room, 0px))', padding: 0 }}>
           <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, minWidth: 560 }}>
             <thead>
               <tr>
@@ -275,7 +324,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
                 const flyValue = cells[0].parsed.value > 0 ? cells[0].parsed.value : null;
                 return (
                   <tr key={a.id} data-testid="td-row">
-                    <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--color-surface)', padding: '0 10px', height: 66, borderTop: '1px solid var(--color-border)' }}>
+                    <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--color-surface)', padding: '0 10px', height: 84, borderTop: '1px solid var(--color-border)' }}>
                       <button type="button" onClick={() => setHistory(a)} style={{ background: 'none', border: 0, color: 'var(--color-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer', minHeight: 44, padding: 0, textAlign: 'left' }}>{a.name}</button>
                     </td>
                     {cells.map(({ col, k, cur, text, parsed, pb, saved }, ci) => {
@@ -285,22 +334,24 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
                       const border = err ? 'var(--status-error)' : parsed.soft ? 'var(--status-warning)' : 'var(--color-border)';
                       return (
                         <React.Fragment key={col.key}>
-                          <td style={{ padding: '6px 8px', height: 66, borderTop: '1px solid var(--color-border)', verticalAlign: 'middle' }}>
+                          <td style={{ padding: '6px 8px', height: 84, borderTop: '1px solid var(--color-border)', verticalAlign: 'middle' }}>
                             <input
                               data-cell={`${ai}-${ci}`} data-testid={`cell-${col.key}`} aria-label={`${a.name} ${col.label}`}
                               className="input-glass" inputMode={col.inputMode} enterKeyHint="next" autoComplete="off" autoCorrect="off" spellCheck={false}
                               value={text} placeholder="—"
                               onChange={e => { setDraft(k, e.target.value); if (errors[k]) setErr(k, null); }}
-                              onFocus={e => { e.target.select?.(); e.target.scrollIntoView?.({ block: 'center' }); }}
+                              onFocus={e => { e.target.select?.(); e.target.scrollIntoView?.({ block: 'nearest' }); }}
                               onBlur={e => commit(a, col, e.target.value)}
                               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(a, col, e.target.value); focusCell(ai + 1, ci); } }}
-                              style={{ ...inputBase, border: `1px solid ${border}` }}
+                              style={{ ...inputBase, scrollMarginTop: 52, scrollMarginBottom: 8, border: `1px solid ${border}` }}
                             />
-                            <div style={{ fontSize: 12, marginTop: 2, minHeight: 16, color: err ? 'var(--status-error)' : parsed.soft ? 'var(--status-warning)' : pb.kind === 'newpb' ? 'var(--gold-text)' : 'var(--color-text-muted)', fontWeight: pb.kind === 'newpb' ? 700 : 400 }}>
+                            <div data-testid="cell-status" style={{ fontSize: 12, marginTop: 2, minHeight: 16, fontWeight: 700, color: err ? 'var(--status-error)' : (k in drafts || pending) ? 'var(--status-warning)' : 'var(--status-success)' }}>
+                              {err ? '' : k in drafts ? 'Not saved yet' : pending ? 'Waiting to send' : savedAt[k] ? `✓ Saved ${savedAt[k]}` : cur.row && cur.editable ? '✓ Saved' : ''}
+                            </div>
+                            <div style={{ fontSize: 12, minHeight: 16, color: err ? 'var(--status-error)' : parsed.soft ? 'var(--status-warning)' : pb.kind === 'newpb' ? 'var(--gold-text)' : 'var(--color-text-muted)', fontWeight: pb.kind === 'newpb' ? 700 : 400 }}>
                               {err ? err
                                 : echo && echo.shown && !echo.error && /[']/.test(text) ? echo.shown
                                 : parsed.soft ? (col.key === '10yd_fly' ? (parsed.value < 2 ? 'Fast, check the time' : 'Slow, check the time') : 'Check this number')
-                                : pending ? 'on this device'
                                 : !cur.editable && cur.row ? 'Plyomat'
                                 : col.key === 'board_jump' && cur.row && !(k in drafts) ? `${formatFeetInches(cur.row.metric)}${pb.kind === 'newpb' ? ` · NEW PB, was ${num(pb.was, col.key)}` : pb.kind === 'first' ? ' · First result' : ''}`
                                 : pb.kind === 'newpb' ? `NEW PB · was ${num(pb.was, col.key)}`
@@ -335,6 +386,11 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
         onSave={async (g) => { const r = await saveGroups(withGroup(g)); if (r.ok && editor === 'new') setPick({ kind: 'group', id: g.id }); return r.ok; }}
         onDelete={async (id) => { const r = await saveGroups(withoutGroup(id)); if (r.ok) setPick({ kind: 'team', id: null }); return r.ok; }}
         onClose={() => setEditor(null)} />}
+      {chooser && <AthletePicker athletes={athletes} picked={picks} onClose={() => setChooser(false)}
+        onDone={(ids) => { setPicks(ids); savePicks(ids); setChooser(false); setPick(ids.length ? { kind: 'custom', id: 'custom' } : { kind: 'team', id: null }); }} />}
+      {groupFromPicks && <GroupEditor group={null} initialAthleteIds={picks} groups={groups} athletes={athletes}
+        onSave={async (g) => { const r = await saveGroups(withGroup(g)); if (r.ok) setPick({ kind: 'group', id: g.id }); return r.ok; }}
+        onDelete={async () => true} onClose={() => setGroupFromPicks(false)} />}
       {history && <HistorySheet athlete={history} tests={tests} style={style} onClose={() => setHistory(null)} onProfile={setScreen ? () => openProfile(history.id) : null} />}
     </div>
   );

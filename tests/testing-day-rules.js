@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const eq = (n, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); ok ? pass++ : (fail++, console.log('FAIL', n, JSON.stringify(got), '!=', JSON.stringify(want))); };
 const v = (k, s) => { const r = T.parseEntry(k, s); return r.error ? 'ERR' : r.empty ? 'EMPTY' : r.value; };
 for (const [s, w] of [['1.62', 1.62], ['1,62', 1.62], ['1.62s', 1.62], [' 1.6 ', 1.6]]) eq('fly ' + s, v('10yd_fly', s), w);
-for (const s of ['15', '0.15', '162', '1.625', 'abc', '-1.5', '0.89', '3.51']) eq('fly refuses ' + s, v('10yd_fly', s), 'ERR');
+for (const s of ['15', '0.09', '162', '1.625', 'abc', '-1.5', '5.01']) eq('fly refuses ' + s, v('10yd_fly', s), 'ERR');
 eq('fly empty', v('10yd_fly', ''), 'EMPTY');
 eq('fly soft low', T.parseEntry('10yd_fly', '1.05').soft, true);
 eq('fly not soft', T.parseEntry('10yd_fly', '1.62').soft, false);
@@ -27,5 +27,6 @@ eq('display tie 24.496 vs 24.5', kind([row('x', 'vertical_jump', 24.496, 'arm_sw
 eq('fly better', kind([row('x', '10yd_fly', 1.7, null)], '10yd_fly', null, null, 1.65), 'newpb');
 eq('own row left out', kind([row('x', '10yd_fly', 1.7, null)], '10yd_fly', null, row('x', '10yd_fly', 1.7, null), 1.68), 'first');
 eq('other style ignored', kind([row('x', 'vertical_jump', 30, 'hands_on_hips')], 'vertical_jump', 'arm_swing', null, 20), 'first');
+for (const [t, want] of [['.9', 0.9], ['0.9', 0.9], ['0.1', 0.1], ['5', 5], ['3.8', 3.8]]) { const r = v('10yd_fly', t); eq('fly accepts ' + t, r, want); }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

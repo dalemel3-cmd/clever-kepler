@@ -105,6 +105,7 @@ try {
   await inp.fill('1.45'); await page.getByTestId('result-save').click();
   await page.waitForTimeout(500);
   check('edit is one update with the new metric, and the coach and device ride along', t.patches.length === 1 && t.patches[0].body.metric === 1.45 && t.patches[0].coach === 'Coach A' && t.patches[0].device === 'Laptop', JSON.stringify(t.patches));
+  check('the row shows a Saved confirmation with a time', /✓ Saved \d/.test(await rows.nth(0).getByTestId('row-status').innerText()));
   check('a toast offers to see the history', (await page.getByTestId('results-undo').count()) === 1);
 
   // Delete asks first.

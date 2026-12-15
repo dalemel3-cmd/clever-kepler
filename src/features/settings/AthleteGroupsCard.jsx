@@ -7,14 +7,14 @@ const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || '')
 
 // The sheet where a group is made or changed: a name, team chips to narrow the list, a search,
 // 44 px tick rows. Used from Settings and from the "+ New group" chip on Testing day.
-export function GroupEditor({ group, groups, athletes, onSave, onDelete, onClose }) {
+export function GroupEditor({ group, initialAthleteIds, groups, athletes, onSave, onDelete, onClose }) {
   const ref = React.useRef(null);
   const isNew = !group;
   const [name, setName] = React.useState(group?.name || '');
-  const [picked, setPicked] = React.useState(() => new Set(group?.athleteIds || []));
+  const [picked, setPicked] = React.useState(() => new Set(group?.athleteIds || initialAthleteIds || []));
   const [team, setTeam] = React.useState('ALL');
   const [query, setQuery] = React.useState('');
-  const [hideTaken, setHideTaken] = React.useState(isNew && groups.length > 0);
+  const [hideTaken, setHideTaken] = React.useState(isNew && groups.length > 0 && !initialAthleteIds);
   const [busy, setBusy] = React.useState(false);
   const [note, setNote] = React.useState('');
   const [askNode, ask] = useAsk();

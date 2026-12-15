@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register'
 import './index.css'
 import App from './App.jsx'
 import AuthGate from './auth/AuthGate.jsx'
+import { whenSafeToUpdate } from './updateGate.js'
 import { installGlobalErrorReporting, reportError, handleIfStaleChunk } from './errorReporting.js'
 
 installGlobalErrorReporting()
@@ -33,8 +34,12 @@ try {
 // storage quota each); v5.16.0 uses google-fonts-css-v2 (vite.config.js).
 try { if (typeof caches !== 'undefined') caches.delete('google-fonts-css').catch(() => {}); } catch { /* ignore */ }
 
-registerSW({
+let waitingForUpdate = false;
+const updateSW = registerSW({
   immediate: true,
+  // A new version is downloaded and waiting. Reload into it only when nothing is waiting
+  // to upload and the screen has been left alone for a minute (src/updateGate.js).
+  onNeedRefresh() { if (!waitingForUpdate) { waitingForUpdate = true; whenSafeToUpdate(() => updateSW(true)); } },
   onRegisteredSW(_swUrl, registration) {
     if (!registration) return;
     // Service workers are cached for up to 24h by default and only
