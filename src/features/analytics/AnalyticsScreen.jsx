@@ -250,7 +250,7 @@ export default function AnalyticsScreen({
   const hasAnyLoad = model.trend.some(d => d['Session Load'] != null);
 
   const empty = (msg) => (
-    <div style={{ padding: '36px 16px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '13px', fontWeight: 600 }}>
+    <div style={{ padding: '10px 4px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '13px', fontWeight: 600 }}>
       {msg}
     </div>
   );

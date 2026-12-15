@@ -62,6 +62,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
   });
 
   const openTeamLog = async () => {
+    await page.getByTestId('filter-more').click({ timeout: 3000 }).catch(() => {}); 
     await page.getByRole('button', { name: /Team log/i }).click(); await page.waitForTimeout(400);
     return page.getByRole('dialog', { name: /Team Log/i });
   };

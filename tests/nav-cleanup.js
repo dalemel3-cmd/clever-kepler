@@ -68,12 +68,12 @@ async function newPage(browser, { width = 1280, height = 860, settings = {} } = 
     await page.goto(`${APP}/#dashboard`); await page.waitForTimeout(2200);
     const side = page.locator('aside nav');
     // v5.20.0: from tablet width the sidebar lists a group's screens, not an in-page tab row.
-    check('Today lists Overview / Alerts under it', await side.locator('[aria-label="Today screens"] a').count() === 2);
+    check('Today has no screens list any more (v6.4.18: Alerts opens from Overview, not from a tab)', await side.locator('[aria-label="Today screens"] a').count() === 0);
     check('in-page switcher is hidden on a computer', await page.getByRole('tablist', { name: 'Today' }).count() === 0);
-    await side.locator('[aria-label="Today screens"]').getByRole('link', { name: /Alerts/i }).click(); await page.waitForTimeout(700);
+    await page.goto(`${APP}/#alerts`); await page.waitForTimeout(1500);
     check('Alerts opens the Alerts screen', await page.getByRole('heading', { name: 'Alerts', exact: true }).count() === 1);
-    check('sidebar keeps Today open and marks Alerts as the current page', /Alerts/i.test(await side.locator('[aria-current="page"]').innerText())
-      && await side.locator('a[aria-current="true"]').innerText().then(t => /Today/i.test(t)));
+    check('Alerts opens the Alerts screen, with a way back to Overview', await page.getByRole('heading', { name: 'Alerts', exact: true }).count() === 1 && await page.getByTestId('alerts-back').count() === 1);
+    check('sidebar marks Today as the current page', /Today/i.test(await side.locator('[aria-current="page"]').innerText()));
     await side.getByText('Performance', { exact: true }).click(); await page.waitForTimeout(900);
     check('Performance lists Analytics / Readiness Report under it', await side.getByRole('link', { name: /Readiness Report/i }).count() === 1);
     await side.getByRole('link', { name: /Readiness Report/i }).click(); await page.waitForTimeout(900);

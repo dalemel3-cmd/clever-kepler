@@ -78,7 +78,7 @@ async function newPage(browser, width, height) {
     check('unknown hash shows Page not found', /Page not found/i.test(await page.locator('body').innerText()));
     check('not-found page has its own title', /Page not found/.test(await page.title()));
     await page.getByRole('button', { name: /Go to Today/i }).click(); await page.waitForTimeout(800);
-    check('Go to Today returns to the dashboard', /OVERVIEW/i.test(await page.locator('body').innerText()));
+    check('Go to Today returns to the dashboard', /GOOD (MORNING|AFTERNOON|EVENING)/i.test(await page.locator('body').innerText()));
   }
 
   console.log('\n[C] No sideways scrolling on phone and tablet widths');

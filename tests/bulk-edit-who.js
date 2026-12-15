@@ -64,6 +64,7 @@ const newPage = async (browser) => {
   const browser = await chromium.launch(LAUNCH_OPTS);
   const page = await newPage(browser);
   await page.goto(`${APP}/#lifts`); await page.waitForTimeout(1800);
+  await page.getByTestId('filter-more').click({ timeout: 3000 }).catch(() => {}); 
   await page.getByLabel('Bulk edit lift type').click(); await page.waitForTimeout(400);
   const dlg = page.locator('.modal-overlay').last();
   await dlg.getByRole('button', { name: 'Squat', exact: true }).first().click(); await page.waitForTimeout(300);
@@ -105,6 +106,7 @@ const newPage = async (browser) => {
       return route.fallback();
     });
     await p2.goto(`${APP}/#lifts`); await p2.waitForTimeout(1800);
+    await p2.getByTestId('filter-more').click({ timeout: 3000 }).catch(() => {});
     await p2.getByLabel('Bulk edit lift type').click(); await p2.waitForTimeout(400);
     const d2 = p2.locator('.modal-overlay').last();
     await d2.getByRole('button', { name: 'Squat', exact: true }).first().click();

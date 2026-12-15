@@ -6038,7 +6038,20 @@ From the 12/15 review of the first real testing day (two iPads, data saved corre
 - Coach names were blank on all 122 log rows because nobody typed one; the owner said that is fine, no change.
 - Still open: duplicate-athlete merges can drop athlete group members (known gap).
 
-## 225. Next up
+## 225. Tidy-up, round 1 (v6.4.18)
+
+Owner asked for a cleaner, more consistent app (`docs/design/UI-BACKLOG.md`, U1 to U9). This round:
+- **Alerts:** `navigation.js` marks it `hidden` (`groupScreens` skips hidden screens), so Today has one screen and no
+  sub-list; `#alerts` still works, from Needs attention, with an Overview link back (`alerts-back`).
+- **Side menu:** starts collapsed under 1024 px wide until the coach chooses (`shiloh_sidebar_collapsed`). While collapsed,
+  `SubTabs` gets `wide` and shows the tab's screens in the phone's sideways row (a touch screen has no hover flyout).
+- **Lift Tracker tools:** from 768 px up the same `...` (`filter-more`) button phones use hides Team log, Export CSV and Fix
+  lift type, with names; Kiosk mode stays visible. Tests click `filter-more` first.
+- **Empty Analytics cards** use 10 px padding. Deleted `SessionLoadSection.jsx` and `TrainingFlagsSection.jsx` (unused).
+- **Still to do:** U1 shared print sheet with one home per printable (U6), U3 one button system, U4 one icon set, and the
+  leaderboard rework.
+
+## 226. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

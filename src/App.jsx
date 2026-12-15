@@ -383,7 +383,7 @@ export default function App() {
     setScreen('lifts');
   };
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    try { return localStorage.getItem('shiloh_sidebar_collapsed') === 'true'; } catch { return false; }
+    try { const v = localStorage.getItem('shiloh_sidebar_collapsed'); return v === null ? window.innerWidth < 1024 : v === 'true'; } catch { return false; }
   });
   const toggleSidebarCollapsed = () => {
     setSidebarCollapsed(prev => {
@@ -3153,7 +3153,7 @@ export default function App() {
             </div>
           )}
           <div style={{ maxWidth: pageWidthFor(screen), width: '100%', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            {!isKioskMode && <SubTabs screen={screen} setScreen={setScreen} settings={settings} onKiosk={screen === 'entry' ? handleActivateKioskMode : undefined} />}
+            {!isKioskMode && <SubTabs wide={sidebarCollapsed} screen={screen} setScreen={setScreen} settings={settings} onKiosk={screen === 'entry' ? handleActivateKioskMode : undefined} />}
             <Suspense fallback={<ScreenLoadingFallback />}>
             {screen === 'dashboard' && (
               <DashboardScreen
@@ -3332,6 +3332,7 @@ export default function App() {
                 acknowledgeAlert={acknowledgeAlert}
                 resolveAlert={resolveAlert}
                 reopenAlert={reopenAlert}
+                onBack={() => setScreen('dashboard')}
               />
             )}
 

@@ -52,6 +52,7 @@ const lifts = [{ id: uuid(90), athlete_id: uuid(1), athlete_name: 'Ann Adams', l
 
   console.log('\n[A] Discreet Team Log button opens the sheet');
   await page.goto(`${APP}/#lifts`); await page.waitForTimeout(2500);
+  await page.getByTestId('filter-more').click({ timeout: 3000 }).catch(() => {});
   const btn = page.getByRole('button', { name: /Team log/i });
   check('icon button present', await btn.count() === 1);
   await btn.click(); await page.waitForTimeout(500);

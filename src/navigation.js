@@ -6,7 +6,7 @@
 export const NAV_GROUPS = [
   { id: 'today', label: 'Today', icon: 'grid_view', screens: [
     { screen: 'dashboard', label: 'Overview' },
-    { screen: 'alerts', label: 'Alerts' },
+    { screen: 'alerts', label: 'Alerts', hidden: true }, // v6.4.18: opened from Overview (Needs attention), not a tab of its own
   ] },
   { id: 'log', label: 'Log', icon: 'touch_app', screens: [
     { screen: 'entry', label: 'Weigh-in' },
@@ -42,7 +42,7 @@ export const visibleGroups = (settings = {}) => NAV_GROUPS.filter(g => !g.requir
 
 // Screens reachable in a group, honoring feature flags (e.g. the Lift Tracker toggle).
 export const groupScreens = (group, settings = {}) =>
-  group.screens.filter(s => !s.requires || settings[s.requires]);
+  group.screens.filter(s => !s.hidden && (!s.requires || settings[s.requires]));
 
 // The group a screen belongs to. Profiles is a drill-down opened from Teams.
 export const groupForScreen = (screen) =>

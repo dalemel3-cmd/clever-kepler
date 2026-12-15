@@ -4,7 +4,7 @@ import { groupForScreen, groupScreens } from '../navigation';
 // Switcher between the screens of one merged tab (see navigation.js). One underlined row
 // that swipes sideways (v6.4.3): as wrapped pills it took up to three rows of a phone. Renders nothing for single-screen groups.
 // v5.21.0: only on phones; from tablet width up the sidebar lists the screens.
-export function SubTabs({ screen, setScreen, settings, onKiosk }) {
+export function SubTabs({ screen, setScreen, settings, onKiosk, wide = false }) {
   const row = React.useRef(null);
   // The open tab can sit past the edge of a phone: bring it to the middle of the row (v6.4.5).
   React.useEffect(() => {
@@ -17,7 +17,7 @@ export function SubTabs({ screen, setScreen, settings, onKiosk }) {
   if (screens.length < 2) return null;
   const active = screen === 'profiles' ? 'athletes' : screen;
   return (
-    <div className="sub-tabs-bar md:hidden">
+    <div className={`sub-tabs-bar ${wide ? 'wide' : 'md:hidden'}`}>
     <div ref={row} role="tablist" aria-label={group.label} className="sub-tabs">
       {screens.map(s => (
         <button

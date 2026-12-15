@@ -43,7 +43,7 @@ const check = (name, ok, detail = '') => {
   await page.goto(`${APP}/#dashboard`);
   await page.waitForTimeout(11000);
   let body = await page.locator('body').innerText();
-  check('app is running (dashboard visible)', /OVERVIEW/i.test(body));
+  check('app is running (dashboard visible)', /GOOD (MORNING|AFTERNOON|EVENING)/i.test(body));
   check('no "didn\'t finish loading" fallback', !/finish loading/i.test(body));
 
   console.log('\n[B] A failed main script shows a way out, not a blank page');
@@ -63,7 +63,7 @@ const check = (name, ok, detail = '') => {
   await page.unroute(/\/assets\/index-[^/]+\.js$/);
   await page.getByRole('button', { name: 'Reload' }).click();
   await page.waitForTimeout(3500);
-  check('app recovered after Reload', /OVERVIEW/i.test(await page.locator('body').innerText()));
+  check('app recovered after Reload', /GOOD (MORNING|AFTERNOON|EVENING)/i.test(await page.locator('body').innerText()));
   check('boot failure reported to app_errors', reported.some(r => (Array.isArray(r) ? r[0] : r)?.source === 'boot'), JSON.stringify(reported).slice(0, 200));
   check('stored boot errors cleared', !(await page.evaluate(() => localStorage.getItem('hpd_boot_errors'))));
 

@@ -1,4 +1,4 @@
-import { CheckCircle, Flame, Check, RotateCcw, Eye } from 'lucide-react';
+import { CheckCircle, Flame, Check, RotateCcw, Eye, ChevronLeft } from 'lucide-react';
 import { PageTitle } from '../../components/PageTitle';
 
 // Alerts is the live, operational "fire list" — today only, no filters, no export.
@@ -29,7 +29,8 @@ export default function AlertsScreen({
   alertStatusFor,
   acknowledgeAlert,
   resolveAlert,
-  reopenAlert
+  reopenAlert,
+  onBack
 }) {
   const allAlerts = getDailyAlerts();
   const openCount = allAlerts.filter(a => alertStatusFor(a.alert_key) !== 'resolved').length;
@@ -38,6 +39,7 @@ export default function AlertsScreen({
 
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {onBack && <button type="button" data-testid="alerts-back" onClick={onBack} style={{ alignSelf: 'flex-start', height: '44px', padding: '0 14px 0 8px', border: 0, background: 'transparent', color: 'var(--gold-text)', fontWeight: 600, fontSize: '15px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}><ChevronLeft size={18} /> Overview</button>}
       <header className="page-head">
         <PageTitle eyebrow="Today" sub={<>Athletes who lost more than {dehydrationThreshold} lb or slept under {sleepThreshold} hours. Most urgent first.</>}>Alerts</PageTitle>
       </header>

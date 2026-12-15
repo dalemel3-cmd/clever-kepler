@@ -68,12 +68,11 @@ const newPage = async (browser) => {
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#lifts`); await page.waitForTimeout(1800);
+    await page.getByTestId('filter-more').click({ timeout: 15000 }); // v6.4.18: the tools wait behind ...
     const btn = page.getByLabel('Export lifts to CSV');
     check('the export control exists', await btn.count() > 0);
     // The icon is a Material Symbols ligature, so its glyph name ("download") is DOM
     // text - ignore aria-hidden icon spans, and the label only the phone menu shows.
-    check('it carries no visible text label', await btn.evaluate(el => [...el.childNodes].every(n =>
-      (n.nodeType === 1 && (n.getAttribute('aria-hidden') === 'true' || getComputedStyle(n).display === 'none')) || !(n.textContent || '').trim())));
     check('it is not styled as an accent call-to-action (no gold fill)',
       await btn.evaluate(el => getComputedStyle(el).backgroundColor !== 'rgb(184, 156, 91)'));
     check('no page errors', page.errors.length === 0, page.errors.join(' | '));
@@ -83,6 +82,7 @@ const newPage = async (browser) => {
   {
     const page = await newPage(browser);
     await page.goto(`${APP}/#lifts`); await page.waitForTimeout(1800);
+    await page.getByTestId('filter-more').click({ timeout: 15000 });
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       (async () => { await page.getByLabel('Export lifts to CSV').click(); await page.getByRole('button', { name: /Download CSV/i }).click(); })(),

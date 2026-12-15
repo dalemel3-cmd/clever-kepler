@@ -73,8 +73,8 @@ const texts = (loc) => loc.allInnerTexts().then(t => t.map(x => x.replace(/\s+/g
     const page = await newPage(browser);
     await page.goto(`${APP}/#alerts`); await page.waitForTimeout(2200);
     const side = page.locator('aside');
-    check('Today is current (true) and Alerts is the page', await side.locator('nav a[aria-current="true"]').innerText().then(t => /Today/.test(t)) && await side.locator('a[aria-current="page"]').innerText() === 'Alerts');
-    const row = side.locator('nav a[aria-current="true"]');
+    check('Today is the current page on Alerts (v6.4.18: no tab of its own) and Alerts links back to Overview', await side.locator('nav a[aria-current="page"]').innerText().then(t => /Today/.test(t)) && await page.getByTestId('alerts-back').count() === 1);
+    const row = side.locator('nav a[aria-current="page"]');
     check('active row has a subtle fill and gold text', await row.evaluate(e => { const c = getComputedStyle(e); return c.backgroundColor === 'rgb(17, 28, 51)' && c.color === 'rgb(240, 210, 138)'; }));
     check('active row has a thin gold left edge', await row.evaluate(e => /217, 184, 102/.test(getComputedStyle(e).boxShadow)));
     const badge = await side.locator('nav > div > a').first().locator('span').last().innerText();
@@ -108,9 +108,9 @@ const texts = (loc) => loc.allInnerTexts().then(t => t.map(x => x.replace(/\s+/g
     const side = page.locator('aside');
     await side.getByRole('link', { name: /^Today/ }).focus();
     await page.keyboard.press('Tab');
-    check('Tab moves from Today to its first screen', (await page.evaluate(() => document.activeElement.textContent)).trim() === 'Overview');
-    await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
-    check('Tab reaches the next group (Log)', /Log/.test(await page.evaluate(() => document.activeElement.textContent)));
+    check('Tab moves from Today straight to the next group (Overview is the only screen, so it has no list)', /Log/.test(await page.evaluate(() => document.activeElement.textContent)));
+    await page.keyboard.press('Tab');
+    check('Tab then reaches the group after that (Programs)', /Programs/.test(await page.evaluate(() => document.activeElement.textContent)));
     await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
     await side.getByRole('link', { name: 'Teams' }).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(800);
     check('Enter on Teams opens it', await side.locator('a[aria-current="true"]').innerText().then(t => /Teams/.test(t)) && /#groups/.test(page.url()));

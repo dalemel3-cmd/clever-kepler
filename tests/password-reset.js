@@ -66,7 +66,7 @@ async function newPage(browser, log) {
   page = await newPage(browser, log);
   await page.goto(`${APP}/#access_token=${JWT}&refresh_token=rec-refresh&expires_in=3600&token_type=bearer&type=recovery`); await page.waitForTimeout(2000);
   let body = await page.locator('body').innerText();
-  check('shows Set a new password (not the app)', /SET A NEW PASSWORD/i.test(body) && !/OVERVIEW/i.test(body), body.slice(0, 200));
+  check('shows Set a new password (not the app)', /SET A NEW PASSWORD/i.test(body) && !/GOOD (MORNING|AFTERNOON|EVENING)/i.test(body), body.slice(0, 200));
   check('tokens removed from the address bar', !/access_token/.test(page.url()), page.url());
   await page.locator('#new-password').fill('short');
   await page.locator('#new-password-confirm').fill('short');
@@ -80,7 +80,7 @@ async function newPage(browser, log) {
   await page.getByRole('button', { name: /SAVE PASSWORD/i }).click(); await page.waitForTimeout(2500);
   const put = log.find(l => l.m === 'PUT' && l.url.includes('/auth/v1/user'));
   check('new password sent to the auth service', put && /newpass1234/.test(put.body || ''));
-  check('then the app opens', /OVERVIEW/i.test(await page.locator('body').innerText()));
+  check('then the app opens', /GOOD (MORNING|AFTERNOON|EVENING)/i.test(await page.locator('body').innerText()));
 
   console.log('\n[C] Expired link');
   page = await newPage(browser, []);
