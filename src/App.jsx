@@ -51,7 +51,6 @@ const EntryScreen = lazy(SCREEN_LOADERS.EntryScreen = () => import('./features/e
 const DashboardScreen = lazy(SCREEN_LOADERS.DashboardScreen = () => import('./features/dashboard/DashboardScreen'));
 const ReportsScreen = lazy(SCREEN_LOADERS.ReportsScreen = () => import('./features/reports/ReportsScreen'));
 const PowerScreen = lazy(SCREEN_LOADERS.PowerScreen = () => import('./features/analytics/PowerScreen'));
-const TestingDayScreen = lazy(SCREEN_LOADERS.TestingDayScreen = () => import('./features/analytics/TestingDayScreen'));
 const GpsScreen = lazy(SCREEN_LOADERS.GpsScreen = () => import('./features/gps/GpsScreen'));
 const StrengthScreen = lazy(SCREEN_LOADERS.StrengthScreen = () => import('./features/lifts/StrengthScreen'));
 const RpeScreen = lazy(SCREEN_LOADERS.RpeScreen = () => import('./features/rpe/RpeScreen'));
@@ -548,7 +547,7 @@ export default function App() {
   // Speed & Power test results - lifted here (rather than fetched inside
   // SpeedPowerPanel itself) so Profiles can also read best-test data without opening a
   // second realtime subscription to the same table.
-  const { performanceTests, pendingTestCount, flushTestQueue, addTest: addPerformanceTest, addTests: addPerformanceTests, updateTest: updatePerformanceTest, deleteTest: deletePerformanceTest, importPlan: importPlyomatPlan, advancePlyomatSyncCheckpoint, reassignTestAthlete, removeAthleteTests } = usePerformanceTests();
+  const { performanceTests, pendingTestCount, flushTestQueue, addTest: addPerformanceTest, addTests: addPerformanceTests, updateTest: updatePerformanceTest, deleteTest: deletePerformanceTest, restoreTestChange, importPlan: importPlyomatPlan, advancePlyomatSyncCheckpoint, reassignTestAthlete, removeAthleteTests } = usePerformanceTests();
 
   // "Sync from Plyomat" checkpoint (db/010) - read once so the panel knows whether this
   // is a first-ever sync (fetch everything) or an incremental one (?since=<this value>).
@@ -1930,7 +1929,7 @@ export default function App() {
   // back to the existing behavior of just deselecting the profile.
   const handleBackFromProfile = () => {
     setSelectedProfileId(null);
-    if (['athletes', 'rpe', 'strength', 'power', 'testing', 'lifts', 'analytics', 'dashboard', 'alerts'].includes(profileEntryScreen)) {
+    if (['athletes', 'rpe', 'strength', 'power', 'lifts', 'analytics', 'dashboard', 'alerts'].includes(profileEntryScreen)) {
       setScreen(profileEntryScreen);
     }
     setProfileEntryScreen(null);
@@ -3298,27 +3297,16 @@ export default function App() {
               />
             )}
 
-            {screen === 'testing' && settings.enableSpeedPower && (
-              <TestingDayScreen
-                athletes={athletes}
-                performanceTests={performanceTests}
-                addTests={addPerformanceTests}
-                updateTest={updatePerformanceTest}
-                deleteTest={deletePerformanceTest}
-                pendingTestCount={pendingTestCount}
-                setSelectedProfileId={setSelectedProfileId}
-                fetchProfileData={fetchProfileData}
-                setScreen={setScreen}
-                setProfileEntryScreen={setProfileEntryScreen}
-              />
-            )}
-
             {screen === 'gps' && (
               <GpsScreen athletes={athletes} settings={settings} />
             )}
 
             {screen === 'power' && settings.enableSpeedPower && (
               <PowerScreen
+                addPerformanceTests={addPerformanceTests}
+                updatePerformanceTest={updatePerformanceTest}
+                deletePerformanceTest={deletePerformanceTest}
+                restoreTestChange={restoreTestChange}
                 athletes={athletes}
                 performanceTests={performanceTests}
                 liftLogs={liftLogs}
@@ -3493,6 +3481,10 @@ export default function App() {
                 onCoachWeight={handleCoachWeight}
                 coachUnlocked={coachUnlocked}
                 idleReset={rackActive(settings)}
+                addPerformanceTests={addPerformanceTests}
+                updatePerformanceTest={updatePerformanceTest}
+                deletePerformanceTest={deletePerformanceTest}
+                pendingTestCount={pendingTestCount}
               />
             )}
 

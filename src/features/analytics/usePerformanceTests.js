@@ -312,6 +312,25 @@ export function usePerformanceTests() {
     }
   }, []);
 
+  // Undo one change from the change history (db/022): the database puts the old values, or the deleted
+  // result, back and sends the row. { ok, row } | { ok: false, error: message }. If the database change
+  // history is not installed yet, or a newer change exists, the message says so.
+  const restoreTestChange = useCallback(async (logId, testId) => {
+    try {
+      const { data, error } = await supabase.rpc('restore_performance_test_change', { p_log_id: logId });
+      if (error) {
+        const m = String(error.message || '');
+        return { ok: false, error: /could not find the function|does not exist/i.test(m) ? 'Undo is not set up on the database yet.' : m || 'Could not undo that change.' };
+      }
+      if (data && data.id) mergeRows([{ ...data, pending: false }]);
+      else if (testId) dropRows([testId]); // undoing an add takes the result away again
+      return { ok: true, row: data || null };
+    } catch (e) {
+      reportDataError(e, 'performance_tests:write');
+      return { ok: false, error: 'Could not undo that change. Check the connection.' };
+    }
+  }, [mergeRows, dropRows]);
+
   const reassignTestAthlete = useCallback((sourceId, targetId, targetName, targetSport) => {
     setRows(prev => {
       const next = prev.map(r => (r.athlete_id === sourceId ? { ...r, athlete_id: targetId, athlete_name: targetName, sport: targetSport } : r));
@@ -328,5 +347,5 @@ export function usePerformanceTests() {
     });
   }, []);
 
-  return { performanceTests: rows, pendingTestCount: queue.pendingCount, flushTestQueue: queue.flush, addTest, addTests, updateTest, deleteTest, reassignTestAthlete, removeAthleteTests, importPlan, advancePlyomatSyncCheckpoint };
+  return { performanceTests: rows, pendingTestCount: queue.pendingCount, flushTestQueue: queue.flush, addTest, addTests, updateTest, deleteTest, restoreTestChange, reassignTestAthlete, removeAthleteTests, importPlan, advancePlyomatSyncCheckpoint };
 }

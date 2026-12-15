@@ -1,8 +1,9 @@
 // Run with:  node tests/testing-day.js
 // Requires a preview server on http://127.0.0.1:4173 and Playwright. Supabase is fully stubbed.
-// Testing day: one grid per team or group, MPH from the time, one save per box, Broad in inches or
+// Testing day (now in the rack iPad's coach tabs, v6.4.11): one grid per team or group, MPH from the time, one save per box, Broad in inches or
 // feet-inches, editing a saved box edits (never adds), clearing offers Undo, groups from Settings data.
 import { chromium } from 'playwright';
+import { createHash } from 'node:crypto';
 import { stubAuth, isAuthRoute, fulfillAuth } from './lib/auth-stub.js';
 
 const LAUNCH_OPTS = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
@@ -25,12 +26,14 @@ const perfTests = [
 ];
 
 const run = async (browser) => {
-  const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: 834, height: 1194 }, hasTouch: true });
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', e => errors.push(String(e).slice(0, 160)));
   const posts = [], patches = [], deletes = [], groupWrites = [];
   await stubAuth(page);
-  await page.addInitScript((s) => localStorage.setItem('hpd_settings', JSON.stringify(s)), { enableSpeedPower: true });
+  const PIN = '1234';
+  const stored = `ab:${createHash('sha256').update(`ab:${PIN}`).digest('hex')}`;
+  await page.addInitScript(([pin]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('hpd_settings', JSON.stringify({ enableLiftTracker: true, kioskPin: pin })); localStorage.setItem('hpd_coach_name', 'Coach A'); } }, [stored]);
   await page.route(SUPA, async (route) => {
     const req = route.request(); const url = req.url(); const method = req.method();
     const h = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
@@ -53,7 +56,14 @@ const run = async (browser) => {
     }
     return route.fulfill({ status: 200, headers: h, body: '[]' });
   });
-  await page.goto(`${APP}/#testing`);
+  await page.goto(`${APP}/#lifts`); await page.waitForTimeout(1800);
+  await page.getByRole('button', { name: 'Activate Lift Kiosk Mode' }).click(); await page.waitForTimeout(800);
+  check('locked rack iPad has no Testing tab', await page.getByTestId('rack-tab-testing').count() === 0);
+  if (!(await page.getByTestId('kiosk-menu').count())) await page.getByTestId('kiosk-settings').click();
+  await page.getByTestId('coach-lock').click(); await page.waitForTimeout(300);
+  for (const d of PIN) await page.getByTestId(`coach-pin-${d}`).click();
+  await page.waitForTimeout(600);
+  await page.getByTestId('rack-tab-testing').click();
   await page.getByTestId('testing-day').waitFor({ timeout: 15000 });
   return { page, posts, patches, deletes, groupWrites, errors, ctx };
 };

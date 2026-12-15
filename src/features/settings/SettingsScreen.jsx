@@ -3,6 +3,7 @@ import { Check, Smartphone, CheckCircle, Download, Sliders, Minus, Plus, Databas
 import { getAppHost } from '../../settings';
 import CoachAccessCard from './CoachAccessCard';
 import AthleteGroupsCard from './AthleteGroupsCard';
+import CoachNamesCard from './CoachNamesCard';
 import FullBackupRow from './FullBackupRow';
 import { hashPin, isValidPin } from '../lifts/coach/coachPin';
 import { isRackDevice, setRackDevice } from '../lifts/coach/rackDevice';
@@ -425,6 +426,7 @@ export default function SettingsScreen({
       </div>
 
       <AthleteGroupsCard athletes={athletes} />
+      <CoachNamesCard />
 
       {/* Card 1: How To Download / Install App */}
       <div className="card-glass" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: 'none' }}>

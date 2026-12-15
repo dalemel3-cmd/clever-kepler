@@ -4,6 +4,7 @@ import { getCentralDateString, centralWallTimeToISO } from '../../utils/athleteD
 import { useAthleteGroups } from '../../utils/useAthleteGroups';
 import { withGroup, withoutGroup, groupMembers } from '../../utils/athleteGroups';
 import { GroupEditor } from '../settings/AthleteGroupsCard';
+import { useCoachPicker } from '../../components/CoachPicker';
 import { TEST_TYPE_BY_KEY } from './testVariants';
 import {
   COLUMNS, FLY_VARIANT, DEFAULT_STYLE, formatMph, parseEntry, parseBroad, formatFeetInches,
@@ -21,7 +22,7 @@ const chipStyle = (on, gold) => ({
   background: on ? 'var(--color-accent)' : 'transparent', color: on ? 'var(--on-accent)' : gold ? 'var(--gold-text)' : 'var(--color-text)',
 });
 
-export default function TestingDayScreen({ athletes, performanceTests, addTests, updateTest, deleteTest, pendingTestCount = 0, setSelectedProfileId, fetchProfileData, setScreen, setProfileEntryScreen }) {
+export default function TestingDayScreen({ rack = false, athletes, performanceTests, addTests, updateTest, deleteTest, pendingTestCount = 0, setSelectedProfileId, fetchProfileData, setScreen, setProfileEntryScreen }) {
   const tests = performanceTests || [];
   const [groupsData, saveGroups] = useAthleteGroups();
   const groups = groupsData.groups;
@@ -36,6 +37,7 @@ export default function TestingDayScreen({ athletes, performanceTests, addTests,
   const [history, setHistory] = React.useState(null); // athlete
   const undoTimer = React.useRef(null);
   const busy = React.useRef(new Set());
+  const [pickerNode, ensureCoach] = useCoachPicker();
   const [view, setView] = React.useState('grid'); // 'grid' | 'station' (one test at a time, one athlete on deck)
   const [stCol, setStCol] = React.useState(0);
   const [deckId, setDeckId] = React.useState(null);
@@ -81,6 +83,7 @@ export default function TestingDayScreen({ athletes, performanceTests, addTests,
     const p = parseEntry(col.key, text);
     if (p.error) { setErr(k, p.error); return false; }
     setErr(k, null);
+    if (!p.empty || (cur.row && cur.editable)) await ensureCoach(); // who is writing, asked once per device
     if (p.empty) {
       dropDraft(k);
       if (cur.row && cur.editable) {
@@ -152,9 +155,9 @@ export default function TestingDayScreen({ athletes, performanceTests, addTests,
 
   const inputBase = { width: 96, height: 44, borderRadius: 10, padding: '0 12px', fontSize: 18, fontWeight: 600 };
   return (
-    <div className="animate-slide-up" data-testid="testing-day" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className={`animate-slide-up${rack ? ' td-rack' : ''}`} data-testid="testing-day" style={{ display: 'flex', flexDirection: 'column', gap: 20, ...(rack ? { paddingTop: 12, paddingBottom: 96 } : {}) }}>
       <div className="page-head">
-        <PageTitle eyebrow="Performance" sub="Type a time and the speed fills in. Every box saves as you leave it.">Testing day</PageTitle>
+        <PageTitle eyebrow="Rack iPad" sub="Type a time and the speed fills in. Every box saves as you leave it.">Testing day</PageTitle>
         <div role="status" style={{ fontSize: 14, color: pendingTestCount ? 'var(--status-warning)' : 'var(--status-success)', fontWeight: 600 }} data-testid="save-status">
           {pendingTestCount ? `${pendingTestCount} waiting to send` : 'All saved'}
         </div>
@@ -321,17 +324,18 @@ export default function TestingDayScreen({ athletes, performanceTests, addTests,
       )}
 
       {undo && (
-        <div role="status" data-testid="undo-toast" style={{ position: 'fixed', left: '50%', bottom: 88, transform: 'translateX(-50%)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 12, padding: '8px 8px 8px 16px', display: 'flex', alignItems: 'center', gap: 12, zIndex: 40 }}>
+        <div role="status" data-testid="undo-toast" style={{ position: 'fixed', left: '50%', bottom: rack ? 96 : 88, transform: 'translateX(-50%)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 12, padding: '8px 8px 8px 16px', display: 'flex', alignItems: 'center', gap: 12, zIndex: 40 }}>
           <span>{undo.label}</span>
           <button type="button" className="btn-primary" style={{ minHeight: 44, padding: '0 16px', borderRadius: 10 }} onClick={() => { const u = undo; setUndo(null); clearTimeout(undoTimer.current); u.redo(); }}>Undo</button>
         </div>
       )}
 
+      {pickerNode}
       {editor && <GroupEditor group={editor === 'new' ? null : editor} groups={groups} athletes={athletes}
         onSave={async (g) => { const r = await saveGroups(withGroup(g)); if (r.ok && editor === 'new') setPick({ kind: 'group', id: g.id }); return r.ok; }}
         onDelete={async (id) => { const r = await saveGroups(withoutGroup(id)); if (r.ok) setPick({ kind: 'team', id: null }); return r.ok; }}
         onClose={() => setEditor(null)} />}
-      {history && <HistorySheet athlete={history} tests={tests} style={style} onClose={() => setHistory(null)} onProfile={() => openProfile(history.id)} />}
+      {history && <HistorySheet athlete={history} tests={tests} style={style} onClose={() => setHistory(null)} onProfile={setScreen ? () => openProfile(history.id) : null} />}
     </div>
   );
 }
@@ -361,7 +365,7 @@ function HistorySheet({ athlete, tests, style, onClose, onProfile }) {
       })}
       <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
         <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={onClose}>Close</button>
-        <button type="button" className="btn-primary" style={{ minHeight: 44, padding: '0 18px', borderRadius: 10 }} onClick={onProfile}>Open profile</button>
+        {onProfile && <button type="button" className="btn-primary" style={{ minHeight: 44, padding: '0 18px', borderRadius: 10 }} onClick={onProfile}>Open profile</button>}
       </div>
     </dialog>
   );

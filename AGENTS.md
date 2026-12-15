@@ -21,7 +21,7 @@ with the reasoning); `VERSIONING.md` has one row per release.
   `sportsyou-calendar` (the .ics reader behind the Today schedule card); both need a signed-in user.
 - **Key files:** `src/main.jsx` → `src/App.jsx` (auth gate, routing, data pipeline);
   `src/navigation.js` (tabs); `src/supabaseClient.js`; colours and tokens in `tailwind.config.js`
-  and `src/styles.css`; migrations in `db/` (latest `021`); edge functions in `supabase/functions/`.
+  and `src/styles.css`; migrations in `db/` (latest `022`, written but not applied yet: test-result change history); edge functions in `supabase/functions/`.
 - **Conventions:** commit messages for releases start with the version (`vX.Y.Z: summary`) and
   this file's version line moves with them. Work on a branch; `main` only when the owner says
   "push it" (§0). Use theme tokens, never raw hex colours. Schema changes are a new numbered
@@ -91,7 +91,7 @@ language: what changed, what they'll see, what they need to do.
 | Hosting | Vercel project `hpd-app` (`prj_ncps8jvmPs6dxRsOKgj8In4Pj2sI`), live at `clever-kepler.vercel.app` |
 | Previews | Any pushed branch gets a Vercel preview: `hpd-app-git-<branch>-dalemel3-cmds-projects.vercel.app` |
 | Database / auth | Supabase project `cwfpjlomlvkburugolky` (Postgres + RLS + realtime + one edge function) |
-| Schema | `db/001…021_*.sql`, numbered and applied in order |
+| Schema | `db/001…022_*.sql`, numbered and applied in order (022 waits for the owner's go-ahead) |
 | Edge function | `supabase/functions/plyomat-sync` (deployed copy imports `./_shared/cors.ts`; the repo has `../_shared/cors.ts`) |
 | Errors | `app_errors` table (client and boot errors from `src/errorReporting.js`; fetch-brake trips use `source='fetch-brake'`) |
 | Owner's runbook | `docs/RUNBOOK.md` (accounts, yearly checklist, symptom → fix) |
@@ -117,7 +117,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 
 ## 4. Tests
 
-134 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
+139 standalone scripts in `tests/`: `node tests/<name>.js`, each printing `N passed, M failed`.
 
 - **All of them:** `npm test` (`tests/run-all.mjs`; needs the preview server below). Options:
   `-- --jobs 3`, `-- --shard 2/4`, or name filters (`-- usage-guards auth`). A failed file
@@ -217,7 +217,7 @@ not on re-checking:
     per 30 s) and saves that apply the returned row instead of refetching.
   - It's large; touch it carefully.
 - `src/navigation.js` is the nav. The sidebar nests each open group's screens (v5.21.0); `SubTabs` is phones only; the bottom nav is `position: fixed`. `src/settings.js` holds the defaults and `normalizeSettings`
-  bounds. `src/theme.js` toggles dark/light (`html.theme-light` swaps the tokens in `styles.css`; new colours need a value in both blocks; text on gold is `--on-accent`, gold text is `--gold-text`); `src/pageWidth.js` picks 1400 px vs 2000 px container width. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2), `exercise_library` (v5.17.6), `day_templates` (v5.23.0), `season_plans` (v5.17.9), `season_plan_days` (v5.18.0), `whiteboard` (v5.40.0), `athlete_groups` (v6.4.11, named lists of athlete ids for Testing day).
+  bounds. `src/theme.js` toggles dark/light (`html.theme-light` swaps the tokens in `styles.css`; new colours need a value in both blocks; text on gold is `--on-accent`, gold text is `--gold-text`); `src/pageWidth.js` picks 1400 px vs 2000 px container width. **Settings are per device** (localStorage), except what lives in `shared_settings` (one row per key, every device): `lift_types` (v5.16.6), `sesoi` (v5.17.1), `gps_game_days` (v5.17.2), `exercise_library` (v5.17.6), `day_templates` (v5.23.0), `season_plans` (v5.17.9), `season_plan_days` (v5.18.0), `whiteboard` (v5.40.0), `athlete_groups` (v6.4.11, named lists of athlete ids for Testing day), `coach_names` (v6.4.11, who can be named in the test-result change history).
 - `src/components/`: `PageTitle.jsx` (the header on every screen), `AskDialog.jsx` (`useAsk()`, never `window.confirm`). The design backlog and rules are in `docs/design/UI-BACKLOG.md`.
 - `src/utils/`:
   - `athleteData.js`: `APP_VERSION`, `getCentralDateString`, `isRpeLog`,
@@ -249,7 +249,7 @@ not on re-checking:
   - `gps/`: `GpsScreen.jsx`, `gpsData.js` (Titan GPS for Football).
   - `reports/`: Readiness, Perf vs Readiness, Progress Card, Body Weight.
   - `leaderboard/`: printable leaderboard.
-  - `analytics/`: Plyomat import, Speed & Power.
+  - `analytics/`: Plyomat import, Speed & Power; `TestingDayScreen.jsx` (rack iPad Testing tab), `ResultsPanel.jsx` (coach-side editable results with change history), `testingDay.js` / `resultsLog.js` (their rules).
   - `rpe/`, `alerts/`, `athletes/`, `profiles/`, `dashboard/`, `groups/`, `settings/`.
 
 **Printables** render into a portal, add a body class (`lb-`, `rr-`, `pr-`, `pc-`, `wr-`,
@@ -267,7 +267,7 @@ They inject `@page` only while open, and are sized for US Letter.
 | `programs` | one row per week. `days` is JSON: `[{id, date, focus, warmTitle, warm[], blocks:[{id, code, name, note, maxKey, rx, sets:[{reps, pct, tempo}], velocity}], finTitle, fin[]}]`. `max_map` = which Lift Tracker lift each %-key (`clean`, `bench`, `squat`, `dl`, `ohp`) reads from, plus `window` and `overrides[athleteId][key]` (entered maxes, which win). `archived_at` hides from the list and the tablets, but still counts in Periodization |
 | `workout_sessions` (v5.13.0) | one row per athlete × day done × program day: `session_date` (Central), `program_id`, `day_id`, `planned_date`, `sets` (which logged lift_logs belong to which set), `done` (checked-off work), `items_done` / `items_total`, start/finish, minutes, RPE. Unique `(athlete_id, session_date, day_id)`. Shown in Periodization: completed vs prescribed, and a Completed workouts table (v5.14.0) |
 | `gps_sessions` (v5.16.7, db/020) | Titan GPS for football: one row per athlete per day (`session_date`), `distance_yd`, `top_speed_mph`, `accel_count`, `decel_count`, `high_speed_yd`, `personal_band_yd`. Unique `(athlete_id, session_date)`; an upload replaces a day |
-| `shared_settings` (v5.16.6, db/019) | `key` + `value` JSON, read and written by every device: `lift_types`, `sesoi`, `gps_game_days`, `exercise_library`, `day_templates`, `season_plans`, `season_plan_days`, `whiteboard`, `athlete_groups` |
+| `shared_settings` (v5.16.6, db/019) | `key` + `value` JSON, read and written by every device: `lift_types`, `sesoi`, `gps_game_days`, `exercise_library`, `day_templates`, `season_plans`, `season_plan_days`, `whiteboard`, `athlete_groups`, `coach_names` |
 | `coaches` | access control (approved coaches only) |
 | `alert_status`, `plyomat_sync_state`, `app_errors` | |
 

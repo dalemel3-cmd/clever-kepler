@@ -5903,8 +5903,10 @@ failures, two coaches on one week): they change shared save logic. B13 has no ro
 
 ## 219. Testing day and athlete groups (v6.4.11)
 
-New Performance screen **Testing day** (`TestingDayScreen.jsx`, rules in `testingDay.js`, tested by
-`tests/testing-day-helpers.js` and `tests/testing-day.js`). It replaces the owner's Google Sheet
+**Testing day** (`TestingDayScreen.jsx`, rules in `testingDay.js`, tested by `tests/testing-day-helpers.js`,
+`tests/testing-day-rules.js` and `tests/testing-day.js`). **It lives on the rack iPad** (owner, 12/15): a "Testing" tab
+in the rack's bottom bar, after Weights, behind the coach PIN like Weights, drawn in the rack's light colours
+(`.td-rack` in `shilohRack.css`). It is not a coach-side tab. It replaces the owner's Google Sheet
 ("Performance Testing 12/14": Name, Fly 10+10, MPH, Vertical, Broad; tabs JH and SH). Built from the
 approved design in `docs/design/UI-BACKLOG.md` (T1, T2) and its 13 what-if rules.
 
@@ -5928,6 +5930,18 @@ approved design in `docs/design/UI-BACKLOG.md` (T1, T2) and its 13 what-if rules
   migration (db/019 takes any key). Saves apply to a fresh copy, so two iPads keep each other's groups. Made in
   Settings > Athlete groups or from the "+ New group" chip. Archived athletes drop out of a group by themselves.
 - **Realtime on `performance_tests`** is applied once a second instead of per event. No new downloads.
+- **Coach side: Results (edit)** (`ResultsPanel.jsx`, `resultsLog.js`): a "Leaderboard | Results (edit)" switch on
+  Performance > Jumps & Sprints. Every jump and sprint result with Edit (value, date), Delete (asks first, Undo toast),
+  History and Restore for deleted ones. Edits use the same limits as Testing day.
+- **Who changed what** (owner approved 12/15): `db/022_performance_test_log.sql` adds `performance_test_log`, a trigger on
+  `performance_tests` (add of typed results, edit, delete: before and after values, time) and
+  `restore_performance_test_change(log_id)` (puts back an edit or a delete; refuses if a newer change exists; logged too).
+  **Not applied to the live database yet**: it needs the owner's go-ahead, and a review. The app works without it: the
+  History says it turns on once the database is updated, and Undo says it is not set up. Everyone shares one sign-in, so
+  the app sends the coach's and the device's name as two request headers (`x-hpd-coach`, `x-hpd-device`) on writes to
+  `performance_tests` only (`supabaseClient.js` `withWho`); the trigger reads them from `request.headers`. Each device
+  asks "Which coach are you?" once (`CoachPicker.jsx`); names live in `shared_settings` key `coach_names`, set in
+  Settings > Coaches and this device. A record, not security. Supabase's CORS allows the two headers (checked 12/15).
 - **Station view (T3):** a Grid / Station toggle inside Testing day. One test at a time, the athlete on deck with
   one big box and live MPH, Save & next (goes to the next athlete without a result for that test), Skip, and the
   running-order list (done green, on deck gold, waiting; star on a new PB). Uses the iPad's own keyboard (Broad
@@ -5935,7 +5949,9 @@ approved design in `docs/design/UI-BACKLOG.md` (T1, T2) and its 13 what-if rules
 - Known gap: merging duplicate athletes (Settings) does not move the merged athlete's place in an athlete group,
   so that member drops out. "Tested N of M" counts results in the shown jump style, so switching style changes the
   jump counts (the banner says how many are in the other style).
-- Not done: an archived athlete with results today does not stay on the grid (the screen only has active
+- The coach-side "Testing day" tab was removed again once the owner moved the feature to the rack. Team Entry
+  in Analytics and the Profile card's edit/delete are unchanged.
+- Not done: the nightly snapshot (`backups.take_snapshot`) does not include `performance_test_log`. An archived athlete with results today does not stay on the grid (the screen only has active
   athletes); phone layout; sorting by column; an "absent" mark.
 
 ## 220. Next up

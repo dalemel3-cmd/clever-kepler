@@ -146,3 +146,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-14: v6.4.7 released ("push the fixes"). v6.4.8 built: every logged weight shows on Progress; barbell split squat and single-leg RDL are their own lifts. Waiting for "push it".
 - 2026-12-14: batch C (C1 to C6, C8, C9) and B8 built as v6.4.9 on `claude/misleading-screens`; C7 only partly (archive message). Waiting for "push it".
 - 2026-12-14: v6.4.9 released. Batch B built as v6.4.10 on `claude/right-person-week`, except B10 and part of B11. Waiting for "push it".
+- 2026-12-15: Testing day (T1), Athlete groups (T2) and Station view (T3) built as v6.4.11 on `claude/testing-day`. The owner moved Testing day to the rack iPad (Testing tab behind the coach PIN) and asked for an editable Results view with change history on the coach side. In preview; db/022 not applied; waiting for review and "push it".

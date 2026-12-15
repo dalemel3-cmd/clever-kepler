@@ -178,3 +178,21 @@
   border-color: var(--sr-navy-900);
   box-shadow: 0 0 0 3px var(--sr-gold-300);
 }
+
+
+/* Testing day on the rack iPad (v6.4.11): the same screen, drawn in the rack's light colours.
+   The screen reads the app's colour variables, so this wrapper just points them at the rack ones. */
+.td-rack {
+  --color-surface: var(--sr-white); --color-border: var(--sr-neutral-200); --color-text: var(--sr-navy-900);
+  --color-text-muted: var(--sr-neutral-500); --color-accent: var(--sr-navy-900); --on-accent: var(--sr-white);
+  --gold-text: var(--sr-gold-700); --status-success: var(--sr-success);
+  --status-warning: oklch(0.52 0.12 70); --status-error: var(--sr-danger);
+  color: var(--sr-navy-900); font-family: var(--sr-font-body);
+}
+.td-rack h1 { color: var(--sr-navy-900); font-family: var(--sr-font-display); }
+.td-rack .page-sub, .td-rack .page-eyebrow { color: var(--sr-neutral-500); }
+.td-rack .card-glass { background: var(--sr-white); border: 1px solid var(--sr-neutral-200); box-shadow: none; backdrop-filter: none; }
+.td-rack .input-glass { background: var(--sr-white); color: var(--sr-navy-900); border-color: var(--sr-neutral-300); }
+.td-rack .input-glass:focus { border-color: var(--sr-navy-900); box-shadow: 0 0 0 3px oklch(0.72 0.08 85 / 0.45); }
+.td-rack .btn-primary { background: var(--sr-navy-900); color: var(--sr-white); border: 0; }
+.td-rack .btn-quiet { background: var(--sr-white); color: var(--sr-navy-900); border: 1px solid var(--sr-neutral-300); }

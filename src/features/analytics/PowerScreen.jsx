@@ -147,11 +147,13 @@ const SORTS = [
   { id: 'name', label: 'Name (A–Z)', key: null },
 ];
 
+const ResultsPanel = React.lazy(() => import('./ResultsPanel'));
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
 const PerfReadinessReport = React.lazy(() => import('../reports/PerfReadinessReport'));
 
-export default function PowerScreen({ athletes, performanceTests, liftLogs = [], reportData = [], ensureReportWindow, settings = {}, setSelectedProfileId, fetchProfileData, setScreen, setProfileEntryScreen }) {
+export default function PowerScreen({ addPerformanceTests, updatePerformanceTest, deletePerformanceTest, restoreTestChange, athletes, performanceTests, liftLogs = [], reportData = [], ensureReportWindow, settings = {}, setSelectedProfileId, fetchProfileData, setScreen, setProfileEntryScreen }) {
   const [sesoi, saveSesoi] = useSharedSesoi();
+  const [view, setView] = React.useState('leaderboard'); // 'leaderboard' | 'results' (v6.4.11: results you can edit)
   const tests = React.useMemo(() => performanceTests || [], [performanceTests]);
   const [testKey, setTestKey] = React.useState(TEST_TYPES[1]?.key || TEST_TYPES[0].key);
   const variants = React.useMemo(() => variantsFor(tests, testKey), [tests, testKey]);
@@ -192,8 +194,29 @@ export default function PowerScreen({ athletes, performanceTests, liftLogs = [],
   const offCount = allRows.filter(r => powerFlags(r, testKey).some(f => f.key === 'down')).length;
   const groupAvg = allRows.length ? allRows.reduce((s, r) => s + r.pb, 0) / allRows.length : null;
 
+  const viewToggle = (
+    <div role="group" aria-label="View" style={{ display: 'inline-flex', background: 'var(--color-surface)', borderRadius: 12, padding: 4, alignSelf: 'flex-start' }}>
+      {[['leaderboard', 'Leaderboard'], ['results', 'Results (edit)']].map(([k, l]) => (
+        <button key={k} type="button" data-testid={`power-view-${k}`} aria-pressed={view === k} onClick={() => setView(k)}
+          style={{ minHeight: 44, padding: '0 16px', borderRadius: 9, border: 0, cursor: 'pointer', fontWeight: 600, background: view === k ? 'var(--color-accent)' : 'transparent', color: view === k ? 'var(--on-accent)' : 'var(--color-text-muted)' }}>{l}</button>
+      ))}
+    </div>
+  );
+  if (view === 'results') {
+    return (
+      <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div className="page-head"><PageTitle eyebrow="Performance" sub="Every jump and sprint result. Fix a typo, change a date or delete one; every change is logged and can be undone.">Jumps &amp; Sprints</PageTitle></div>
+        {viewToggle}
+        <React.Suspense fallback={<div>Loading…</div>}>
+          <ResultsPanel athletes={athletes} performanceTests={performanceTests} addTests={addPerformanceTests} updateTest={updatePerformanceTest} deleteTest={deletePerformanceTest} restoreTestChange={restoreTestChange} />
+        </React.Suspense>
+      </div>
+    );
+  }
+
   return (
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {viewToggle}
       <div className="page-head">
         <PageTitle eyebrow="Performance" sub={<>{tt?.label} · {variantName(variant)} · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Jumps &amp; Sprints</PageTitle>
         <div className="filters">
