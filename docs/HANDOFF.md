@@ -5987,7 +5987,22 @@ From the owner's request to look at scroll dynamics (review in `docs/design/UI-B
 - **S1/S2** (Testing day tap jump, keyboard room) belong to the Testing day builder; not part of this release.
 - Test: `tests/scroll-touch.js` (drives real touch events at iPhone size).
 
-## 222. Next up
+## 222. Updates wait for a quiet moment (v6.4.15)
+
+Owner report 12/15: weight tracking screens "keep freezing or loading weird". Evidence: the database and logs were clean (no
+failed or slow requests, no fetch-brake trips since 12/11), but production got five releases in three days and the service
+worker was set to take over and reload every open screen the moment an update was ready. Not reproduced; it is the best fit.
+Also found: 6 `app_errors` inserts were rejected (401) on 12/14-12/15 because the device was signed out, so those errors were lost.
+
+- `vite.config.js`: `registerType: 'prompt'`, `skipWaiting: false`. `src/main.jsx`: on `onNeedRefresh`, `whenSafeToUpdate()` (new
+  `src/updateGate.js`) calls `updateSW(true)` only when no offline queue holds anything (`shiloh_offline_weigh_ins`,
+  `hpd_pending_lift_logs`, `hpd_pending_performance_tests`, `hpd_ws_pending`, `hpd_pending_athletes`) and nobody touched the
+  screen for 60 s. Checked every 15 s locally (no network).
+- `src/errorReporting.js`: reports made without a session (or rejected 401/403) go to `hpd_error_outbox` (max 10, 3 days) and are
+  sent once after the next sign-in, prefixed `[held <time>]`.
+- Test: `tests/update-gate.js`. Devices running the old worker take this release the old way once.
+
+## 223. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
