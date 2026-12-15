@@ -13,6 +13,40 @@ Size: S = part of a session, M = one session, L = several.
 
 ## Ranked list
 
+**What-if walkthrough (2026-12-15, owner asked for it; rules the builder must follow).** Found by reading the real
+save code, so these are build requirements, not wishes.
+
+1. **Two iPads, same box, same day.** `performance_tests` has no one-per-athlete-per-day rule, so two typed entries
+   make two rows and the best/PB maths double-counts. Rule: before saving a box, look for an existing row for that
+   athlete + test + style + Central calendar day; if found, update it, never insert. If two devices still collide,
+   show the newest and keep the other as history (no deletes without Mason).
+2. **Editing a result deleted on another iPad.** `updateTest` does not check that a row was changed, so it says
+   "saved" when nothing was. Same fix as `updateLift` (v6.4.8): select the id back, and if nothing came back, add
+   the result again and say so.
+3. **Offline mid-entry.** Boxes save on blur into the offline queue, header shows "N waiting to send", rows show
+   "on this device" until sent. Retyping a box still waiting edits the queued copy (`patchQueued`), no second row.
+4. **"Rows for this date".** Match on the Central calendar day of the result, not the exact time, so results from the
+   Plyomat import or the old Team Entry (stored at 12:00) show up in the right box. A Plyomat row in a box is shown
+   but marked "Plyomat"; typing over it adds a manual result next to it instead of rewriting it.
+5. **Style switched after entering.** Switching Arm swing / Hands on hips changes which results the boxes show, never
+   rewrites saved ones. Banner under the chip: "Showing Hands on hips. 8 arm swing results are saved."
+6. **Style default.** Testing day starts on Arm swing. Do not change the team defaults used elsewhere (Football is
+   hands on hips in Team Entry); only this screen overrides, and each saved row records its style.
+7. **Label.** The screen says "Broad"; the stored test stays `board_jump`, and Profiles/Progress Card keep working.
+8. **Bad numbers.** Fly 0 or empty = no result (MPH shows "—"). Outside the soft ranges = amber check, still saved.
+   Letters or garbage in Broad = red "Try 96 or 8'6\"", not saved. Negative numbers refused.
+9. **Tie and first result.** First ever result is "First result", not a PB. A tie is not a new PB. PB compares only
+   within the same test and style.
+10. **Clearing a box** deletes that one result with an Undo toast (a few seconds). Undo re-adds it.
+11. **Roster changes mid-day.** A newly added athlete appears in the list at once; an archived athlete with results
+    today stays visible until the day is closed, then drops out. Groups hold ids, so a rename or a deleted athlete
+    never breaks a group; an empty group shows "No athletes in this group yet. Edit group."
+12. **Next key.** Down the same column; at the last row it wraps to the top of the next column and does not jump
+    to the next screen. The keyboard must never cover the active row (scroll it into view, landscape included).
+13. **Weight of the screen.** Realtime on this table is undebounced and the whole table is cached on device, so the
+    builder must debounce incoming rows to one screen refresh per second and not add any new full download
+    (`allowFetch` / `loadHistoryTable` only).
+
 | # | Item | Size | Status | Where | Notes |
 |---|---|---|---|---|---|
 | 1 | Rack: uncover "Log set", shrink the remove × | S | Shipped (v6.4.3) | `WorkoutPanel.jsx` (`wo-dock`), `LiftScreen.jsx` (remove button), `styles.css` (coarse-pointer 44 px rule) | Sticky dock covers the active set at 1080×810 and 1180×820; `elementFromPoint` on Log set returns the dock. Clear at 810×1080 and 1366×1024 on open. Finish Workout shares this dock: keep it easy to reach. The × grows to 44 px on touch and covers initials: keep the tap area, shrink the drawing. [Mockup](mockups/rack.jpg) |
@@ -163,8 +197,8 @@ group". Same editor sheet from the "+ New group" chip and the pencil on the open
 
 | # | Item | Size | Status | Where | Notes |
 |---|---|---|---|---|---|
-| T1 | Testing day grid | L | Proposed | `SpeedPowerPanel.jsx`, new screen, `navigation.js`, `testVariants.js` | Fly label "Fly 10+10" is the `build10_fly10` variant of `10yd_fly`; Broad is `board_jump`. Rack iPads and laptops; both orientations. |
-| T2 | Athlete groups (Settings card, editor sheet, chips) | M | Proposed | `SettingsScreen.jsx`, new editor, `utils/sharedValue.js` | Needed by T1; useful anywhere a team picker appears later. |
+| T1 | Testing day grid | L | Approved 2026-12-15 | `SpeedPowerPanel.jsx`, new screen, `navigation.js`, `testVariants.js` | Fly label "Fly 10+10" is the `build10_fly10` variant of `10yd_fly`; Broad is `board_jump`. Rack iPads and laptops; both orientations. |
+| T2 | Athlete groups (Settings card, editor sheet, chips) | M | Approved 2026-12-15 | `SettingsScreen.jsx`, new editor, `utils/sharedValue.js` | Needed by T1; useful anywhere a team picker appears later. |
 
 ## Taking screenshots
 
@@ -193,3 +227,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-14: batch C (C1 to C6, C8, C9) and B8 built as v6.4.9 on `claude/misleading-screens`; C7 only partly (archive message). Waiting for "push it".
 - 2026-12-14: v6.4.9 released. Batch B built as v6.4.10 on `claude/right-person-week`, except B10 and part of B11. Waiting for "push it".
 - 2026-12-15: Testing day screen and athlete groups designed (T1, T2) at the Performance thread's request; Proposed, waiting for the owner.
+- 2026-12-15: Testing day (T1) and Athlete groups (T2) approved by the owner ("Look okay"); what-if rules added above.
