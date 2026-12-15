@@ -24,8 +24,11 @@ const writeCache = (rows) => {
 // alert_status: local cache first, background fetch, realtime subscription.
 export function usePerformanceTests() {
   const [rows, setRows] = useState(() => withQueued(readCache(), QUEUE_KEY));
+  const rowsRef = useRef(rows); rowsRef.current = rows;
   const mounted = useRef(true);
   const rescueRef = useRef(() => {});
+  const liveBuf = useRef({ rows: [], drops: [] });
+  const liveTimer = useRef(null);
 
   const mergeRows = useCallback((incoming) => {
     setRows(prev => {
@@ -85,18 +88,36 @@ export function usePerformanceTests() {
     })();
 
     let channel;
+    const applyLive = () => {
+      liveTimer.current = null;
+      const { rows: inRows, drops } = liveBuf.current;
+      liveBuf.current = { rows: [], drops: [] };
+      if (drops.length) dropRows(drops);
+      if (inRows.length && mounted.current) mergeRows(inRows);
+    };
     try {
       channel = supabase
         .channel('shiloh_performance_tests_bus')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'performance_tests' }, (payload) => {
-          if (payload.eventType === 'DELETE' && payload.old?.id) dropRows([payload.old.id]);
-          else if (payload.new && Object.keys(payload.new).length) mergeRows([payload.new]);
+          // Testing day (v6.4.11): a whole team typing at once sends one event per box. Collect them
+          // and apply once a second, so the screen and the on-device copy update once, not per box.
+          // Order matters inside the second: a delete cancels a buffered add, and a later add cancels a delete.
+          const buf = liveBuf.current;
+          if (payload.eventType === 'DELETE' && payload.old?.id) {
+            buf.rows = buf.rows.filter(r => r.id !== payload.old.id);
+            buf.drops.push(payload.old.id);
+          } else if (payload.new && Object.keys(payload.new).length) {
+            buf.drops = buf.drops.filter(id => id !== payload.new.id);
+            buf.rows.push(payload.new);
+          } else return;
+          if (!liveTimer.current) liveTimer.current = setTimeout(applyLive, 1000);
         })
         .subscribe();
     } catch {}
 
     return () => {
       mounted.current = false;
+      if (liveTimer.current) { clearTimeout(liveTimer.current); liveTimer.current = null; }
       if (channel && typeof supabase.removeChannel === 'function') {
         try { supabase.removeChannel(channel); } catch {}
       }
@@ -144,7 +165,7 @@ export function usePerformanceTests() {
     const rows = recs.map(rec => ({ source: 'manual', unit: 'sec', ...rec, id: newRowId(), created_at: rec.created_at || new Date().toISOString(), pending: true }));
     mergeRows(rows);
     const res = await queue.insert(rows.map(toPayload));
-    return { ...res, count: recs.length };
+    return { ...res, count: recs.length, ids: rows.map(r => r.id) }; // ids: so a corrected box can update its own row
   }, [mergeRows, queue.insert]); // eslint-disable-line react-hooks/exhaustive-deps
   const addTest = useCallback((rec) => addTests([rec]), [addTests]);
 
@@ -152,9 +173,8 @@ export function usePerformanceTests() {
   // date should not require deleting the row and losing the rest of its history (source,
   // notes/Plyomat session id) the way a delete-and-re-add would.
   const updateTest = useCallback(async (id, patch) => {
-    let before = null;
+    const before = rowsRef.current.find(r => r.id === id) || null;
     setRows(prev => {
-      before = prev.find(r => r.id === id) || null;
       const next = prev.map(r => (r.id === id ? { ...r, ...patch } : r)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       writeCache(next);
       return next;
@@ -163,15 +183,18 @@ export function usePerformanceTests() {
     setRows(prev => { const next = prev.map(r => (r.id === id ? { ...r, ...patch } : r)); writeCache(next); return next; });
     if (queue.isQueued(id)) { queue.patchQueued(id, patch); return { ok: true }; }
     try {
-      const { error } = await supabase.from('performance_tests').update(patch).eq('id', id);
+      const { data, error } = await supabase.from('performance_tests').update(patch).eq('id', id).select('id');
       if (error) throw error;
+      // Deleted on another device: the update changes nothing and still succeeds (same fix as
+      // updateLift, v6.4.8). It must not look saved.
+      if (Array.isArray(data) && !data.length) { dropRows([id]); return { ok: false, missing: true, before }; }
       return { ok: true };
     } catch (e) {
       reportDataError(e, 'performance_tests:write');
       if (before) mergeRows([{ ...before, pending: false }]); // it wasn't saved, so it doesn't look saved
       return { ok: false, error: e };
     }
-  }, [mergeRows, queue]);
+  }, [mergeRows, queue, dropRows]);
 
   const deleteTest = useCallback(async (id) => {
     let removed = null;
@@ -295,6 +318,25 @@ export function usePerformanceTests() {
     }
   }, []);
 
+  // Undo one change from the change history (db/022): the database puts the old values, or the deleted
+  // result, back and sends the row. { ok, row } | { ok: false, error: message }. If the database change
+  // history is not installed yet, or a newer change exists, the message says so.
+  const restoreTestChange = useCallback(async (logId, testId) => {
+    try {
+      const { data, error } = await supabase.rpc('restore_performance_test_change', { p_log_id: logId });
+      if (error) {
+        const m = String(error.message || '');
+        return { ok: false, error: /could not find the function|does not exist/i.test(m) ? 'Undo is not set up on the database yet.' : m || 'Could not undo that change.' };
+      }
+      if (data && data.id) mergeRows([{ ...data, pending: false }]);
+      else if (testId) dropRows([testId]); // undoing an add takes the result away again
+      return { ok: true, row: data || null };
+    } catch (e) {
+      reportDataError(e, 'performance_tests:write');
+      return { ok: false, error: 'Could not undo that change. Check the connection.' };
+    }
+  }, [mergeRows, dropRows]);
+
   const reassignTestAthlete = useCallback((sourceId, targetId, targetName, targetSport) => {
     setRows(prev => {
       const next = prev.map(r => (r.athlete_id === sourceId ? { ...r, athlete_id: targetId, athlete_name: targetName, sport: targetSport } : r));
@@ -311,5 +353,5 @@ export function usePerformanceTests() {
     });
   }, []);
 
-  return { performanceTests: rows, pendingTestCount: queue.pendingCount, flushTestQueue: queue.flush, addTest, addTests, updateTest, deleteTest, reassignTestAthlete, removeAthleteTests, importPlan, advancePlyomatSyncCheckpoint };
+  return { performanceTests: rows, pendingTestCount: queue.pendingCount, flushTestQueue: queue.flush, addTest, addTests, updateTest, deleteTest, restoreTestChange, reassignTestAthlete, removeAthleteTests, importPlan, advancePlyomatSyncCheckpoint };
 }

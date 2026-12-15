@@ -276,3 +276,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-15: Testing day (T1) and Athlete groups (T2) approved by the owner ("Look okay"); what-if rules added above.
 - 2026-12-15: Station view (T3) added as an optional second view for Testing day; custom number pad rejected by the owner.
 - 2026-12-15: Help tab layout designed for the Demo / How-to thread (H1); Proposed.
+- 2026-12-15: Testing day (T1), Athlete groups (T2) and Station view (T3) built as v6.4.11 on `claude/testing-day`. The owner moved Testing day to the rack iPad (Testing tab behind the coach PIN) and asked for an editable Results view with change history on the coach side. In preview; db/022 not applied; waiting for review and "push it".

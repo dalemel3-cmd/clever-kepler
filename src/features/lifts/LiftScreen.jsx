@@ -19,6 +19,7 @@ import CoachDayTab from './coach/CoachDayTab';
 import CoachWeightsTab from './coach/CoachWeightsTab';
 import CoachAdjustTab from './coach/CoachAdjustTab';
 import CoachBoardTab from './coach/CoachBoardTab';
+const TestingDayScreen = React.lazy(() => import('../analytics/TestingDayScreen'));
 import { useTodaysWorkouts } from '../programs/useTodaysWorkouts';
 import { useSharedValue } from '../../utils/sharedValue';
 import { cleanExerciseLibrary, EMPTY_LIBRARY } from '../programs/exerciseLibrary';
@@ -75,6 +76,10 @@ export default function LiftScreen({
   onCoachWeight,
   coachUnlocked = false,
   idleReset = false,
+  addPerformanceTests,
+  updatePerformanceTest,
+  deletePerformanceTest,
+  pendingTestCount = 0,
 }) {
   const liftTypes = settings.liftTypes && settings.liftTypes.length ? settings.liftTypes : ['Bench', 'Squat', 'Deadlift', 'Hang Clean', 'Power Clean'];
 
@@ -303,7 +308,7 @@ export default function LiftScreen({
   };
   // A rack iPad (idleReset) lands on Home, the "Rack station ready" screen, and returns there after
   // the idle reset (v5.37.0). A kiosk handed over by a coach still opens on the workout view.
-  const [rackTab, setRackTabRaw] = React.useState(() => (isKioskMode && idleReset ? 'home' : 'workout')); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'adjust'
+  const [rackTab, setRackTabRaw] = React.useState(() => (isKioskMode && idleReset ? 'home' : 'workout')); // 'home' | 'workout' | 'detail' | coach: 'day' | 'weights' | 'testing' | 'adjust'
   // Each rack tab keeps its own scroll position (v5.37.0): the page scroller is shared by every
   // tab, so scrolling Workout and then tapping Home used to carry the offset over. The position
   // is saved when leaving a tab and put back when returning (a tab never visited starts at top).
@@ -359,7 +364,7 @@ export default function LiftScreen({
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', arm, true); window.removeEventListener('keydown', arm, true); };
   }, [isKioskMode, idleReset]);
   // Locking the coach tools while on a coach tab drops back to the athlete workout view.
-  React.useEffect(() => { if (!coachUnlocked) setRackTab(t => (['day', 'weights', 'adjust', 'board'].includes(t) ? 'workout' : t)); }, [coachUnlocked]);
+  React.useEffect(() => { if (!coachUnlocked) setRackTab(t => (['day', 'weights', 'testing', 'adjust', 'board'].includes(t) ? 'workout' : t)); }, [coachUnlocked]);
   const [activeDetailLift, setActiveDetailLift] = React.useState('');
   const [plateModal, setPlateModal] = React.useState(null);
   const [sharedBarWeight, setSharedBarWeight] = React.useState(null);
@@ -1206,6 +1211,11 @@ export default function LiftScreen({
       {isKioskMode && coachUnlocked && rackTab === 'weights' && (
         <CoachWeightsTab athletes={athletes} reportData={reportData} onSave={onCoachWeight} />
       )}
+      {isKioskMode && coachUnlocked && rackTab === 'testing' && (
+        <React.Suspense fallback={<div className="mt-3 text-sm">Loading…</div>}>
+          <TestingDayScreen rack athletes={athletes} performanceTests={performanceTests} addTests={addPerformanceTests} updateTest={updatePerformanceTest} deleteTest={deletePerformanceTest} pendingTestCount={pendingTestCount} />
+        </React.Suspense>
+      )}
       {isKioskMode && coachUnlocked && rackTab === 'adjust' && (
         <CoachAdjustTab athletes={athletes} programs={todaysPrograms} today={workoutDay} onSaved={refreshWorkouts} />
       )}
@@ -1921,6 +1931,7 @@ export default function LiftScreen({
               ...(coachUnlocked ? [
                 { id: 'day', label: 'Day', Icon: ClipboardList },
                 { id: 'weights', label: 'Weights', Icon: Scale },
+                { id: 'testing', label: 'Testing', Icon: Timer },
                 { id: 'adjust', label: 'Adjust', Icon: SlidersHorizontal },
                 { id: 'board', label: 'TV board', Icon: Tv },
               ] : []),
