@@ -1,3 +1,4 @@
+import { canStartPull } from './utils/pullGuard.js';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { pageWidthFor } from './pageWidth';
 import { applyTheme } from './theme';
@@ -1819,7 +1820,7 @@ export default function App() {
   };
 
   const handleTouchStart = (e) => {
-    if (scrollAreaRef.current && scrollAreaRef.current.scrollTop <= 5) {
+    if (scrollAreaRef.current && scrollAreaRef.current.scrollTop <= 5 && canStartPull(e.target, scrollAreaRef.current)) {
       touchStartY.current = e.touches[0].clientY;
     } else {
       touchStartY.current = null;

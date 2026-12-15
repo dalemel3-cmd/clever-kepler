@@ -5974,8 +5974,20 @@ that a result is saved.
   "Waiting to send"; a failed edit stays open with "NOT SAVED" in the row.
 - **Scroll (UI review S1, S2):** tapping a box no longer re-centres the page (`block: 'nearest'`, no smooth scroll, `scroll-margin-top` for the sticky header). `useKeyboardRoom` (src/utils/useKeyboardRoom.js, generic: sets `--kb-room` and returns the px) adds room under the last row while the keyboard is up and re-scrolls the active box on keyboard resize. Reusable for the rack Log set and weigh-in boxes.
 - No database change. Tests: `testing-day-picker`; `results-panel` extended.
+## 221. Scrolling and touch (v6.4.14)
 
-## 221. Next up
+From the owner's request to look at scroll dynamics (review in `docs/design/UI-BACKLOG.md`, S1 to S7).
+- **S3:** `utils/pullGuard.js` (`canStartPull`) decides whether a touch may start pull-to-refresh: not inside a field,
+  table, `[data-no-pull]`, a sideways row or an inner scroller, and not while a field is focused. A refresh is a full
+  cloud refresh, so a stray drag used to cost egress.
+- **S4/S5:** `overscroll-behavior-x: contain` on `.swipe-row`, `.sub-tabs`, `.deep-scroll`, `.chip-row`;
+  `overscroll-behavior-y: contain` on `main[data-scroll-root]` (end of `styles.css`).
+- **S6 (phone landscape) and S7 (scroll after Back):** measured, no change needed: `main` is still the scroller in
+  landscape, and a screen change correctly starts at the top.
+- **S1/S2** (Testing day tap jump, keyboard room) belong to the Testing day builder; not part of this release.
+- Test: `tests/scroll-touch.js` (drives real touch events at iPhone size).
+
+## 222. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
