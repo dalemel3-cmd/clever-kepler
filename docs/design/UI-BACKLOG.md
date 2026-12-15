@@ -91,6 +91,31 @@ builder uses its own branch.
   New icons (search, chevron, close, download) must be in `icon_names` in `index.html`. All targets 44 px or more.
   Hidden guides (Testing day, groups) are filtered out of the list, the counts and the search until those ship.
 
+**Scroll and touch review (2026-12-15, asked by the owner via the Front Desk).** Measured in a browser with
+Supabase stubbed, at iPad upright 834x1194, iPad landscape 1194x834 and iPhone 430x932, on v6.4.11. A desktop browser
+cannot reproduce the iPad's real keyboard or rubber-band bounce, so those are marked "assumed".
+- *Verified fine:* no sideways page scroll on any screen at any size; nothing sits under the bottom nav (8 px clear on phone);
+  no scrolling box inside a scrolling page; Testing day keeps its header and name column stuck while rows scroll; the
+  rack remembers each tab's scroll position.
+- *Verified problem (S1):* tapping a Testing day box re-centres the page every time (`TestingDayScreen.jsx` focus
+  handler uses `scrollIntoView({block:'center'})`). Tapping a box in row 16 moved the page 94 px on iPad, so the row
+  you were about to type in slides under your finger.
+- *Verified in the code, assumed on the device (S2):* with the keyboard up, the last rows can sit under it. The page
+  only scrolls when the box is focused, before the keyboard has finished opening, and nothing adds room at the bottom
+  for the keyboard. A simulated keyboard (viewport shortened by 360 px) left the last row at 635 px in a 474 px view.
+- Items: S1 Testing day tap jump (S, Performance thread). S2 Keyboard room: bottom spacer equal to the keyboard and
+  re-scroll the active box on `visualViewport` resize, with a scroll margin for the sticky header (S, Performance thread;
+  same helper can then serve the rack Log set and weigh-in boxes). S3 Pull-to-refresh starts from any touch at the top
+  of the page, including inside grids, inputs and swipe rows (`App.jsx` touch handlers); limit it to a touch that starts
+  in the page header area or on non-input, non-scroller content, and ignore it while a box is focused (S, assumed
+  effect, code verified). S4 Sideways rows (chip rows, `swipe-row`, `sub-tabs`, `deep-scroll`) lack
+  `overscroll-behavior-x: contain`, so an edge swipe can bounce the page or trigger Safari back (S, assumed).
+  S5 The main page scroller allows bounce chaining (`overscroll-behavior` is set on body only); set
+  `overscroll-behavior-y: contain` on `main[data-scroll-root]` (S, assumed). S6 Phone landscape (under 650 px tall)
+  switches the whole app to page scrolling with a sticky bottom nav, a different scroll model from every other size
+  (`styles.css` around line 371); not measured, check on a phone before changing (S). S7 Scroll position after
+  going back from a detail screen is only remembered on the rack tabs; not measured elsewhere (S, needs a pass).
+
 | # | Item | Size | Status | Where | Notes |
 |---|---|---|---|---|---|
 | 1 | Rack: uncover "Log set", shrink the remove × | S | Shipped (v6.4.3) | `WorkoutPanel.jsx` (`wo-dock`), `LiftScreen.jsx` (remove button), `styles.css` (coarse-pointer 44 px rule) | Sticky dock covers the active set at 1080×810 and 1180×820; `elementFromPoint` on Log set returns the dock. Clear at 810×1080 and 1366×1024 on open. Finish Workout shares this dock: keep it easy to reach. The × grows to 44 px on touch and covers initials: keep the tap area, shrink the drawing. [Mockup](mockups/rack.jpg) |
@@ -245,6 +270,13 @@ group". Same editor sheet from the "+ New group" chip and the pencil on the open
 | T2 | Athlete groups (Settings card, editor sheet, chips) | M | Approved 2026-12-15 | `SettingsScreen.jsx`, new editor, `utils/sharedValue.js` | Needed by T1; useful anywhere a team picker appears later. |
 | T3 | Testing day Station view (optional) | S | Approved 2026-12-15, after T1 | Testing day screen | Portrait first. Needs T1 and T2. No custom number pad. |
 | H1 | Help tab (searchable picture guides) | L | Proposed, layout needs the owner OK | new Help screen, `navigation.js`, `SettingsScreen.jsx` (remove Install card) | Built on the Demo / How-to thread's branch; spec above. |
+| S1 | Testing day: stop the tap jump (use nearest, not center) | S | Proposed | `TestingDayScreen.jsx` (focus handler ~line 294, Enter ~116) | Verified. Written request sent to the Performance thread. |
+| S2 | Keyboard room and re-scroll on iPad | S | Proposed | Testing day first, then shared helper | Assumed on device. |
+| S3 | Pull-to-refresh only from safe touches | S | Proposed | `App.jsx` touch handlers | Egress note: a refresh is a full cloud refresh. |
+| S4 | `overscroll-behavior-x: contain` on sideways rows | S | Proposed | `styles.css` | Assumed. |
+| S5 | `overscroll-behavior-y: contain` on the main scroller | S | Proposed | `styles.css` / `App.jsx` main | Assumed. |
+| S6 | Phone landscape scroll model | S | Needs a device check | `styles.css` ~371 | Not measured. |
+| S7 | Scroll position after Back | S | Needs a pass | various | Not measured. |
 
 ## Taking screenshots
 
@@ -277,3 +309,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-15: Station view (T3) added as an optional second view for Testing day; custom number pad rejected by the owner.
 - 2026-12-15: Help tab layout designed for the Demo / How-to thread (H1); Proposed.
 - 2026-12-15: Testing day (T1), Athlete groups (T2) and Station view (T3) built as v6.4.11 on `claude/testing-day`. The owner moved Testing day to the rack iPad (Testing tab behind the coach PIN) and asked for an editable Results view with change history on the coach side. In preview; db/022 not applied; waiting for review and "push it".
+- 2026-12-15: scroll and touch review done (S1 to S7), waiting for the owner to pick.
