@@ -144,3 +144,26 @@ export function otherStyleCount(tests, athleteIds, day, style) {
 // The noon-in-Central instant for a test day is made with centralWallTimeToISO in the screen.
 // Teams chips: id order stays stable (first name, matching the sheet).
 export const byFirstName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' });
+
+// Printable report for one day (v6.4.14): one row per athlete with that day's fly, speed, vertical and broad
+// jump. "PB" means the best this athlete had up to and including that day (later results never count).
+export function buildDayReport(tests, roster, day, style) {
+  const upTo = (tests || []).filter(r => centralDay(r) <= day);
+  const rows = roster.map(a => {
+    const cells = {};
+    for (const col of COLUMNS) {
+      const cur = cellRow(upTo, a.id, col.key, style, day);
+      const value = cur.row ? Number(cur.row.metric) : null;
+      const pb = value ? pbState(upTo, a.id, col.key, style, cur.row, value) : { kind: 'none' };
+      cells[col.key] = { value, newPb: pb.kind === 'newpb', first: pb.kind === 'first' };
+    }
+    return { id: a.id, name: a.name, grade: a.grade || '', cells };
+  });
+  const stats = COLUMNS.map(col => {
+    const vals = rows.map(r => r.cells[col.key].value).filter(v => v > 0);
+    const asc = (TEST_TYPE_BY_KEY[col.key]?.better || 'asc') === 'asc';
+    return { key: col.key, n: vals.length, avg: vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null,
+      best: vals.length ? (asc ? Math.min(...vals) : Math.max(...vals)) : null };
+  });
+  return { rows, stats, tested: rows.filter(r => COLUMNS.some(c => r.cells[c.key].value)).length };
+}

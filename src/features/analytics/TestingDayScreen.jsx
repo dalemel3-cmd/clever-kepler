@@ -5,18 +5,22 @@ import { useAthleteGroups } from '../../utils/useAthleteGroups';
 import { withGroup, withoutGroup, groupMembers } from '../../utils/athleteGroups';
 import { GroupEditor } from '../settings/AthleteGroupsCard';
 import AthletePicker from './AthletePicker';
+const PrintTestingDay = React.lazy(() => import('./PrintTestingDay'));
 import { loadPicks, savePicks } from './testingPicks';
 import { useKeyboardRoom } from '../../utils/useKeyboardRoom';
 import { useCoachPicker } from '../../components/CoachPicker';
 import { TEST_TYPE_BY_KEY } from './testVariants';
 import {
-  COLUMNS, FLY_VARIANT, DEFAULT_STYLE, formatMph, parseEntry, parseBroad, formatFeetInches,
+  COLUMNS, COLUMN_BY_KEY, FLY_VARIANT, DEFAULT_STYLE, formatMph, parseEntry, parseBroad, formatFeetInches,
   cellRow, pbState, otherStyleCount, resultsFor, centralDay, byFirstName,
 } from './testingDay';
 
 const STYLES = [{ key: 'arm_swing', label: 'Arm swing' }, { key: 'hands_on_hips', label: 'Hands on hips' }];
 const num = (v, key) => (key === '10yd_fly' ? Number(v).toFixed(2) : String(Math.round(Number(v) * 100) / 100));
-const cellKey = (athleteId, testKey) => `${athleteId}|${testKey}`;
+// A box's unsaved text belongs to one athlete, test, day and (for jumps) jump style, so changing the day or
+// the style can never move it to a different result.
+const cellKey = (athleteId, testKey, style, day) => `${athleteId}|${testKey}|${COLUMN_BY_KEY[testKey]?.hasStyle ? style : '-'}|${day}`;
+const splitKey = (k) => { const [aid, tkey, st, d] = k.split('|'); return { aid, tkey, style: st === '-' ? DEFAULT_STYLE : st, day: d }; };
 const niceDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -45,6 +49,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   const [undo, setUndo] = React.useState(null);
   const [editor, setEditor] = React.useState(null); // null | 'new' | group
   const [history, setHistory] = React.useState(null); // athlete
+  const [printing, setPrinting] = React.useState(false);
   const undoTimer = React.useRef(null);
   const busy = React.useRef(new Set());
   const [pickerNode, ensureCoach] = useCoachPicker();
@@ -62,10 +67,10 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   }, [athletes, activeGroup, activePick.id, activePick.kind, picks]);
 
   const note = (text) => { setMessage(text); clearTimeout(note.t); note.t = setTimeout(() => setMessage(''), 5000); };
-  const payloadFor = (a, col, value, createdAt) => ({
+  const payloadFor = (a, col, value, createdAt, ctx) => ({
     athlete_id: a.id, athlete_name: a.name, sport: a.sport || '', test_type: col.key,
-    test_variant: col.hasStyle ? style : FLY_VARIANT, metric: value, unit: col.unit,
-    created_at: createdAt || centralWallTimeToISO(day, '12:00'),
+    test_variant: col.hasStyle ? ctx.style : FLY_VARIANT, metric: value, unit: col.unit,
+    created_at: createdAt || centralWallTimeToISO(ctx.day, '12:00'),
   });
 
   const showUndo = (label, redo) => {
@@ -80,17 +85,17 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   const setErr = (k, v) => setErrors(e => { const n = { ...e }; if (v) n[k] = v; else delete n[k]; return n; });
 
   // One box left or "Next" pressed: save, edit or clear exactly one result.
-  const commit = async (a, col, text) => {
-    const k = cellKey(a.id, col.key);
+  const commit = async (a, col, text, ctx = { style, day }) => {
+    const k = cellKey(a.id, col.key, ctx.style, ctx.day);
     // Enter saves and moves on, and leaving the old box fires a second save in the same moment:
     // one save per box at a time, or the same time would be added twice.
     if (!(k in drafts)) return true;
     if (busy.current.has(k)) return false;
     busy.current.add(k);
-    try { return await commitCell(a, col, text, k); } finally { busy.current.delete(k); }
+    try { return await commitCell(a, col, text, k, ctx); } finally { busy.current.delete(k); }
   };
-  const commitCell = async (a, col, text, k) => {
-    const cur = cellRow(tests, a.id, col.key, style, day);
+  const commitCell = async (a, col, text, k, ctx) => {
+    const cur = cellRow(tests, a.id, col.key, ctx.style, ctx.day);
     const p = parseEntry(col.key, text);
     if (p.error) { setErr(k, p.error); return false; }
     setErr(k, null);
@@ -101,7 +106,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
         const gone = cur.row;
         const r = await deleteTest(gone.id);
         if (!r.ok) { setErr(k, 'NOT SAVED: could not clear it. Try again.'); return false; }
-        showUndo(`${a.name}: ${col.label} cleared`, () => addTests([payloadFor(a, col, Number(gone.metric), gone.created_at)]));
+        showUndo(`${a.name}: ${col.label} cleared`, () => addTests([payloadFor(a, col, Number(gone.metric), gone.created_at, ctx)]));
         setSavedAt(m => { const n = { ...m }; delete n[k]; return n; });
         setLastSave({ label: `${a.name} · ${col.label} cleared`, time: clock() });
       }
@@ -110,11 +115,11 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
     if (cur.row && Number(cur.row.metric) === p.value) { dropDraft(k); return true; }
     if (cur.row && cur.editable) {
       const r = await updateTest(cur.row.id, { metric: p.value });
-      if (r.missing) { await addTests([payloadFor(a, col, p.value, cur.row.created_at)]); note(`${a.name}'s ${col.label} was deleted on another device, so it was added again.`); }
+      if (r.missing) { await addTests([payloadFor(a, col, p.value, cur.row.created_at, ctx)]); note(`${a.name}'s ${col.label} was deleted on another device, so it was added again.`); }
       else if (!r.ok) { setErr(k, 'NOT SAVED: tap Save to try again.'); return false; } // the draft stays, so it never looks saved
     } else {
       // Nothing of ours on file for this athlete, test, style and day (a Plyomat result is left alone).
-      const r = await addTests([payloadFor(a, col, p.value)]);
+      const r = await addTests([payloadFor(a, col, p.value, undefined, ctx)]);
       if (!r.ok) { setErr(k, 'NOT SAVED: the server refused it. Check the value and tap Save.'); return false; }
     }
     dropDraft(k);
@@ -132,12 +137,30 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
     setSaving(true);
     try {
       for (const k of Object.keys(drafts)) {
-        const [aid, tkey] = k.split('|');
+        const { aid, tkey, style: st, day: d } = splitKey(k);
         const a = athletes.find(x => String(x.id) === aid); const col = COLUMNS.find(c => c.key === tkey);
-        if (a && col) await commit(a, col, drafts[k]);
+        if (a && col) await commit(a, col, drafts[k], { style: st, day: d });
       }
     } finally { setSaving(false); }
   };
+
+  // Where the unsaved boxes are: every box with typed text or an error, even on another team, day or style.
+  const unsaved = [...new Set([...draftKeys, ...Object.keys(errors)])].map(k => {
+    const { aid, tkey, style: st, day: d } = splitKey(k);
+    const a = athletes.find(x => String(x.id) === aid); const col = COLUMN_BY_KEY[tkey];
+    return a && col ? { k, a, col, st, d, bad: !!errors[k] } : null;
+  }).filter(Boolean);
+  const [jump, setJump] = React.useState(null);
+  const jumpTo = (u) => {
+    setDay(u.d); setStyle(u.st); setView('grid');
+    if (!roster.some(x => x.id === u.a.id)) setPick({ kind: 'team', id: u.a.sport || 'General' });
+    setJump(u.k);
+  };
+  React.useEffect(() => {
+    if (!jump) return;
+    const el = document.querySelector(`[data-cellkey="${CSS.escape(jump)}"]`);
+    if (el) { el.focus(); el.scrollIntoView?.({ block: 'center' }); setJump(null); }
+  }, [jump, roster, view, day, style]);
 
   // Keyboard up: keep the box being typed in visible (no centring jump on tap, only when it is hidden).
   const kbRoom = useKeyboardRoom(() => {
@@ -183,7 +206,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   const deck = roster.find(x => x.id === deckId) || roster.find(x => !isDone(x)) || null;
   const saveNext = async () => {
     if (!deck) return;
-    const ok = await commit(deck, stationCol, drafts[cellKey(deck.id, stationCol.key)]);
+    const ok = await commit(deck, stationCol, drafts[cellKey(deck.id, stationCol.key, style, day)]);
     if (ok === false) return;
     const nxt = nextWaiting(deck.id);
     setDeckId(nxt);
@@ -206,6 +229,17 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
         </div>
       </div>
 
+      {unsaved.length > 0 && (
+        <div data-testid="unsaved-list" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: unsaved.some(u => u.bad) ? 'var(--status-error)' : 'var(--status-warning)' }}>Not saved:</span>
+          {unsaved.map(u => (
+            <button key={u.k} type="button" data-testid="unsaved-item" onClick={() => jumpTo(u)} className="btn-quiet" style={{ minHeight: 44, padding: '0 14px', borderRadius: 999, whiteSpace: 'nowrap', border: `1px solid ${u.bad ? 'var(--status-error)' : 'var(--status-warning)'}` }}>
+              {u.a.name} · {u.col.label}{u.col.hasStyle ? ` · ${STYLES.find(x => x.key === u.st).label}` : ''}{u.d !== day ? ` · ${niceDay(u.d)}` : ''} ({u.a.sport || 'General'})
+            </button>
+          ))}
+        </div>
+      )}
+
       <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }} data-testid="team-chips">
         {teams.map(t => <button key={t} type="button" aria-pressed={activePick.kind === 'team' && activePick.id === t} onClick={() => setPick({ kind: 'team', id: t })} style={chipStyle(activePick.kind === 'team' && activePick.id === t)}>{t}</button>)}
         <span aria-hidden style={{ width: 1, background: 'var(--color-border)', flex: 'none', margin: '6px 4px' }} />
@@ -223,7 +257,8 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
         <div role="group" aria-label="View" style={{ display: 'flex', background: 'var(--color-surface)', borderRadius: 12, padding: 4 }}>
           {[['grid', 'Grid view'], ['station', 'Station']].map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} data-testid={`view-${k}`} onClick={() => setView(k)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 9, border: 0, cursor: 'pointer', fontWeight: 600, background: view === k ? 'var(--color-accent)' : 'transparent', color: view === k ? 'var(--on-accent)' : 'var(--color-text-muted)' }}>{l}</button>)}
         </div>
-        <div style={{ marginLeft: 'auto', textAlign: 'right' }} data-testid="tested-count">
+        <button type="button" data-testid="print-day" className="btn-quiet" style={{ minHeight: 44, marginLeft: 'auto' }} disabled={!roster.length} onClick={() => setPrinting(true)}>Print results</button>
+        <div style={{ textAlign: 'right' }} data-testid="tested-count">
           <div style={{ fontWeight: 700 }}>{stats.any} of {roster.length} tested</div>
           <div style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Fly {stats.per[0]} · Vertical {stats.per[1]} · Broad {stats.per[2]}</div>
         </div>
@@ -243,7 +278,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
             {COLUMNS.map((c, i) => <button key={c.key} type="button" role="tab" aria-selected={stCol === i} data-testid={`station-tab-${c.key}`} onClick={() => { setStCol(i); setDeckId(null); }} style={chipStyle(stCol === i)}>{c.label} · {stats.per[i]} of {roster.length}</button>)}
           </div>
           {deck && (() => {
-            const k = cellKey(deck.id, stationCol.key);
+            const k = cellKey(deck.id, stationCol.key, style, day);
             const cur = cellRow(tests, deck.id, stationCol.key, style, day);
             const text = k in drafts ? drafts[k] : (cur.row ? num(cur.row.metric, stationCol.key) : '');
             const parsed = k in drafts ? parseEntry(stationCol.key, text) : { empty: true };
@@ -313,7 +348,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
             <tbody>
               {roster.map((a, ai) => {
                 const cells = COLUMNS.map(col => {
-                  const k = cellKey(a.id, col.key);
+                  const k = cellKey(a.id, col.key, style, day);
                   const cur = cellRow(tests, a.id, col.key, style, day);
                   const saved = cur.row ? num(cur.row.metric, col.key) : '';
                   const text = k in drafts ? drafts[k] : saved;
@@ -336,7 +371,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
                         <React.Fragment key={col.key}>
                           <td style={{ padding: '6px 8px', height: 84, borderTop: '1px solid var(--color-border)', verticalAlign: 'middle' }}>
                             <input
-                              data-cell={`${ai}-${ci}`} data-testid={`cell-${col.key}`} aria-label={`${a.name} ${col.label}`}
+                              data-cell={`${ai}-${ci}`} data-cellkey={k} data-testid={`cell-${col.key}`} aria-label={`${a.name} ${col.label}`}
                               className="input-glass" inputMode={col.inputMode} enterKeyHint="next" autoComplete="off" autoCorrect="off" spellCheck={false}
                               value={text} placeholder="—"
                               onChange={e => { setDraft(k, e.target.value); if (errors[k]) setErr(k, null); }}
@@ -382,6 +417,8 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
       )}
 
       {pickerNode}
+      {printing && <React.Suspense fallback={null}><PrintTestingDay roster={roster} tests={tests} day={day} style={style} styleLabel={styleLabel}
+        scopeLabel={activePick.kind === 'custom' ? 'Chosen athletes' : activeGroup ? activeGroup.name : activePick.id} onClose={() => setPrinting(false)} /></React.Suspense>}
       {editor && <GroupEditor group={editor === 'new' ? null : editor} groups={groups} athletes={athletes}
         onSave={async (g) => { const r = await saveGroups(withGroup(g)); if (r.ok && editor === 'new') setPick({ kind: 'group', id: g.id }); return r.ok; }}
         onDelete={async (id) => { const r = await saveGroups(withoutGroup(id)); if (r.ok) setPick({ kind: 'team', id: null }); return r.ok; }}

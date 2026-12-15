@@ -6029,7 +6029,16 @@ card in Settings, because the owner installs the app on most devices himself.
   `main` for a few minutes; it was reverted at once and this is the redo on the current `main`.
 - No database change. Tests: `help` (new); `settings-live` updated.
 
-## 224. Next up
+## 224. Testing day: print the day's results, unsaved boxes stay put (v6.4.17)
+
+From the 12/15 review of the first real testing day (two iPads, data saved correctly):
+- An unsaved or errored box was remembered per athlete and test only, so switching jump style or day could save its text under the wrong style. The key is now athlete, test, jump style (jumps only) and day; Save saves each draft under its own style and day (`splitKey`).
+- A "Not saved" list above the team chips names every unsaved box (athlete, test, style, day, team); tapping one switches to that team, day and style and focuses the box.
+- Print results button: `PrintTestingDay.jsx` (portal, body class `td-printing`, US Letter, 18 athletes a page) with `buildDayReport` in `testingDay.js`. A star means best up to and including that day. First-pass design, to be refined with the design agent.
+- Coach names were blank on all 122 log rows because nobody typed one; the owner said that is fine, no change.
+- Still open: duplicate-athlete merges can drop athlete group members (known gap).
+
+## 225. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

@@ -88,5 +88,17 @@ check('groups: another iPad\'s group is kept when this one saves', G.withGroup({
 check('groups: delete removes only that group', G.withoutGroup('g1')({ groups: [...base.groups, { id: 'g2', name: 'SH', athleteIds: [] }] }).groups.map(g => g.id).join() === 'g2');
 check('groups: members follow the roster (archived drop out)', G.groupMembers({ athleteIds: ['a', 'gone'] }, [{ id: 'a' }, { id: 'c' }]).length === 1);
 
+// Day report: one row per athlete, PB means best up to that day, later results never count.
+{
+  const rowT = (id, type, variant, metric, day) => ({ id: `r${Math.random()}`, athlete_id: id, test_type: type, test_variant: variant, metric, source: 'manual', created_at: `${day}T18:00:00Z` });
+  const tests = [rowT('a', '10yd_fly', 'build10_fly10', 1.6, '2026-12-01'), rowT('a', '10yd_fly', 'build10_fly10', 1.5, '2026-12-08'), rowT('a', '10yd_fly', 'build10_fly10', 1.4, '2026-12-15'), rowT('a', 'vertical_jump', 'arm_swing', 24, '2026-12-08'), rowT('a', 'vertical_jump', 'hands_on_hips', 30, '2026-12-08')];
+  const rep = T.buildDayReport(tests, [{ id: 'a', name: 'Test A' }, { id: 'b', name: 'Test B' }], '2026-12-08', 'arm_swing');
+  const ra = rep.rows[0].cells;
+  check('report: that day\'s fly is shown, not the later one', ra['10yd_fly'].value === 1.5);
+  check('report: PB is judged up to that day only (1.5 beats 1.6)', ra['10yd_fly'].newPb === true);
+  check('report: vertical uses the chosen style only', ra.vertical_jump.value === 24 && rep.rows[1].cells.vertical_jump.value === null);
+  check('report: tested count and fly average', rep.tested === 1 && rep.stats[0].n === 1 && rep.stats[0].avg === 1.5);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

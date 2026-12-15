@@ -107,6 +107,14 @@ try {
   check('Broad 8\'6" saved as 102 in under board_jump', broads.length === 1 && broads[0].metric === 102 && broads[0].unit === 'in', JSON.stringify(broads));
   await broad.fill('abc'); await broad.blur();
   check('Broad garbage is refused and not saved', (await page.getByText('Try 96 or 8\'6"').count()) > 0 && posts.filter(p => p.test_type === 'board_jump').length === 1);
+  // A box that did not save is listed at the top, and its text stays with its own style and day.
+  check('the unsaved box is listed by athlete, test and team', (await page.getByTestId('unsaved-item').count()) === 1 && /Avery Sample · Broad.*Football/.test(await page.getByTestId('unsaved-item').innerText()));
+  await page.getByTestId('style-hands_on_hips').click();
+  check('switching jump style does not carry the unsaved text over', (await rows.nth(0).getByTestId('cell-board_jump').inputValue()) === '' && posts.filter(p => p.test_type === 'board_jump').length === 1);
+  check('the list still shows it, tagged with its style', /Arm swing/.test(await page.getByTestId('unsaved-item').innerText()));
+  await page.getByTestId('unsaved-item').click();
+  await page.waitForTimeout(300);
+  check('tapping it returns to that style and focuses the box', (await page.getByTestId('style-arm_swing').getAttribute('aria-pressed')) === 'true' && (await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))) === 'cell-board_jump' && (await rows.nth(0).getByTestId('cell-board_jump').inputValue()) === 'abc');
   await broad.fill('102');
 
   // Editing a saved box edits it, never adds a second row.
@@ -129,6 +137,13 @@ try {
 
   // Count and groups.
   check('tested count counts athletes with any result', /\d of 2 tested/.test(await page.getByTestId('tested-count').innerText()));
+  await page.getByRole('button', { name: 'Football', exact: true }).click();
+  await page.getByTestId('print-day').click();
+  await page.getByTestId('td-page').first().waitFor({ timeout: 8000 });
+  const printRows = await page.getByTestId('td-print-row').allInnerTexts();
+  check('print sheet lists both Football athletes with their results', printRows.length === 2 && /Avery/.test(printRows[0]) && /1\.50/.test(printRows[0]) && /13\.6/.test(printRows[0]) && /Blake/.test(printRows[1]), JSON.stringify(printRows));
+  await page.getByTestId('td-print-close').click();
+  check('closing the print sheet returns to the grid', (await page.getByTestId('td-page').count()) === 0);
   await page.getByRole('button', { name: 'JH', exact: true }).click();
   check('group chip lists only its members', (await page.getByTestId('td-row').count()) === 1 && /Blake/.test(await page.getByTestId('td-row').first().innerText()));
   await page.getByRole('button', { name: 'Empty', exact: true }).click();
