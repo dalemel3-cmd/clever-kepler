@@ -116,6 +116,32 @@ cannot reproduce the iPad's real keyboard or rubber-band bounce, so those are ma
   (`styles.css` around line 371); not measured, check on a phone before changing (S). S7 Scroll position after
   going back from a detail screen is only remembered on the rack tabs; not measured elsewhere (S, needs a pass).
 
+**UI cleanup audit (2026-12-15, owner: tidy printouts, dead buttons, icons, "everything has a reason").** Found by
+reading the code and looking at eight screens at iPad size (`mockups/ui-audit-screens.jpg`). No second-opinion agent was
+used (usage cap); one can be started on the cheaper Gemini at medium if the owner wants it.
+- *Printouts (verified):* eight printables (calendar, leaderboard, weight room cards, body weight, performance vs
+  readiness, progress card, readiness report, run card). Margins are 0, 0.3, 0.4 and 0.5 in; the logo is drawn at
+  64, 88 and 100 px; four have the "Shiloh Christian Human Performance · name · date" line, others have none; none has
+  a footer or page number. Proposal: one shared sheet (U1) shown in `mockups/print-standard.jpg`.
+- *Two button families (verified):* `sr-*` (about 143 uses) and `btn-*` (about 120 uses) side by side, plus about 460
+  hand-styled buttons. Screens show five or six different button shapes (U3).
+- *Two icon sets (verified):* lucide in 57 files, Material Symbols in 7 (side menu, top bar), which costs a font download
+  and can show the icon's name as text if it fails to load (U4).
+- *Dead code (verified):* `reports/SessionLoadSection.jsx` and `reports/TrainingFlagsSection.jsx` are never used (U2).
+  No unused settings were found except `sleepQuickPicks` (one reader; check before removing). No buttons without
+  an action were found.
+- *Overlap (needs the owner):* Overview and Alerts both show who needs attention; By sport and Athletes both list
+  athletes; Analytics, Strength and Jumps & Sprints overlap; the leaderboard print opens from both Lifts and
+  Jumps & Sprints; the Readiness Report screen carries four printables and the same "Export PDF" idea appears on every
+  report (U5, U6).
+- *Look (from the screenshots):* the side menu takes about 260 px of an upright iPad; Analytics and Athletes use very small
+  filter chips in two or three rows; Lift Tracker has a row of five icon-only buttons with no labels; Programs shows
+  the same choices in the side menu and in a tab row under the title; empty cards (zeros, "No logs yet") use a lot of
+  space (U7 to U9).
+- Items: U1 shared print sheet (M). U2 delete the two unused report sections (S). U3 one button system (M).
+  U4 one icon set (M). U5 merge Alerts into Overview (needs owner). U6 one place per printable (S). U7 collapse the side
+  menu to icons on iPad upright (S). U8 label or group the Lift Tracker icon row (S). U9 shrink empty states (S).
+
 | # | Item | Size | Status | Where | Notes |
 |---|---|---|---|---|---|
 | 1 | Rack: uncover "Log set", shrink the remove × | S | Shipped (v6.4.3) | `WorkoutPanel.jsx` (`wo-dock`), `LiftScreen.jsx` (remove button), `styles.css` (coarse-pointer 44 px rule) | Sticky dock covers the active set at 1080×810 and 1180×820; `elementFromPoint` on Log set returns the dock. Clear at 810×1080 and 1366×1024 on open. Finish Workout shares this dock: keep it easy to reach. The × grows to 44 px on touch and covers initials: keep the tap area, shrink the drawing. [Mockup](mockups/rack.jpg) |
@@ -277,6 +303,15 @@ group". Same editor sheet from the "+ New group" chip and the pencil on the open
 | S5 | `overscroll-behavior-y: contain` on the main scroller | S | Proposed | `styles.css` / `App.jsx` main | Assumed. |
 | S6 | Phone landscape scroll model | S | Needs a device check | `styles.css` ~371 | Not measured. |
 | S7 | Scroll position after Back | S | Needs a pass | various | Not measured. |
+| U1 | One shared print sheet (header, footer, margins, page number) | M | Proposed | all eight printables, new `PrintSheet` component | Mockup `print-standard.jpg`. Keep each report's own content. |
+| U2 | Delete `SessionLoadSection.jsx`, `TrainingFlagsSection.jsx` | S | Proposed | `features/reports/` | Never imported; tests do not use them. |
+| U3 | One button system (`sr-*` or `btn-*`, not both) | M | Proposed | `styles.css`, many screens | Pick one, map the other onto it, no visual redesign. |
+| U4 | One icon set (lucide) | M | Proposed | `AppHeader.jsx`, nav, `index.html` `icon_names` | Removes the Google icon font. |
+| U5 | Alerts into Overview | S | Needs the owner | `navigation.js`, Overview | Only if Alerts adds nothing the Overview card lacks. |
+| U6 | One home per printable | S | Needs the owner | Lifts, Jumps & Sprints, Reports | Leaderboard print appears in two places. |
+| U7 | Side menu to icons on iPad upright | S | Proposed | `styles.css`, `AppHeader.jsx` | Frees about 260 px; layout change, needs the owner's OK. |
+| U8 | Lift Tracker icon row: labels or a More menu | S | Proposed | `LiftScreen.jsx` | Five unlabeled icons. |
+| U9 | Smaller empty states | S | Proposed | Overview, Analytics cards | Zeros and "No data" cards take a full card each. |
 
 ## Taking screenshots
 
@@ -310,3 +345,4 @@ real data. Build, run `npx vite preview --host 127.0.0.1 --port 4390 --strictPor
 - 2026-12-15: Help tab layout designed for the Demo / How-to thread (H1); Proposed.
 - 2026-12-15: Testing day (T1), Athlete groups (T2) and Station view (T3) built as v6.4.11 on `claude/testing-day`. The owner moved Testing day to the rack iPad (Testing tab behind the coach PIN) and asked for an editable Results view with change history on the coach side. In preview; db/022 not applied; waiting for review and "push it".
 - 2026-12-15: scroll and touch review done (S1 to S7), waiting for the owner to pick.
+- 2026-12-15: UI cleanup audit done (U1 to U9), waiting for the owner to pick.
