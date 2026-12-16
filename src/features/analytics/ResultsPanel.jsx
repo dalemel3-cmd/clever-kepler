@@ -149,7 +149,7 @@ export default function ResultsPanel({ athletes, performanceTests, addTests, upd
                     <td style={{ padding: '0 10px', color: 'var(--color-text-muted)', fontSize: 12, lineHeight: 1.3, borderTop: '1px solid var(--color-border)', width: 180, maxWidth: 180 }}>{isEdit && plyo ? 'Editing a Plyomat result keeps the original in the history.' : lastChangeText(hist[0]) || '—'}</td>
                     <td style={{ padding: '0 10px', whiteSpace: 'nowrap', borderTop: '1px solid var(--color-border)' }}>
                       {isEdit ? (<>
-                        <button type="button" className="btn-primary" data-testid="result-save" onClick={() => saveEdit(r)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 10 }}>Save</button>{' '}
+                        <button type="button" className="btn-primary" data-testid="result-save" onClick={() => saveEdit(r)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 12 }}>Save</button>{' '}
                         <button type="button" className="btn-quiet" onClick={() => setEditing(null)} style={{ minHeight: 44 }}>Cancel</button>
                       </>) : (<>
                         <button type="button" className="btn-quiet" data-testid="result-edit" onClick={() => startEdit(r)} style={{ minHeight: 44, padding: '0 9px' }}>Edit</button>{' '}
@@ -200,7 +200,7 @@ export default function ResultsPanel({ athletes, performanceTests, addTests, upd
         <div role="status" data-testid="results-undo" style={{ position: 'fixed', left: '50%', bottom: 88, transform: 'translateX(-50%)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 12, padding: '8px 8px 8px 16px', display: 'flex', alignItems: 'center', gap: 12, zIndex: 40 }}>
           <span>{undo.label}</span>
           {undo.redo
-            ? <button type="button" className="btn-primary" onClick={async () => { const u = undo; setUndo(null); await u.redo(); }} style={{ minHeight: 44, padding: '0 16px', borderRadius: 10 }}>Undo</button>
+            ? <button type="button" className="btn-primary" onClick={async () => { const u = undo; setUndo(null); await u.redo(); }} style={{ minHeight: 44, padding: '0 16px', borderRadius: 12 }}>Undo</button>
             : <button type="button" className="btn-quiet" onClick={() => { const u0 = undo; setUndo(null); setOpenHistory(u0.testId); }} style={{ minHeight: 44 }}>See history</button>}
         </div>
       )}

@@ -51,7 +51,7 @@ async function newPage(browser, width, height) {
   check('og:image is an absolute URL', /og:image" content="https:\/\//.test(html));
   check('canonical link present', /rel="canonical"/.test(html));
   check('pinch-zoom not blocked', !/user-scalable=no|maximum-scale=1/.test((html.match(/<meta name="viewport"[^>]*>/) || [''])[0]));
-  check('icon font loaded once', (html.match(/Material\+Symbols/g) || []).length === 1);
+  check('no icon font is loaded (icons are lucide)', !/Material\+Symbols/.test(html));
   check('Vite template favicon.svg removed', !existsSync(new URL('../public/favicon.svg', import.meta.url)));
   check('Vite template icons.svg removed', !existsSync(new URL('../public/icons.svg', import.meta.url)));
   for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'og-image.png', 'robots.txt']) {

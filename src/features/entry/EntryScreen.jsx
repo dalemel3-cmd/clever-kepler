@@ -5,6 +5,7 @@ import { useDragScroll, DragScrollBar } from '../../hooks/useDragScroll';
 import AthleteCard from './AthleteCard';
 import { getCentralDateString, isPlausibleWeight, parseWeightInput, initialsFor, cleanDecimalTyping, hasWeight, isPostPracticeLog, isRpeLog } from '../../utils/athleteData';
 import { PageTitle } from '../../components/PageTitle';
+import { CheckCheck as CheckCheckIcon, Gauge as GaugeIcon, Moon as MoonIcon, Plus as PlusIcon, Scale as ScaleIcon, Search as SearchIcon, SlidersHorizontal as SlidersHorizontalIcon, X as XIcon } from 'lucide-react';
 
 export default function EntryScreen({
   entrySportFilter,
@@ -167,7 +168,7 @@ export default function EntryScreen({
                   setFocusedField('weight');
                 }}
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-base">scale</span>
+                <ScaleIcon aria-hidden="true" size={16} />
                 <span>Weight + Sleep</span>
               </button>
               <button 
@@ -178,7 +179,7 @@ export default function EntryScreen({
                   setFocusedField('sleep');
                 }}
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-base">bedtime</span>
+                <MoonIcon aria-hidden="true" size={16} />
                 <span>Sleep Only</span>
               </button>
               {settings?.enableRpe && (
@@ -190,7 +191,7 @@ export default function EntryScreen({
                     try { localStorage.setItem('shiloh_kiosk_track_mode', 'rpe'); } catch {}
                   }}
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-base">speed</span>
+                  <GaugeIcon aria-hidden="true" size={16} />
                   <span>Session RPE</span>
                 </button>
               )}
@@ -200,7 +201,7 @@ export default function EntryScreen({
               className={`flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] whitespace-nowrap rounded-xl text-sm font-semibold transition-colors ${isBaselineTestingMode ? 'bg-gold-500 text-navy-950' : 'text-gold-500 hover:bg-surface-card'}`}
               onClick={() => setIsBaselineTestingMode(!isBaselineTestingMode)}
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-base">tune</span>
+              <SlidersHorizontalIcon aria-hidden="true" size={16} />
               <span>Baseline mode{isBaselineTestingMode ? ' · ON' : ''}</span>
             </button>
             <button 
@@ -238,7 +239,7 @@ export default function EntryScreen({
         <div className="mb-6 flex flex-col gap-3">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
             <div className="relative flex-1 max-w-xl">
-              <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-lg">search</span>
+              <SearchIcon aria-hidden="true" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
               <input
                 className="w-full pl-10 pr-4 py-2.5 bg-surface-card border border-navy-400 rounded-xl text-on-surface font-body-md text-[15px] placeholder:text-ink-muted focus:outline-none focus:border-gold-500 transition-colors"
                 id="athlete-search"
@@ -250,7 +251,7 @@ export default function EntryScreen({
               />
               {search && (
                 <button type="button" aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-on-surface" onClick={closeSearchOverlay}>
-                  <span aria-hidden="true" className="material-symbols-outlined text-sm">close</span>
+                  <XIcon aria-hidden="true" size={14} />
                 </button>
               )}
             </div>
@@ -326,7 +327,7 @@ export default function EntryScreen({
                   }}
                   className="px-6 py-3 bg-gold-500 text-navy-950 font-headline-md font-bold uppercase rounded-xl flex items-center gap-2"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined">add</span>
+                  <PlusIcon aria-hidden="true" size={24} />
                   Add {search ? `"${search}"` : 'New Athlete'}
                 </button>
               </div>
@@ -352,7 +353,7 @@ export default function EntryScreen({
                   </div>
                 </div>
                 <button className="w-10 h-10 rounded-full bg-transparent hover:bg-navy-900 border border-navy-600 text-on-surface flex items-center justify-center" onClick={() => setEntryAthleteId(null)} aria-label="Close" title="Close modal">
-                  <span aria-hidden="true" className="material-symbols-outlined text-lg">close</span>
+                  <XIcon aria-hidden="true" size={18} />
                 </button>
               </div>
               
@@ -478,7 +479,7 @@ export default function EntryScreen({
                   onClick={() => handleSave(isBaselineTestingMode && kioskTrackMode === 'both')}
                   disabled={!canSave}
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined font-bold">done_all</span>
+                  <CheckCheckIcon aria-hidden="true" size={24} />
                   <span>{saving ? 'Saving...' : 'Confirm & sync athlete'}</span>
                 </button>
               </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { groupForScreen, groupScreens } from '../navigation';
+import { Zap as ZapIcon } from 'lucide-react';
 
 // Switcher between the screens of one merged tab (see navigation.js). One underlined row
 // that swipes sideways (v6.4.3): as wrapped pills it took up to three rows of a phone. Renders nothing for single-screen groups.
@@ -32,7 +33,7 @@ export function SubTabs({ screen, setScreen, settings, onKiosk, wide = false }) 
       ))}
     </div>
     {/* Phones: in line with the tabs, so it never floats over the page (v6.4.6). */}
-    {onKiosk && <button type="button" data-testid="kiosk-icon-phone" className="sub-tabs-kiosk" aria-label="Kiosk mode" onClick={onKiosk}><span aria-hidden="true" className="material-symbols-outlined">bolt</span></button>}
+    {onKiosk && <button type="button" data-testid="kiosk-icon-phone" className="sub-tabs-kiosk" aria-label="Kiosk mode" onClick={onKiosk}><ZapIcon aria-hidden="true" size={24} /></button>}
     </div>
   );
 }

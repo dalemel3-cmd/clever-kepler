@@ -1,6 +1,9 @@
 import React from 'react';
 import { APP_VERSION } from '../utils/athleteData';
 import { groupForScreen, groupScreens, visibleGroups } from '../navigation';
+import { ChartLine as ChartLineIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, Dumbbell as DumbbellIcon, LayoutGrid as LayoutGridIcon, Pointer as PointerIcon, Settings as SettingsIcon, Users as UsersIcon } from 'lucide-react';
+
+const NAV_ICONS = { grid_view: LayoutGridIcon, touch_app: PointerIcon, fitness_center: DumbbellIcon, group: UsersIcon, monitoring: ChartLineIcon, settings: SettingsIcon };
 
 // Clean Navy sidebar (v5.21.0). Each group is one row; the open group lists its own
 // screens underneath, so the in-page switcher is only needed on phones (SubTabs).
@@ -30,7 +33,7 @@ export function AppSidebar({ cloudStatus, screen, setScreen, getDailyAlerts, col
   const navItem = (g) => {
     const screens = groupScreens(g, navSettings);
     const target = screens[0].screen;
-    const icon = g.icon; // NAV_GROUPS' icons are checked by tests/icon-font-subset.js
+    const Icon = NAV_ICONS[g.icon]; // every NAV_GROUPS icon needs an entry: tests/icon-set.js
     const isActive = activeGroup?.id === g.id;
     const nested = screens.length > 1;
     const badge = g.id === 'today' && alerts.length > 0 ? alerts.length : 0;
@@ -44,7 +47,7 @@ export function AppSidebar({ cloudStatus, screen, setScreen, getDailyAlerts, col
         <a href="#" onClick={go(target)} aria-current={current} aria-label={collapsed ? (badge ? `${g.label}, ${badge} alerts` : g.label) : undefined}
           title={collapsed ? g.label : undefined}
           className={`${rowBase} ${collapsed ? 'justify-center w-12 mx-auto relative' : 'gap-3 px-3'} ${rowTone}`}>
-          <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{icon}</span>
+          <Icon aria-hidden="true" size={22} className="shrink-0" />
           {!collapsed && <span className="flex-1">{g.label}</span>}
           {!collapsed && badge > 0 && <span className="min-w-[22px] text-center rounded-full bg-[var(--status-error-border)] text-[var(--status-error-soft)] text-[12px] font-semibold leading-[22px] px-1">{badge}</span>}
           {collapsed && badge > 0 && <span aria-hidden="true" className="absolute top-[7px] right-2 w-[9px] h-[9px] rounded-full bg-[var(--status-error-dot)]" />}
@@ -77,8 +80,8 @@ export function AppSidebar({ cloudStatus, screen, setScreen, getDailyAlerts, col
             </div>
           )}
           <button onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex items-center justify-center w-9 h-9 rounded-lg text-[var(--neutral-400)] hover:bg-[var(--navy-900)] hover:text-[var(--ink-soft)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
-            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{collapsed ? 'chevron_right' : 'chevron_left'}</span>
+            className="flex items-center justify-center w-9 h-9 rounded-xl text-[var(--neutral-400)] hover:bg-[var(--navy-900)] hover:text-[var(--ink-soft)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
+            {collapsed ? <ChevronRightIcon aria-hidden="true" size={20} /> : <ChevronLeftIcon aria-hidden="true" size={20} />}
           </button>
         </div>
         <nav aria-label="Main" className="flex flex-col gap-0.5">

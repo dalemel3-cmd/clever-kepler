@@ -52,7 +52,7 @@ const texts = (loc) => loc.allInnerTexts().then(t => t.map(x => x.replace(/\s+/g
     await page.goto(`${APP}/#strength`); await page.waitForTimeout(2200);
     const side = page.locator('aside');
     const tops = await texts(side.locator('nav > div > a'));
-    check('six groups in order', /^grid_view Today.*\|touch_app Log\|fitness_center Programs\|group Teams\|monitoring Performance\|settings Settings$/.test(tops.join('|')), tops.join('|'));
+    check('six groups in order', /^Today.*\|Log\|Programs\|Teams\|Performance\|Settings$/.test(tops.join('|')), tops.join('|'));
     const sub = await texts(side.locator('[aria-label="Performance screens"] a'));
     check('Performance nests its six screens', sub.join('|') === 'Analytics|RPE|Strength|Jumps & Sprints|GPS|Readiness Report', sub.join('|'));
     check('only the open group is expanded', await side.locator('nav [role="group"]').count() === 1);

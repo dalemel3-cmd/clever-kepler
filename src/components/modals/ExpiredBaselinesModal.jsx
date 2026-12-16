@@ -45,7 +45,7 @@ export function ExpiredBaselinesModal({
                       setSearch(a.athlete_name);
                       setScreen('athletes');
                     }}
-                    style={{ padding: '8px 14px', background: 'rgba(184, 156, 91, 0.15)', color: 'var(--gold-text)', border: '1px solid var(--color-accent)', borderRadius: '10px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}
+                    style={{ padding: '8px 14px', background: 'rgba(184, 156, 91, 0.15)', color: 'var(--gold-text)', border: '1px solid var(--color-accent)', borderRadius: 12, fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}
                   >
                     Inspect Profile ➔
                   </button>
@@ -56,7 +56,7 @@ export function ExpiredBaselinesModal({
         </div>
 
         <div style={{ padding: '16px 24px', borderTop: '1px solid rgb(var(--tint) / 0.08)', display: 'flex', justifyContent: 'flex-end', background: 'rgb(var(--well) / calc(0.2 * var(--well-k)))' }}>
-          <button onClick={() => setShowExpiredBaselinesModal(false)} className="btn-primary" style={{ padding: '10px 24px', fontSize: '14px', borderRadius: '10px' }}>
+          <button onClick={() => setShowExpiredBaselinesModal(false)} className="btn-primary" style={{ padding: '10px 24px', fontSize: '14px', borderRadius: 12 }}>
             Close Window
           </button>
         </div>

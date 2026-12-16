@@ -33,8 +33,8 @@ function PinField({ id, isSet, onCommit }) {
         <input id={id} type="password" inputMode="numeric" maxLength={4} autoComplete="off" placeholder={isSet ? 'New 4-digit PIN' : '4 digits'}
           className="input-glass" value={v} onChange={e => { setV(e.target.value.replace(/\D/g, '')); setNote(''); }}
           style={{ height: '42px', padding: '0 12px', fontSize: '14px', fontWeight: 600, borderRadius: '10px', flex: 1, minWidth: 0 }} />
-        <button type="button" onClick={save} className="btn-primary" style={{ height: '42px', padding: '0 14px', borderRadius: '10px', cursor: 'pointer' }}>Save</button>
-        {isSet && <button type="button" onClick={() => { setRackDevice(false); onCommit(''); setNote('PIN cleared. This device is no longer a rack iPad.'); }} style={{ height: '42px', padding: '0 12px', borderRadius: '10px', cursor: 'pointer' }}>Clear</button>}
+        <button type="button" onClick={save} className="btn-primary" style={{ height: '42px', padding: '0 14px', borderRadius: 12, cursor: 'pointer' }}>Save</button>
+        {isSet && <button type="button" onClick={() => { setRackDevice(false); onCommit(''); setNote('PIN cleared. This device is no longer a rack iPad.'); }} style={{ height: '42px', padding: '0 12px', borderRadius: 12, cursor: 'pointer' }}>Clear</button>}
       </div>
       <div role="status" style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{note || (isSet ? 'A PIN is set.' : 'No PIN set - the coach tabs stay locked.')}</div>
     </div>
@@ -101,7 +101,7 @@ function ChipListField({ id, value, onCommit, ariaLabel, placeholder, addLabel =
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
           style={{ flex: 1, minWidth: 0, height: '44px', padding: '0 14px', fontSize: '14px', fontWeight: 600, borderRadius: '10px' }} />
         <button type="button" onClick={add} disabled={!draft.trim()} className="btn-quiet"
-          style={{ height: '44px', padding: '0 18px', fontSize: '13px', fontWeight: 700, borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          style={{ height: '44px', padding: '0 18px', fontSize: '13px', fontWeight: 700, borderRadius: 12, display: 'flex', alignItems: 'center', gap: '6px' }}>
           <Plus size={16} /> {addLabel}
         </button>
       </div>
@@ -206,7 +206,7 @@ export default function SettingsScreen({
           </div>
           <button
             onClick={handleResetSettings}
-            style={{ padding: '10px 18px', fontSize: '12px', fontWeight: 700, background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+            style={{ padding: '10px 18px', fontSize: '12px', fontWeight: 700, background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <RotateCcw size={15} /> Restore defaults
           </button>
@@ -376,7 +376,7 @@ export default function SettingsScreen({
                           type="button"
                           aria-label={`Decrease ${f.label}`}
                           onClick={() => updateSetting(f.key, prev => Math.max(f.min, Number((Number(prev) - f.step).toFixed(2))))}
-                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid var(--navy-600)', borderRadius: '10px', color: 'var(--ink-soft)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid var(--navy-600)', borderRadius: 12, color: 'var(--ink-soft)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                         >
                           <Minus size={16} />
                         </button>
@@ -398,7 +398,7 @@ export default function SettingsScreen({
                           type="button"
                           aria-label={`Increase ${f.label}`}
                           onClick={() => updateSetting(f.key, prev => Math.min(f.max, Number((Number(prev) + f.step).toFixed(2))))}
-                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid var(--navy-600)', borderRadius: '10px', color: 'var(--ink-soft)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                          style={{ width: '40px', height: '42px', background: 'transparent', border: '1px solid var(--navy-600)', borderRadius: 12, color: 'var(--ink-soft)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                         >
                           <Plus size={16} />
                         </button>
@@ -450,7 +450,7 @@ export default function SettingsScreen({
         </div>
         <button
           onClick={handleSignOut}
-          style={{ padding: '10px 20px', fontSize: '13px', fontWeight: 700, background: 'transparent', border: '1px solid rgba(239, 68, 68, 0.4)', color: 'var(--status-error)', borderRadius: '10px', cursor: 'pointer' }}
+          style={{ padding: '10px 20px', fontSize: '13px', fontWeight: 700, background: 'transparent', border: '1px solid rgba(239, 68, 68, 0.4)', color: 'var(--status-error)', borderRadius: 12, cursor: 'pointer' }}
         >
           Sign Out
         </button>
@@ -621,7 +621,7 @@ export default function SettingsScreen({
 
           <button
             onClick={handleClearAppCache}
-            style={{ padding: '12px 20px', fontSize: '13px', background: 'transparent', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--status-error)', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+            style={{ padding: '12px 20px', fontSize: '13px', background: 'transparent', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--status-error)', borderRadius: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <Trash2 size={16} /> CLEAR LOCAL APP CACHE
           </button>
@@ -686,7 +686,7 @@ export default function SettingsScreen({
           <button
             onClick={() => setShowMergePanel(!showMergePanel)}
             className="btn-secondary"
-            style={{ padding: '10px 20px', fontSize: '13px', border: '1px solid rgba(139, 92, 246, 0.5)', background: showMergePanel ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: 'var(--color-text)', fontWeight: 700, borderRadius: '10px', cursor: 'pointer' }}
+            style={{ padding: '10px 20px', fontSize: '13px', border: '1px solid rgba(139, 92, 246, 0.5)', background: showMergePanel ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: 'var(--color-text)', fontWeight: 700, borderRadius: 12, cursor: 'pointer' }}
           >
             {showMergePanel ? 'Close merge tool' : 'Open merge tool'}
           </button>
@@ -750,7 +750,7 @@ export default function SettingsScreen({
                 }}
                 disabled={!mergeSourceId || !mergeTargetId || mergeSourceId === mergeTargetId}
                 className="btn-quiet"
-                style={{ padding: '12px 28px', fontSize: '14px', background: 'var(--color-accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700, cursor: (!mergeSourceId || !mergeTargetId) ? 'not-allowed' : 'pointer', borderRadius: '10px' }}
+                style={{ padding: '12px 28px', fontSize: '14px', background: 'var(--color-accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700, cursor: (!mergeSourceId || !mergeTargetId) ? 'not-allowed' : 'pointer', borderRadius: 12 }}
               >
                 MERGE AND DELETE DUPLICATE
               </button>
@@ -786,7 +786,7 @@ export default function SettingsScreen({
               onConfirm: () => handleDeleteAllWeighIns(true)
             })}
             className="no-print"
-            style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--status-error)', border: '1px solid var(--status-error)', borderRadius: '10px', fontWeight: 800, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 0 15px rgba(239, 68, 68, 0.2)' }}
+            style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--status-error)', border: '1px solid var(--status-error)', borderRadius: 12, fontWeight: 800, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 0 15px rgba(239, 68, 68, 0.2)' }}
           >
             <Trash2 size={18} /> Clear All Historical Data
           </button>

@@ -131,7 +131,7 @@ function AthleteDetail({ row, testKey, variant, allTests, onOpenProfile, sesoi }
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--ink-soft)', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+        <button type="button" onClick={onOpenProfile} style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'transparent', border: '1px solid var(--color-border)', color: 'var(--ink-soft)', borderRadius: 12, padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
           Open full profile
         </button>
       </div>

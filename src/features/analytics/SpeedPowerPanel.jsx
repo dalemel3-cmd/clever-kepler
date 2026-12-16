@@ -292,8 +292,8 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
           </div>
         </div>
         <div style={{ display: 'flex', background: 'rgb(var(--well) / calc(0.3 * var(--well-k)))', padding: '3px', borderRadius: '10px', border: '1px solid rgb(var(--tint) / 0.1)' }}>
-          <button type="button" onClick={() => setEntryMode('single')} style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, background: entryMode === 'single' ? 'var(--color-accent)' : 'transparent', color: entryMode === 'single' ? 'var(--on-accent)' : 'var(--color-text-muted)', border: 'none', cursor: 'pointer' }}>SINGLE ENTRY</button>
-          <button type="button" onClick={() => setEntryMode('team')} style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, background: entryMode === 'team' ? 'var(--color-accent)' : 'transparent', color: entryMode === 'team' ? 'var(--on-accent)' : 'var(--color-text-muted)', border: 'none', cursor: 'pointer' }}>TEAM ENTRY</button>
+          <button type="button" onClick={() => setEntryMode('single')} style={{ padding: '6px 12px', borderRadius: 12, fontSize: '12px', fontWeight: 700, background: entryMode === 'single' ? 'var(--color-accent)' : 'transparent', color: entryMode === 'single' ? 'var(--on-accent)' : 'var(--color-text-muted)', border: 'none', cursor: 'pointer' }}>SINGLE ENTRY</button>
+          <button type="button" onClick={() => setEntryMode('team')} style={{ padding: '6px 12px', borderRadius: 12, fontSize: '12px', fontWeight: 700, background: entryMode === 'team' ? 'var(--color-accent)' : 'transparent', color: entryMode === 'team' ? 'var(--on-accent)' : 'var(--color-text-muted)', border: 'none', cursor: 'pointer' }}>TEAM ENTRY</button>
         </div>
       </div>
 
@@ -332,7 +332,7 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
               type="submit"
               disabled={teamSaving || roster.every(a => !teamValues[a.id]) || (needsVariantPicker && !teamVariant)}
               style={{
-                height: '40px', padding: '0 18px', borderRadius: '10px', border: 'none',
+                height: '40px', padding: '0 18px', borderRadius: 12, border: 'none',
                 background: (roster.every(a => !teamValues[a.id]) || (needsVariantPicker && !teamVariant)) ? 'rgba(184, 156, 91, 0.4)' : 'var(--color-accent)',
                 color: 'var(--on-accent)', fontWeight: 800, fontSize: '13px', cursor: (roster.every(a => !teamValues[a.id]) || (needsVariantPicker && !teamVariant)) ? 'not-allowed' : 'pointer',
                 display: 'flex', alignItems: 'center', gap: '6px',
@@ -449,7 +449,7 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
           type="submit"
           disabled={saving || !athleteId || !value || (needsVariantPicker && !variant)}
           style={{
-            height: '40px', padding: '0 18px', borderRadius: '10px', border: 'none',
+            height: '40px', padding: '0 18px', borderRadius: 12, border: 'none',
             background: (!athleteId || !value || (needsVariantPicker && !variant)) ? 'rgba(184, 156, 91, 0.4)' : 'var(--color-accent)',
             color: 'var(--on-accent)', fontWeight: 800, fontSize: '13px', cursor: (!athleteId || !value || (needsVariantPicker && !variant)) ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', gap: '6px',
@@ -535,7 +535,7 @@ export default function SpeedPowerPanel({ athletes, sportFilter, openProfile, ca
                       type="button"
                       onClick={() => setExpanded(prev => ({ ...prev, [opt.key]: !prev[opt.key] }))}
                       className="glow-card"
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '8px', borderRadius: '10px', background: 'transparent', border: '1px dashed rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '8px', borderRadius: 12, background: 'transparent', border: '1px dashed rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}
                     >
                       {isOpen ? <><ChevronUp size={13} /> Show fewer</> : <><ChevronDown size={13} /> Show all {opt.all.length} ({hiddenCount} more)</>}
                     </button>

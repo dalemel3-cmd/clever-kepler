@@ -36,7 +36,7 @@ export function ConfirmDialog({
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '4px' }}>
           <button
             onClick={() => { setConfirmTypedText(''); setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null, isDanger: true, actionText: 'Confirm' }); }}
-            style={{ padding: '12px 24px', borderRadius: '10px', background: 'rgb(var(--tint) / 0.05)', border: '1px solid rgb(var(--tint) / 0.1)', color: 'var(--color-text)', fontSize: '14px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}
+            style={{ padding: '12px 24px', borderRadius: 12, background: 'rgb(var(--tint) / 0.05)', border: '1px solid rgb(var(--tint) / 0.1)', color: 'var(--color-text)', fontSize: '14px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}
           >
             Cancel
           </button>
@@ -48,7 +48,7 @@ export function ConfirmDialog({
               setConfirmTypedText('');
               setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null, isDanger: true, actionText: 'Confirm' });
             }}
-            style={{ padding: '12px 24px', borderRadius: '10px', background: confirmModal.isDanger ? 'var(--danger-fill)' : 'var(--color-accent)', color: confirmModal.isDanger ? 'var(--on-fill)' : 'var(--on-accent)', border: 'none', fontSize: '14px', fontWeight: 800, cursor: 'pointer', transition: 'all 0.2s', opacity: (!!confirmModal.requireText && confirmTypedText.trim().toUpperCase() !== confirmModal.requireText.toUpperCase()) ? 0.4 : 1 }}
+            style={{ padding: '12px 24px', borderRadius: 12, background: confirmModal.isDanger ? 'var(--danger-fill)' : 'var(--color-accent)', color: confirmModal.isDanger ? 'var(--on-fill)' : 'var(--on-accent)', border: 'none', fontSize: '14px', fontWeight: 800, cursor: 'pointer', transition: 'all 0.2s', opacity: (!!confirmModal.requireText && confirmTypedText.trim().toUpperCase() !== confirmModal.requireText.toUpperCase()) ? 0.4 : 1 }}
           >
             {confirmModal.actionText || 'Confirm'}
           </button>

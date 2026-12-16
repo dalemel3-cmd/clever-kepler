@@ -27,7 +27,7 @@ export default function CoachNamesCard() {
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <input className="input-glass" aria-label="Add a coach name" placeholder="Add a coach name" value={typed} maxLength={40} onChange={e => setTyped(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add(); }} style={{ height: 44, padding: '0 14px', borderRadius: 10, minWidth: 220 }} />
-        <button type="button" className="btn-primary" onClick={add} disabled={!cleanWho(typed)} style={{ minHeight: 44, padding: '0 18px', borderRadius: 10 }}>Add</button>
+        <button type="button" className="btn-primary" onClick={add} disabled={!cleanWho(typed)} style={{ minHeight: 44, padding: '0 18px', borderRadius: 12 }}>Add</button>
       </div>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: 'var(--color-text-muted)' }}>On this device I am

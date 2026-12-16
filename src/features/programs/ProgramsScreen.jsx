@@ -112,7 +112,7 @@ const ExerciseCard = React.memo(function ExerciseCard({ b, active, onPick, dayNo
         <span style={{ fontSize: '16px', color: rx ? 'var(--color-text)' : 'var(--color-text-muted)', overflowWrap: 'anywhere' }}>{rx || 'Click to add sets'}</span>
       )}
     </button>
-    <button type="button" data-testid="pb-edit" aria-label={`Edit ${b.name || 'new exercise'}`} onClick={onPick} style={{ position: 'absolute', top: '8px', right: '8px', width: '34px', height: '34px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', border: 'none', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer' }}><Pencil size={17} /></button>
+    <button type="button" data-testid="pb-edit" aria-label={`Edit ${b.name || 'new exercise'}`} onClick={onPick} style={{ position: 'absolute', top: '8px', right: '8px', width: '34px', height: '34px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12, border: 'none', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer' }}><Pencil size={17} /></button>
     </div>
   );
 });
@@ -685,7 +685,7 @@ export default function ProgramsScreen({ athletes, liftLogs, settings }) {
               {railOpen && <span style={{ ...lbl, padding: '0 8px' }}>{draft.name || 'Weeks'}</span>}
               {railWeeks.map(p => (
                 <button key={p.id} type="button" data-testid="pb-rail-week" aria-current={p.id === draft.id ? 'true' : undefined} aria-label={`${p.week_label || 'Week'}${p.phase ? `, ${p.phase}` : ''}`} onClick={() => p.id !== draft.id && switchTo(p)} disabled={opening}
-                  style={{ textAlign: 'left', padding: railOpen ? '7px 10px' : '7px 0', width: railOpen ? 'auto' : '32px', borderRadius: '8px', cursor: 'pointer', border: 'none', color: 'var(--color-text)', background: p.id === draft.id ? 'rgba(184,156,91,0.18)' : 'transparent', boxShadow: p.id === draft.id ? 'inset 3px 0 0 var(--color-accent)' : 'none', display: 'flex', flexDirection: 'column', gap: '1px', alignItems: railOpen ? 'flex-start' : 'center' }}>
+                  style={{ textAlign: 'left', padding: railOpen ? '7px 10px' : '7px 0', width: railOpen ? 'auto' : '32px', borderRadius: 12, cursor: 'pointer', border: 'none', color: 'var(--color-text)', background: p.id === draft.id ? 'rgba(184,156,91,0.18)' : 'transparent', boxShadow: p.id === draft.id ? 'inset 3px 0 0 var(--color-accent)' : 'none', display: 'flex', flexDirection: 'column', gap: '1px', alignItems: railOpen ? 'flex-start' : 'center' }}>
                   <span style={{ fontWeight: 800, fontSize: '13px' }}>{railOpen ? (p.week_label || 'Week') : String(p.week_label || '').replace(/\D+/g, '') || '·'}</span>
                   {railOpen && p.phase && <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{p.phase}</span>}
                 </button>

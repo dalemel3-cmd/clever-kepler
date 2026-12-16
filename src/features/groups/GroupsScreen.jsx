@@ -24,7 +24,7 @@ function TeamMenu({ sport, onWeighIn, onBaselines, onRoster }) {
   return (
     <div ref={ref} className="relative shrink-0">
       <button type="button" data-testid="team-more" aria-haspopup="menu" aria-expanded={open} aria-label={`More for ${sport}`} onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(o => !o)}
-        className="w-10 h-10 rounded-lg border border-navy-600 text-on-surface-variant text-lg leading-none hover:bg-surface-container-high">⋯</button>
+        className="w-10 h-10 rounded-xl border border-navy-600 text-on-surface-variant text-lg leading-none hover:bg-surface-container-high">⋯</button>
       {open && (
         <div role="menu" aria-label={`${sport} options`} data-testid="team-menu"
           onBlur={(e) => { if (!ref.current?.contains(e.relatedTarget)) setOpen(false); }}
@@ -207,7 +207,7 @@ export default function GroupsScreen({
           <div className={`${panel} flex flex-wrap items-center gap-3 px-5 py-4 text-on-surface`}>
             <span className="font-semibold text-primary">{noSport.length} athlete{noSport.length === 1 ? '' : 's'} with no sport:</span>
             <span>{noSport.map(a => a.name).join(', ')}</span>
-            <button type="button" onClick={() => setScreen('athletes')} className="ml-auto h-10 px-4 rounded-lg border border-navy-600 text-primary font-semibold hover:bg-surface-container-high">Assign on Athletes</button>
+            <button type="button" onClick={() => setScreen('athletes')} className="ml-auto h-10 px-4 rounded-xl border border-navy-600 text-primary font-semibold hover:bg-surface-container-high">Assign on Athletes</button>
           </div>
         );
       })()}

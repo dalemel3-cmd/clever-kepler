@@ -137,7 +137,7 @@ export default function ExerciseInline({ b, fresh, idx, count, linked, canLink, 
             );
           })}
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <button type="button" data-testid="pb-add-set" onClick={addSet} style={{ height: '36px', padding: '0 14px', borderRadius: '8px', border: '1px solid var(--navy-600)', background: 'transparent', color: 'var(--gold-text)', fontWeight: 700, fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap' }}><Plus size={14} style={{ verticalAlign: '-2px' }} /> SET</button>
+            <button type="button" data-testid="pb-add-set" onClick={addSet} style={{ height: '36px', padding: '0 14px', borderRadius: 12, border: '1px solid var(--navy-600)', background: 'transparent', color: 'var(--gold-text)', fontWeight: 700, fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap' }}><Plus size={14} style={{ verticalAlign: '-2px' }} /> SET</button>
             <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--color-text-muted)' }}>% of
               <select className="input-glass" style={{ ...field, width: 'auto', height: '34px' }} value={b.maxKey} onChange={e => set('maxKey', e.target.value)} aria-label="Percent of which max">
                 <option value="" style={{ background: 'var(--color-surface)', color: 'var(--ink-soft)' }}>No % lift</option>

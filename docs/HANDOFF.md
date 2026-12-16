@@ -6067,7 +6067,15 @@ three buttons, and Printable leaderboard plus Download PNG (with Top 5/10/15) si
 button. With three or more athletes the top 3 show on the podium only and the list starts at 4; the
 podium is in rank order in the DOM and placed 2-1-3 with CSS `order`. Ranking logic is unchanged.
 
-## 228. Next up
+## 228. One icon set, one button shape (v6.5.1)
+
+UI backlog U3 and U4. The last Material Symbols icons are lucide icons now and the Google icon font is
+no longer loaded (`tests/icon-set.js` replaces `icon-font-subset.js`). Text buttons on the coach
+screens that had 6 to 10 px corners now use the 12 px corner that `btn-primary` and `btn-quiet`
+already had. Chips, segmented controls and small icon buttons are unchanged, and the rack iPad keeps
+its own `sr-btn` style on purpose.
+
+## 229. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

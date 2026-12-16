@@ -163,7 +163,7 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
           )}
           <button type="button" onClick={runApiSync} disabled={busy}
             style={{
-              alignSelf: 'flex-start', height: '40px', padding: '0 20px', borderRadius: '10px', border: 'none',
+              alignSelf: 'flex-start', height: '40px', padding: '0 20px', borderRadius: 12, border: 'none',
               background: busy ? 'rgba(184, 156, 91, 0.4)' : 'var(--color-accent)',
               color: 'var(--on-accent)', fontWeight: 700, fontSize: '13px',
               cursor: busy ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: '7px',
@@ -236,11 +236,11 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
                     <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--gold-text)' }}>{r.candidate.name}</span>
                     <div style={{ display: 'flex', gap: '6px', marginLeft: 'auto' }}>
                       <button type="button" onClick={() => setDecisions(p => ({ ...p, [r.csvName]: 'link' }))}
-                        style={{ padding: '5px 11px', borderRadius: '10px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(52,211,153,0.5)', background: d === 'link' ? 'var(--status-success)' : 'transparent', color: d === 'link' ? 'var(--navy-950)' : 'var(--status-success)' }}>
+                        style={{ padding: '5px 11px', borderRadius: 12, fontSize: '11px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(52,211,153,0.5)', background: d === 'link' ? 'var(--status-success)' : 'transparent', color: d === 'link' ? 'var(--navy-950)' : 'var(--status-success)' }}>
                         SAME PERSON
                       </button>
                       <button type="button" onClick={() => setDecisions(p => ({ ...p, [r.csvName]: 'create' }))}
-                        style={{ padding: '5px 11px', borderRadius: '10px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(96,165,250,0.5)', background: d === 'create' ? 'var(--chart-blue)' : 'transparent', color: d === 'create' ? 'var(--navy-950)' : 'var(--chart-blue)' }}>
+                        style={{ padding: '5px 11px', borderRadius: 12, fontSize: '11px', fontWeight: 800, cursor: 'pointer', border: '1px solid rgba(96,165,250,0.5)', background: d === 'create' ? 'var(--chart-blue)' : 'transparent', color: d === 'create' ? 'var(--navy-950)' : 'var(--chart-blue)' }}>
                         DIFFERENT
                       </button>
                     </div>
@@ -288,7 +288,7 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button type="button" onClick={confirm} disabled={busy || (s.toImport === 0 && decidedCount === 0)}
               style={{
-                height: '40px', padding: '0 20px', borderRadius: '10px', border: 'none',
+                height: '40px', padding: '0 20px', borderRadius: 12, border: 'none',
                 background: busy ? 'rgba(184, 156, 91, 0.4)' : 'var(--color-accent)',
                 color: 'var(--on-accent)', fontWeight: 700, fontSize: '13px',
                 cursor: busy ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: '7px',
@@ -296,7 +296,7 @@ export default function PlyomatImportPanel({ athletes, onImport, card, h3, eyebr
               <Upload size={15} /> {busy ? 'IMPORTING…' : `IMPORT ${importCount} RESULT${importCount !== 1 ? 'S' : ''}`}
             </button>
             <button type="button" onClick={() => { setPlan(null); setFileName(''); setDecisions({}); }}
-              style={{ height: '40px', padding: '0 16px', borderRadius: '10px', background: 'transparent', border: '1px solid rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
+              style={{ height: '40px', padding: '0 16px', borderRadius: 12, background: 'transparent', border: '1px solid rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
               CANCEL
             </button>
           </div>

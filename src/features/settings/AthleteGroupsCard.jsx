@@ -96,7 +96,7 @@ export function GroupEditor({ group, initialAthleteIds, groups, athletes, onSave
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             {!isNew && <button type="button" onClick={remove} disabled={busy} className="btn-quiet" style={{ minHeight: 48, marginRight: 'auto' }}>Delete group</button>}
             <button type="button" onClick={onClose} className="btn-quiet" style={{ minHeight: 48, marginLeft: isNew ? 'auto' : 0 }}>Cancel</button>
-            <button type="button" data-testid="group-save" onClick={save} disabled={busy || !!nameProblem} className="btn-primary" style={{ minHeight: 48, padding: '0 20px', borderRadius: 10 }}>Save group</button>
+            <button type="button" data-testid="group-save" onClick={save} disabled={busy || !!nameProblem} className="btn-primary" style={{ minHeight: 48, padding: '0 20px', borderRadius: 12 }}>Save group</button>
           </div>
         </div>
       </div>
@@ -119,7 +119,7 @@ export default function AthleteGroupsCard({ athletes }) {
           <h2 style={{ fontSize: 18, fontWeight: 600, margin: 0 }}>Athlete groups</h2>
           <div style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Lists like JH or SH that you name yourself. They show up next to the teams on Testing day, and every device sees them.</div>
         </div>
-        <button type="button" className="btn-primary" data-testid="group-new" onClick={() => setEditing('new')} style={{ minHeight: 44, padding: '0 18px', borderRadius: 10 }}>+ New group</button>
+        <button type="button" className="btn-primary" data-testid="group-new" onClick={() => setEditing('new')} style={{ minHeight: 44, padding: '0 18px', borderRadius: 12 }}>+ New group</button>
       </div>
       {groups.length === 0 && <div style={{ color: 'var(--color-text-muted)', fontSize: 14 }}>No groups yet.</div>}
       {groups.map(g => {

@@ -418,7 +418,7 @@ export default function ProfilesScreen({
               <option key={a.id} value={a.id}>{a.name} · {a.sport || 'General'}</option>
             ))}
           </select>
-          <button type="button" aria-label="Refresh" title="Refresh" onClick={() => fetchProfileData(athlete.id)} className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface"><RefreshCw size={15} /></button>
+          <button type="button" aria-label="Refresh" title="Refresh" onClick={() => fetchProfileData(athlete.id)} className="w-9 h-9 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:text-on-surface"><RefreshCw size={15} /></button>
         </label>
       </div>
 
@@ -774,7 +774,7 @@ export default function ProfilesScreen({
                         }));
                         setShowManualEntryModal(true);
                       }}
-                      style={{ background: 'rgb(var(--tint) / 0.06)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s' }}
+                      style={{ background: 'rgb(var(--tint) / 0.06)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)', padding: '8px 14px', borderRadius: 12, cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s' }}
                       title="Fix a mis-entered date, time, or weight on this log"
                     >
                       <Pencil size={14} /> Edit
@@ -911,7 +911,7 @@ export default function ProfilesScreen({
                             ) : (
                               <button
                                 onClick={() => handleMakeDateBaselineMarker(log.id, athlete.id, currentW, new Date(log.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), athlete.name)}
-                                style={{ background: 'rgba(59, 130, 246, 0.15)', color: 'var(--chart-blue)', border: '1px solid rgba(59, 130, 246, 0.35)', padding: '6px 12px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+                                style={{ background: 'rgba(59, 130, 246, 0.15)', color: 'var(--chart-blue)', border: '1px solid rgba(59, 130, 246, 0.35)', padding: '6px 12px', borderRadius: 12, cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
                                 title={`Make this specific date and weight the official baseline marker for ${athlete.name || 'this athlete'}'s dehydration alerts. To set a baseline for a whole team/sport at once, use Bulk Team Baseline Studio under Teams & Rosters.`}
                               >
                                 Make baseline
@@ -950,7 +950,7 @@ export default function ProfilesScreen({
                               }));
                               setShowManualEntryModal(true);
                             }}
-                            style={{ background: 'rgb(var(--tint) / 0.06)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)', padding: '6px 12px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+                            style={{ background: 'rgb(var(--tint) / 0.06)', color: 'var(--color-text)', border: '1px solid rgb(var(--tint) / 0.2)', padding: '6px 12px', borderRadius: 12, cursor: 'pointer', fontSize: '12px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
                             title={isRpeLog(log) ? 'Correct a mis-entered RPE, session length, or label on this log' : 'Correct a mis-entered date, time, or weight on this log'}
                           >
                             <Pencil size={14} /> Edit
@@ -969,7 +969,7 @@ export default function ProfilesScreen({
                                 }
                               });
                             }}
-                            style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-danger)', border: '1px solid rgba(239, 68, 68, 0.25)', padding: '6px 12px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, transition: 'all 0.2s' }}
+                            style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-danger)', border: '1px solid rgba(239, 68, 68, 0.25)', padding: '6px 12px', borderRadius: 12, cursor: 'pointer', fontSize: '12px', fontWeight: 700, transition: 'all 0.2s' }}
                             aria-label="Delete log entry"
                             title="Delete Log Entry"
                           >
@@ -1159,7 +1159,7 @@ function AthleteSpeedPowerCard({ athlete, athletes, performanceTests, updatePerf
                       <button
                         type="button"
                         onClick={() => setOpenHistory(prev => ({ ...prev, [r.key]: !prev[r.key] }))}
-                        style={{ marginTop: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px', padding: '6px', borderRadius: '10px', background: 'transparent', border: '1px dashed rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontSize: '10px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}
+                        style={{ marginTop: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px', padding: '6px', borderRadius: 12, background: 'transparent', border: '1px dashed rgb(var(--tint) / 0.15)', color: 'var(--color-text-muted)', fontSize: '10px', fontWeight: 700, cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.04em' }}
                       >
                         {isOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                         {isOpen ? 'Hide history' : `History (${r.attempts.length})`}

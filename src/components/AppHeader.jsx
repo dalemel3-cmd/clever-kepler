@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CloudUpload as CloudUploadIcon, RefreshCw as RefreshCwIcon, Zap as ZapIcon } from 'lucide-react';
 
 // Honest connection label (v4.3.0 intent, lost in the Tailwind redesign): only claim
 // "live" when the cloud actually answered recently - see the heartbeat in App.jsx.
@@ -20,7 +21,7 @@ function PendingUploads({ count, onRetry }) {
       title="Saved on this device. They upload automatically when the connection is back; tap to try now."
       className="flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-[var(--status-amber)]/10 text-[var(--status-amber)] border border-[var(--status-amber)]/40 font-label-sm text-label-sm whitespace-nowrap"
     >
-      <span aria-hidden="true" className="material-symbols-outlined text-sm">cloud_upload</span>
+      <CloudUploadIcon aria-hidden="true" size={14} />
       <span>{count} waiting to upload</span>
     </button>
   );
@@ -97,7 +98,7 @@ export function AppHeader({
             <PendingUploads count={pendingUploads} onRetry={onRetryUploads} />
             {unsyncedQueueCount > 0 && (
               <button onClick={() => syncOfflineCache(true)} className="flex items-center gap-2 px-space-sm py-1 rounded-full bg-error-container text-error border border-error/40 font-label-md text-label-md">
-                <span aria-hidden="true" className="material-symbols-outlined text-sm animate-spin">sync</span>
+                <RefreshCwIcon aria-hidden="true" size={14} className="animate-spin" />
                 <span>{unsyncedQueueCount} unsynced</span>
               </button>
             )}
@@ -117,7 +118,7 @@ export function AppHeader({
           {/* Kiosk mode: just an icon, top right. On a phone it sits in the tab row instead (SubTabs, v6.4.6). */}
           <button type="button" data-testid="kiosk-icon" onClick={onActivateKioskMode} aria-label="Kiosk mode" title="Kiosk mode"
             className={`max-md:hidden kiosk-icon w-10 h-10 rounded-full flex items-center justify-center border border-[var(--navy-600)] bg-[var(--navy-925)]/90 text-[var(--ink-soft)] hover:bg-[var(--navy-900)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]`}>
-            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">bolt</span>
+            <ZapIcon aria-hidden="true" size={20} />
           </button>
         </div>
       )}

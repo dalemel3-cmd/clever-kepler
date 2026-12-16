@@ -764,7 +764,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .pad-modal .numpad .numpad-key { height: clamp(44px, 7.2dvh, 64px); font-size: 26px !important; }
   body:has(.pad-modal) .bottom-nav { visibility: hidden; }
   .mode-hub-tabs .mode-btn { padding-left: 6px; padding-right: 6px; gap: 4px; font-size: 13px; }
-  .mode-hub-tabs .material-symbols-outlined { display: none; }
+  .mode-hub-tabs .mode-btn svg { display: none; }
 }
 
 .manual-body { padding: 28px; overflow-y: auto; }

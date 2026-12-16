@@ -137,7 +137,7 @@ export default function BlockGrid({ block, load, save, onBack, onOpenWeek }) {
                       const ds = datesOf(w);
                       return (
                         <th key={w.id} scope="col" style={{ padding: 0, textAlign: 'left' }}>
-                          <button type="button" data-testid="bg-week" onClick={() => onOpenWeek(block.weeks[i].p)} title="Open this week in the week builder" style={{ width: '100%', padding: '8px', borderRadius: '8px', border: 'none', textAlign: 'left', fontSize: '13px', fontWeight: 700, cursor: 'pointer', background: i === nowIdx ? 'var(--navy-680)' : 'transparent', color: i === nowIdx ? 'var(--gold-text-soft)' : 'var(--ink-soft)' }}>
+                          <button type="button" data-testid="bg-week" onClick={() => onOpenWeek(block.weeks[i].p)} title="Open this week in the week builder" style={{ width: '100%', padding: '8px', borderRadius: 12, border: 'none', textAlign: 'left', fontSize: '13px', fontWeight: 700, cursor: 'pointer', background: i === nowIdx ? 'var(--navy-680)' : 'transparent', color: i === nowIdx ? 'var(--gold-text-soft)' : 'var(--ink-soft)' }}>
                             {w.week_label || `Week ${i + 1}`}<br /><span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{ds[0] ? shortDate(ds[0]) : ''}</span>
                           </button>
                         </th>

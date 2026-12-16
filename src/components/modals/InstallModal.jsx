@@ -70,7 +70,7 @@ export function InstallModal({
               </button>
               <button 
                 onClick={handleCopyLink}
-                style={{ height: '44px', padding: '0 16px', background: 'rgb(var(--tint) / 0.05)', border: '1px solid var(--color-border)', borderRadius: '10px', color: 'var(--color-text)', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                style={{ height: '44px', padding: '0 16px', background: 'rgb(var(--tint) / 0.05)', border: '1px solid var(--color-border)', borderRadius: 12, color: 'var(--color-text)', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
               >
                 {copiedLinkToast ? <Check size={16} style={{ color: 'var(--status-success)' }} /> : <Copy size={16} />}
                 {copiedLinkToast ? 'COPIED!' : 'COPY LINK'}

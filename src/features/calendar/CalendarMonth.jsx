@@ -94,9 +94,9 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
       <header className="page-head no-print">
         <PageTitle eyebrow="Calendar" sub={shown.length === allTeams.length ? 'All teams' : `${shown.length} of ${allTeams.length} teams`} data-testid="cal-month-title">{monthName}</PageTitle>
         <div className="cal-nav flex flex-wrap items-center gap-2">
-          <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">‹</button>
-          <button type="button" onClick={() => { setMonth(today.slice(0, 7)); setPicked(today); }} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-primary font-semibold">Today</button>
-          <button type="button" aria-label="Next month" onClick={() => shift(1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">›</button>
+          <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="w-10 h-10 rounded-xl border border-[var(--navy-600)] text-on-surface text-lg">‹</button>
+          <button type="button" onClick={() => { setMonth(today.slice(0, 7)); setPicked(today); }} className="h-10 px-3 rounded-xl border border-[var(--navy-600)] text-primary font-semibold">Today</button>
+          <button type="button" aria-label="Next month" onClick={() => shift(1)} className="w-10 h-10 rounded-xl border border-[var(--navy-600)] text-on-surface text-lg">›</button>
           {viewTabs}
           <button type="button" data-testid="cal-print-open" onClick={() => setPrinting(true)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print</button>
         </div>
@@ -162,7 +162,7 @@ export default function CalendarMonth({ viewTabs, plans = {}, teams = [], onOpen
           <div key={k} className="flex flex-wrap items-center gap-3 py-2 border-t border-[var(--navy-800)] text-[14px]">
             <span className="flex items-center gap-2 font-semibold w-40 shrink-0"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ background: it.kind === 'sportsyou' ? 'var(--chart-purple)' : colour[it.team] || 'var(--navy-550)' }} />{it.team}</span>
             <span className="flex-1 min-w-0 text-[var(--ink-secondary)]">{it.detail}</span>
-            {it.kind === 'session' && it.programId && onOpenProgram && <button type="button" data-testid="cal-month-edit" onClick={() => onOpenProgram(it.programId)} className="h-10 px-4 rounded-lg bg-primary text-[var(--on-accent)] text-sm font-bold">Open workout in week builder →</button>}
+            {it.kind === 'session' && it.programId && onOpenProgram && <button type="button" data-testid="cal-month-edit" onClick={() => onOpenProgram(it.programId)} className="h-10 px-4 rounded-xl bg-primary text-[var(--on-accent)] text-sm font-bold">Open workout in week builder →</button>}
             {it.kind !== 'session' && it.kind !== 'sportsyou' && it.week != null && <button type="button" onClick={() => onOpenWeek?.(it.team, it.week)} className="text-sm font-semibold text-primary hover:underline">Open week {it.week + 1} →</button>}
           </div>
         ))}

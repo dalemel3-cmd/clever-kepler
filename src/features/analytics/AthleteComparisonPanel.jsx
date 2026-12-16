@@ -143,7 +143,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
             type="button"
             onClick={() => setTestType(tt.key)}
             style={{
-              padding: '8px 16px', borderRadius: '10px', fontSize: '12px', fontWeight: 800,
+              padding: '8px 16px', borderRadius: 12, fontSize: '12px', fontWeight: 800,
               textTransform: 'uppercase', letterSpacing: '0.03em', cursor: 'pointer',
               border: testType === tt.key ? '1px solid var(--status-warning)' : '1px solid rgb(var(--tint) / 0.12)',
               background: testType === tt.key ? 'rgba(251,191,36,0.15)' : 'transparent',
@@ -166,7 +166,7 @@ export default function AthleteComparisonPanel({ athletes, performanceTests, spo
               type="button"
               onClick={() => setVariant(v.key)}
               style={{
-                padding: '6px 14px', borderRadius: '10px', fontSize: '11px', fontWeight: 700,
+                padding: '6px 14px', borderRadius: 12, fontSize: '11px', fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.03em', cursor: 'pointer',
                 border: variant === v.key ? '1px solid var(--chart-blue)' : '1px solid rgb(var(--tint) / 0.12)',
                 background: variant === v.key ? 'rgba(96,165,250,0.15)' : 'transparent',

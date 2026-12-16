@@ -73,8 +73,8 @@ function PrintShell({ label, onClose, children }) {
       `}</style>
       <div className="cal-print-controls">
         <strong style={{ marginRight: 'auto' }}>{label}</strong>
-        <button type="button" onClick={() => window.print()} style={{ height: 40, padding: '0 18px', borderRadius: 10, border: 0, background: '#d9b866', color: '#0b1220', fontWeight: 700 }}>Print</button>
-        <button type="button" ref={closeRef} onClick={onClose} style={{ height: 40, padding: '0 14px', borderRadius: 10, border: '1px solid #2c3b5c', background: 'transparent', color: '#e8ecf4', fontWeight: 600 }}>Close</button>
+        <button type="button" onClick={() => window.print()} style={{ height: 40, padding: '0 18px', borderRadius: 12, border: 0, background: '#d9b866', color: '#0b1220', fontWeight: 700 }}>Print</button>
+        <button type="button" ref={closeRef} onClick={onClose} style={{ height: 40, padding: '0 14px', borderRadius: 12, border: '1px solid #2c3b5c', background: 'transparent', color: '#e8ecf4', fontWeight: 600 }}>Close</button>
       </div>
       <div className="cal-print-pages">{children}</div>
     </div>,

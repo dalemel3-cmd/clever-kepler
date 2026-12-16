@@ -94,7 +94,7 @@ export default function RpeTeamEntryPanel({ athletes, reportData, settings, addR
             <h2 id="rpe-team-title" className="font-headline-md text-headline-md text-on-surface uppercase">RPE Team Log</h2>
             <p className="font-body-sm text-body-sm text-on-surface-variant">One session and date, one RPE per athlete. Leave anyone blank to skip them.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close RPE team log" className="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+          <button type="button" onClick={onClose} aria-label="Close RPE team log" className="w-10 h-10 flex items-center justify-center rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
             <X size={20} aria-hidden="true" />
           </button>
         </div>

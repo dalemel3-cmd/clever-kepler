@@ -1,6 +1,6 @@
 # HPD App — agent handoff (for Google Antigravity and any other coding agent)
 
-Current as of **v6.5.0, 2026-12-15**. Read this whole file before
+Current as of **v6.5.1, 2026-12-15**. Read this whole file before
 changing anything. `docs/HANDOFF.md` has the full history (one `## N.` section per change,
 with the reasoning); `VERSIONING.md` has one row per release.
 
@@ -99,7 +99,7 @@ language: what changed, what they'll see, what they need to do.
 Stack:
 - React 19 + Vite 8 PWA (`vite-plugin-pwa`, autoUpdate), Tailwind 4 plus inline styles.
 - Recharts, lucide-react, `html-to-image`, `@supabase/supabase-js` 2.111.
-- Fonts: Oswald + Manrope, plus Material Symbols icons from Google Fonts.
+- Fonts: Oswald + Manrope. Icons: lucide-react only (no icon font).
 
 ## 3. Run it locally
 
@@ -134,7 +134,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
   to 4173.
 - **Node-only tests** (no browser) import source through `tests/lib/src-resolve.mjs`:
   `program-week-cards`, `program-grid`, `program-csv`, `season-rollover`, `workout-timer`,
-  `icon-font-subset`, `leaderboard-share`, `athlete-data-helpers`, `exercise-library`, `periodization-helpers`, `rack-helpers`, `season-plan`. `history-paging` runs app data code against an in-memory fake
+  `icon-set`, `leaderboard-share`, `athlete-data-helpers`, `exercise-library`, `periodization-helpers`, `rack-helpers`, `season-plan`. `history-paging` runs app data code against an in-memory fake
   Supabase (`tests/lib/fake-supabase-hook.mjs`).
 - **Setup on your machine:** `npm i --no-save playwright && npx playwright install chromium`.
   Playwright isn't in `package.json`, and `npm install` removes it.
@@ -159,7 +159,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
   - **Whiteboard:** `whiteboard`, `whiteboard-data`.
   - **GPS:** `gps`, `gps-data`, `swc`.
   - **Clean Navy:** `today-clean`, `teams-clean`, `weigh-in-clean`, `theme-toggle`, `theme-tokens`, `clean-navy-remaining`, `a11y-clean`.
-  - **Navigation:** `nav-clean`, `nav-cleanup`, `tap-targets`, `phone-layout`, `icon-font-subset`, `help`.
+  - **Navigation:** `nav-clean`, `nav-cleanup`, `tap-targets`, `phone-layout`, `icon-set`, `help`.
   - **Usage guards & backups:** `usage-guards`, `repeat-downloads`, `save-no-refetch`, `full-backup`.
   - **Reports:** `readiness-report`, `perf-readiness`, `print-leaderboard`, `progress-card`,
     `body-weight-report`.
@@ -178,7 +178,7 @@ npm run lint         # oxlint; a few existing warnings, no errors
 3. Add a row to `VERSIONING.md`.
 4. In `docs/HANDOFF.md`, replace the trailing `## N. Next up` with `## N. <what changed>
    (vX.Y.Z)`, then a new `## N+1. Next up` that carries the open list forward. The last
-   numbered section is currently **§227**, and **§228 is Next up**.
+   numbered section is currently **§228**, and **§229 is Next up**.
 5. Commit with a plain message (what and why), push your branch, and give the owner the
    preview URL.
 6. Merge or push to `main` **only after the owner says "push it"**. Fast-forward only; don't
@@ -348,8 +348,7 @@ They inject `@page` only while open, and are sized for US Letter.
     early: program saves go through `write()` in `usePrograms.js`, refreshes call `noteUserRefresh()`.
   - Any read that can pass 1,000 rows goes through `fetchAllRows()`. Supabase returns at
     most 1,000 rows per request, silently.
-  - New Material icons must be added to `icon_names` in `index.html`
-    (`tests/icon-font-subset.js`).
+  - Icons come from lucide-react; don't add an icon font (`tests/icon-set.js`).
   - The focus refresh is throttled.
   - Saves apply the returned row.
   - Google Fonts are cached by the service worker under `google-fonts-css-v2` /

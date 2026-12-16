@@ -122,7 +122,7 @@ export default function ProgramsHome({ loadAll, programs, opening, onOpen, onGri
                     const [label, color] = STATE[state];
                     return (
                       <button key={p.id} type="button" role="row" data-testid="pb-item" disabled={opening} onMouseEnter={() => prefetch?.(p.id)} onFocus={() => prefetch?.(p.id)} onClick={() => onOpen(p)}
-                        style={{ display: 'grid', gridTemplateColumns: '90px minmax(140px, 1fr) 150px 80px 170px', gap: '12px', padding: '12px 4px', borderRadius: '10px', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--ink-soft)', background: state === 'now' ? 'var(--navy-880)' : 'transparent', minWidth: '620px', fontSize: '14px' }}>
+                        style={{ display: 'grid', gridTemplateColumns: '90px minmax(140px, 1fr) 150px 80px 170px', gap: '12px', padding: '12px 4px', borderRadius: 12, border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--ink-soft)', background: state === 'now' ? 'var(--navy-880)' : 'transparent', minWidth: '620px', fontSize: '14px' }}>
                         <span role="cell" style={{ fontWeight: state === 'now' ? 700 : 600 }}>{p.week_label || 'Week'}</span>
                         <span role="cell">{p.phase || '—'}</span>
                         <span role="cell" style={{ color: 'var(--neutral-300)' }}>{rangeText(ds[0], ds[ds.length - 1]) || 'No dates yet'}</span>

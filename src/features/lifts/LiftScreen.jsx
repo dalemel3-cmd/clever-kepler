@@ -29,6 +29,7 @@ import { formatGearNote, pctOf1RM } from './plateMath';
 import './shilohRack.css';
 import { PageTitle } from '../../components/PageTitle';
 import { FilterMore } from '../../components/DeepDiveUi';
+import { Download as DownloadIcon, Eye as EyeIcon, Image as ImageIcon, Medal as MedalIcon, PencilLine as PencilLineIcon, Plus as PlusIcon, Printer as PrinterIcon, Radio as RadioIcon, Search as SearchIcon, Share as ShareIcon, UserPlus as UserPlusIcon } from 'lucide-react';
 const PrintLeaderboard = React.lazy(() => import('../leaderboard/PrintLeaderboard'));
 export { estimate1RM };
 const IDLE_RESET_MS = 5 * 60 * 1000;
@@ -1138,22 +1139,22 @@ export default function LiftScreen({
                 onClick={() => { setView('log'); setPickQ(''); setPickWho(true); }}
                 className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'log' ? 'bg-primary text-[var(--on-accent)] hover:bg-primary-hover' : 'bg-transparent border border-[var(--navy-600)] text-on-surface hover:bg-surface-container-high'}`}
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-lg">add</span>
+                <PlusIcon aria-hidden="true" size={18} />
                 <span>Log a lift</span>
               </button>
               <button
                 onClick={() => setView('leaderboard')}
                 className={`flex items-center gap-1.5 px-space-md py-space-sm rounded-xl min-h-[44px] px-5 font-semibold text-[15px] transition-colors ${view === 'leaderboard' ? 'bg-primary text-[var(--on-accent)] hover:bg-primary-hover' : 'bg-transparent border border-[var(--navy-600)] text-on-surface hover:bg-surface-container-high'}`}
               >
-                <span aria-hidden="true" className={`material-symbols-outlined text-lg ${view === 'leaderboard' ? '' : 'text-primary'}`}>military_tech</span>
+                <MedalIcon aria-hidden="true" size={18} className={`${view === 'leaderboard' ? '' : 'text-primary'}`} />
                 <span>Leaderboard</span>
               </button>
               <FilterMore icon />
               <button onClick={() => setTeamLogOpen(true)} className="filter-extra flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Team Log: enter one lift for a whole team at once" aria-label="Team log: mass-enter a lift">
-                <span aria-hidden="true" className="material-symbols-outlined text-lg">group_add</span><span className="tool-name">Team log</span>
+                <UserPlusIcon aria-hidden="true" size={18} /><span className="tool-name">Team log</span>
               </button>
               <button onClick={() => setExportOpen(true)} className="filter-extra flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--navy-600)] bg-transparent hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Export CSV Data" aria-label="Export lifts to CSV">
-                <span aria-hidden="true" className="material-symbols-outlined text-lg">download</span><span className="tool-name">Export CSV</span>
+                <DownloadIcon aria-hidden="true" size={18} /><span className="tool-name">Export CSV</span>
               </button>
               <button
                 onClick={openBulkEdit}
@@ -1161,7 +1162,7 @@ export default function LiftScreen({
                 title="Bulk Edit: reassign a day's mislabeled lift type across every matching set at once"
                 aria-label="Bulk edit lift type"
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-lg">edit_note</span><span className="tool-name">Fix lift type</span>
+                <PencilLineIcon aria-hidden="true" size={18} /><span className="tool-name">Fix lift type</span>
               </button>
               {onActivateLiftKioskMode && (
                 <button
@@ -1170,7 +1171,7 @@ export default function LiftScreen({
                   title="Lift Kiosk Mode: hand the device to athletes to log their own sets"
                   aria-label="Activate Lift Kiosk Mode"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-lg">sensors</span><span className="tool-name">Kiosk mode</span>
+                  <RadioIcon aria-hidden="true" size={18} /><span className="tool-name">Kiosk mode</span>
                 </button>
               )}
 
@@ -1258,7 +1259,7 @@ export default function LiftScreen({
               {/* Search and Live Sport Chips */}
               <div className={isKioskMode ? 'sr-card flex flex-col gap-3 mt-3 p-4' : 'lift-find flex flex-col gap-space-sm mt-space-md p-space-md bg-surface-container-low rounded-xl sticky top-0 z-10'}>
                 <div className="relative w-full">
-                  <span aria-hidden="true" className={`material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-xl ${isKioskMode ? 'text-[var(--sr-neutral-500)]' : 'text-on-surface-variant'}`}>search</span>
+                  <SearchIcon aria-hidden="true" size={20} className={`absolute left-3 top-1/2 -translate-y-1/2 ${isKioskMode ? 'text-[var(--sr-neutral-500)]' : 'text-on-surface-variant'}`} />
                   <input
                     className={isKioskMode ? 'sr-input w-full pl-10 pr-24 py-2.5 text-sm font-medium' : 'w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-10 pr-24 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-ink-dim'}
                     placeholder="Search athlete by name..."
@@ -1481,7 +1482,7 @@ export default function LiftScreen({
                             title="Open athlete profile"
                             aria-label="Open athlete profile"
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-base">visibility</span>
+                            <EyeIcon aria-hidden="true" size={16} />
                           </button>
                         </div>
                       </div>
@@ -1527,7 +1528,7 @@ export default function LiftScreen({
             <div className="p-space-md border-b border-surface-container-high flex flex-col gap-space-sm">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl">military_tech</span>
+                  <MedalIcon aria-hidden="true" size={20} className="text-primary" />
                   <span className="font-headline-lg text-headline-lg text-on-surface uppercase tracking-wide">
                     {leaderboardLift} Leaderboard
                   </span>
@@ -1540,7 +1541,7 @@ export default function LiftScreen({
                     onClick={() => setShareOpen(o => !o)}
                     className="flex items-center gap-1.5 px-space-md min-h-[44px] rounded-xl text-[15px] font-semibold transition-colors bg-primary text-on-primary hover:bg-primary-fixed"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-lg">ios_share</span>
+                    <ShareIcon aria-hidden="true" size={18} />
                     Share
                   </button>
                   {shareOpen && (
@@ -1552,7 +1553,7 @@ export default function LiftScreen({
                           onClick={() => { setShareOpen(false); setPrintLbOpen(true); }}
                           className="flex items-center gap-2 px-3 min-h-[48px] rounded-lg text-[15px] font-semibold text-left bg-surface-container text-on-surface hover:bg-surface-container-highest"
                         >
-                          <span aria-hidden="true" className="material-symbols-outlined text-lg">print</span>
+                          <PrinterIcon aria-hidden="true" size={18} />
                           Printable leaderboard
                         </button>
                         <div className="flex flex-col gap-2 pt-3 border-t border-surface-container-highest">
@@ -1571,7 +1572,7 @@ export default function LiftScreen({
                             disabled={pngBusy || leaderboardRows.length === 0}
                             className="flex items-center justify-center gap-1.5 min-h-[48px] rounded-lg text-[15px] font-semibold bg-surface-container text-on-surface hover:bg-surface-container-highest disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-lg">image</span>
+                            <ImageIcon aria-hidden="true" size={18} />
                             {pngBusy ? 'Making image…' : 'Download PNG'}
                           </button>
                         </div>

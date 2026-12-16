@@ -207,7 +207,7 @@ export function ManualEntryModal({
                         type="button"
                         onClick={() => setManualEntryForm(p => ({ ...p, rpeLabel: lbl, successMsg: '' }))}
                         style={{
-                          padding: '8px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer',
+                          padding: '8px 16px', borderRadius: 12, fontSize: '13px', fontWeight: 700, cursor: 'pointer',
                           border: manualEntryForm.rpeLabel === lbl ? '2px solid var(--chart-violet)' : '1px solid rgb(var(--tint) / 0.15)',
                           background: manualEntryForm.rpeLabel === lbl ? 'rgba(167, 139, 250, 0.2)' : 'rgb(var(--tint) / 0.02)',
                           color: manualEntryForm.rpeLabel === lbl ? 'var(--color-text)' : 'var(--color-text-muted)',
@@ -234,10 +234,10 @@ export function ManualEntryModal({
                   onChange={e => setManualEntryForm(p => ({ ...p, weight: e.target.value, successMsg: '' }))}
                   style={{ flex: 1, height: '48px', padding: '0 16px', borderRadius: '10px', background: 'var(--navy-900)', color: 'var(--color-text)', fontSize: '20px', fontWeight: 800, fontFamily: 'var(--font-display)', border: '1px solid rgba(96, 165, 250, 0.4)' }}
                 />
-                <button type="button" onClick={() => { const val = (parseFloat(manualEntryForm.weight || 200) - 1).toFixed(1); setManualEntryForm(p => ({ ...p, weight: val })); }} className="btn-secondary" style={{ height: '48px', width: '48px', padding: 0, borderRadius: '10px', fontSize: '16px', fontWeight: 800 }}>-1</button>
-                <button type="button" onClick={() => { const val = (parseFloat(manualEntryForm.weight || 200) - 0.1).toFixed(1); setManualEntryForm(p => ({ ...p, weight: val })); }} className="btn-secondary" style={{ height: '48px', width: '48px', padding: 0, borderRadius: '10px', fontSize: '16px', fontWeight: 800 }}>-.1</button>
-                <button type="button" onClick={() => { const val = (parseFloat(manualEntryForm.weight || 200) + 0.1).toFixed(1); setManualEntryForm(p => ({ ...p, weight: val })); }} className="btn-secondary" style={{ height: '48px', width: '48px', padding: 0, borderRadius: '10px', fontSize: '16px', fontWeight: 800 }}>+.1</button>
-                <button type="button" onClick={() => { const val = (parseFloat(manualEntryForm.weight || 200) + 1).toFixed(1); setManualEntryForm(p => ({ ...p, weight: val })); }} className="btn-secondary" style={{ height: '48px', width: '48px', padding: 0, borderRadius: '10px', fontSize: '16px', fontWeight: 800 }}>+1</button>
+                <button type="button" onClick={() => { const val = (parseFloat(manualEntryForm.weight || 200) - 1).toFixed(1); setManualEntryForm(p => ({ ...p, weight: val })); }} className="btn-secondary" style={{ height: '48px', width: '48px', padding: 0, borderRadius: 12, fontSize: '16px', fontWeight: 800 }}>-1</button>
+                <button type="button" onClick={() => { const val = (parseFloat(manualEntryForm.weight || 200) - 0.1).toFixed(1); setManualEntryForm(p => ({ ...p, weight: val })); }} className="btn-secondary" style={{ height: '48px', width: '48px', padding: 0, borderRadius: 12, fontSize: '16px', fontWeight: 800 }}>-.1</button>
+                <button type="button" onClick={() => { const val = (parseFloat(manualEntryForm.weight || 200) + 0.1).toFixed(1); setManualEntryForm(p => ({ ...p, weight: val })); }} className="btn-secondary" style={{ height: '48px', width: '48px', padding: 0, borderRadius: 12, fontSize: '16px', fontWeight: 800 }}>+.1</button>
+                <button type="button" onClick={() => { const val = (parseFloat(manualEntryForm.weight || 200) + 1).toFixed(1); setManualEntryForm(p => ({ ...p, weight: val })); }} className="btn-secondary" style={{ height: '48px', width: '48px', padding: 0, borderRadius: 12, fontSize: '16px', fontWeight: 800 }}>+1</button>
               </div>
             </div>
           )}

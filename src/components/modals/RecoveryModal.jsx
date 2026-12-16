@@ -28,7 +28,7 @@ export function RecoveryModal({
           <button
             type="button"
             onClick={() => setShowRecoveryModal(false)}
-            style={{ background: 'rgb(var(--tint) / 0.1)', border: '1px solid rgb(var(--tint) / 0.2)', color: 'var(--color-text)', padding: '8px 16px', borderRadius: '10px', fontWeight: 700, cursor: 'pointer' }}
+            style={{ background: 'rgb(var(--tint) / 0.1)', border: '1px solid rgb(var(--tint) / 0.2)', color: 'var(--color-text)', padding: '8px 16px', borderRadius: 12, fontWeight: 700, cursor: 'pointer' }}
           >
             ✕ Close Window
           </button>
@@ -57,7 +57,7 @@ export function RecoveryModal({
                 type="button"
                 onClick={downloadRecoveredJSON}
                 className="btn-primary"
-                style={{ background: 'var(--color-accent)', color: 'var(--on-accent)', fontWeight: 800, padding: '12px 20px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                style={{ background: 'var(--color-accent)', color: 'var(--on-accent)', fontWeight: 800, padding: '12px 20px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
               >
                 <Download size={18} /> Download these records (.json)
               </button>
@@ -66,7 +66,7 @@ export function RecoveryModal({
                 onClick={forceUploadRecoveredData}
                 disabled={recoverySyncing}
                 className="btn-primary glow-card"
-                style={{ background: 'var(--status-success-deep)', color: '#000', fontWeight: 800, padding: '12px 20px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                style={{ background: 'var(--status-success-deep)', color: '#000', fontWeight: 800, padding: '12px 20px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
               >
                 <RefreshCw size={18} style={{ animation: recoverySyncing ? 'spin 1s linear infinite' : 'none' }} />
                 {recoverySyncing ? 'FORCE UPLOADING TO CLOUD...' : 'FORCE UPLOAD TO CLOUD SERVER'}

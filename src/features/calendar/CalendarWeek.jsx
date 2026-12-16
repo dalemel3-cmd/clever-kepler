@@ -129,7 +129,7 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
           <div key={k} data-testid="cal-week-session" className="flex flex-col gap-1 pt-2 border-t border-[var(--navy-800)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="m-0 text-lg font-semibold text-on-surface">{s.title}<span className="text-[13px] font-normal text-on-surface-variant">{s.program ? ` · ${s.program}` : ''}{s.weekLabel ? ` · ${s.weekLabel}` : ''}</span></h3>
-              <button type="button" data-testid="cal-week-edit" onClick={() => onOpenProgram?.(s.programId)} className="h-10 px-4 rounded-lg bg-primary text-[var(--on-accent)] font-bold">Edit in week builder →</button>
+              <button type="button" data-testid="cal-week-edit" onClick={() => onOpenProgram?.(s.programId)} className="h-10 px-4 rounded-xl bg-primary text-[var(--on-accent)] font-bold">Edit in week builder →</button>
             </div>
             {s.blocks.length === 0 ? <p className="m-0 text-[14px] text-on-surface-variant">No exercises in this session yet.</p> : s.blocks.map((b, bi) => (
               <div key={bi} data-testid="cal-week-ex" className="grid gap-3 py-2 border-t border-[var(--navy-800)] text-[14px]" style={{ gridTemplateColumns: '44px 1fr auto' }}>
@@ -194,9 +194,9 @@ export default function CalendarWeek({ viewTabs, plans = {}, teams = [], athlete
       <header className="page-head no-print">
         <PageTitle eyebrow="Calendar" sub={`All teams · ${range}`} data-testid="cal-week-title">{title}</PageTitle>
         <div className="cal-nav flex flex-wrap items-center gap-2">
-          <button type="button" aria-label="Previous week" onClick={() => shift(-1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">‹</button>
-          <button type="button" onClick={() => { setMonday(mondayOf(today)); setPicked(null); }} className="h-10 px-3 rounded-lg border border-[var(--navy-600)] text-primary font-semibold">This week</button>
-          <button type="button" aria-label="Next week" onClick={() => shift(1)} className="w-10 h-10 rounded-lg border border-[var(--navy-600)] text-on-surface text-lg">›</button>
+          <button type="button" aria-label="Previous week" onClick={() => shift(-1)} className="w-10 h-10 rounded-xl border border-[var(--navy-600)] text-on-surface text-lg">‹</button>
+          <button type="button" onClick={() => { setMonday(mondayOf(today)); setPicked(null); }} className="h-10 px-3 rounded-xl border border-[var(--navy-600)] text-primary font-semibold">This week</button>
+          <button type="button" aria-label="Next week" onClick={() => shift(1)} className="w-10 h-10 rounded-xl border border-[var(--navy-600)] text-on-surface text-lg">›</button>
           {viewTabs}
           <button type="button" data-testid="cal-print-open" onClick={() => setPrinting(true)} className="h-11 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Print week</button>
         </div>

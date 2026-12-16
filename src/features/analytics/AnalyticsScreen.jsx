@@ -272,7 +272,7 @@ export default function AnalyticsScreen({
                 type="button"
                 onClick={() => setView(v.key)}
                 style={{
-                  minHeight: '44px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
+                  minHeight: '44px', padding: '0 14px', borderRadius: 12, border: 'none', cursor: 'pointer',
                   fontWeight: 600, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '5px',
                   background: view === v.key ? 'var(--color-accent)' : 'transparent',
                   color: view === v.key ? 'var(--on-accent)' : 'var(--color-text-muted)',
@@ -304,7 +304,7 @@ export default function AnalyticsScreen({
                   type="button"
                   onClick={() => setRangeDays(r.key)}
                   style={{
-                    minHeight: '44px', padding: '0 14px', borderRadius: '9px', border: 'none', cursor: 'pointer',
+                    minHeight: '44px', padding: '0 14px', borderRadius: 12, border: 'none', cursor: 'pointer',
                     fontWeight: 600, fontSize: '14px',
                     background: rangeDays === r.key ? 'var(--color-accent)' : 'transparent',
                     color: rangeDays === r.key ? 'var(--on-accent)' : 'var(--color-text-muted)',
@@ -716,7 +716,7 @@ function JumpTrendsPanel({ performanceTests, roster, rangeDays, card, h3, eyebro
               type="button"
               onClick={() => setTestType(tt.key)}
               style={{
-                padding: '7px 14px', borderRadius: '10px', fontSize: '12px', fontWeight: 800,
+                padding: '7px 14px', borderRadius: 12, fontSize: '12px', fontWeight: 800,
                 textTransform: 'uppercase', letterSpacing: '0.03em', cursor: 'pointer',
                 border: testType === tt.key ? '1px solid var(--status-warning)' : '1px solid rgb(var(--tint) / 0.12)',
                 background: testType === tt.key ? 'rgba(251,191,36,0.15)' : 'transparent',

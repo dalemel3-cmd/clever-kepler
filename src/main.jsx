@@ -92,7 +92,7 @@ class ErrorBoundary extends Component {
             <p style={{ margin: 0, color: '#93a0b4', lineHeight: 1.5 }}>
               This screen hit an error and couldn't load. Your saved data is safe. Reloading usually fixes it, and the error has been logged.
             </p>
-            <button onClick={() => window.location.reload()} style={{ height: '44px', borderRadius: '10px', border: 0, background: '#b89c5b', color: '#030a14', fontWeight: 700, fontSize: '15px', cursor: 'pointer' }}>
+            <button onClick={() => window.location.reload()} style={{ height: '44px', borderRadius: 12, border: 0, background: '#b89c5b', color: '#030a14', fontWeight: 700, fontSize: '15px', cursor: 'pointer' }}>
               Reload
             </button>
             <details style={{ color: '#93a0b4', fontSize: '12px' }}>

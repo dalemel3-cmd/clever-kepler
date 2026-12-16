@@ -171,7 +171,7 @@ export default function AthletesScreen({
                 onClick={() => handleArchiveAthlete(editingAthleteId, true)}
                 disabled={saving}
                 title="Hide from every roster and report but keep all their history. Restore anytime from Archived."
-                style={{ height: '56px', background: 'transparent', color: 'var(--gold-text)', border: '1px solid rgba(184, 156, 91, 0.4)', borderRadius: 'var(--radius-md)', fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer' }}
+                style={{ height: '56px', background: 'transparent', color: 'var(--gold-text)', border: '1px solid rgba(184, 156, 91, 0.4)', borderRadius: 12, fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer' }}
               >
                 Archive Athlete (keeps history)
               </button>
@@ -181,7 +181,7 @@ export default function AthletesScreen({
               <button
                 onClick={handleDeleteAthlete}
                 disabled={saving}
-                style={{ height: '56px', background: 'transparent', color: 'var(--status-error)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 'var(--radius-md)', fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', cursor: saving ? 'not-allowed' : 'pointer' }}
+                style={{ height: '56px', background: 'transparent', color: 'var(--status-error)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 12, fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', cursor: saving ? 'not-allowed' : 'pointer' }}
               >
                 Delete Athlete
               </button>
@@ -218,7 +218,7 @@ export default function AthletesScreen({
                 <div className="font-semibold text-on-surface">{a.name}</div>
                 <div className="text-[13px] text-on-surface-variant">{a.sport || 'No sport'} · archived {new Date(a.archived_at).toLocaleDateString()}</div>
               </div>
-              <button type="button" onClick={() => handleArchiveAthlete(a.id, false)} disabled={saving} className="h-9 px-3.5 rounded-lg border border-navy-600 text-primary font-semibold text-sm">Restore</button>
+              <button type="button" onClick={() => handleArchiveAthlete(a.id, false)} disabled={saving} className="h-9 px-3.5 rounded-xl border border-navy-600 text-primary font-semibold text-sm">Restore</button>
             </div>
           ))}
         </section>
@@ -407,8 +407,8 @@ function AthleteQuickView({ id, row, pos, settings, athletes, reportData, perfor
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-on-surface-variant">{meta}</span>
         <span className="flex-1" />
-        <button type="button" onClick={onEdit} className="h-10 px-3 rounded-lg font-semibold text-primary hover:bg-surface-container-high">Edit info</button>
-        <button type="button" onClick={onLog} className="h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-navy-950 font-bold">+ Log data</button>
+        <button type="button" onClick={onEdit} className="h-10 px-3 rounded-xl font-semibold text-primary hover:bg-surface-container-high">Edit info</button>
+        <button type="button" onClick={onLog} className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover text-navy-950 font-bold">+ Log data</button>
       </div>
 
       {badge.tone === 'danger' && diff != null && (
