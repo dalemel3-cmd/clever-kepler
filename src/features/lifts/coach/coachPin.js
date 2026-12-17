@@ -25,3 +25,18 @@ export async function verifyPin(pin, stored) {
   if (!salt || !isValidPin(pin)) return false;
   return (await hashPin(pin, salt)) === stored;
 }
+
+// v6.5.2: the unlock waits longer while a workout or a performance test is open, and survives a
+// reload (an app update, a pull to refresh) on the same iPad session. It is still a speed bump.
+export const BUSY_IDLE_MS = 30 * 60 * 1000;
+export const UNLOCK_KEY = 'hpd_coach_unlock_at';
+export const idleLimit = (busy) => (busy ? BUSY_IDLE_MS : IDLE_MS);
+// Time to lock? lastTouchAt is the last tap or key press while unlocked.
+export const shouldRelock = ({ lastTouchAt, now = Date.now(), busy = false }) => now - lastTouchAt >= idleLimit(busy);
+// Reload check: was the unlock still inside the shorter limit when the page went away?
+export function readUnlock(storage = globalThis.sessionStorage, now = Date.now()) {
+  try { const at = Number(storage.getItem(UNLOCK_KEY)); return at > 0 && now - at < IDLE_MS; } catch { return false; }
+}
+export function writeUnlock(on, storage = globalThis.sessionStorage, now = Date.now()) {
+  try { if (on) storage.setItem(UNLOCK_KEY, String(now)); else storage.removeItem(UNLOCK_KEY); } catch { /* storage unavailable */ }
+}

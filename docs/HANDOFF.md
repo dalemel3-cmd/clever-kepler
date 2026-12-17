@@ -6075,7 +6075,13 @@ screens that had 6 to 10 px corners now use the 12 px corner that `btn-primary` 
 already had. Chips, segmented controls and small icon buttons are unchanged, and the rack iPad keeps
 its own `sr-btn` style on purpose.
 
-## 229. Next up
+## 229. iPad fixes for Jan 4 (v6.5.2)
+
+- **Kiosk + Leaderboard:** the leaderboard block in `LiftScreen.jsx` rendered whenever `view === 'leaderboard'`, even in kiosk mode, and nothing reset the view on entering the rack. It is now hidden in kiosk and the view resets to log.
+- **Updates:** the page checked for a new version only on an hourly timer, which sleeps while an iPad app is in the background, and an installed version then waited for a full idle minute. Now `watchForUpdates()` (`updateGate.js`) looks on wake, focus and reconnect (at most every 2 min), and `UpdatePrompt.jsx` shows a tap-to-update note; the tap calls `applyUpdateNow()` (activate, reload, with a 4 s fallback reload). The idle auto-update from v6.4.13 stays.
+- **Rack lock:** `coachPin.js` adds `shouldRelock`, `readUnlock`, `writeUnlock`. The unlock is kept in sessionStorage (`hpd_coach_unlock_at`, same iPad session only), relocks after 10 min idle, 30 min while the Testing tab or an athlete workout is open (`coachBusyRef`), and the last coach tab is remembered (`hpd_coach_tab`). Tests: `ipad-jan4`, `update-gate`.
+
+## 230. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

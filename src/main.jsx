@@ -4,7 +4,8 @@ import { registerSW } from 'virtual:pwa-register'
 import './index.css'
 import App from './App.jsx'
 import AuthGate from './auth/AuthGate.jsx'
-import { whenSafeToUpdate } from './updateGate.js'
+import { whenSafeToUpdate, applyUpdateNow, watchForUpdates } from './updateGate.js'
+import UpdatePrompt from './components/UpdatePrompt.jsx'
 import { installGlobalErrorReporting, reportError, handleIfStaleChunk } from './errorReporting.js'
 
 installGlobalErrorReporting()
@@ -39,7 +40,11 @@ const updateSW = registerSW({
   immediate: true,
   // A new version is downloaded and waiting. Reload into it only when nothing is waiting
   // to upload and the screen has been left alone for a minute (src/updateGate.js).
-  onNeedRefresh() { if (!waitingForUpdate) { waitingForUpdate = true; whenSafeToUpdate(() => updateSW(true)); } },
+  // v6.5.2: also show the tap-to-update note, so a coach can update right away.
+  onNeedRefresh() {
+    window.__hpdUpdateReady = true; window.dispatchEvent(new Event('hpd:update-ready'));
+    if (!waitingForUpdate) { waitingForUpdate = true; whenSafeToUpdate(() => updateSW(true)); }
+  },
   onRegisteredSW(_swUrl, registration) {
     if (!registration) return;
     // Service workers are cached for up to 24h by default and only
@@ -50,6 +55,9 @@ const updateSW = registerSW({
     // harmless, the next hourly check retries, so don't let it surface as an
     // unhandled rejection in app_errors.
     setInterval(() => { registration.update().catch(() => {}); }, 60 * 60 * 1000);
+    // v6.5.2: an iPad resumed from the background never navigates and its timers sleep, so look
+    // for a new version whenever the screen comes back or the network returns (at most every 2 min).
+    watchForUpdates(() => { registration.update().catch(() => {}); });
   },
 })
 
@@ -116,6 +124,7 @@ createRoot(document.getElementById('root')).render(
       <AuthGate>
         <App />
       </AuthGate>
+      <UpdatePrompt apply={() => applyUpdateNow(updateSW)} />
     </ErrorBoundary>
   </StrictMode>,
 )
