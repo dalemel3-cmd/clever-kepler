@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ChevronUp, Search, ListPlus } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search, ListPlus, AlertTriangle, RotateCcw } from 'lucide-react';
 import RpeTeamEntryPanel from './RpeTeamEntryPanel';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts';
 import { initialsFor } from '../../utils/athleteData';
@@ -13,7 +13,7 @@ import { fetchRpeHistory } from '../reports/rpeHistory';
 // flat, and why. Styling follows AnalyticsScreen (card-glass cards, inline tokens).
 const ratioTone = (r, spike) => (r == null ? 'muted' : r >= spike ? 'bad' : r < 0.8 ? 'warn' : 'ok');
 
-function AthleteDetail({ row, settings, onOpenProfile }) {
+function AthleteDetail({ row, settings, onOpenProfile, historyLoaded }) {
   const track = settings.rpeTrackDuration !== false;
   const chart = row.weeks.map(w => ({ week: w.weeksAgo === 0 ? 'This wk' : `${w.weeksAgo}w ago`, load: Math.round(w.load), sessions: w.sessions }));
   const byLabel = new Map();
@@ -51,7 +51,7 @@ function AthleteDetail({ row, settings, onOpenProfile }) {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-        <span style={label}>By session type (all history)</span>
+        <span style={label}>By session type ({historyLoaded ? 'all history' : 'recent data only'})</span>
         {[...byLabel.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, v]) => (
           <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 0', borderBottom: '1px solid rgb(var(--tint) / 0.06)', fontSize: '13px' }}>
             <span style={{ fontWeight: 700 }}>{k}</span>
@@ -117,9 +117,27 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
   // The app only holds the last dataWindowDays, so "Last 12 weeks" asks for every RPE row.
   // Loaded rows win: an edit or a new entry shows right away.
   const [history, setHistory] = React.useState(null);
-  React.useEffect(() => { let on = true; fetchRpeHistory().then(h => { if (on && h) setHistory(h); }); return () => { on = false; }; }, []);
+  const [historyStatus, setHistoryStatus] = React.useState('loading');
+  const mountedRef = React.useRef(true);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+  const loadHistory = React.useCallback(() => {
+    setHistoryStatus('loading');
+    fetchRpeHistory().then((h) => {
+      if (!mountedRef.current) return;
+      if (h === null) {
+        setHistoryStatus('error');
+      } else {
+        setHistory(h);
+        setHistoryStatus('loaded');
+      }
+    });
+  }, []);
+  React.useEffect(() => { loadHistory(); }, [loadHistory]);
   const allData = React.useMemo(() => {
-    if (!history) return reportData;
+    if (!history?.length) return reportData;
     const have = new Set((reportData || []).map(r => r.id));
     return [...(reportData || []), ...history.filter(r => !have.has(r.id))];
   }, [reportData, history]);
@@ -155,7 +173,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
     <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {teamOpen && <RpeTeamEntryPanel athletes={athletes} reportData={reportData} settings={settings} addRpeSessions={addRpeSessions} onClose={() => setTeamOpen(false)} />}
       <div className="page-head">
-        <PageTitle eyebrow="Performance" sub={<>Per-athlete training load · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}</>}>Session RPE</PageTitle>
+        <PageTitle eyebrow="Performance" sub={<>Per-athlete training load · last {windowWeeks} weeks{sport !== 'ALL' ? ` · ${sport}` : ''}{historyStatus === 'loading' ? ' · Loading full history…' : ''}</>}>Session RPE</PageTitle>
         <div className="filters">
           <select aria-label="Sport filter" value={sport} onChange={e => setSport(e.target.value)} className="input-glass" style={selectStyle}>
             <option value="ALL" style={optionStyle}>All Sports</option>
@@ -181,6 +199,53 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
         <Tile value={spikes} text={`A:C ≥ ${spike}`} tone={spikes ? 'bad' : null} />
         <Tile value={monotone} text="Monotony > 2.0" tone={monotone ? 'warn' : null} />
       </div>
+
+      {historyStatus === 'error' && (
+        <div
+          role="alert"
+          data-testid="rpe-history-warning"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap',
+            padding: '12px 16px',
+            borderRadius: '12px',
+            background: 'rgba(245, 158, 11, 0.15)',
+            border: '1px solid var(--status-amber)',
+            color: 'var(--color-text)',
+            fontSize: '13px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 260px' }}>
+            <AlertTriangle size={16} style={{ color: 'var(--status-amber)', flex: 'none' }} aria-hidden="true" />
+            <span>Full RPE history could not be loaded. Showing recent data only; older sessions and chronic averages may be incomplete.</span>
+          </div>
+          <button
+            type="button"
+            data-testid="rpe-history-retry"
+            onClick={loadHistory}
+            style={{
+              height: '34px',
+              padding: '0 12px',
+              borderRadius: '10px',
+              border: '1px solid var(--status-amber)',
+              background: 'transparent',
+              color: 'var(--color-text)',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="card-glass" style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -257,7 +322,7 @@ export default function RpeScreen({ addRpeSessions, settings, athletes, reportDa
                         <tr>
                           <td colSpan={more ? 13 : 8} style={{ padding: '0 0 12px' }}>
                             <div style={{ position: 'sticky', left: 0, width: visibleWidth || '100%' }}>
-                              <AthleteDetail row={r} settings={settings} onOpenProfile={() => openProfile(r.athlete.id)} />
+                              <AthleteDetail row={r} settings={settings} historyLoaded={historyStatus === 'loaded'} onOpenProfile={() => openProfile(r.athlete.id)} />
                             </div>
                           </td>
                         </tr>
