@@ -4,8 +4,8 @@ A practice copy of the app for trying things on a real iPad. Made-up athletes ("
 nothing connected. **Never merge this branch.** The release is `jan4-ready`, which has none of these files.
 
 - Build: `npx vite build --config demo/vite.config.js` makes `dist-demo/`. `npm run build` is unchanged.
-- Check: serve it (`npx vite preview --config demo/vite.config.js --port 4190`), then
-  `node demo/check.mjs http://127.0.0.1:4190`. It also takes a web address.
+- Check: serve it (`npx vite preview --config demo/vite.config.js --port 4195`), then
+  `node demo/check.mjs http://127.0.0.1:4195`. It also takes a web address.
 
 How it is kept apart:
 

@@ -1,10 +1,11 @@
 // node demo/check.mjs <address> [screenshot folder]   Drives the demo build like an iPad and proves it stays isolated.
+// BROWSER_ENGINE=webkit runs it in Safari's engine.
 // Nothing is stubbed here: the browser is free to call out, and the check fails if it tries.
-import { chromium } from 'playwright';
-const APP = (process.argv[2] || 'http://127.0.0.1:4190').replace(/\/$/, ''); const SHOTS = process.argv[3];
+import * as pw from 'playwright';
+const START = new URL(process.argv[2] || 'http://127.0.0.1:4195'); const APP = START.origin; const SHOTS = process.argv[3];
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; console.log(`  FAIL  ${name} -> ${detail}`); } };
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const browser = await pw[process.env.BROWSER_ENGINE || 'chromium'].launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const ctx = await browser.newContext({ viewport: { width: 834, height: 1194 }, hasTouch: true });
 const outside = [], errors = [], demoErrors = []; const origin = new URL(APP).origin;
 ctx.on('request', r => { const u = r.url(); if (/^(https?|wss?):/.test(u) && new URL(u).origin !== origin) outside.push(u); });
@@ -16,7 +17,7 @@ const rows = (p, t) => p.evaluate((x) => JSON.parse(localStorage.getItem('hpd_de
 const cut = async (p, label) => { await p.locator('#hpd-demo > button').click(); await p.getByRole('button', { name: label }).click(); await p.waitForTimeout(300); };
 try {
   let page = watch(await ctx.newPage());
-  const first = await page.goto(`${APP}/`); await page.waitForTimeout(2500);
+  const first = await page.goto(START.href); await page.waitForTimeout(2500);
   check('opens with no login or protection page', first.status() === 200 && new URL(page.url()).origin === origin && await page.locator('input[type=password]').count() === 0, page.url());
   check('first visit explains the demo', await page.locator('#hpd-demo-panel').count() === 1);
   await shot(page, '1-notice');
