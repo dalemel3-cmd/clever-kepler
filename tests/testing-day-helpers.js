@@ -100,5 +100,39 @@ check('groups: members follow the roster (archived drop out)', G.groupMembers({ 
   check('report: tested count and fly average', rep.tested === 1 && rep.stats[0].n === 1 && rep.stats[0].avg === 1.5);
 }
 
+{ // Find names (v6.5.3): search and sort
+  const roster = [
+    { name: 'Avery Zephyr', grade: '11th' }, { name: 'Blake Ashby Jr.', grade: '9th' }, { name: 'Casey Moss', grade: '' },
+    { name: 'Drew Moss', grade: '12th' }, { name: 'Emery Kemp III', grade: '9' }, { name: 'Prince' },
+  ];
+  const n = (l) => l.map(a => a.name.split(' ')[0]).join(',');
+  check('last name ignores Jr. and III', T.lastNameOf('Blake Ashby Jr.') === 'Ashby' && T.lastNameOf('Emery Kemp III') === 'Kemp' && T.lastNameOf('Prince') === 'Prince' && T.lastNameOf('') === '');
+  check('first name A–Z', n(T.sortRoster(roster, 'first')) === 'Avery,Blake,Casey,Drew,Emery,Prince', n(T.sortRoster(roster, 'first')));
+  check('last name A–Z (ties by first name)', n(T.sortRoster(roster, 'last')) === 'Blake,Emery,Casey,Drew,Prince,Avery', n(T.sortRoster(roster, 'last')));
+  check('grade: 9th first, no grade last', n(T.sortRoster(roster, 'grade')) === 'Blake,Emery,Avery,Drew,Casey,Prince', n(T.sortRoster(roster, 'grade')));
+  check('grade numbers read "11th", "9", "Grade 10"', T.gradeNumber('11th') === 11 && T.gradeNumber('9') === 9 && T.gradeNumber('Grade 10') === 10 && T.gradeNumber('') === null && T.gradeNumber(undefined) === null);
+  check('an unknown sort falls back to first name', n(T.sortRoster(roster, 'nope')) === n(T.sortRoster(roster, 'first')));
+  check('sorting does not change the original list', roster[0].name === 'Avery Zephyr');
+  check('search: any part of the name, any case', n(T.filterRoster(roster, 'MOSS')) === 'Casey,Drew' && n(T.filterRoster(roster, 'ke')) === 'Blake,Emery');
+  check('search: several words all have to match', n(T.filterRoster(roster, 'drew mo')) === 'Drew' && T.filterRoster(roster, 'drew zeph').length === 0);
+  check('search: blank shows everyone', T.filterRoster(roster, '  ').length === 6 && T.filterRoster(roster, '').length === 6);
+}
+
+{ // The draft kept on the iPad (v6.5.3)
+  const D = await import('../src/features/analytics/testingDraft.js');
+  store.clear();
+  check('no draft yet', D.loadDraft() === null);
+  D.saveDraft({ pick: { kind: 'team', id: 'Football' }, day: '2026-12-17', drafts: { 'a|10yd_fly|-|2026-12-17': '1.5' }, view: 'grid' }, 1000);
+  const back = D.loadDraft(1000 + 3600e3);
+  check('a draft with a typed number comes back with its context', back && back.drafts['a|10yd_fly|-|2026-12-17'] === '1.5' && back.pick.id === 'Football' && back.day === '2026-12-17');
+  check('a draft with typed numbers is kept for three days', D.loadDraft(1000 + 2.9 * 24 * 3600e3) !== null && D.loadDraft(1000 + 3.1 * 24 * 3600e3) === null);
+  D.saveDraft({ pick: { kind: 'team', id: 'Football' }, day: '2026-12-17', drafts: {} }, 1000);
+  check('with nothing typed, only the same shift (12 h) goes back to the same test', D.loadDraft(1000 + 11 * 3600e3) !== null && D.loadDraft(1000 + 13 * 3600e3) === null);
+  store.set('hpd_testing_draft', '{not json');
+  check('an unreadable draft is ignored, not a crash', D.loadDraft() === null);
+  D.saveDraft({ drafts: {} }); D.clearDraft();
+  check('clearDraft removes it', D.loadDraft() === null);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

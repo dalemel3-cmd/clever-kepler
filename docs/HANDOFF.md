@@ -6081,7 +6081,29 @@ its own `sr-btn` style on purpose.
 - **Updates:** the page checked for a new version only on an hourly timer, which sleeps while an iPad app is in the background, and an installed version then waited for a full idle minute. Now `watchForUpdates()` (`updateGate.js`) looks on wake, focus and reconnect (at most every 2 min), and `UpdatePrompt.jsx` shows a tap-to-update note; the tap calls `applyUpdateNow()` (activate, reload, with a 4 s fallback reload). The idle auto-update from v6.4.13 stays.
 - **Rack lock:** `coachPin.js` adds `shouldRelock`, `readUnlock`, `writeUnlock`. The unlock is kept in sessionStorage (`hpd_coach_unlock_at`, same iPad session only), relocks after 10 min idle, 30 min while the Testing tab or an athlete workout is open (`coachBusyRef`), and the last coach tab is remembered (`hpd_coach_tab`). Tests: `ipad-jan4`, `update-gate`.
 
-## 230. Next up
+## 230. Performance testing sheet polish (v6.5.3)
+
+Four fixes to Testing day from the test shoots (`tests/testing-day-sheet.js`):
+
+1. **One grid.** The sheet now fills the rest of the screen and scrolls inside itself (header row and
+   names column sticky, both directions). It used to be a box inside a page that also scrolled, so the
+   names felt like a separate box. Its height is measured from the page (`gridRef`), never under about five names.
+2. **Save button.** It shows `Saved ✓ 3:42 PM` (green), `Kept on this iPad ... sends when online` (amber, no signal
+   or the upload queue holds it) or `N not saved · tap to try again` (red), for 6 to 12 seconds. With nothing to send it
+   still answers. A retry after a refusal used a stale copy of the results and could call a refused number saved;
+   saves now read the newest results (`testsRef`).
+3. **Find names.** Name search (any part, several words) and Sort: first name, last name (Jr./III ignored), grade
+   (9th first, no grade last; hidden when no athlete has a grade). The count and Print results use the whole team, not
+   the search. The sort is remembered on the iPad.
+4. **Resume.** The sheet is written to `localStorage` (`hpd_testing_draft`, `testingDraft.js`) on every change:
+   team or group, day, style, view, test, search, the box last typed in, and every typed number not yet saved.
+   Reopening after a close, a dead battery or a re-lock puts it back with a "Picked up where you left off" banner and
+   Save waiting. Nothing goes to the database; no schema change. A draft with numbers lives 3 days, without 12 hours.
+   (Leaving a box saves it as before; a no-signal save already waited in the upload queue.)
+
+Re-lock returning to the Testing tab is the v6.5.2 iPad-lock work (§229).
+
+## 231. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.

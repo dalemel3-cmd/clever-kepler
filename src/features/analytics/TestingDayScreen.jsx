@@ -10,9 +10,10 @@ import { loadPicks, savePicks } from './testingPicks';
 import { useKeyboardRoom } from '../../utils/useKeyboardRoom';
 import { useCoachPicker } from '../../components/CoachPicker';
 import { TEST_TYPE_BY_KEY } from './testVariants';
+import { loadDraft, saveDraft } from './testingDraft';
 import {
   COLUMNS, COLUMN_BY_KEY, FLY_VARIANT, DEFAULT_STYLE, formatMph, parseEntry, parseBroad, formatFeetInches,
-  cellRow, pbState, otherStyleCount, resultsFor, centralDay, byFirstName,
+  cellRow, pbState, otherStyleCount, resultsFor, centralDay, SORTS, gradeNumber, sortRoster, filterRoster,
 } from './testingDay';
 
 const STYLES = [{ key: 'arm_swing', label: 'Arm swing' }, { key: 'hands_on_hips', label: 'Hands on hips' }];
@@ -32,18 +33,31 @@ const chipStyle = (on, gold) => ({
 
 export default function TestingDayScreen({ rack = false, athletes, performanceTests, addTests, updateTest, deleteTest, pendingTestCount = 0, setSelectedProfileId, fetchProfileData, setScreen, setProfileEntryScreen }) {
   const tests = performanceTests || [];
+  const testsRef = React.useRef(tests); testsRef.current = tests; // the newest results, for a save that was started on an older screen
   const [groupsData, saveGroups] = useAthleteGroups();
   const groups = groupsData.groups;
-  const [pick, setPick] = React.useState({ kind: 'team', id: null }); // chosen chip; null team = first team
+  const draftRef = React.useRef(undefined);
+  if (draftRef.current === undefined) draftRef.current = loadDraft(); // what this iPad kept the last time (closed, locked, battery died)
+  const resumed0 = draftRef.current;
+  const [pick, setPick] = React.useState(resumed0?.pick || { kind: 'team', id: null }); // chosen chip; null team = first team
   const [picks, setPicks] = React.useState(() => loadPicks()); // athletes chosen by hand today (remembered on this iPad until tomorrow)
   const [chooser, setChooser] = React.useState(false);
   const [groupFromPicks, setGroupFromPicks] = React.useState(false);
   const [savedAt, setSavedAt] = React.useState({}); // cell -> time it was saved from this screen
   const [lastSave, setLastSave] = React.useState(null); // { label, time }
   const [saving, setSaving] = React.useState(false);
-  const [day, setDay] = React.useState(() => getCentralDateString());
-  const [style, setStyle] = React.useState(DEFAULT_STYLE); // this screen only; team defaults elsewhere are untouched
-  const [drafts, setDrafts] = React.useState({}); // typed text not yet saved, by cell
+  const [day, setDay] = React.useState(() => (resumed0?.day && resumed0.day <= getCentralDateString() ? resumed0.day : getCentralDateString()));
+  const [style, setStyle] = React.useState(STYLES.some(x => x.key === resumed0?.style) ? resumed0.style : DEFAULT_STYLE); // this screen only; team defaults elsewhere are untouched
+  const [drafts, setDrafts] = React.useState(() => resumed0?.drafts || {}); // typed text not yet saved, by cell
+  const [resumedCount, setResumedCount] = React.useState(() => Object.keys(resumed0?.drafts || {}).length); // typed numbers brought back from this iPad
+  const [search, setSearch] = React.useState(resumed0?.search || '');
+  const [sortKey, setSortKey] = React.useState(() => { try { const v = resumed0?.sort || localStorage.getItem('hpd_testing_sort'); return SORTS.some(x => x.key === v) ? v : 'first'; } catch { return 'first'; } });
+  const [saveResult, setSaveResult] = React.useState(null); // { kind: 'ok' | 'queued' | 'error', text }: what the Save button says for a few seconds
+  const resultTimer = React.useRef(null);
+  const focusRef = React.useRef(resumed0?.focus || null); // the box last typed in, so reopening scrolls back to it
+  const gridRef = React.useRef(null);
+  const [gridH, setGridH] = React.useState(null);
+  const [scrolledX, setScrolledX] = React.useState(false);
   const [errors, setErrors] = React.useState({});
   const [message, setMessage] = React.useState('');
   const [undo, setUndo] = React.useState(null);
@@ -53,20 +67,31 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   const undoTimer = React.useRef(null);
   const busy = React.useRef(new Set());
   const [pickerNode, ensureCoach] = useCoachPicker();
-  const [view, setView] = React.useState('grid'); // 'grid' | 'station' (one test at a time, one athlete on deck)
-  const [stCol, setStCol] = React.useState(0);
-  const [deckId, setDeckId] = React.useState(null);
+  const [view, setView] = React.useState(resumed0?.view === 'station' ? 'station' : 'grid'); // 'grid' | 'station' (one test at a time, one athlete on deck)
+  const [stCol, setStCol] = React.useState(Math.min(Math.max(0, Number(resumed0?.stCol) || 0), COLUMNS.length - 1));
+  const [deckId, setDeckId] = React.useState(resumed0?.deckId || null);
 
   const teams = React.useMemo(() => [...new Set(athletes.map(a => a.sport || 'General'))].sort(), [athletes]);
   const activePick = pick.kind === 'custom' ? pick : pick.id ? pick : (teams[0] ? { kind: 'team', id: teams[0] } : pick);
   const activeGroup = activePick.kind === 'group' ? groups.find(g => g.id === activePick.id) : null;
-  const roster = React.useMemo(() => {
+  const team = React.useMemo(() => { // everyone in the chosen team or group, in the chosen order
     const list = activePick.kind === 'custom' ? athletes.filter(a => picks.includes(a.id))
       : activeGroup ? groupMembers(activeGroup, athletes) : athletes.filter(a => (a.sport || 'General') === activePick.id);
-    return [...list].sort(byFirstName);
-  }, [athletes, activeGroup, activePick.id, activePick.kind, picks]);
+    return sortRoster(list, sortKey);
+  }, [athletes, activeGroup, activePick.id, activePick.kind, picks, sortKey]);
+  const roster = React.useMemo(() => filterRoster(team, search), [team, search]); // what the name search leaves on screen
+  const hasGrades = React.useMemo(() => athletes.some(a => gradeNumber(a.grade) != null), [athletes]);
 
   const note = (text) => { setMessage(text); clearTimeout(note.t); note.t = setTimeout(() => setMessage(''), 5000); };
+  // The Save button's own answer, so a tap always shows something: saved (with time), kept on the iPad, or not saved.
+  const flash = (kind, text) => {
+    clearTimeout(resultTimer.current);
+    setSaveResult({ kind, text });
+    resultTimer.current = setTimeout(() => setSaveResult(null), kind === 'error' ? 12000 : 6000);
+  };
+  React.useEffect(() => () => clearTimeout(resultTimer.current), []);
+  const flashSaved = (t, queued) => (queued || (typeof navigator !== 'undefined' && navigator.onLine === false)
+    ? flash('queued', `Kept on this iPad ${t} · sends when online`) : flash('ok', `Saved ✓ ${t}`));
   const payloadFor = (a, col, value, createdAt, ctx) => ({
     athlete_id: a.id, athlete_name: a.name, sport: a.sport || '', test_type: col.key,
     test_variant: col.hasStyle ? ctx.style : FLY_VARIANT, metric: value, unit: col.unit,
@@ -80,7 +105,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   };
   React.useEffect(() => () => clearTimeout(undoTimer.current), []);
 
-  const setDraft = (k, v) => setDrafts(d => ({ ...d, [k]: v }));
+  const setDraft = (k, v) => { setSaveResult(r => (r && r.kind !== 'error' ? null : r)); setDrafts(d => ({ ...d, [k]: v })); };
   const dropDraft = (k) => setDrafts(d => { if (!(k in d)) return d; const n = { ...d }; delete n[k]; return n; });
   const setErr = (k, v) => setErrors(e => { const n = { ...e }; if (v) n[k] = v; else delete n[k]; return n; });
 
@@ -95,7 +120,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
     try { return await commitCell(a, col, text, k, ctx); } finally { busy.current.delete(k); }
   };
   const commitCell = async (a, col, text, k, ctx) => {
-    const cur = cellRow(tests, a.id, col.key, ctx.style, ctx.day);
+    const cur = cellRow(testsRef.current, a.id, col.key, ctx.style, ctx.day);
     const p = parseEntry(col.key, text);
     if (p.error) { setErr(k, p.error); return false; }
     setErr(k, null);
@@ -113,6 +138,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
       return true;
     }
     if (cur.row && Number(cur.row.metric) === p.value) { dropDraft(k); return true; }
+    let queued = false;
     if (cur.row && cur.editable) {
       const r = await updateTest(cur.row.id, { metric: p.value });
       if (r.missing) { await addTests([payloadFor(a, col, p.value, cur.row.created_at, ctx)]); note(`${a.name}'s ${col.label} was deleted on another device, so it was added again.`); }
@@ -121,27 +147,39 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
       // Nothing of ours on file for this athlete, test, style and day (a Plyomat result is left alone).
       const r = await addTests([payloadFor(a, col, p.value, undefined, ctx)]);
       if (!r.ok) { setErr(k, 'NOT SAVED: the server refused it. Check the value and tap Save.'); return false; }
+      queued = !!r.queued; // no signal: it is kept on this iPad and sent when the connection is back
     }
     dropDraft(k);
     const t = clock();
     setSavedAt(m => ({ ...m, [k]: t }));
     setLastSave({ label: `${a.name} · ${col.label}`, time: t });
+    flashSaved(t, queued);
     return true;
   };
 
   // The Save button: sends every box typed in but not yet saved, one at a time.
   const draftKeys = Object.keys(drafts);
   const errorCount = Object.keys(errors).length;
+  const latestDrafts = React.useRef(drafts); latestDrafts.current = drafts;
   const saveAll = async () => {
     if (saving) return;
     setSaving(true);
+    let failed = 0; let sent = 0;
     try {
       for (const k of Object.keys(drafts)) {
         const { aid, tkey, style: st, day: d } = splitKey(k);
         const a = athletes.find(x => String(x.id) === aid); const col = COLUMNS.find(c => c.key === tkey);
-        if (a && col) await commit(a, col, drafts[k], { style: st, day: d });
+        if (!a || !col) { dropDraft(k); continue; } // an athlete no longer on the roster: nothing to send
+        for (let n = 0; n < 40 && busy.current.has(k); n++) await new Promise(r => setTimeout(r, 100)); // that box is saving as you tap
+        await new Promise(r => setTimeout(r, 0)); // let a refused result leave the sheet before looking again
+        if (!(k in latestDrafts.current)) continue; // it finished saving while we waited
+        sent += 1;
+        if ((await commit(a, col, latestDrafts.current[k], { style: st, day: d })) === false) failed += 1;
       }
-    } finally { setSaving(false); }
+    } catch { failed += 1; } finally { setSaving(false); }
+    // A success is already flashed by the box that saved; here the failure and the "nothing to send" answers.
+    if (failed) flash('error', `${failed} not saved · tap to try again`);
+    else if (!sent) flash(pendingTestCount > 0 ? 'queued' : 'ok', pendingTestCount > 0 ? `${pendingTestCount} waiting to send` : `Saved ✓ ${clock()} · all saved`);
   };
 
   // Where the unsaved boxes are: every box with typed text or an error, even on another team, day or style.
@@ -152,8 +190,8 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
   }).filter(Boolean);
   const [jump, setJump] = React.useState(null);
   const jumpTo = (u) => {
-    setDay(u.d); setStyle(u.st); setView('grid');
-    if (!roster.some(x => x.id === u.a.id)) setPick({ kind: 'team', id: u.a.sport || 'General' });
+    setDay(u.d); setStyle(u.st); setView('grid'); setSearch('');
+    if (!team.some(x => x.id === u.a.id)) setPick({ kind: 'team', id: u.a.sport || 'General' });
     setJump(u.k);
   };
   React.useEffect(() => {
@@ -161,6 +199,55 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
     const el = document.querySelector(`[data-cellkey="${CSS.escape(jump)}"]`);
     if (el) { el.focus(); el.scrollIntoView?.({ block: 'center' }); setJump(null); }
   }, [jump, roster, view, day, style]);
+
+  // Resume (v6.5.3): the sheet is written to this iPad on every change, so closing the app, a dead battery or the
+  // rack locking brings back the same team, day, test and typed numbers. Nothing here goes to the database.
+  const snapRef = React.useRef(null);
+  snapRef.current = { pick, day, style, view, stCol, deckId, search, sort: sortKey, focus: focusRef.current, drafts };
+  React.useLayoutEffect(() => { saveDraft(snapRef.current); });
+  React.useEffect(() => {
+    const flushNow = () => saveDraft(snapRef.current);
+    const onHide = () => { if (document.visibilityState === 'hidden') flushNow(); };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', onHide);
+    return () => { window.removeEventListener('pagehide', flushNow); document.removeEventListener('visibilitychange', onHide); flushNow(); };
+  }, []);
+  React.useEffect(() => { // back on the box last typed in (scroll only: no keyboard pops up by itself)
+    const f = draftRef.current?.focus;
+    if (!f) return;
+    const t = setTimeout(() => document.querySelector(`[data-cellkey="${CSS.escape(f)}"]`)?.scrollIntoView?.({ block: 'center' }), 250);
+    return () => clearTimeout(t);
+  }, []);
+  React.useEffect(() => { if (resumedCount && !draftKeys.length) setResumedCount(0); }, [resumedCount, draftKeys.length]);
+  const chooseSort = (v) => { setSortKey(v); try { localStorage.setItem('hpd_testing_sort', v); } catch { /* not remembered */ } };
+
+  // One grid, one scroll (v6.5.3): the sheet fills the rest of the screen and scrolls inside itself, so the header row
+  // and the names column move with it. A grid taller than the screen made the page scroll as well as the grid.
+  React.useLayoutEffect(() => {
+    const el = gridRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const sp = el.closest('main[data-scroll-root]') || document.scrollingElement || document.documentElement; // what scrolls the page
+      const spTop = sp === document.scrollingElement || sp === document.documentElement ? 0 : sp.getBoundingClientRect().top;
+      const vv = window.visualViewport;
+      const visible = Math.min(sp.clientHeight || window.innerHeight, (vv ? vv.height : window.innerHeight) - spTop); // keyboard up: less
+      const top = el.getBoundingClientRect().top - spTop + sp.scrollTop; // where the grid starts, measured from the top of the page
+      // Room left under the grid: the bottom padding of every box around it (this screen's, the rack's, the page's), so the page does not scroll.
+      let below = 0;
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        below += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0) + (parseFloat(cs.marginBottom) || 0);
+        if (n === sp) break;
+      }
+      const pad = kbRoom > 0 ? 8 : below + 4;
+      const h = Math.max(440, Math.floor(visible - top - pad)); // never shorter than about five names
+      setGridH(prev => (prev === h ? prev : h));
+    };
+    measure();
+    const vv = window.visualViewport;
+    window.addEventListener('resize', measure); vv?.addEventListener('resize', measure);
+    return () => { window.removeEventListener('resize', measure); vv?.removeEventListener('resize', measure); };
+  });
 
   // Keyboard up: keep the box being typed in visible (no centring jump on tap, only when it is hidden).
   const kbRoom = useKeyboardRoom(() => {
@@ -185,11 +272,11 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
 
   // Counts for the header.
   const stats = React.useMemo(() => {
-    const per = COLUMNS.map(col => roster.filter(a => cellRow(tests, a.id, col.key, style, day).row).length);
-    const any = roster.filter(a => COLUMNS.some(col => cellRow(tests, a.id, col.key, style, day).row)).length;
+    const per = COLUMNS.map(col => team.filter(a => cellRow(tests, a.id, col.key, style, day).row).length);
+    const any = team.filter(a => COLUMNS.some(col => cellRow(tests, a.id, col.key, style, day).row)).length;
     return { per, any };
-  }, [roster, tests, style, day]);
-  const otherStyle = otherStyleCount(tests, roster.map(a => a.id), day, style);
+  }, [team, tests, style, day]);
+  const otherStyle = otherStyleCount(tests, team.map(a => a.id), day, style);
   const styleLabel = STYLES.find(s => s.key === style).label;
 
   // Station view: one test, everyone in running order. "Done" = has a result for this test, day and style.
@@ -215,7 +302,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
 
   const inputBase = { width: 96, height: 44, borderRadius: 10, padding: '0 12px', fontSize: 18, fontWeight: 600 };
   return (
-    <div className={`animate-slide-up${rack ? ' td-rack' : ''}`} data-testid="testing-day" style={{ display: 'flex', flexDirection: 'column', gap: 20, ...(rack ? { paddingTop: 12, paddingBottom: 96 + kbRoom } : kbRoom ? { paddingBottom: kbRoom } : {}) }}>
+    <div className={`animate-slide-up${rack ? ' td-rack' : ''}`} data-testid="testing-day" style={{ display: 'flex', flexDirection: 'column', gap: 20, ...(rack ? { paddingTop: 12, paddingBottom: (view === 'grid' ? 0 : 96) + kbRoom } : kbRoom ? { paddingBottom: kbRoom } : {}) }}>
       <div className="page-head">
         <PageTitle eyebrow="Rack iPad" sub="Type a time and the speed fills in. Every box saves as you leave it.">Testing day</PageTitle>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -224,8 +311,17 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
             {lastSave && !errorCount && !draftKeys.length && !pendingTestCount && <div style={{ fontWeight: 400, fontSize: 12, color: 'var(--color-text-muted)' }}>Last: {lastSave.label}</div>}
             {!errorCount && !draftKeys.length && pendingTestCount > 0 && <div style={{ fontWeight: 400, fontSize: 12 }}>No signal? They stay on this iPad and send when it is back.</div>}
           </div>
-          <button type="button" data-testid="save-all" className={draftKeys.length || errorCount ? 'btn-primary' : 'btn-quiet'} disabled={saving} onClick={saveAll}
-            style={{ minHeight: 48, padding: '0 22px', borderRadius: 12, fontSize: 16, fontWeight: 700 }}>{saving ? 'Saving…' : 'Save'}</button>
+          {(() => {
+            const k = saving ? 'saving' : (draftKeys.length || errorCount) && saveResult?.kind !== 'error' ? 'pending' : saveResult ? saveResult.kind : 'idle';
+            const tone = { ok: 'var(--status-success)', queued: 'var(--status-warning)', error: 'var(--status-error)' }[k];
+            return (
+              <button type="button" data-testid="save-all" data-state={k} className={tone || k === 'pending' || k === 'saving' ? 'btn-primary' : 'btn-quiet'} disabled={saving} onClick={saveAll}
+                aria-live="polite"
+                style={{ minHeight: 48, minWidth: 96, padding: '0 22px', borderRadius: 12, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', ...(tone ? { background: tone, color: '#fff', border: 0 } : {}) }}>
+                {saving ? 'Saving…' : k === 'pending' ? 'Save' : saveResult ? saveResult.text : 'Save'}
+              </button>
+            );
+          })()}
         </div>
       </div>
 
@@ -250,6 +346,15 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
       </div>
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 180, maxWidth: 320 }}>
+          <input type="search" data-testid="name-search" aria-label="Find a name" className="input-glass" placeholder="Find a name" value={search} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search"
+            onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+            style={{ width: '100%', height: 44, padding: '0 40px 0 12px', borderRadius: 10, fontSize: 16 }} />
+          {search && <button type="button" data-testid="name-search-clear" aria-label="Clear search" onClick={() => setSearch('')} style={{ position: 'absolute', right: 0, top: 0, width: 44, height: 44, border: 0, background: 'transparent', color: 'var(--color-text-muted)', fontSize: 20, cursor: 'pointer' }}>×</button>}
+        </div>
+        <select data-testid="sort-names" aria-label="Sort names" className="input-glass" value={sortKey} onChange={e => chooseSort(e.target.value)} style={{ height: 44, padding: '0 10px', borderRadius: 10, fontWeight: 600, fontSize: 15 }}>
+          {SORTS.filter(x => x.key !== 'grade' || hasGrades).map(x => <option key={x.key} value={x.key}>{x.label}</option>)}
+        </select>
         <input type="date" aria-label="Test day" className="input-glass" value={day} max={getCentralDateString()} onChange={e => e.target.value && setDay(e.target.value)} style={{ height: 44, padding: '0 12px', borderRadius: 10, fontWeight: 600 }} />
         <div role="group" aria-label="Jump style" style={{ display: 'flex', background: 'var(--color-surface)', borderRadius: 12, padding: 4 }}>
           {STYLES.map(s => <button key={s.key} type="button" aria-pressed={style === s.key} data-testid={`style-${s.key}`} onClick={() => setStyle(s.key)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 9, border: 0, cursor: 'pointer', fontWeight: 600, background: style === s.key ? 'var(--color-accent)' : 'transparent', color: style === s.key ? 'var(--on-accent)' : 'var(--color-text-muted)' }}>{s.label}</button>)}
@@ -257,25 +362,28 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
         <div role="group" aria-label="View" style={{ display: 'flex', background: 'var(--color-surface)', borderRadius: 12, padding: 4 }}>
           {[['grid', 'Grid view'], ['station', 'Station']].map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} data-testid={`view-${k}`} onClick={() => setView(k)} style={{ minHeight: 44, padding: '0 16px', borderRadius: 9, border: 0, cursor: 'pointer', fontWeight: 600, background: view === k ? 'var(--color-accent)' : 'transparent', color: view === k ? 'var(--on-accent)' : 'var(--color-text-muted)' }}>{l}</button>)}
         </div>
-        <button type="button" data-testid="print-day" className="btn-quiet" style={{ minHeight: 44, marginLeft: 'auto' }} disabled={!roster.length} onClick={() => setPrinting(true)}>Print results</button>
+        <button type="button" data-testid="print-day" className="btn-quiet" style={{ minHeight: 44, marginLeft: 'auto' }} disabled={!team.length} onClick={() => setPrinting(true)}>Print results</button>
         <div style={{ textAlign: 'right' }} data-testid="tested-count">
-          <div style={{ fontWeight: 700 }}>{stats.any} of {roster.length} tested</div>
+          <div style={{ fontWeight: 700 }}>{stats.any} of {team.length} tested</div>
           <div style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Fly {stats.per[0]} · Vertical {stats.per[1]} · Broad {stats.per[2]}</div>
         </div>
       </div>
 
       {otherStyle > 0 && <div data-testid="style-banner" style={{ fontSize: 14, color: 'var(--color-text-muted)', background: 'var(--color-surface)', borderRadius: 10, padding: '10px 14px' }}>Showing {styleLabel}. {otherStyle} {style === 'arm_swing' ? 'hands on hips' : 'arm swing'} result{otherStyle === 1 ? ' is' : 's are'} saved for {niceDay(day)}.</div>}
       {message && <div role="status" style={{ fontSize: 14, color: 'var(--status-warning)' }}>{message}</div>}
-      {activePick.kind === 'custom' && picks.length > 0 && <div style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Testing the {roster.length} athletes you chose today. <button type="button" data-testid="save-as-group" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setGroupFromPicks(true)}>Save these as a group</button></div>}
+      {resumedCount > 0 && draftKeys.length > 0 && <div role="status" data-testid="resumed-banner" style={{ fontSize: 14, fontWeight: 600, color: 'var(--status-warning)', background: 'var(--color-surface)', border: '1px solid var(--status-warning)', borderRadius: 10, padding: '10px 14px' }}>Picked up where you left off: {resumedCount} typed number{resumedCount === 1 ? ' was' : 's were'} not saved yet. Tap Save to send {resumedCount === 1 ? 'it' : 'them'}.</div>}
+      {activePick.kind === 'custom' && picks.length > 0 && <div style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>Testing the {team.length} athletes you chose today. <button type="button" data-testid="save-as-group" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setGroupFromPicks(true)}>Save these as a group</button></div>}
 
-      {roster.length === 0 ? (
+      {team.length > 0 && roster.length === 0 ? (
+        <div className="card-glass" data-testid="no-match" style={{ padding: 24, color: 'var(--color-text-muted)' }}>No names match “{search}”. <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setSearch('')}>Clear search</button></div>
+      ) : team.length === 0 ? (
         <div className="card-glass" style={{ padding: 24, color: 'var(--color-text-muted)' }}>
           {activePick.kind === 'custom' ? <>Nobody chosen yet. <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setChooser(true)}>Choose athletes</button></> : activeGroup ? <>No athletes in this group yet. <button type="button" className="btn-quiet" style={{ minHeight: 44 }} onClick={() => setEditor(activeGroup)}>Edit group</button></> : 'No athletes on this team.'}
         </div>
       ) : view === 'station' ? (
         <div data-testid="station" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div role="tablist" aria-label="Test" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
-            {COLUMNS.map((c, i) => <button key={c.key} type="button" role="tab" aria-selected={stCol === i} data-testid={`station-tab-${c.key}`} onClick={() => { setStCol(i); setDeckId(null); }} style={chipStyle(stCol === i)}>{c.label} · {stats.per[i]} of {roster.length}</button>)}
+            {COLUMNS.map((c, i) => <button key={c.key} type="button" role="tab" aria-selected={stCol === i} data-testid={`station-tab-${c.key}`} onClick={() => { setStCol(i); setDeckId(null); }} style={chipStyle(stCol === i)}>{c.label} · {stats.per[i]} of {team.length}</button>)}
           </div>
           {deck && (() => {
             const k = cellKey(deck.id, stationCol.key, style, day);
@@ -336,8 +444,9 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
           </div>
         </div>
       ) : (
-        <div className="card-glass" style={{ overflow: 'auto', maxHeight: 'calc(100vh - 260px - var(--kb-room, 0px))', padding: 0 }}>
-          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, minWidth: 560 }}>
+        <div ref={gridRef} data-testid="grid-scroll" className="card-glass" onScroll={e => { const x = e.currentTarget.scrollLeft > 2; if (x !== scrolledX) setScrolledX(x); }}
+          style={{ overflow: 'auto', height: gridH || undefined, maxHeight: gridH ? undefined : 'calc(100vh - 260px - var(--kb-room, 0px))', padding: 0, overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
+          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, minWidth: 620 }}>
             <thead>
               <tr>
                 {['Name', 'Fly 10+10 (sec)', 'MPH', 'Vertical (in)', 'Broad (in)'].map((h, i) => (
@@ -359,7 +468,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
                 const flyValue = cells[0].parsed.value > 0 ? cells[0].parsed.value : null;
                 return (
                   <tr key={a.id} data-testid="td-row">
-                    <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--color-surface)', padding: '0 10px', height: 84, borderTop: '1px solid var(--color-border)' }}>
+                    <td data-testid="name-cell" style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--color-surface)', minWidth: 120, boxShadow: scrolledX ? '6px 0 8px -6px rgba(0,0,0,0.25)' : 'none', padding: '0 10px', height: 84, borderTop: '1px solid var(--color-border)' }}>
                       <button type="button" onClick={() => setHistory(a)} style={{ background: 'none', border: 0, color: 'var(--color-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer', minHeight: 44, padding: 0, textAlign: 'left' }}>{a.name}</button>
                     </td>
                     {cells.map(({ col, k, cur, text, parsed, pb, saved }, ci) => {
@@ -375,7 +484,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
                               className="input-glass" inputMode={col.inputMode} enterKeyHint="next" autoComplete="off" autoCorrect="off" spellCheck={false}
                               value={text} placeholder="—"
                               onChange={e => { setDraft(k, e.target.value); if (errors[k]) setErr(k, null); }}
-                              onFocus={e => { e.target.select?.(); e.target.scrollIntoView?.({ block: 'nearest' }); }}
+                              onFocus={e => { focusRef.current = k; saveDraft({ ...snapRef.current, focus: k }); e.target.select?.(); e.target.scrollIntoView?.({ block: 'nearest' }); }}
                               onBlur={e => commit(a, col, e.target.value)}
                               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(a, col, e.target.value); focusCell(ai + 1, ci); } }}
                               style={{ ...inputBase, scrollMarginTop: 52, scrollMarginBottom: 8, border: `1px solid ${border}` }}
@@ -417,7 +526,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
       )}
 
       {pickerNode}
-      {printing && <React.Suspense fallback={null}><PrintTestingDay roster={roster} tests={tests} day={day} style={style} styleLabel={styleLabel}
+      {printing && <React.Suspense fallback={null}><PrintTestingDay roster={team} tests={tests} day={day} style={style} styleLabel={styleLabel}
         scopeLabel={activePick.kind === 'custom' ? 'Chosen athletes' : activeGroup ? activeGroup.name : activePick.id} onClose={() => setPrinting(false)} /></React.Suspense>}
       {editor && <GroupEditor group={editor === 'new' ? null : editor} groups={groups} athletes={athletes}
         onSave={async (g) => { const r = await saveGroups(withGroup(g)); if (r.ok && editor === 'new') setPick({ kind: 'group', id: g.id }); return r.ok; }}

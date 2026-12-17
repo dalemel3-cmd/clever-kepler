@@ -167,3 +167,33 @@ export function buildDayReport(tests, roster, day, style) {
   });
   return { rows, stats, tested: rows.filter(r => COLUMNS.some(c => r.cells[c.key].value)).length };
 }
+
+// ---- Find names (v6.5.3): search and sort for the sheet ----
+const SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
+export function lastNameOf(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  while (parts.length > 1 && SUFFIX.test(parts[parts.length - 1])) parts.pop();
+  return parts.length ? parts[parts.length - 1] : '';
+}
+const cmp = (x, y) => String(x || '').localeCompare(String(y || ''), undefined, { sensitivity: 'base' });
+export const byLastName = (a, b) => cmp(lastNameOf(a.name), lastNameOf(b.name)) || byFirstName(a, b);
+// "11th" / "11" / "Grade 11" -> 11; anything else -> null (no grade on file).
+export const gradeNumber = (g) => { const m = String(g ?? '').match(/\d+/); return m ? Number(m[0]) : null; };
+export const byGrade = (a, b) => {
+  const x = gradeNumber(a.grade), y = gradeNumber(b.grade);
+  if (x == null && y == null) return byFirstName(a, b);
+  if (x == null) return 1; // no grade sinks to the bottom
+  if (y == null) return -1;
+  return x - y || byFirstName(a, b);
+};
+export const SORTS = [
+  { key: 'first', label: 'First name A–Z', fn: byFirstName },
+  { key: 'last', label: 'Last name A–Z', fn: byLastName },
+  { key: 'grade', label: 'Grade (9th first)', fn: byGrade },
+];
+export const sortRoster = (list, key) => [...list].sort((SORTS.find(s => s.key === key) || SORTS[0]).fn);
+export const filterRoster = (list, q) => {
+  const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return list;
+  return list.filter(a => { const n = String(a.name || '').toLowerCase(); return words.every(w => n.includes(w)); });
+};
