@@ -76,6 +76,7 @@ export default function LiftScreen({
   updateRpeSession,
   onCoachWeight,
   coachUnlocked = false,
+  coachBusyRef = null,
   idleReset = false,
   addPerformanceTests,
   updatePerformanceTest,
@@ -85,6 +86,8 @@ export default function LiftScreen({
   const liftTypes = settings.liftTypes && settings.liftTypes.length ? settings.liftTypes : ['Bench', 'Squat', 'Deadlift', 'Hang Clean', 'Power Clean'];
 
   const [view, setView] = React.useState('log'); // 'log' | 'leaderboard'
+  // Entering Kiosk mode from the Leaderboard view must not carry that view onto the rack (v6.5.2).
+  React.useEffect(() => { if (isKioskMode) setView('log'); }, [isKioskMode]);
   const [search, setSearch] = React.useState('');
   const [sportFilter, setSportFilter] = React.useState('ALL');
   const [entryAthleteId, setEntryAthleteId] = React.useState(null);
@@ -366,7 +369,15 @@ export default function LiftScreen({
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', arm, true); window.removeEventListener('keydown', arm, true); };
   }, [isKioskMode, idleReset]);
   // Locking the coach tools while on a coach tab drops back to the athlete workout view.
-  React.useEffect(() => { if (!coachUnlocked) setRackTab(t => (['day', 'weights', 'testing', 'adjust', 'board'].includes(t) ? 'workout' : t)); }, [coachUnlocked]);
+  // v6.5.2: the coach tab is remembered, so unlocking again (or a reload) lands back where the coach was.
+  const COACH_TABS = ['day', 'weights', 'testing', 'adjust', 'board'];
+  React.useEffect(() => {
+    if (!coachUnlocked) { setRackTab(t => (COACH_TABS.includes(t) ? 'workout' : t)); return; }
+    try { const t = sessionStorage.getItem('hpd_coach_tab'); if (COACH_TABS.includes(t)) setRackTab(t); } catch { /* storage unavailable */ }
+  }, [coachUnlocked]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (coachUnlocked && COACH_TABS.includes(rackTab)) { try { sessionStorage.setItem('hpd_coach_tab', rackTab); } catch { /* storage unavailable */ } } }, [coachUnlocked, rackTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Keeps the coach unlock for 30 minutes of quiet instead of 10 while a performance test or a workout is open.
+  React.useEffect(() => { if (coachBusyRef) coachBusyRef.current = rackTab === 'testing' || rackAthleteIds.length > 0; }, [coachBusyRef, rackTab, rackAthleteIds.length]);
   const [activeDetailLift, setActiveDetailLift] = React.useState('');
   const [plateModal, setPlateModal] = React.useState(null);
   const [sharedBarWeight, setSharedBarWeight] = React.useState(null);
@@ -1522,7 +1533,7 @@ export default function LiftScreen({
         </>
       )}
 
-      {view === 'leaderboard' && (
+      {!isKioskMode && view === 'leaderboard' && (
         <div className="flex flex-col gap-space-sm mt-space-md">
           <div className="bg-surface-container-low rounded-xl shadow-lg">
             <div className="p-space-md border-b border-surface-container-high flex flex-col gap-space-sm">

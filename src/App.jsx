@@ -4,7 +4,7 @@ import { pageWidthFor } from './pageWidth';
 import { applyTheme } from './theme';
 import { isRackDevice, rackActive } from './features/lifts/coach/rackDevice';
 import CoachPinModal from './features/lifts/coach/CoachPinModal';
-import { IDLE_MS as COACH_IDLE_MS, verifyPin as verifyCoachPin } from './features/lifts/coach/coachPin';
+import { verifyPin as verifyCoachPin, shouldRelock, readUnlock, writeUnlock } from './features/lifts/coach/coachPin';
 import { Users, Plus, CheckCircle, RefreshCw, Grid, Activity, Settings, Dumbbell } from 'lucide-react';
 import { supabase, clearSignedInBefore } from './supabaseClient';
 import { reportDataError } from './errorReporting';
@@ -353,7 +353,10 @@ export default function App() {
   // tabs and re-locks after 10 minutes without a touch. Leaving kiosk mode also locks it.
   // Light / dark appearance (Settings > Appearance); the rack kiosk keeps its own light theme.
   useEffect(() => { applyTheme(isKioskMode); }, [isKioskMode]);
-  const [coachUnlocked, setCoachUnlocked] = useState(false);
+  // v6.5.2: the unlock survives a reload on the same iPad session; busyRef is set by the rack screen
+  // while a workout or a performance test is open, which keeps the unlock 30 minutes instead of 10.
+  const [coachUnlocked, setCoachUnlocked] = useState(() => isKioskMode && readUnlock());
+  const coachBusyRef = React.useRef(false);
   const [coachPinOpen, setCoachPinOpen] = useState(false);
   useEffect(() => { if (!isKioskMode) { setCoachUnlocked(false); setCoachPinOpen(false); } }, [isKioskMode]);
   // A rack iPad shows only the rack screen: a stray link, back swipe or typed address cannot
@@ -362,12 +365,20 @@ export default function App() {
   useEffect(() => {
     if (!coachUnlocked) return undefined;
     let t;
-    const arm = () => { clearTimeout(t); t = setTimeout(() => setCoachUnlocked(false), COACH_IDLE_MS); };
-    arm();
-    window.addEventListener('pointerdown', arm, true);
-    window.addEventListener('keydown', arm, true);
-    return () => { clearTimeout(t); window.removeEventListener('pointerdown', arm, true); window.removeEventListener('keydown', arm, true); };
+    let last = Date.now();
+    writeUnlock(true);
+    const lock = () => { writeUnlock(false); setCoachUnlocked(false); };
+    const check = () => {
+      if (shouldRelock({ lastTouchAt: last, busy: coachBusyRef.current })) { lock(); return; }
+      t = setTimeout(check, 30000);
+    };
+    const touch = () => { last = Date.now(); writeUnlock(true); };
+    t = setTimeout(check, 30000);
+    window.addEventListener('pointerdown', touch, true);
+    window.addEventListener('keydown', touch, true);
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', touch, true); window.removeEventListener('keydown', touch, true); };
   }, [coachUnlocked]);
+  useEffect(() => { if (!coachUnlocked) writeUnlock(false); }, [coachUnlocked]);
   // The kiosk has its own search (kioskSearch) and its own sport pills, so the
   // Athletes tab's filters never carry over; just clear any stale kiosk search.
   const handleActivateKioskMode = () => {
@@ -3115,6 +3126,7 @@ export default function App() {
           organizationName={settings.organizationName}
           isKioskMode={isKioskMode}
           coachUnlocked={coachUnlocked}
+          coachBusyRef={coachBusyRef}
           canExitKiosk={coachUnlocked || !rackActive(settings)}
           onCoachLock={() => setCoachUnlocked(false)}
           onCoachUnlockRequest={() => setCoachPinOpen(true)}

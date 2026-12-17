@@ -40,3 +40,33 @@ export function whenSafeToUpdate(apply, { storage, target = globalThis.window } 
   }, CHECK_MS);
   return stop;
 }
+
+// v6.5.2: tap-to-update and prompt checks.
+export const CHECK_GAP_MS = 2 * 60 * 1000;
+export const FALLBACK_RELOAD_MS = 4000;
+
+// True when enough time has passed since the last look for a new version.
+export const shouldCheckForUpdate = ({ lastCheckAt, now = Date.now(), gapMs = CHECK_GAP_MS }) => now - lastCheckAt >= gapMs;
+
+// Tap to update: activate the waiting version and reload now. If the browser does not
+// reload on its own (no waiting worker, or the switch stalls), reload anyway after a moment.
+export function applyUpdateNow(updateSW, { reload = () => globalThis.location?.reload(), wait = FALLBACK_RELOAD_MS, setTimer = setTimeout } = {}) {
+  try { Promise.resolve(updateSW(true)).catch(() => {}); } catch { /* fall through to the reload */ }
+  setTimer(reload, wait);
+}
+
+// An iPad app resumed from the background never navigates, so the hourly timer (frozen while
+// it sleeps) is not enough: look again whenever the screen comes back or the network returns.
+export function watchForUpdates(check, { target = globalThis.window, doc = globalThis.document, now = Date.now } = {}) {
+  let last = now();
+  const run = () => {
+    if (doc?.visibilityState === 'hidden') return;
+    if (!shouldCheckForUpdate({ lastCheckAt: last, now: now() })) return;
+    last = now();
+    check();
+  };
+  doc?.addEventListener?.('visibilitychange', run);
+  target?.addEventListener?.('online', run);
+  target?.addEventListener?.('focus', run);
+  return () => { doc?.removeEventListener?.('visibilitychange', run); target?.removeEventListener?.('online', run); target?.removeEventListener?.('focus', run); };
+}
