@@ -86,6 +86,12 @@ check('groups: unique names ignore case, a group keeps its own', G.groupNameTake
 const base = { groups: [{ id: 'g1', name: 'JH', athleteIds: ['a'] }] };
 check('groups: another iPad\'s group is kept when this one saves', G.withGroup({ id: 'g2', name: 'SH', athleteIds: ['b'] })(base).groups.length === 2);
 check('groups: delete removes only that group', G.withoutGroup('g1')({ groups: [...base.groups, { id: 'g2', name: 'SH', athleteIds: [] }] }).groups.map(g => g.id).join() === 'g2');
+{
+  const opened = { id: 'g1', name: 'JH', athleteIds: ['a', 'b', 'c'] };
+  const now = { groups: [{ id: 'g1', name: 'JH 2', athleteIds: ['a', 'k', 'c', 'x'] }] }; // b became k, x added elsewhere
+  const g = G.withGroup({ id: 'g1', name: 'JH', athleteIds: ['a', 'b', 'd'] }, opened)(now).groups[0]; // here: c off, d on
+  check('groups: an open editor applies only its own changes', g.athleteIds.join() === 'a,k,x,d' && g.name === 'JH 2', JSON.stringify(g));
+}
 check('groups: members follow the roster (archived drop out)', G.groupMembers({ athleteIds: ['a', 'gone'] }, [{ id: 'a' }, { id: 'c' }]).length === 1);
 
 // Day report: one row per athlete, PB means best up to that day, later results never count.

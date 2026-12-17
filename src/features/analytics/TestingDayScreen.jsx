@@ -529,7 +529,7 @@ export default function TestingDayScreen({ rack = false, athletes, performanceTe
       {printing && <React.Suspense fallback={null}><PrintTestingDay roster={team} tests={tests} day={day} style={style} styleLabel={styleLabel}
         scopeLabel={activePick.kind === 'custom' ? 'Chosen athletes' : activeGroup ? activeGroup.name : activePick.id} onClose={() => setPrinting(false)} /></React.Suspense>}
       {editor && <GroupEditor group={editor === 'new' ? null : editor} groups={groups} athletes={athletes}
-        onSave={async (g) => { const r = await saveGroups(withGroup(g)); if (r.ok && editor === 'new') setPick({ kind: 'group', id: g.id }); return r.ok; }}
+        onSave={async (g) => { const r = await saveGroups(withGroup(g, editor === 'new' ? null : editor)); if (r.ok && editor === 'new') setPick({ kind: 'group', id: g.id }); return r.ok; }}
         onDelete={async (id) => { const r = await saveGroups(withoutGroup(id)); if (r.ok) setPick({ kind: 'team', id: null }); return r.ok; }}
         onClose={() => setEditor(null)} />}
       {chooser && <AthletePicker athletes={athletes} picked={picks} onClose={() => setChooser(false)}

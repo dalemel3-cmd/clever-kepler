@@ -31,11 +31,23 @@ export const groupNameTaken = (groups, name, selfId) =>
   groups.some(g => g.id !== selfId && g.name.toLowerCase() === cleanName(name).toLowerCase());
 
 // Pure updaters used with save(): applied to the fresh copy read from the database.
-export const withGroup = (group) => (cur) => {
+// `opened` is the group as the editor first showed it. Only what the coach changed since then is
+// applied, so an editor left open doesn't undo another iPad's edit or a merge of two athletes.
+export const withGroup = (group, opened = null) => (cur) => {
   const g = { id: group.id, name: cleanName(group.name), athleteIds: [...new Set(group.athleteIds || [])] };
-  const has = cur.groups.some(x => x.id === g.id);
-  return { groups: has ? cur.groups.map(x => (x.id === g.id ? g : x)) : [...cur.groups, g] };
+  const now = cur.groups.find(x => x.id === g.id);
+  if (!now) return { groups: [...cur.groups, g] };
+  if (opened) {
+    const before = new Set(opened.athleteIds), after = new Set(g.athleteIds);
+    g.athleteIds = [...new Set([...now.athleteIds.filter(id => after.has(id) || !before.has(id)), ...g.athleteIds.filter(id => !before.has(id))])];
+    if (g.name === cleanName(opened.name)) g.name = now.name;
+  }
+  return { groups: cur.groups.map(x => (x.id === g.id ? g : x)) };
 };
+// Merging two profiles: the kept athlete takes the duplicate's place in every list, once.
+export const replaceId = (ids, from, to) => [...new Set(ids.map(id => (id === from ? to : id)))];
+export const withMergedAthlete = (from, to) => (cur) => (cur.groups.some(g => g.athleteIds.includes(from))
+  ? { groups: cur.groups.map(g => ({ ...g, athleteIds: replaceId(g.athleteIds, from, to) })) } : null);
 export const withoutGroup = (id) => (cur) => ({ groups: cur.groups.filter(g => g.id !== id) });
 
 // The athletes of a group that are still on the roster (archived ones drop out by themselves).

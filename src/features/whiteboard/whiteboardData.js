@@ -61,6 +61,22 @@ export const assignAthlete = (board, team, athleteId, rackId) => withTeam(board,
   }),
 }));
 
+// Merging two profiles: the kept athlete takes the duplicate's spot. Already on a rack of that
+// team, they stay where they are. Returns null when the duplicate is on no rack.
+export const boardWithMergedAthlete = (from, to) => (board) => {
+  let hit = false;
+  const teams = {};
+  for (const [name, t] of Object.entries(board.teams)) {
+    const placed = t.racks.some(r => r.athleteIds.includes(to));
+    teams[name] = { ...t, racks: t.racks.map(r => {
+      if (!r.athleteIds.includes(from)) return r;
+      hit = true;
+      return { ...r, athleteIds: placed ? r.athleteIds.filter(x => x !== from) : r.athleteIds.map(x => (x === from ? to : x)) };
+    }) };
+  }
+  return hit ? { ...board, teams } : null;
+};
+
 // One row per athlete from today's workout_sessions: the furthest-along row wins.
 export function sessionByAthlete(rows) {
   const best = new Map();

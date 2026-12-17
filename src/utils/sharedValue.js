@@ -57,6 +57,72 @@ function read(e, key, cacheKey, clean, empty) {
   return f.promise;
 }
 
+// Lists of athlete ids that several iPads edit: a lost change here drops someone from a group or
+// a rack. Their saves go through only if the row is still the one that was read (its updated_at
+// hasn't moved), otherwise the row is read again and the change applied to the newer copy.
+const GUARDED = new Set(['athlete_groups', 'whiteboard']);
+const SAVE_TRIES = 5;
+
+// One read, change, write. Resolves { error }, { raced: true } or { value }.
+async function attempt(key, clean, empty, update) {
+  const guarded = GUARDED.has(key);
+  const { data, error } = await supabase.from('shared_settings').select(guarded ? 'value,updated_at' : 'value').eq('key', key).maybeSingle();
+  if (error) return { error };
+  const fresh = clean(data?.value) ?? empty;
+  const next = update(fresh);
+  if (next === null) return { value: fresh };
+  const seen = data?.updated_at;
+  const row = { key, value: next, updated_at: new Date(Math.max(Date.now(), seen ? Date.parse(seen) + 1 : 0)).toISOString() };
+  if (guarded && seen) {
+    const { data: hit, error: e } = await supabase.from('shared_settings').update({ value: row.value, updated_at: row.updated_at }).eq('key', key).eq('updated_at', seen).select('key');
+    if (e) return { error: e };
+    return hit && hit.length === 0 ? { raced: true } : { value: next };
+  }
+  if (guarded && !data) {
+    const { error: e } = await supabase.from('shared_settings').insert(row);
+    if (e && String(e.code) === '23505') return { raced: true }; // another device made the row first
+    return e ? { error: e } : { value: next };
+  }
+  const { error: e } = await supabase.from('shared_settings').upsert(row, { onConflict: 'key' });
+  return e ? { error: e } : { value: next };
+}
+
+async function runSave(key, clean, empty, update) {
+  const e = entryOf(key);
+  const cacheKey = `hpd_shared_${key}`;
+  let saved = null;
+  e.saves++;
+  try {
+    if (!(await signedIn())) return { ok: false };
+    for (let n = 0; n < SAVE_TRIES; n++) {
+      const res = await attempt(key, clean, empty, update);
+      if (res.raced) continue;
+      if (res.error) return { ok: false };
+      saved = { next: res.value };
+      return { ok: true };
+    }
+    return { ok: false };
+  } catch { return { ok: false }; } finally {
+    e.saves++;
+    e.text = null; // a failed save: the database may hold either value, so read it next time
+    if (saved) {
+      e.landed = ++e.sent; e.value = saved.next;
+      e.text = JSON.stringify(saved.next); e.at = Date.now(); e.stamp = stampOf(e);
+      keep(cacheKey, e.text);
+      e.screens.forEach(show => show(saved.next));
+    }
+  }
+}
+
+// Save without a screen using the value (merging athletes). `update` gets the database's copy and
+// returns the new value, or null to leave it alone. Same queue as the screens' own saves.
+export function saveSharedValue(key, clean, empty, update) {
+  const e = entryOf(key);
+  const p = e.chain.then(() => runSave(key, clean, empty, update));
+  e.chain = p.catch(() => {});
+  return p;
+}
+
 // `key`, `clean` and `empty` are read once: pass fixed values (a function defined at module level).
 export function useSharedValue(key, clean, empty) {
   const cacheKey = `hpd_shared_${key}`;
@@ -76,42 +142,7 @@ export function useSharedValue(key, clean, empty) {
     })();
     return () => { live = false; e.screens.delete(show); };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const run = React.useCallback(async (update) => {
-    const e = entryOf(key);
-    let saved = null;
-    e.saves++;
-    try {
-      let fresh;
-      try {
-        if (!(await signedIn())) return { ok: false };
-        const { data, error } = await supabase.from('shared_settings').select('value').eq('key', key).maybeSingle();
-        if (error) return { ok: false };
-        fresh = clean(data?.value) ?? empty;
-      } catch { return { ok: false }; }
-      const next = update(fresh);
-      try {
-        const { error } = await supabase.from('shared_settings').upsert({ key, value: next, updated_at: new Date().toISOString() }, { onConflict: 'key' });
-        if (error) return { ok: false };
-      } catch { return { ok: false }; }
-      saved = { next };
-      return { ok: true };
-    } finally {
-      e.saves++;
-      e.text = null; // a failed save: the database may hold either value, so read it next time
-      if (saved) {
-        e.landed = ++e.sent; e.value = saved.next;
-        e.text = JSON.stringify(saved.next); e.at = Date.now(); e.stamp = stampOf(e);
-        keep(cacheKey, e.text);
-        e.screens.forEach(show => show(saved.next));
-      }
-    }
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const save = React.useCallback((update) => {
-    const e = entryOf(key);
-    const p = e.chain.then(() => run(update));
-    e.chain = p.catch(() => {});
-    return p;
-  }, [key, run]);
+  const save = React.useCallback((update) => saveSharedValue(key, clean, empty, update), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return [value, save];
 }
 

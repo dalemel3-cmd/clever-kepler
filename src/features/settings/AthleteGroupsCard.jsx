@@ -110,7 +110,7 @@ export default function AthleteGroupsCard({ athletes }) {
   const [data, save] = useAthleteGroups();
   const [editing, setEditing] = React.useState(null); // null | 'new' | group
   const groups = data.groups;
-  const onSave = async (g) => (await save(withGroup(g))).ok;
+  const onSave = async (g) => (await save(withGroup(g, editing === 'new' ? null : editing))).ok;
   const onDelete = async (id) => (await save(withoutGroup(id))).ok;
   return (
     <div className="card-glass" data-testid="athlete-groups-card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>

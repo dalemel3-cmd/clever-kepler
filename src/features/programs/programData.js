@@ -212,3 +212,26 @@ export const dayForAthlete = (day, athleteId) => {
   return Array.isArray(o) && o.length ? { ...day, blocks: o, adjusted: true } : day;
 };
 export const withoutHeldBackDays = (list) => (list || []).map(p => (Array.isArray(p?.days) && p.days.some(d => d?.hidden) ? { ...p, days: p.days.filter(d => !d?.hidden) } : p));
+
+// Merging two profiles: the duplicate's entered maxes and own sets in this program go to the kept
+// athlete. Where both have one, the kept athlete's stays. Returns { max_map, days }, or null when
+// the program has nothing of the duplicate's.
+const isSet = (v) => v !== null && v !== undefined && v !== '';
+export function programWithMergedAthlete(program, from, to) {
+  let hit = false;
+  let max_map = program.max_map || {};
+  const all = max_map.overrides;
+  if (all?.[from]) {
+    const { [from]: theirs, ...rest } = all;
+    const own = Object.fromEntries(Object.entries(rest[to] || {}).filter(([, v]) => isSet(v)));
+    max_map = { ...max_map, overrides: { ...rest, [to]: { ...theirs, ...own } } };
+    hit = true;
+  }
+  const days = (program.days || []).map(d => {
+    if (!d?.overrides?.[from]) return d;
+    const { [from]: theirs, ...rest } = d.overrides;
+    hit = true;
+    return { ...d, overrides: { ...rest, [to]: Array.isArray(rest[to]) && rest[to].length ? rest[to] : theirs } };
+  });
+  return hit ? { max_map, days } : null;
+}

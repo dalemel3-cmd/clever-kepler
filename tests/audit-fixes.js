@@ -62,7 +62,7 @@ async function newPage(browser, { athletes, weighIns = [], tests = [], failTable
   let page = await newPage(browser, { athletes: two });
   await runMerge(page);
   const moved = page.log.filter(l => l.m === 'PATCH' && /athlete_id=eq\./.test(l.url)).map(l => l.table);
-  check('weigh-ins, lifts, test results and alert status all moved', JSON.stringify(moved) === JSON.stringify(['weigh_ins', 'lift_logs', 'performance_tests', 'alert_status']), JSON.stringify(moved));
+  check('weigh-ins, lifts, test results and alert status all moved', JSON.stringify([...new Set(moved)]) === JSON.stringify(['weigh_ins', 'lift_logs', 'performance_tests', 'alert_status']), JSON.stringify(moved));
   const delIdx = page.log.findIndex(l => l.m === 'DELETE' && l.table === 'athletes');
   const lastMove = page.log.map(l => l.table).lastIndexOf('alert_status');
   check('duplicate deleted only after every move', delIdx > lastMove && lastMove >= 0, `${delIdx} vs ${lastMove}`);

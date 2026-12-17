@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../supabaseClient';
-import { allowFetch, isWithin, userRefreshes, REUSE_MS, JOIN_MS } from '../../utils/fetchBrake';
+import { programWithMergedAthlete } from './programData';
+import { allowFetch, fetchAllRows, isWithin, userRefreshes, REUSE_MS, JOIN_MS } from '../../utils/fetchBrake';
 
 // The Program Builder (web) - nothing here is cached on the device (docs/HANDOFF.md
 // §120-121). The rack tablets load only today's programs, separately, through
@@ -134,6 +135,39 @@ export async function upsertProgram(program) {
   memFull.set(row.id, row);
   if (memList) { memList = [summary(row), ...memList.filter(p => p.id !== row.id)].sort(byUpdated); version++; }
   return { ok: true, row };
+}
+
+// Merging two athletes: every program holding the duplicate's entered maxes or own sets. Each one
+// is saved only if nobody has changed it since it was read; otherwise it is read and done again.
+export async function moveProgramAthlete(from, to) {
+  if (!allowFetch('programs:merge', { max: 4, windowMs: 60000 })) return { ok: false, error: new Error('too many tries, wait a minute') };
+  const cols = 'id,updated_at,max_map,days';
+  const { data, error } = await fetchAllRows(() => supabase.from('programs').select(cols).order('id'));
+  if (error) return isMissingTable(error) ? { ok: true } : { ok: false, error };
+  for (const found of data || []) {
+    let p = found, settled = false;
+    for (let n = 0; n < 5 && !settled; n++) {
+      const change = p && programWithMergedAthlete(p, from, to);
+      if (!change) { settled = true; break; } // nothing of theirs, or the program was deleted meanwhile
+      const patch = { ...change, updated_at: new Date(Math.max(Date.now(), (ms(p.updated_at) || 0) + 1)).toISOString() };
+      const { id, updated_at: seen } = p;
+      const put = (rows) => rows.map(r => (r.id === id ? { ...r, ...patch } : r));
+      const res = await write(() => supabase.from('programs').update(patch).eq('id', id).eq('updated_at', seen).select('id'), put);
+      memFull.delete(id);
+      if (res.error) return { ok: false, error: res.error };
+      if (res.data?.length) {
+        if (memList) { memList = memList.map(r => (r.id === id ? { ...r, max_map: patch.max_map, updated_at: patch.updated_at } : r)).sort(byUpdated); version++; }
+        settled = true;
+        break;
+      }
+      full = null; // changed by someone else, so this page's copy is old too
+      const again = await supabase.from('programs').select(cols).eq('id', id).maybeSingle();
+      if (again.error) return { ok: false, error: again.error };
+      p = again.data;
+    }
+    if (!settled) return { ok: false, error: new Error('a program is being edited on another device') };
+  }
+  return { ok: true };
 }
 
 export function usePrograms() {

@@ -2962,6 +2962,7 @@ export default function App() {
   // the delete then failed on the lift/test foreign keys (they're ON DELETE NO ACTION),
   // the duplicate vanished from the screen anyway and came back on the next load still
   // holding its lifts and jump/sprint results - and the success message was never shown.
+  // The steps are in features/athletes/mergeAthletes.js.
   const handleMergeAthletes = async () => {
     if (!mergeSourceId || !mergeTargetId || mergeSourceId === mergeTargetId) return;
     const targetAthlete = athletes.find(a => a.id === mergeTargetId);
@@ -2973,39 +2974,8 @@ export default function App() {
     }
     setSaving(true);
     try {
-      const moves = [
-        ['weigh_ins', { athlete_id: targetAthlete.id, athlete_name: targetAthlete.name, sport: targetAthlete.sport }],
-        ['lift_logs', { athlete_id: targetAthlete.id, athlete_name: targetAthlete.name, sport: targetAthlete.sport }],
-        ['performance_tests', { athlete_id: targetAthlete.id, athlete_name: targetAthlete.name, sport: targetAthlete.sport }],
-        ['alert_status', { athlete_id: targetAthlete.id }],
-      ];
-      for (const [table, patch] of moves) {
-        const { error } = await supabase.from(table).update(patch).eq('athlete_id', mergeSourceId);
-        if (error) throw new Error(`moving ${table.replace('_', ' ')}: ${error.message}`);
-      }
-      // GPS days and completed workouts (v6.4.7). These were never moved, and the database
-      // deletes them along with the athlete. There is one per athlete per day, so a day both
-      // profiles have can't move: it stays with the duplicate, which is then archived, not deleted.
-      let left = 0;
-      for (const [table, cols, patch, sameDay] of [
-        ['gps_sessions', 'id,athlete_id,session_date', { athlete_id: targetAthlete.id }, r => r.session_date],
-        ['workout_sessions', 'id,athlete_id,session_date,day_id', { athlete_id: targetAthlete.id, athlete_name: targetAthlete.name, sport: targetAthlete.sport }, r => `${r.session_date}|${r.day_id}`],
-      ]) {
-        const { data, error } = await fetchAllRows(() => supabase.from(table).select(cols).in('athlete_id', [mergeSourceId, targetAthlete.id]).order('session_date').order('id'));
-        if (error) throw new Error(`reading ${table.replace('_', ' ')}: ${error.message}`);
-        const taken = new Set((data || []).filter(r => r.athlete_id === targetAthlete.id).map(sameDay));
-        const theirs = (data || []).filter(r => r.athlete_id === mergeSourceId);
-        const ids = theirs.filter(r => !taken.has(sameDay(r))).map(r => r.id);
-        left += theirs.length - ids.length;
-        for (let i = 0; i < ids.length; i += 100) {
-          const { error: moveErr } = await supabase.from(table).update(patch).in('id', ids.slice(i, i + 100));
-          if (moveErr) throw new Error(`moving ${table.replace('_', ' ')}: ${moveErr.message}`);
-        }
-      }
-      const { error: delError } = left
-        ? await supabase.from('athletes').update({ archived_at: new Date().toISOString() }).eq('id', mergeSourceId)
-        : await supabase.from('athletes').delete().eq('id', mergeSourceId);
-      if (delError) throw new Error(`removing the duplicate: ${delError.message}`);
+      const { mergeAthleteRecords } = await import('./features/athletes/mergeAthletes');
+      const { left } = await mergeAthleteRecords(mergeSourceId, targetAthlete);
 
       setReportData(prev => prev.map(log => (log.athlete_id === mergeSourceId
         ? { ...log, athlete_id: targetAthlete.id, athlete_name: targetAthlete.name, sport: targetAthlete.sport }
@@ -3021,7 +2991,7 @@ export default function App() {
       setMergeTargetId('');
       showToast(left
         ? `Merged into ${targetAthlete.name}. ${left} GPS or workout day${left === 1 ? '' : 's'} existed on both, so the duplicate was archived with ${left === 1 ? 'it' : 'them'} instead of deleted.`
-        : `Merged into ${targetAthlete.name}: weigh-ins, lifts, test results, GPS and workouts moved, duplicate removed.`);
+        : `Merged into ${targetAthlete.name}: weigh-ins, lifts, test results, GPS, workouts, groups and entered maxes moved, duplicate removed.`);
     } catch (e) {
       reportDataError(e, 'athletes:merge');
       // Nothing is lost on a partial failure: every move is an update, and the duplicate
