@@ -28,3 +28,6 @@ dist-ssr
 
 # Test suite installs Playwright ad hoc (see tests/README.md); never commit it
 node_modules_test/
+
+# The iPad demo build (demo/README.md)
+dist-demo
