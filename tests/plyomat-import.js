@@ -88,6 +88,12 @@ console.log('\n[E] Matching: link the certain, hold the ambiguous, never guess')
 
   // Rylee and Katy Bodenstein are real people in the export and are NOT Jake. Auto-
   // linking on surname alone would file a sibling's jumps under the wrong athlete.
+  // A merged duplicate stays in the list as an archived athlete.
+  const off = '2026-12-01T12:00:00Z';
+  eq('same name archived and active: the active one', matchAthlete('Sample Person', [{ id: 'old', name: 'Sample Person', archived_at: off }, { id: 'now', name: 'Sample Person' }]).athlete.id, 'now');
+  const near = matchAthlete('Sampel Persona', [{ id: 'old', name: 'Sampel Persona', archived_at: off }, { id: 'now', name: 'Sample Persona' }, { id: 'now2', name: 'Sampel Personas' }]);
+  check('archived spelling fits, an active one is close: held for a look', near.confidence === 'review' && near.athlete.id !== 'old', JSON.stringify(near));
+  eq('only an archived athlete has the name: still theirs', matchAthlete('Sample Person', [{ id: 'old', name: 'Sample Person', archived_at: off }, { id: 'x', name: 'Zed Qqq' }]).athlete.id, 'old');
   const sib = matchAthlete('Rylee Bodenstein', roster);
   eq('a sibling surname is held for review, not linked', sib.confidence, 'review');
   check('...and an unrelated name matches nothing at all', matchAthlete('Zzz Qqq', roster) === null);

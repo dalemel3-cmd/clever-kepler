@@ -194,11 +194,11 @@ for (const clash of [false, true]) {
   await page.getByRole('button', { name: 'Open merge tool' }).click();
   await page.locator('select').filter({ hasText: 'Choose Duplicate' }).selectOption(uuid(1));
   await page.locator('select').filter({ hasText: 'Choose Master' }).selectOption(uuid(2));
-  await page.getByRole('button', { name: /MERGE AND DELETE/ }).click(); await page.getByRole('button', { name: 'Execute Merge' }).click(); await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: /MERGE AND ARCHIVE/ }).click(); await page.getByRole('button', { name: 'Execute Merge' }).click(); await page.waitForTimeout(1200);
   const dup = db.athletes.find(a => a.id === uuid(1));
   check(`${clash ? 'same day on both' : 'no overlap'}: workouts and weigh-ins moved`, db.workout_sessions.every(r => r.athlete_id === uuid(2)) && db.weigh_ins[0].athlete_id === uuid(2), JSON.stringify(db.workout_sessions));
   if (clash) check('the day both have is kept, duplicate archived not deleted', db.gps_sessions.length === 2 && !!dup?.archived_at && /archived/.test(await body()), JSON.stringify([db.gps_sessions, dup]));
-  else check('GPS day moved, duplicate removed', db.gps_sessions[0].athlete_id === uuid(2) && !dup, JSON.stringify(db.gps_sessions));
+  else check('GPS day moved, duplicate archived', db.gps_sessions[0].athlete_id === uuid(2) && !!dup?.archived_at, JSON.stringify(db.gps_sessions));
   await ctx.close();
 }
 

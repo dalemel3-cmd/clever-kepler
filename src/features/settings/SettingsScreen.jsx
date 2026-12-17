@@ -679,7 +679,7 @@ export default function SettingsScreen({
                 Merge duplicate athletes
               </h2>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                Combine two profiles for the same athlete. All logs move to the one you keep.
+                Combine two profiles for the same athlete. Records move to the one you keep, and the other is archived.
               </div>
             </div>
           </div>
@@ -697,7 +697,7 @@ export default function SettingsScreen({
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '20px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--status-danger)', letterSpacing: '0.05em' }}>
-                  1. Select Source (Duplicate To Delete):
+                  1. Select Source (Duplicate To Archive):
                 </label>
                 <select
                   value={mergeSourceId}
@@ -709,7 +709,7 @@ export default function SettingsScreen({
                     <option key={`src-${a.id}`} value={a.id}>{a.name} ({a.sport || 'No Sport'})</option>
                   ))}
                 </select>
-                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>This profile's logs will be moved away and the profile will be deleted.</span>
+                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>This profile's records move away and it leaves the roster. It is archived, not deleted.</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -726,7 +726,7 @@ export default function SettingsScreen({
                     <option key={`tgt-${a.id}`} value={a.id}>{a.name} ({a.sport || 'No Sport'})</option>
                   ))}
                 </select>
-                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>This profile will receive all historical weigh-in sessions and remain active.</span>
+                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>This profile receives the records and stays active.</span>
               </div>
             </div>
 
@@ -742,7 +742,7 @@ export default function SettingsScreen({
                   setConfirmModal({
                     isOpen: true,
                     title: 'Confirm Athlete Record Merge',
-                    message: `Are you sure you want to merge all records from "${sourceObj?.name}" into "${targetObj?.name}"? The duplicate profile "${sourceObj?.name}" will be permanently deleted after transferring its weigh-ins, lifts, tests, GPS days and workouts.`,
+                    message: `Merge "${sourceObj?.name}" into "${targetObj?.name}"? Weigh-ins, lifts, tests, GPS days, workouts, groups, whiteboard racks and entered maxes move to the profile you keep. A GPS day or workout both profiles have stays with the duplicate. The duplicate is then archived, not deleted (Athletes, Show archived). If another iPad saves something for it later, that stays on the archived profile: restore it and merge again to move it. The merge itself can't be undone.`,
                     isDanger: true,
                     actionText: 'Execute Merge',
                     onConfirm: () => handleMergeAthletes(mergeSourceId, mergeTargetId)
@@ -752,7 +752,7 @@ export default function SettingsScreen({
                 className="btn-quiet"
                 style={{ padding: '12px 28px', fontSize: '14px', background: 'var(--color-accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700, cursor: (!mergeSourceId || !mergeTargetId) ? 'not-allowed' : 'pointer', borderRadius: 12 }}
               >
-                MERGE AND DELETE DUPLICATE
+                MERGE AND ARCHIVE DUPLICATE
               </button>
             </div>
           </div>

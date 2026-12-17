@@ -20,9 +20,8 @@ async function moveRecords(from, target) {
     const { error } = await supabase.from(table).update(patch).eq('athlete_id', from);
     if (error) throw new Error(`moving ${plain(table)}: ${error.message}`);
   }
-  // GPS days and completed workouts (v6.4.7). The database deletes these along with the athlete.
-  // There is one per athlete per day, so a day both profiles have can't move: it stays with the
-  // duplicate, which is then archived, not deleted.
+  // GPS days and completed workouts (v6.4.7). There is one per athlete per day, so a day both
+  // profiles have can't move: it stays with the duplicate.
   let left = 0;
   for (const [table, cols, patch, sameDay] of [
     ['gps_sessions', 'id,athlete_id,session_date', { athlete_id: target.id }, r => r.session_date],
@@ -42,8 +41,8 @@ async function moveRecords(from, target) {
   return left;
 }
 
-// Lists that name athletes by id inside a JSON value. No foreign key guards these: deleting the
-// duplicate just left an id nobody has, so the person silently dropped out of the list.
+// Lists that name athletes by id inside a JSON value. Left alone they keep the duplicate's id, and
+// the person silently drops out of the list once the duplicate is off the roster.
 async function moveMentions(from, to) {
   const groups = await saveSharedValue('athlete_groups', cleanAthleteGroups, EMPTY_GROUPS, withMergedAthlete(from, to));
   if (!groups.ok) throw new Error('updating athlete groups');
@@ -63,20 +62,25 @@ async function duplicateExists(from, target) {
   return data.some(a => a.id === from);
 }
 
-// Merge the duplicate `from` into `target`. Any failure throws before the duplicate is removed, and
-// running it again picks up where it stopped. Returns { left }.
+// Merge the duplicate `from` into `target`, then archive the duplicate. It is never deleted: the
+// database deletes GPS days and workouts along with their athlete, so one saved by another iPad
+// just after the last look would be lost. On an archived profile it stays, and restoring the
+// profile and merging again moves it. Any failure throws before the duplicate is archived, and
+// running it again picks up where it stopped. Returns { left, archivedAt } (archivedAt is null
+// when another device had already deleted the duplicate).
 export async function mergeAthleteRecords(from, target) {
   await duplicateExists(from, target);
   await moveRecords(from, target);
   await moveMentions(from, target.id);
-  // Again, right before removing: another iPad may have saved for the duplicate meanwhile, and its
-  // GPS days and workouts would be deleted with it. Normally finds nothing.
+  // Again, right before archiving: another iPad may have saved for the duplicate meanwhile.
   const left = await moveRecords(from, target);
-  if (await duplicateExists(from, target)) {
-    const q = supabase.from('athletes');
-    const { data, error } = await (left ? q.update({ archived_at: new Date().toISOString() }) : q.delete()).eq('id', from).select('id');
-    if (error) throw new Error(`removing the duplicate: ${error.message}`);
-    if (data && data.length === 0 && await duplicateExists(from, target)) throw new Error('removing the duplicate: the database refused');
+  if (!(await duplicateExists(from, target))) return { left, archivedAt: null };
+  const archivedAt = new Date().toISOString();
+  const { data, error } = await supabase.from('athletes').update({ archived_at: archivedAt }).eq('id', from).select('id');
+  if (error) throw new Error(`archiving the duplicate: ${error.message}`);
+  if (data && data.length === 0) {
+    if (await duplicateExists(from, target)) throw new Error('archiving the duplicate: the database refused');
+    return { left, archivedAt: null };
   }
-  return { left };
+  return { left, archivedAt };
 }

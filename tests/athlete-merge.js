@@ -2,6 +2,7 @@
 // Settings > Merge duplicate athletes: the kept athlete takes the duplicate's place everywhere,
 // groups, whiteboard racks and programs included. A change another iPad makes meanwhile is kept,
 // and a failure at any step leaves the duplicate in place so the merge can be run again.
+// The duplicate is archived, never deleted, so nothing saved for it late is lost.
 import { chromium } from 'playwright';
 import { stubAuth, isAuthRoute, fulfillAuth } from './lib/auth-stub.js';
 const LAUNCH_OPTS = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
@@ -95,8 +96,8 @@ async function open(before = () => {}, db = freshDb()) {
   const merge = async () => {
     await page.locator('select').filter({ has: page.locator('option', { hasText: 'Choose Duplicate Profile' }) }).selectOption(DUP);
     await page.locator('select').filter({ has: page.locator('option', { hasText: 'Choose Master Profile' }) }).selectOption(KEEP);
-    await page.getByRole('button', { name: /MERGE AND DELETE/ }).click();
-    st.log.length = 0;
+    await page.getByRole('button', { name: /MERGE AND ARCHIVE/ }).click();
+    st.log.length = 0; st.confirmText = await body();
     await page.getByRole('button', { name: 'Execute Merge' }).click();
     await page.getByText(/Merged into|Merge didn.t finish/).first().waitFor(); await page.waitForTimeout(150);
     return /Merged into/.test(await body());
@@ -105,8 +106,9 @@ async function open(before = () => {}, db = freshDb()) {
 }
 const shared = (db, key) => db.shared_settings.find(r => r.key === key)?.value;
 const group = (db, id) => shared(db, 'athlete_groups').groups.find(g => g.id === id)?.athleteIds;
-const hasDup = (db) => db.athletes.some(a => a.id === DUP);
-const mentions = (db) => Object.keys(db).filter(t => JSON.stringify(db[t]).includes(DUP));
+const hasDup = (db) => db.athletes.some(a => a.id === DUP && !a.archived_at); // still on the roster
+const isArchived = (db) => !!db.athletes.find(a => a.id === DUP)?.archived_at;
+const mentions = (db) => Object.keys(db).filter(t => t !== 'athletes' && JSON.stringify(db[t]).includes(DUP));
 const sameIds = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const bump = (row) => { row.updated_at = new Date(Date.parse(row.updated_at) + 60000).toISOString(); };
 const editGroup = (db) => { const r = db.shared_settings.find(x => x.key === 'athlete_groups'); r.value = clone(r.value); r.value.groups[2].athleteIds.push(LATE); r.value.groups.push({ id: 'g4', name: 'New one', athleteIds: [DUP] }); bump(r); };
@@ -116,7 +118,7 @@ try {
   {
     const t = await open(); const before = clone(t.db);
     check('merge finishes', await t.merge(), (await t.body()).slice(-300));
-    check('the duplicate is gone, and no table mentions it', !hasDup(t.db) && mentions(t.db).length === 0, mentions(t.db).join());
+    check('the duplicate is archived, not deleted, and no record or list mentions it', isArchived(t.db) && !t.log.some(x => x.startsWith('DELETE')) && mentions(t.db).length === 0, mentions(t.db).join());
     check('group with only the copy: the kept athlete is in its place', sameIds(group(t.db, 'g1'), [OTHER, KEEP]), JSON.stringify(group(t.db, 'g1')));
     check('group with both: the kept athlete once', sameIds(group(t.db, 'g2'), [KEEP]));
     check('a group with neither is unchanged', sameIds(group(t.db, 'g3'), [OTHER]));
@@ -131,6 +133,14 @@ try {
     await t.page.waitForTimeout(300);
     const row = t.page.getByTestId('group-row').filter({ hasText: 'Only copy' });
     check('Settings shows 2 athletes in the group straight away', /2 athletes/.test(await row.innerText()), await row.innerText());
+    const said = t.confirmText + await t.body();
+    check('the confirmation and the message say archived, not deleted', /archived, not deleted \(Athletes, Show archived\)/.test(t.confirmText) && /The duplicate is archived, not deleted\./.test(said) && !/permanently deleted after|DELETE DUPLICATE|duplicate removed/i.test(said));
+    check('the duplicate leaves the merge lists', await t.page.locator(`option[value="${DUP}"]`).count() === 0);
+    const kept = await t.page.evaluate((id) => JSON.parse(localStorage.getItem('shiloh_roster')).find(a => a.id === id), DUP);
+    check('this device\'s saved roster has it archived at the same time as the database', kept?.archived_at === t.db.athletes.find(a => a.id === DUP).archived_at, JSON.stringify(kept));
+    await t.page.evaluate(() => { location.hash = '#athletes'; });
+    await t.page.getByRole('button', { name: 'Show archived (1)' }).click();
+    check('Athletes: off the roster, listed under archived', await t.page.getByTestId('athlete-row').filter({ hasText: 'Athlete Copy' }).count() === 0 && /Athlete Copy/.test(await t.page.getByLabel('Archived athletes').innerText()));
     check('no page errors', t.errors.length === 0, t.errors.join(' | '));
     await t.ctx.close();
   }
@@ -151,6 +161,24 @@ try {
     await t.ctx.close();
   }
   {
+    // Saved by another iPad after the merge's last look, just before and just after the archive.
+    const gps = (n, d) => ({ id: uuid(n), athlete_id: DUP, session_date: d }), ws = (n, d) => ({ ...gps(n, d), day_id: 'd1' });
+    const t = await open((m, tb, db) => { if ((m === 'PATCH' || m === 'DELETE') && tb === 'athletes') { db.gps_sessions.push(gps(131, '2026-12-03')); db.workout_sessions.push(ws(143, '2026-12-03')); } });
+    const ok = await t.merge(); t.before = () => {};
+    t.db.gps_sessions.push(gps(132, '2026-12-04')); t.db.workout_sessions.push(ws(144, '2026-12-04'));
+    check('a GPS day and a workout arriving after the last check survive', ok && t.db.gps_sessions.length === 3 && t.db.workout_sessions.length === 3 && isArchived(t.db), JSON.stringify([t.db.gps_sessions, t.db.workout_sessions]));
+    check('they stay with the archived profile, and the message doesn\'t say they moved', t.db.gps_sessions.filter(r => r.athlete_id === DUP).length === 2 && !/GPS, workouts|all records|everything/i.test((await t.body()).match(/Merged into[^\n]*/)[0]));
+    // The way to get them: restore, merge again.
+    await t.page.waitForTimeout(6000);
+    await t.page.evaluate(() => { location.hash = '#athletes'; });
+    await t.page.getByRole('button', { name: 'Show archived (1)' }).click();
+    await t.page.getByLabel('Archived athletes').getByRole('button', { name: 'Restore' }).click(); await t.page.waitForTimeout(6000);
+    await t.page.evaluate(() => { location.hash = '#settings'; }); await t.page.waitForTimeout(500);
+    if (await t.page.getByRole('button', { name: 'Open merge tool' }).count()) await t.page.getByRole('button', { name: 'Open merge tool' }).click();
+    check('restoring and merging again moves them', await t.merge() && mentions(t.db).length === 0 && t.db.gps_sessions.length === 3 && isArchived(t.db), mentions(t.db).join());
+    await t.ctx.close();
+  }
+  {
     const t = await open();
     await t.page.getByTestId('group-row').filter({ hasText: 'Only copy' }).getByRole('button', { name: 'Edit' }).click();
     await t.page.getByLabel('Athlete Late').check();
@@ -168,7 +196,7 @@ try {
     ['programs can\'t be read', (m, tb) => m === 'GET' && tb === 'programs'],
     ['programs can\'t be saved', (m, tb) => m === 'PATCH' && tb === 'programs'],
     ['workouts can\'t be moved', (m, tb) => m === 'PATCH' && tb === 'workout_sessions'],
-    ['the duplicate can\'t be removed', (m, tb) => m === 'DELETE' && tb === 'athletes'],
+    ['the duplicate can\'t be archived', (m, tb) => m === 'PATCH' && tb === 'athletes'],
   ]) {
     const t = await open(); let on = true;
     t.before = (m, tb, db, b, url) => (on && hit(m, tb, url) ? 'fail' : undefined);
@@ -181,15 +209,15 @@ try {
   }
   {
     const t = await open(); let on = true;
-    t.before = (m, tb) => { if (on && m === 'DELETE' && tb === 'athletes') { on = false; return 'lose'; } };
+    t.before = (m, tb) => { if (on && m === 'PATCH' && tb === 'athletes') { on = false; return 'lose'; } };
     const ok = await t.merge();
     await t.page.waitForTimeout(6000);
-    check('removed but the reply was lost: running it again finishes cleanly', !ok && !hasDup(t.db) && await t.merge() && sameIds(group(t.db, 'g1'), [OTHER, KEEP]));
+    check('archived but the reply was lost: running it again finishes cleanly', !ok && !hasDup(t.db) && await t.merge() && sameIds(group(t.db, 'g1'), [OTHER, KEEP]));
     await t.ctx.close();
   }
   {
-    const t = await open((m, tb) => (m === 'DELETE' && tb === 'athletes' ? 'empty' : undefined));
-    check('the database silently removing nothing is not called a success', !(await t.merge()) && hasDup(t.db));
+    const t = await open((m, tb) => (m === 'PATCH' && tb === 'athletes' ? 'empty' : undefined));
+    check('the database silently changing nothing is not called a success', !(await t.merge()) && hasDup(t.db));
     await t.ctx.close();
   }
   {
@@ -197,6 +225,13 @@ try {
     t.db.athletes = t.db.athletes.filter(a => a.id !== KEEP); // removed on another iPad
     const ok = await t.merge();
     check('the kept athlete is gone on the server: nothing is written', !ok && t.log.filter(x => !x.includes('app_errors')).length === 0 && sameIds(group(t.db, 'g1'), [OTHER, DUP]), t.log.join());
+    await t.ctx.close();
+  }
+
+  {
+    const t = await open();
+    t.db.athletes = t.db.athletes.filter(a => a.id !== DUP); // deleted on another iPad
+    check('the duplicate was already deleted elsewhere: groups are still fixed, and it says so', await t.merge() && sameIds(group(t.db, 'g1'), [OTHER, KEEP]) && /already deleted on another device/.test(await t.body()) && await t.page.locator(`option[value="${DUP}"]`).count() === 0);
     await t.ctx.close();
   }
 

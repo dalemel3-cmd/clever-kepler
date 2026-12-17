@@ -2957,8 +2957,8 @@ export default function App() {
     }
   };
 
-  // Moves every record of the duplicate onto the kept athlete, then deletes the
-  // duplicate. Before v5.3.9 only weigh_ins were moved and no step's error was checked:
+  // Moves the duplicate's records onto the kept athlete, then archives the duplicate
+  // (it used to be deleted). Before v5.3.9 only weigh_ins were moved and no step's error was checked:
   // the delete then failed on the lift/test foreign keys (they're ON DELETE NO ACTION),
   // the duplicate vanished from the screen anyway and came back on the next load still
   // holding its lifts and jump/sprint results - and the success message was never shown.
@@ -2975,7 +2975,7 @@ export default function App() {
     setSaving(true);
     try {
       const { mergeAthleteRecords } = await import('./features/athletes/mergeAthletes');
-      const { left } = await mergeAthleteRecords(mergeSourceId, targetAthlete);
+      const { left, archivedAt } = await mergeAthleteRecords(mergeSourceId, targetAthlete);
 
       setReportData(prev => prev.map(log => (log.athlete_id === mergeSourceId
         ? { ...log, athlete_id: targetAthlete.id, athlete_name: targetAthlete.name, sport: targetAthlete.sport }
@@ -2983,19 +2983,20 @@ export default function App() {
       reassignLiftAthlete(mergeSourceId, targetAthlete.id, targetAthlete.name, targetAthlete.sport || '');
       reassignTestAthlete(mergeSourceId, targetAthlete.id, targetAthlete.name, targetAthlete.sport || '');
       setAthletes(prev => {
-        const next = left ? prev.map(a => (a.id === mergeSourceId ? { ...a, archived_at: new Date().toISOString() } : a)) : prev.filter(a => a.id !== mergeSourceId);
+        const next = archivedAt ? prev.map(a => (a.id === mergeSourceId ? { ...a, archived_at: archivedAt } : a)) : prev.filter(a => a.id !== mergeSourceId);
         try { localStorage.setItem('shiloh_roster', JSON.stringify(next)); } catch {}
         return next;
       });
       setMergeSourceId('');
       setMergeTargetId('');
+      const end = archivedAt ? 'The duplicate is archived, not deleted.' : 'The duplicate was already deleted on another device.';
       showToast(left
-        ? `Merged into ${targetAthlete.name}. ${left} GPS or workout day${left === 1 ? '' : 's'} existed on both, so the duplicate was archived with ${left === 1 ? 'it' : 'them'} instead of deleted.`
-        : `Merged into ${targetAthlete.name}: weigh-ins, lifts, test results, GPS, workouts, groups and entered maxes moved, duplicate removed.`);
+        ? `Merged into ${targetAthlete.name}. ${left} GPS or workout day${left === 1 ? '' : 's'} existed on both and stayed with the duplicate. ${end}`
+        : `Merged into ${targetAthlete.name}. ${end}`);
     } catch (e) {
       reportDataError(e, 'athletes:merge');
       // Nothing is lost on a partial failure: every move is an update, and the duplicate
-      // is only deleted after all of them succeed. Running the merge again finishes it.
+      // is only archived after all of them succeed. Running the merge again finishes it.
       showToast(`Merge didn't finish (${e.message}). Nothing was lost - try again.`, 'error');
     } finally {
       setSaving(false);

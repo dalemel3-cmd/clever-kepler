@@ -189,7 +189,7 @@ export const REVIEW_THRESHOLD = 0.7;
 // Returns { athlete, confidence } where confidence is 'exact' | 'reversed' | 'fuzzy'.
 // Plyomat's First/Last columns are transposed for a handful of people ("Copp Sarah"),
 // so a reversed match is tried before falling back to fuzzy.
-export const matchAthlete = (fullName, roster = []) => {
+const matchIn = (fullName, roster) => {
   const target = normalizeName(fullName);
   if (!target) return null;
   const list = Array.isArray(roster) ? roster : [];
@@ -223,6 +223,20 @@ export const matchAthlete = (fullName, roster = []) => {
     return { athlete: best, confidence: 'review', score: bestScore };
   }
   return null;
+};
+
+// The roster given here includes archived athletes, and a merged duplicate is one of them, often
+// with the same name. Someone active comes first, so new results don't go to an archived copy.
+// Where the archived name fits better but an active one is close, a person has to look.
+export const matchAthlete = (fullName, roster = []) => {
+  const list = Array.isArray(roster) ? roster : [];
+  const active = matchIn(fullName, list.filter(a => !a.archived_at));
+  const sure = (m) => m?.confidence === 'exact' || m?.confidence === 'reversed';
+  if (sure(active)) return active;
+  const archived = matchIn(fullName, list.filter(a => a.archived_at));
+  if (!archived || !active) return active || archived;
+  if (active.confidence === 'fuzzy') return sure(archived) || archived.score > active.score ? { ...active, confidence: 'review' } : active;
+  return archived.confidence === 'review' ? (archived.score > active.score ? archived : active) : archived;
 };
 
 // --- Plan -------------------------------------------------------------------------

@@ -54,24 +54,24 @@ async function newPage(browser, { athletes, weighIns = [], tests = [], failTable
     await source.selectOption(uuid(2));
     const target = page.locator('select').filter({ has: page.locator(`option[value="${uuid(1)}"]`) }).filter({ hasNot: page.locator('option', { hasText: 'Choose Duplicate Profile' }) });
     await target.selectOption(uuid(1));
-    await page.getByRole('button', { name: /MERGE AND DELETE DUPLICATE/i }).click(); await page.waitForTimeout(300);
+    await page.getByRole('button', { name: /MERGE AND ARCHIVE DUPLICATE/i }).click(); await page.waitForTimeout(300);
     await page.getByRole('button', { name: /Execute Merge/i }).click(); await page.waitForTimeout(1500);
   };
 
-  console.log('\n[A] Merge moves every record type, then deletes');
+  console.log('\n[A] Merge moves every record type, then archives');
   let page = await newPage(browser, { athletes: two });
   await runMerge(page);
   const moved = page.log.filter(l => l.m === 'PATCH' && /athlete_id=eq\./.test(l.url)).map(l => l.table);
   check('weigh-ins, lifts, test results and alert status all moved', JSON.stringify([...new Set(moved)]) === JSON.stringify(['weigh_ins', 'lift_logs', 'performance_tests', 'alert_status']), JSON.stringify(moved));
-  const delIdx = page.log.findIndex(l => l.m === 'DELETE' && l.table === 'athletes');
+  const delIdx = page.log.findIndex(l => l.m === 'PATCH' && l.table === 'athletes' && /archived_at/.test(l.body));
   const lastMove = page.log.map(l => l.table).lastIndexOf('alert_status');
-  check('duplicate deleted only after every move', delIdx > lastMove && lastMove >= 0, `${delIdx} vs ${lastMove}`);
+  check('duplicate archived only after every move, never deleted', delIdx > lastMove && lastMove >= 0 && !page.log.some(l => l.m === 'DELETE'), `${delIdx} vs ${lastMove}`);
   check('success is announced', /Merged into Ann Adams/.test(await page.locator('body').innerText()));
 
   console.log('\n[B] A failed move stops the merge');
   page = await newPage(browser, { athletes: two, failTable: 'lift_logs' });
   await runMerge(page);
-  check('duplicate NOT deleted', !page.log.some(l => l.m === 'DELETE' && l.table === 'athletes'));
+  check('duplicate left alone', !page.log.some(l => l.table === 'athletes'));
   check('honest error shown', /Merge didn.t finish \(moving lift logs/.test(await page.locator('body').innerText()));
 
   console.log('\n[C] One dehydration card per athlete');
