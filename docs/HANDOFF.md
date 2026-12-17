@@ -6103,7 +6103,18 @@ Four fixes to Testing day from the test shoots (`tests/testing-day-sheet.js`):
 
 Re-lock returning to the Testing tab is the v6.5.2 iPad-lock work (§229).
 
-## 231. Next up
+## 231. Jan 4 integration: safer merges, RPE history retry (v6.5.4)
+
+v6.5.2 (§229), v6.5.3 (§230) and three fixes were built on separate branches from v6.5.1 and are combined here.
+
+- **Merging athletes** (`mergeAthletes.js`): the kept athlete takes the duplicate's place in athlete groups, whiteboard racks and
+  per-program maxes. Group and whiteboard saves (`sharedValue.js`) go through only if the row has not changed since it was read,
+  and otherwise re-read and apply again. The duplicate is archived, never deleted, so a merge can be put right by hand.
+- **RPE history** (`RpeScreen.jsx`): a failed load says so and has a retry; counts are labelled as partial until it succeeds.
+- Tests: `athlete-merge`, `rpe-history-retry`, plus `ipad-jan4`, `update-gate`, `testing-day-sheet` from the two releases.
+- No schema change. Not checked on a physical iPad yet.
+
+## 232. Next up
 
 **Calendar:** the three views are done. Possible follow-ups: a team filter on Week, "Print
 cards" from a Week session, actual load beyond what the app already holds.
